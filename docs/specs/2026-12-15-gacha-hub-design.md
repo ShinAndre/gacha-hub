@@ -150,6 +150,15 @@ Struttura (scelta mia): dati e logica sono unici e condivisi. Ogni tema fornisce
 
 Codici, Impostazioni e le parti minori usano componenti comuni stilizzati con i token del tema. Così i 3 temi restano davvero diversi senza triplicare tutto. I font vengono inclusi nell'app, non scaricati da Google Fonts.
 
+## 9b. Lettore musicale OST (aggiunto il 2026-12-15)
+
+Musica di sottofondo con le OST del gioco aperto. Decisioni dell'utente:
+- Due sorgenti. **Locale:** una cartella per gioco con file audio dell'utente; ha la precedenza se contiene file. **YouTube:** altrimenti si usano solo playlist dei canali **ufficiali** degli studi, mai caricamenti non ufficiali.
+- Aspetto approvato (anteprima del 2026-12-15): Cinematico = barra a capsula sospesa in basso; Collezione = scheda "disco" in fondo alla barra laterale; Tattico = modulo radio nella barra in alto con canale e misuratore a tacche.
+- Comandi: play/pausa, precedente, successiva, volume. La musica continua quando si cambia pagina; cambiando gioco passa alla sua playlist.
+- Il player YouTube è un'eccezione dichiarata alla regola "il renderer non fa richieste di rete": un iframe nascosto `youtube-nocookie.com`, consentito solo nella CSP.
+- Niente animazioni dei personaggi: l'utente le ha escluse.
+
 ## 10. Ordine di costruzione
 
 1. Struttura dell'app, cache, sistema dei provider, stato delle fonti, impostazioni, 3 temi.

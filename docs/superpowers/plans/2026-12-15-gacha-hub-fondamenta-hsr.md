@@ -365,6 +365,30 @@ Le barre usano i massimi della mappa `MAX` del prototipo, spostati in `themes/ta
   - `EquipPanel` di Kafka (fixture della Task 10) con la build consigliata "Prisoner in Deep Confinement" mostra l'avviso "Set diverso dalla build consigliata".
 - [ ] **Step 2:** FAIL. **Step 3:** Implementare. **Step 4:** PASS. Commit.
 
+### Task 17: Lettore OST (si esegue dopo il 14 e prima del 16)
+
+**Files:** Create `src/shared/music.ts` (playlist ufficiali per gioco), `src/main/music.ts` (elenco file locali + protocollo `music://`), `src/renderer/src/components/MusicPlayer.tsx` (logica comune), una pelle per tema in `src/renderer/src/themes/<tema>/PlayerSkin.tsx`. Modify `settings.ts` (campo `music`), `index.html` (CSP). Test `tests/main/music.test.ts`, `tests/renderer/MusicPlayer.test.tsx`.
+
+**Interfaces:**
+- `OFFICIAL_PLAYLISTS: Partial<Record<GameId, { playlistId: string; channel: string; title: string }[]>>`. Si inseriscono solo playlist verificate al momento del task (canale ufficiale dello studio: HoYoverse/HOYO-MiX, Hypergryph/Arknights, Gryphline, Neowiz, Elementa, Smilegate). Se per un gioco non se ne trova una ufficiale, la voce manca e vale solo la cartella locale.
+- Settings: `music: { enabled: boolean; volume: number /*0-100*/; dir: string }`. Il default di `dir` è `<Musica dell'utente>/GachaHub`, con sottocartelle `<gameId>/` modificabili da Impostazioni.
+- `listLocalTracks(dir: string, game: GameId): Promise<{ title: string; url: string }[]>`: legge mp3, flac, ogg, m4a e wav, in ordine alfabetico. `url` = `music://track?path=<relativo>`.
+- Il protocollo `music://` serve solo file dentro `dir`: un percorso risolto fuori da `dir` dà 404.
+- Window.hub: `listTracks(game)`, `getMusicDir()`.
+
+- [ ] **Step 1: Test che falliscono:**
+  - Una cartella con `b.mp3`, `a.flac` e `note.txt` dà 2 tracce: prima `a`, poi `b`.
+  - Una cartella mancante dà `[]` senza errori.
+  - Un percorso con `..` che esce da `dir` viene rifiutato.
+  - Con tracce locali, `MusicPlayer` usa quelle; senza tracce e con una playlist ufficiale, usa YouTube; senza nessuna delle due, mostra "Nessuna musica per questo gioco".
+  - Cambiare gioco cambia la sorgente; cambiare pagina no.
+- [ ] **Step 2:** FAIL. **Step 3:** Implementare.
+  - YouTube tramite IFrame API, in un iframe nascosto `https://www.youtube-nocookie.com/embed?listType=playlist&list=<id>`.
+  - CSP: `frame-src https://www.youtube-nocookie.com`, `script-src` + `https://www.youtube.com`, `media-src music:`.
+  - Rischio noto: in Electron, gli embed YouTube caricati da `file://` possono rifiutarsi con errore 152/153 (manca il referrer). Se succede, si imposta l'header `Referer` per gli host YouTube con `session.webRequest.onBeforeSendHeaders`, oppure si serve il renderer da un protocollo `app://`. Va verificato in una finestra vera.
+  - Volume e stato on/off si salvano nelle impostazioni. All'avvio la musica riparte solo se `enabled` era attivo.
+- [ ] **Step 4:** PASS, poi prova a mano: una traccia locale e una playlist YouTube suonano in tutti e 3 i temi. Commit.
+
 ### Task 16: Pacchetto .exe e verifica finale
 
 **Files:** Modify `electron-builder.yml` (`win.target: portable`, `productName: Gacha Hub`).
