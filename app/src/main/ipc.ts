@@ -63,6 +63,7 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
   const imagesDir = join(deps.userData, 'images')
   const snapshot = new Map<string, { state: SourceState; data: unknown }>()
   let inflight: Promise<void> | null = null
+  let prefetching = false
   let imageProgress: { done: number; total: number } | null = null
   const fetchBuf = deps.fetchBuf ?? fetchBuffer
   const emitImages = (): void =>
@@ -72,13 +73,19 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
     })
   // Background prefetch after a successful hsr.characters refresh; never blocks or throws.
   const startPrefetch = (chars: Character[]): void => {
+    if (prefetching) return
+    prefetching = true
     const urls = characterImageUrls(chars)
     imageProgress = { done: 0, total: new Set(urls).size }
     emitImages()
     void prefetchImages(imagesDir, urls, fetchBuf, (done, total) => {
       imageProgress = { done, total }
       emitImages()
-    }).catch((e) => console.error('prefetch immagini fallito', e))
+    })
+      .catch((e) => console.error('prefetch immagini fallito', e))
+      .finally(() => {
+        prefetching = false
+      })
   }
   return {
     getImageProgress: async (): Promise<{ done: number; total: number } | null> => imageProgress,
@@ -98,7 +105,7 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
         cacheDir,
         (state, data) => {
           snapshot.set(state.providerId, { state, data })
-          if (state.providerId === 'hsr.characters' && state.state === 'fresh' && Array.isArray(data))
+          if (state.providerId === 'hsr.characters' && state.state !== 'error' && Array.isArray(data))
             startPrefetch(data as Character[])
           safeEmit(() => {
             const w = deps.getWindow()

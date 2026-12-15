@@ -27,6 +27,18 @@ describe('parseCharacters', () => {
   it('schema validates parsed fixture', () => expect(() => hsrCharacters.schema.parse(list)).not.toThrow())
 })
 
+describe('Trailblazer placeholders', () => {
+  const list = parseCharacters(json)
+  it('no braces, one Destruction card with lowest id', () => {
+    expect(list.some((c) => c.name.includes('{'))).toBe(false)
+    const d = list.filter((c) => c.name === 'Trailblazer (Destruction)')
+    expect(d).toHaveLength(1)
+    expect(d[0].id).toBe('8001')
+  })
+  it('drops entries without rarity', () =>
+    expect(parseCharacters({ a: { id: '1', name: 'A' } })).toEqual([]))
+})
+
 describe('characterImageUrls', () => {
   it('icon, art and portrait per character', () => {
     const urls = characterImageUrls(parseCharacters(json).filter((c) => c.id === '1005'))

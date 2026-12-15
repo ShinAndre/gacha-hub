@@ -124,6 +124,56 @@ describe('image prefetch', () => {
     await rm(dir, { recursive: true, force: true })
   })
 
+  it('prefetches on saved state (cached chars, fetch fails)', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'gh-ipc-'))
+    const ok = createHandlers(
+      { userData: dir, getWindow: () => null, providers: [mk('hsr.characters', chars)], fetchBuf: async () => Buffer.from('x') },
+      async () => {}
+    )
+    await ok.refreshAll()
+    await wait(() => false)
+    const fetched: string[] = []
+    const h2 = createHandlers(
+      { userData: dir, getWindow: () => null, providers: [mk('hsr.characters', null, true)], fetchBuf: async (u) => { fetched.push(u); return Buffer.from('x') } },
+      async () => {}
+    )
+    await rm(join(dir, 'images'), { recursive: true, force: true })
+    await h2.refreshAll()
+    await wait(() => fetched.length >= 3)
+    expect((await h2.getSources())[0].state.state).toBe('saved')
+    expect(fetched).toHaveLength(3)
+    await rm(dir, { recursive: true, force: true })
+  })
+
+  it('overlapping trigger does not start a second loop or reset progress', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'gh-ipc-'))
+    let release: () => void = () => {}
+    const gate = new Promise<void>((r) => (release = r))
+    let calls = 0
+    const h = createHandlers(
+      {
+        userData: dir,
+        getWindow: () => null,
+        providers: [mk('hsr.characters', chars)],
+        fetchBuf: async () => {
+          calls++
+          await gate
+          return Buffer.from('x')
+        }
+      },
+      async () => {}
+    )
+    await h.refreshAll()
+    await wait(() => calls > 0)
+    await h.refreshAll()
+    await new Promise((r) => setTimeout(r, 30))
+    expect(await h.getImageProgress()).toEqual({ done: 0, total: 3 })
+    release()
+    await wait(() => false)
+    expect(calls).toBe(3)
+    await rm(dir, { recursive: true, force: true })
+  })
+
   it('does not prefetch when refresh fails', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'gh-ipc-'))
     const fetchBuf = vi.fn(async () => Buffer.from('x'))

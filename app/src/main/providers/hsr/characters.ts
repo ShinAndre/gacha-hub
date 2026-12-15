@@ -16,27 +16,45 @@ interface RawEntry {
 
 const str = (v: unknown): string | undefined => (typeof v === 'string' && v ? v : undefined)
 
+// Trailblazer entries use ids for each path's internal name.
+const PATH_NAMES: Record<string, string> = {
+  Warrior: 'Destruction',
+  Knight: 'Preservation',
+  Shaman: 'Harmony',
+  Memory: 'Remembrance'
+}
+
 /** StarRailRes characters.json (object keyed by id) -> Character[]. Entries without id or name are dropped. */
 export function parseCharacters(json: unknown): Character[] {
   if (!json || typeof json !== 'object') return []
   const out: Character[] = []
+  const seenTb = new Map<string, Character>()
   for (const raw of Object.values(json as Record<string, RawEntry>)) {
     if (!raw || typeof raw !== 'object') continue
     const id = typeof raw.id === 'number' ? String(raw.id) : str(raw.id)
-    const name = str(raw.name)
-    if (!id || !name) continue
+    let name = str(raw.name)
+    if (!id || !name || typeof raw.rarity !== 'number') continue
+    const path = str(raw.path)
+    if (/^\{.*\}$/.test(name)) {
+      // Trailblazer placeholder: one card per path (lowest id; boy/girl share the kit).
+      const label = path ? (PATH_NAMES[path] ?? path) : 'Trailblazer'
+      name = path ? `Trailblazer (${label})` : 'Trailblazer'
+      const prev = seenTb.get(name)
+      if (prev !== undefined && Number(prev.id) <= Number(id)) continue
+      if (prev !== undefined) out.splice(out.indexOf(prev), 1)
+    }
     const c: Character = {
       id,
       game: 'hsr',
       name,
-      rarity: typeof raw.rarity === 'number' ? raw.rarity : 0,
+      rarity: raw.rarity,
       icon: `${SRH}icon/character/${id}.png`,
       art: `${SRH}image/character_preview/${id}.png`
     }
     const element = str(raw.element)
-    const path = str(raw.path)
     if (element) c.element = element
     if (path) c.path = path
+    if (name.startsWith('Trailblazer')) seenTb.set(name, c)
     out.push(c)
   }
   return out
