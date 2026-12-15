@@ -20,28 +20,73 @@ export const DEFAULT_SETTINGS: Settings = {
 }
 
 const game = z.enum(['hsr', 'zzz', 'ak', 'ef', 'bd2', 'sp', 'czn'])
-const settingsSchema = z.object({
+const defaults = (): Settings => structuredClone(DEFAULT_SETTINGS)
+
+const fields = {
   theme: z.enum(['cinematico', 'collezione', 'tattico']),
   uid: z.partialRecord(game, z.string()),
   owned: z.partialRecord(game, z.array(z.string())),
   disabledProviders: z.array(z.string()),
   lastGame: game
-})
+}
+const patchSchema = z.object(fields).partial().strict()
 
-const defaults = (): Settings => structuredClone(DEFAULT_SETTINGS)
-
-export async function loadSettings(file: string): Promise<Settings> {
-  try {
-    const parsed = settingsSchema.safeParse(JSON.parse(await readFile(file, 'utf8')))
-    return parsed.success ? (parsed.data as Settings) : defaults()
-  } catch {
-    return defaults()
-  }
+/** Throws on invalid/unknown fields. */
+export function validatePatch(patch: unknown): Partial<Settings> {
+  return patchSchema.parse(patch) as Partial<Settings>
 }
 
-export async function saveSettings(file: string, s: Settings): Promise<void> {
-  await mkdir(dirname(file), { recursive: true })
-  const tmp = `${file}.${process.pid}.tmp`
-  await writeFile(tmp, JSON.stringify(s, null, 2), 'utf8')
-  await rename(tmp, file)
+/** Per-field recovery: an invalid field falls back to its default, valid ones are kept. */
+export async function loadSettings(file: string): Promise<Settings> {
+  const out = defaults()
+  let raw: unknown
+  try {
+    raw = JSON.parse(await readFile(file, 'utf8'))
+  } catch {
+    return out
+  }
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return out
+  for (const k of Object.keys(fields) as (keyof Settings)[]) {
+    const r = fields[k].safeParse((raw as Record<string, unknown>)[k])
+    if (r.success) (out as unknown as Record<string, unknown>)[k] = r.data
+  }
+  return out
+}
+
+let writeQueue: Promise<unknown> = Promise.resolve()
+let tmpCounter = 0
+
+/** Serialize a task after previously queued settings operations. */
+export function enqueueSettings<T>(task: () => Promise<T>): Promise<T> {
+  const run = writeQueue.then(task, task)
+  writeQueue = run.catch(() => undefined)
+  return run
+}
+
+export function saveSettings(file: string, s: Settings): Promise<void> {
+  return enqueueSettings(async () => {
+    await mkdir(dirname(file), { recursive: true })
+    const tmp = `${file}.${process.pid}.${Date.now()}.${tmpCounter++}.tmp`
+    await writeFile(tmp, JSON.stringify(s, null, 2), 'utf8')
+    await rename(tmp, file)
+  })
+}
+
+/** Validate patch, merge uid/owned per game key, save. Atomic w.r.t. other updates. */
+export async function updateSettings(file: string, rawPatch: unknown): Promise<Settings> {
+  const patch = validatePatch(rawPatch)
+  return enqueueSettings(async () => {
+    const cur = await loadSettings(file)
+    const next: Settings = {
+      ...cur,
+      ...patch,
+      uid: { ...cur.uid, ...(patch.uid ?? {}) },
+      owned: { ...cur.owned, ...(patch.owned ?? {}) }
+    }
+    await mkdir(dirname(file), { recursive: true })
+    const tmp = `${file}.${process.pid}.${Date.now()}.${tmpCounter++}.tmp`
+    await writeFile(tmp, JSON.stringify(next, null, 2), 'utf8')
+    await rename(tmp, file)
+    return next
+  })
 }

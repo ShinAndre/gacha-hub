@@ -46,6 +46,13 @@ export function useStore(): StoreState {
 /** Wire the store to the preload API; returns an unsubscribe function. */
 export function initStore(): () => void {
   const off = window.hub.onSource(applySource)
+  // Replay what main already emitted before we subscribed (snapshot never overrides newer live events).
+  void window.hub.getSources().then((snap) => {
+    for (const { state: st, data } of snap) {
+      const cur = state.sources[st.providerId]
+      if (!cur || (cur.fetchedAt ?? '') <= (st.fetchedAt ?? '')) applySource(st, data)
+    }
+  })
   void window.hub.getSettings().then(setSettingsState)
   return off
 }

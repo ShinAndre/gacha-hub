@@ -1,5 +1,4 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import { electronAPI } from '@electron-toolkit/preload'
 import type { Build, GameId, Showcase, SourceState } from '../shared/types'
 import type { Settings } from '../main/settings'
 
@@ -14,6 +13,8 @@ const hub = {
       ipcRenderer.removeListener('hub:source', listener)
     }
   },
+  getSources: (): Promise<{ state: SourceState; data: unknown }[]> =>
+    ipcRenderer.invoke('hub:getSources'),
   refreshAll: (): Promise<void> => ipcRenderer.invoke('hub:refreshAll'),
   getBuild: (
     game: GameId,
@@ -31,16 +32,4 @@ const hub = {
 
 export type Hub = typeof hub
 
-if (process.contextIsolated) {
-  try {
-    contextBridge.exposeInMainWorld('electron', electronAPI) // template leftover, removed with App.tsx rewrite
-    contextBridge.exposeInMainWorld('hub', hub)
-  } catch (error) {
-    console.error(error)
-  }
-} else {
-  // @ts-ignore (define in dts)
-  window.hub = hub
-  // @ts-ignore (define in dts)
-  window.electron = electronAPI
-}
+contextBridge.exposeInMainWorld('hub', hub)

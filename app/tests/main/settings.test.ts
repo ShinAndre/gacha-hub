@@ -43,3 +43,38 @@ describe('settings', () => {
     expect(await loadSettings(f)).toEqual(s)
   })
 })
+
+import { readFile } from 'node:fs/promises'
+import { updateSettings } from '../../src/main/settings'
+
+describe('settings hardening', () => {
+  it('invalid patch rejected, file unchanged', async () => {
+    const f = join(dir, 's.json')
+    await updateSettings(f, { uid: { hsr: '1' } })
+    const before = await readFile(f, 'utf8')
+    for (const bad of [{ theme: 'x' }, { uid: 5 }, { lastGame: 'foo' }, { evil: 1 }])
+      await expect(updateSettings(f, bad)).rejects.toThrow()
+    expect(await readFile(f, 'utf8')).toBe(before)
+  })
+  it('one corrupt field keeps the others', async () => {
+    const f = join(dir, 's.json')
+    await writeFile(f, JSON.stringify({ theme: 'bad', uid: { hsr: '9' }, lastGame: 'zzz' }))
+    const s = await loadSettings(f)
+    expect(s.theme).toBe('cinematico')
+    expect(s.uid).toEqual({ hsr: '9' })
+    expect(s.lastGame).toBe('zzz')
+  })
+  it('merges uid/owned per game key', async () => {
+    const f = join(dir, 's.json')
+    await updateSettings(f, { uid: { hsr: '1' }, owned: { hsr: ['a'] } })
+    const s = await updateSettings(f, { uid: { zzz: '2' }, owned: { zzz: ['b'] } })
+    expect(s.uid).toEqual({ hsr: '1', zzz: '2' })
+    expect(s.owned).toEqual({ hsr: ['a'], zzz: ['b'] })
+  })
+  it('concurrent updates all survive', async () => {
+    const f = join(dir, 's.json')
+    const games = ['hsr', 'zzz', 'ak', 'ef', 'bd2', 'sp', 'czn'] as const
+    await Promise.all(games.map((g) => updateSettings(f, { uid: { [g]: g } })))
+    expect(Object.keys((await loadSettings(f)).uid).sort()).toEqual([...games].sort())
+  })
+})

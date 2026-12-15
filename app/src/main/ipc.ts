@@ -3,9 +3,10 @@ import { join } from 'node:path'
 import type { BrowserWindow } from 'electron'
 import { GAMES } from '../shared/games'
 import type { Build, GameId, Showcase, SourceState } from '../shared/types'
-import { loadSettings, saveSettings, type Settings } from './settings'
+import { loadSettings, updateSettings, type Settings } from './settings'
 import { refreshAll } from './refresh'
 import { providersFor } from './providers/registry'
+import type { Provider } from './providers/types'
 
 export async function openExternalChecked(
   url: string,
@@ -49,34 +50,43 @@ export function stubResult<T>(game: GameId, suffix: 'build' | 'account'): Result
 export interface IpcDeps {
   userData: string
   getWindow: () => BrowserWindow | null
+  providers?: Provider<unknown>[]
 }
 
 export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promise<void>) {
   const settingsFile = join(deps.userData, 'settings.json')
   const cacheDir = join(deps.userData, 'cache')
   const imagesDir = join(deps.userData, 'images')
+  const snapshot = new Map<string, { state: SourceState; data: unknown }>()
+  let inflight: Promise<void> | null = null
   return {
+    getSources: async (): Promise<{ state: SourceState; data: unknown }[]> => [...snapshot.values()],
     getSettings: (): Promise<Settings> => loadSettings(settingsFile),
-    setSettings: async (patch: Partial<Settings>): Promise<Settings> => {
-      const next = { ...(await loadSettings(settingsFile)), ...patch }
-      await saveSettings(settingsFile, next)
-      return next
-    },
-    refreshAll: async (): Promise<void> => {
-      const s = await loadSettings(settingsFile)
-      const providers = GAMES.flatMap((g) => providersFor(g.id))
-      await refreshAll(
+    setSettings: (patch: Partial<Settings>): Promise<Settings> =>
+      updateSettings(settingsFile, patch),
+    refreshAll: (): Promise<void> => {
+      if (inflight) return inflight
+      inflight = (async () => {
+        const s = await loadSettings(settingsFile)
+        const providers = deps.providers ?? GAMES.flatMap((g) => providersFor(g.id))
+        await refreshAll(
         GAMES.map((g) => g.id),
         s.lastGame,
         providers,
         cacheDir,
-        (state, data) =>
+        (state, data) => {
+          snapshot.set(state.providerId, { state, data })
           safeEmit(() => {
             const w = deps.getWindow()
             if (w && !w.isDestroyed()) w.webContents.send('hub:source', state, data)
-          }),
+          })
+        },
         s.disabledProviders
-      )
+        )
+      })().finally(() => {
+        inflight = null
+      })
+      return inflight
     },
     getBuild: async (game: GameId, characterId: string): Promise<Result<Build>> => {
       void characterId
@@ -100,6 +110,7 @@ export function registerIpc(deps: IpcDeps): ReturnType<typeof createHandlers> {
   const h = createHandlers(deps, (u) => shell.openExternal(u))
   ipcMain.handle('hub:getSettings', () => h.getSettings())
   ipcMain.handle('hub:setSettings', (_e, patch: Partial<Settings>) => h.setSettings(patch))
+  ipcMain.handle('hub:getSources', () => h.getSources())
   ipcMain.handle('hub:refreshAll', () => h.refreshAll())
   ipcMain.handle('hub:getBuild', (_e, g: GameId, id: string) => h.getBuild(g, id))
   ipcMain.handle('hub:linkAccount', (_e, g: GameId, uid: string) => h.linkAccount(g, uid))
