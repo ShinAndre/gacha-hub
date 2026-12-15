@@ -47,4 +47,14 @@ describe('mergeCodes', () => {
     expect(r.map((c) => c.code)).toEqual(['A', 'U'])
   })
   it('no reports: empty', () => expect(mergeCodes([], NOW)).toEqual([]))
+  it('retired source adds no active codes but can demote', () => {
+    const old: CodeReport = { source: 'PG', active: [{ code: 'ONLYOLD', rewards: '' }, { code: 'A', rewards: '' }], expired: ['A'], retired: true }
+    const r = mergeCodes([hoyo([{ code: 'A', rewards: '' }]), old], NOW)
+    expect(r.map((c) => [c.code, c.status])).toEqual([['A', 'uncertain']])
+  })
+  it('source older than 30 days is ignored for active', () => {
+    const old: CodeReport = { source: 'PG', active: [{ code: 'X', rewards: '' }], expired: [], sourceUpdated: '2026-10-04' }
+    expect(mergeCodes([old], NOW)).toEqual([])
+    expect(mergeCodes([{ ...old, sourceUpdated: '2026-12-10' }], NOW)).toHaveLength(1)
+  })
 })

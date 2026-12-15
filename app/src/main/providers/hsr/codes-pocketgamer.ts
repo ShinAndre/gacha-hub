@@ -2,7 +2,7 @@ import * as cheerio from 'cheerio'
 import { fetchText } from '../../http'
 import type { CodeReport } from '../../../shared/codes'
 import type { Provider } from '../types'
-import { CodeReportSchema } from './codes-hoyo'
+import { CodeReportSchema } from '../../../shared/schemas'
 
 const SOURCE_URL = 'https://www.pocketgamer.com/honkai-star-rail/codes/'
 const SOURCE_NAME = 'PocketGamer'
@@ -33,13 +33,35 @@ export function parsePocketgamerCodes(html: string): CodeReport {
     }
     return out
   }
+  // Expired codes are a bare text node "A I B I C" between the heading and the next heading.
+  const expiredCodes = (h: cheerio.Cheerio<any>): string[] => {
+    const out: string[] = []
+    let n = h[0].nextSibling
+    while (n && !(n.type === 'tag' && /^h[1-6]$/i.test((n as any).name))) {
+      const text = n.type === 'text' ? (n as any).data : $(n).text()
+      for (const part of String(text).split(/\sI\s/)) {
+        const t = part.trim()
+        if (/^[A-Za-z0-9]+$/.test(t)) out.push(t)
+      }
+      n = n.nextSibling
+    }
+    return out
+  }
   const activeH = section(/working|active/i)
   if (!activeH) throw new Error('PocketGamer: sezione codici attivi non trovata (layout cambiato?)')
   const active = items(activeH)
   if (active.length === 0) throw new Error('PocketGamer: nessun codice attivo trovato (layout cambiato?)')
   const expiredH = section(/expired/i)
-  const expired = expiredH ? items(expiredH).map((c) => c.code) : []
-  return { source: SOURCE_NAME, active, expired }
+  const expired = expiredH ? expiredCodes(expiredH) : []
+  if (expiredH && expired.length === 0) throw new Error('PocketGamer: sezione scaduti vuota (layout cambiato?)')
+  const report: CodeReport = { source: SOURCE_NAME, active, expired }
+  const upd = $('strong, p').map((_, e) => $(e).text()).get().join('\n').match(/Updated on ([A-Za-z]+) (\d{1,2})(?:st|nd|rd|th)?,? (\d{4})([^\n]*)/i)
+  if (upd) {
+    const d = new Date(`${upd[1]} ${upd[2]}, ${upd[3]} 00:00:00 UTC`)
+    if (!Number.isNaN(d.getTime())) report.sourceUpdated = d.toISOString().slice(0, 10)
+    if (/retired/i.test(upd[4])) report.retired = true
+  }
+  return report
 }
 
 export const hsrCodesPocketgamer: Provider<CodeReport> = {

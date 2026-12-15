@@ -1,16 +1,10 @@
-import { z } from 'zod'
 import { fetchJson } from '../../http'
+import { CodeReportSchema } from '../../../shared/schemas'
 import type { CodeReport } from '../../../shared/codes'
 import type { Provider } from '../types'
 
 const SOURCE_URL = 'https://hoyo-codes.seria.moe/codes?game=hkrpg'
 const SOURCE_NAME = 'hoyo-codes'
-
-export const CodeReportSchema = z.object({
-  source: z.string(),
-  active: z.array(z.object({ code: z.string(), rewards: z.string() })),
-  expired: z.array(z.string())
-})
 
 /** hoyo-codes JSON -> CodeReport. status "OK" = active, anything else = expired. */
 export function parseHoyoCodes(json: unknown): CodeReport {
@@ -24,6 +18,8 @@ export function parseHoyoCodes(json: unknown): CodeReport {
     if (o.status === 'OK') report.active.push({ code, rewards: typeof o.rewards === 'string' ? o.rewards.trim() : '' })
     else report.expired.push(code)
   }
+  if (list.length > 0 && report.active.length + report.expired.length === 0)
+    throw new Error('hoyo-codes: nessun codice valido nella risposta (formato cambiato?)')
   return report
 }
 

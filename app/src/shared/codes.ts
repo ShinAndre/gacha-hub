@@ -4,6 +4,19 @@ export interface CodeReport {
   source: string
   active: { code: string; rewards: string }[]
   expired: string[]
+  /** ISO date the source says it was last updated */
+  sourceUpdated?: string
+  /** source declares itself retired: its active list is not trusted */
+  retired?: boolean
+}
+
+const STALE_MS = 30 * 24 * 3600 * 1000
+
+function isStale(r: CodeReport, now: string): boolean {
+  if (r.retired) return true
+  if (!r.sourceUpdated) return false
+  const t = Date.parse(r.sourceUpdated)
+  return !Number.isNaN(t) && Date.parse(now) - t > STALE_MS
 }
 
 interface Acc {
@@ -16,7 +29,7 @@ interface Acc {
 /**
  * Merges code reports from several sources. Case-insensitive.
  * active = active somewhere, expired nowhere; uncertain = active in one, expired in another;
- * expired-only codes are dropped. Longest rewards text wins. Order: active, then uncertain.
+ * expired-only codes are dropped. Retired or >30-day-old sources contribute only their expired list. Longest rewards text wins. Order: active, then uncertain.
  */
 export function mergeCodes(reports: CodeReport[], now: string): Code[] {
   const map = new Map<string, Acc>()
@@ -30,7 +43,8 @@ export function mergeCodes(reports: CodeReport[], now: string): Code[] {
     return a
   }
   for (const r of reports) {
-    for (const c of r.active) {
+    const stale = isStale(r, now)
+    for (const c of stale ? [] : r.active) {
       const a = get(c.code)
       if (!a.activeIn.includes(r.source)) a.activeIn.push(r.source)
       if (c.rewards.length > a.rewards.length) a.rewards = c.rewards

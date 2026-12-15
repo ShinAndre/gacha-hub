@@ -19,6 +19,7 @@ describe('parseHoyoCodes', () => {
     expect(x.active).toEqual([{ code: 'A', rewards: 'r' }])
     expect(x.expired).toEqual(['B'])
   })
+  it('non-empty list with nothing parsable throws', () => expect(() => parseHoyoCodes({ codes: [{}, 5] })).toThrow())
   it('bad shape throws', () => expect(() => parseHoyoCodes({})).toThrow())
   it('schema validates', () => expect(() => hsrCodesHoyo.schema.parse(r)).not.toThrow())
 })
@@ -31,6 +32,14 @@ describe('parsePocketgamerCodes', () => {
     expect(Array.isArray(r.expired)).toBe(true)
     expect(r.active.length).toBeGreaterThan(0)
     expect(r.active[0]).toEqual({ code: 'NSJR3B97ZZ5X', rewards: '50 Stellar Jade, 10,000 Credits' })
+  })
+  it('expired codes parsed from text node', () => {
+    expect(r.expired.length).toBeGreaterThan(0)
+    expect(r.expired).toContain('FAREWELL')
+  })
+  it('source date and retired flag', () => {
+    expect(r.sourceUpdated).toBe('2026-10-04')
+    expect(r.retired).toBe(true)
   })
   it('empty html throws', () => expect(() => parsePocketgamerCodes('')).toThrow())
   it('schema validates', () => expect(() => hsrCodesPocketgamer.schema.parse(r)).not.toThrow())

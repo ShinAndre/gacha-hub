@@ -114,3 +114,11 @@ export const ShowcaseSchema = z.object({
   level: z.number(),
   characters: z.array(ShowcaseCharacterSchema)
 })
+
+export const CodeReportSchema = z.object({
+  source: z.string(),
+  active: z.array(z.object({ code: z.string(), rewards: z.string() })),
+  expired: z.array(z.string()),
+  sourceUpdated: z.string().optional(),
+  retired: z.boolean().optional()
+})
