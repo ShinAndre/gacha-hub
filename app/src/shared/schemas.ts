@@ -49,7 +49,7 @@ export const TierListSchema = z.object({
       z.object({
         mode: z.string(),
         tiers: z.array(z.string()),
-        entries: z.array(TierEntrySchema)
+        entries: z.array(TierEntrySchema).min(1)
       })
     )
     .min(1)
