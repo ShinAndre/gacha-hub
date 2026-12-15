@@ -1,7 +1,13 @@
-import { app, shell, BrowserWindow, ipcMain } from 'electron'
+import { app, shell, BrowserWindow, ipcMain, protocol } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
+import { registerImageProtocol } from './images'
+
+// Must run before app ready.
+protocol.registerSchemesAsPrivileged([
+  { scheme: 'img', privileges: { secure: true, supportFetchAPI: true } }
+])
 
 function createWindow(): void {
   // Create the browser window.
@@ -51,6 +57,8 @@ app.whenReady().then(() => {
 
   // IPC test
   ipcMain.on('ping', () => console.log('pong'))
+
+  registerImageProtocol(join(app.getPath('userData'), 'image-cache'))
 
   createWindow()
 
