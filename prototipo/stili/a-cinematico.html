@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><title>Stile A - Cinematico</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700;800&family=Saira:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--el:#8872F1;--ink:#f3f1fa;--dim:#a7a3b8;--deep:#100e1a}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;overflow:hidden;font-family:Saira,sans-serif;color:var(--ink);background:var(--deep)}
+.stage{position:fixed;inset:0;background:radial-gradient(120% 90% at 78% 40%,color-mix(in srgb,var(--el) 55%,transparent),transparent 60%),var(--deep);transition:background .6s}
+.art{position:fixed;right:-4vw;bottom:0;height:100vh;max-width:62vw;object-fit:contain;object-position:bottom right;mask-image:linear-gradient(to left,#000 55%,transparent 98%);opacity:0;transition:opacity .5s}
+.art.on{opacity:1}
+.rail{position:fixed;left:0;top:0;bottom:0;width:68px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:18px 0;background:rgba(10,8,18,.55);backdrop-filter:blur(14px);z-index:3}
+.rail button{width:44px;height:44px;border-radius:12px;border:0;background:transparent;color:var(--dim);font:600 12px Saira;cursor:pointer}
+.rail button.on{background:var(--el);color:#fff}
+.rail button:focus-visible,.roster img:focus-visible{outline:2px solid #fff;outline-offset:2px}
+main{position:relative;z-index:2;margin-left:68px;height:100vh;display:grid;grid-template-rows:auto 1fr auto;padding:22px 34px}
+.roster{display:flex;gap:10px}
+.roster img{width:54px;height:54px;border-radius:50%;background:rgba(255,255,255,.08);cursor:pointer;border:2px solid transparent;transition:transform .2s}
+.roster img.on{border-color:var(--el);transform:scale(1.12)}
+.info{align-self:center;max-width:470px}
+h1{font:800 clamp(64px,9vw,128px)/.86 "Saira Condensed";margin:0;letter-spacing:-1px}
+.sub{color:var(--dim);font-size:15px;margin:10px 0 22px}
+.lc{display:flex;gap:12px;align-items:center;margin-bottom:18px}
+.lc img{width:56px}
+.lc b{display:block;font-weight:600}
+.sets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px}
+.sets span{padding:5px 12px;border-radius:99px;background:rgba(255,255,255,.09);font-size:13px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px 26px;max-width:430px}
+.stat{display:flex;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.12);padding-bottom:5px;font-size:14px}
+.stat span{color:var(--dim)}
+.rec{margin-top:18px;font-size:13px;color:var(--dim);max-width:430px}
+.relics{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px}
+.relic{min-width:168px;padding:10px 12px;border-radius:14px;background:rgba(14,12,24,.62);backdrop-filter:blur(12px);font-size:12px}
+.relic .top{display:flex;gap:8px;align-items:center}
+.relic img{width:34px}
+.relic .main{font:700 15px "Saira Condensed";color:color-mix(in srgb,var(--el) 60%,#fff);margin:6px 0 4px}
+.relic .s{display:flex;justify-content:space-between;color:var(--dim)}
+.relic .s b{color:var(--ink);font-weight:500}
+.err{padding:40px;font-size:16px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<div class="stage"></div><img class="art" id="art" alt="">
+<nav class="rail" id="rail" aria-label="Giochi"></nav>
+<main><div class="roster" id="roster"></div><section class="info" id="info"></section><div class="relics" id="relics"></div></main>
+<script src="data.js"></script>
+<script>
+const short=["HSR","ZZZ","AK","EF","BD2","SP"];
+document.getElementById("rail").innerHTML=short.map((s,i)=>`<button class="${i?"":"on"}" title="${GAMES[i]}">${s}</button>`).join("");
+let acc;
+function show(id){const c=acc.characters.find(x=>x.id==id);document.documentElement.style.setProperty("--el",c.element.color);
+ const art=document.getElementById("art");art.classList.remove("on");art.onload=()=>art.classList.add("on");art.src=SRH+c.portrait;art.alt=c.name;
+ document.querySelectorAll(".roster img").forEach(i=>i.classList.toggle("on",i.dataset.id==id));
+ const lc=c.light_cone;
+ document.getElementById("info").innerHTML=`<h1>${esc(c.name)}</h1><div class="sub">${esc(c.path.name)}, ${esc(c.element.name)}. Livello ${c.level}, eidolon ${c.rank}</div>
+ ${lc?`<div class="lc"><img src="${SRH+lc.icon}" alt=""><div><b>${esc(lc.name)}</b><span class="sub">Livello ${lc.level}, sovrapposizione ${lc.rank}</span></div></div>`:""}
+ <div class="sets">${activeSets(c).map(s=>`<span>${esc(s.name)} (${s.num})</span>`).join("")}</div>
+ <div class="stats">${finalStats(c).slice(0,10).map(s=>`<div class="stat"><span>${esc(s.name)}</span>${s.display}</div>`).join("")}</div>
+ ${REC[c.id]?`<p class="rec">Build consigliata: ${esc(REC[c.id])}</p>`:""}`;
+ document.getElementById("relics").innerHTML=c.relics.map(r=>`<div class="relic"><div class="top"><img src="${SRH+r.icon}" alt=""><span>${esc(r.name)} +${r.level}</span></div><div class="main">${esc(r.main_affix.name)} ${esc(r.main_affix.display)}</div>${r.sub_affix.map(s=>`<div class="s">${esc(s.name)}<b>${esc(s.display)}</b></div>`).join("")}</div>`).join("")}
+loadAccount().then(j=>{acc=j;document.getElementById("roster").innerHTML=j.characters.map(c=>`<img tabindex="0" data-id="${c.id}" src="${SRH+c.icon}" alt="${esc(c.name)}" title="${esc(c.name)}" onclick="show('${c.id}')" onkeydown="if(event.key=='Enter')show('${c.id}')">`).join("");show(j.characters.find(c=>c.id=="1005")?"1005":j.characters[0].id)})
+ .catch(e=>document.getElementById("info").innerHTML=`<p class="err">${esc(e.message)}. Controlla la connessione e riapri.</p>`);
+</script></body></html>

@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Gacha Hub - prototipo</title>
+<style>
+:root{--bg:#0f1117;--panel:#161922;--panel2:#1d212c;--line:#2a2f3c;--text:#e8eaf0;--mut:#8a90a0;--acc:#8b7cf6}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px}
+.app{display:grid;grid-template-columns:220px 1fr;height:100vh}
+aside{background:var(--panel);border-right:1px solid var(--line);padding:16px 10px;display:flex;flex-direction:column;gap:4px}
+.brand{font-size:17px;font-weight:600;padding:4px 10px 14px}
+.game{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;cursor:pointer;color:var(--mut)}
+.game:hover{background:var(--panel2)}
+.game.on{background:var(--panel2);color:var(--text)}
+.dot{width:8px;height:8px;border-radius:50%}
+.sync{margin-top:auto;font-size:12px;color:var(--mut);padding:10px}
+main{display:flex;flex-direction:column;min-width:0}
+header{display:flex;align-items:center;gap:4px;border-bottom:1px solid var(--line);padding:0 20px}
+.tab{padding:14px 14px;cursor:pointer;color:var(--mut);border-bottom:2px solid transparent}
+.tab.on{color:var(--text);border-bottom-color:var(--acc)}
+.content{padding:22px 26px;overflow:auto;flex:1}
+h2{margin:0 0 4px;font-size:22px;font-weight:600}
+.mut{color:var(--mut);font-size:12px}
+.tier{display:flex;align-items:stretch;border:1px solid var(--line);border-radius:10px;margin-bottom:10px;overflow:hidden;background:var(--panel)}
+.tl{width:56px;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;color:#111}
+.tier .cards{display:flex;gap:10px;padding:10px;flex-wrap:wrap}
+.card{width:92px;cursor:pointer;text-align:center}
+.card img{width:92px;height:92px;object-fit:cover;object-position:top;border-radius:10px;background:var(--panel2);border:2px solid transparent;display:block}
+.card:hover img{border-color:var(--acc)}
+.card.no img{filter:grayscale(1);opacity:.45}
+.card span{display:block;font-size:12px;margin-top:5px}
+.grid{display:flex;gap:14px;flex-wrap:wrap}
+.detail{display:grid;grid-template-columns:300px 1fr;gap:28px}
+@media (max-width:1000px){.detail{grid-template-columns:1fr}.portrait{width:220px!important;height:290px!important}}
+@media (max-width:800px){.app{grid-template-columns:170px 1fr}}
+.portrait{width:300px;height:400px;object-fit:cover;object-position:top;border-radius:14px;background:var(--panel2)}
+.pill{display:inline-block;font-size:12px;padding:3px 10px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);margin:0 4px 4px 0}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px}
+.box h3{margin:0 0 8px;font-size:14px;font-weight:600}
+.kv{display:grid;grid-template-columns:140px 1fr;gap:6px 12px;font-size:13px}
+.kv b{color:var(--mut);font-weight:500}
+button{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer}
+button:hover{border-color:var(--acc)}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+input{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.code{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);margin-bottom:8px}
+.code .c{font-family:Consolas,monospace;font-size:15px;font-weight:600;letter-spacing:.5px}
+.warn{background:#3a2e12;border:1px solid #6b5420;color:#f0cf7a;border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:13px}
+.ok{color:#6fdc9a}
+.team{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.team img{width:52px;height:52px;border-radius:8px;object-fit:cover;object-position:top;background:var(--panel2)}
+.mate{width:52px;height:52px;border-radius:8px;background:var(--panel2);display:flex;align-items:center;justify-content:center;font-size:10px;text-align:center;color:var(--mut);padding:2px}
+.banner{font-size:11px;color:var(--mut);border:1px dashed var(--line);border-radius:8px;padding:6px 10px;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="brand">Gacha Hub</div>
+    <div id="games"></div>
+    <div class="sync" id="sync"></div>
+  </aside>
+  <main>
+    <header id="tabs"></header>
+    <div class="content" id="view"></div>
+  </main>
+</div>
+<script>
+const SRH="https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/";
+const AK="https://raw.githubusercontent.com/Aceship/Arknight-Images/main/";
+const ENKA="https://enka.network";
+const NOTE="Bozza del prototipo: nell'app vera questi dati arrivano dalla fonte all'avvio.";
+const GAMES=[
+ {id:"hsr",name:"Honkai Star Rail",color:"#8b7cf6",src:"Prydwen",account:"uid",chars:[
+  {id:"kafka",name:"Kafka",tier:"S",meta:["5★","Lightning","Nihility","DoT"],icon:SRH+"icon/character/1005.png",art:SRH+"image/character_preview/1005.png",
+   build:{"Cono di luce":"Patience Is All You Need","Reliquie":"Prisoner in Deep Confinement (4)","Ornamenti":"Firmament Frontline: Glamoth","Stat principali":"Corpo ATK%, Piedi SPD, Sfera Lightning DMG, Corda ATK%"},
+   team:[{n:"Kafka",i:SRH+"icon/character/1005.png"},{n:"Black Swan",i:SRH+"icon/character/1307.png"},{n:"Ruan Mei",i:SRH+"icon/character/1303.png"},{n:"Huohuo",i:SRH+"icon/character/1217.png"}],
+   guide:"DPS a danno nel tempo: applica DoT e li fa esplodere con abilità e ultimate. Dà il meglio con altri personaggi DoT come Black Swan."},
+  {id:"seele",name:"Seele",tier:"A",meta:["5★","Quantum","Hunt","DPS"],icon:SRH+"icon/character/1102.png",art:SRH+"image/character_preview/1102.png",
+   build:{"Cono di luce":"In the Night","Reliquie":"Genius of Brilliant Stars (4)","Ornamenti":"Rutilant Arena","Stat principali":"Corpo CRIT Rate/DMG, Piedi SPD, Sfera Quantum DMG, Corda ATK%"},
+   team:[{n:"Seele",i:SRH+"icon/character/1102.png"},{n:"Sparkle",i:SRH+"icon/character/1306.png"},{n:"Silver Wolf",i:SRH+"icon/character/1006.png"},{n:"Fu Xuan",i:SRH+"icon/character/1208.png"}],
+   guide:"DPS a bersaglio singolo: con il colpo di grazia ottiene un turno extra e potenzia il danno."}]},
+ {id:"zzz",name:"Zenless Zone Zero",color:"#f2c94c",src:"Prydwen",account:"uid",chars:[
+  {id:"ellen",name:"Ellen",tier:"S",meta:["S","Ice","Attack"],icon:ENKA+"/ui/zzz/IconRoleCircle21.png",art:ENKA+"/ui/zzz/IconRole21.png",
+   build:{"W-Engine":"Deep Sea Visitor","Dischi":"Polar Metal (4) + Woodpecker Electro (2)","Stat principali":"4 CRIT, 5 Ice DMG, 6 ATK%"},
+   team:[{n:"Ellen",i:ENKA+"/ui/zzz/IconRoleCircle21.png"},{n:"Lycaon"},{n:"Soukaku"}],
+   guide:"DPS di ghiaccio: carica gli attacchi caricati per infliggere grossi danni Ice."},
+  {id:"miyabi",name:"Miyabi",tier:"S",meta:["S","Frost","Anomaly"],icon:ENKA+"/ui/zzz/IconRoleCircle13.png",art:ENKA+"/ui/zzz/IconRole13.png",
+   build:{"W-Engine":"Hailstorm Shrine","Dischi":"letti dalla fonte","Stat principali":"letti dalla fonte"},
+   team:[{n:"Miyabi",i:ENKA+"/ui/zzz/IconRoleCircle13.png"},{n:"Yanagi"},{n:"Lycaon"}],
+   guide:"DPS anomalia Frost. Guida completa letta dalla fonte."}]},
+ {id:"ak",name:"Arknights",color:"#5bc0de",src:"community",account:"manual",chars:[
+  {id:"exu",name:"Exusiai",tier:"A",meta:["6★","Sniper","Marksman"],icon:AK+"avatars/char_103_angel.png",art:AK+"characters/char_103_angel_2.png",
+   build:{"Skill":"S3 Overloading Mode","Modulo":"letto dalla fonte","Potenziale":"letto dalla fonte"},
+   team:[{n:"Exusiai",i:AK+"avatars/char_103_angel.png"},{n:"SilverAsh",i:AK+"avatars/char_172_svrash.png"}],
+   guide:"Sniper a raffica contro bersagli aerei e terrestri."},
+  {id:"sa",name:"SilverAsh",tier:"S",meta:["6★","Guard","Lord"],icon:AK+"avatars/char_172_svrash.png",art:AK+"characters/char_172_svrash_2.png",
+   build:{"Skill":"S3 Truesilver Slash","Modulo":"letto dalla fonte","Potenziale":"letto dalla fonte"},
+   team:[{n:"SilverAsh",i:AK+"avatars/char_172_svrash.png"},{n:"Exusiai",i:AK+"avatars/char_103_angel.png"}],
+   guide:"Guard a lungo raggio: S3 infligge danni enormi a un'area davanti a sé."}]},
+ {id:"ef",name:"Arknights: Endfield",color:"#e8e2cf",src:"Epic Store (gen 2026)",account:"manual",chars:[
+  {id:"laev",name:"Laevatain",tier:"S",meta:["6★"],icon:"https://endfield.wiki.gg/images/Laevatain_icon.png",art:"https://endfield.wiki.gg/images/Laevatain_icon.png",
+   build:{"Arma":"letta dalla fonte","Equip":"letto dalla fonte"},team:[{n:"Laevatain",i:"https://endfield.wiki.gg/images/Laevatain_icon.png"},{n:"Ardelia",i:"https://endfield.wiki.gg/images/Ardelia_icon.png"}],
+   guide:"Personaggio limitato del primo banner."},
+  {id:"ard",name:"Ardelia",tier:"S",meta:["6★"],icon:"https://endfield.wiki.gg/images/Ardelia_icon.png",art:"https://endfield.wiki.gg/images/Ardelia_icon.png",
+   build:{"Arma":"letta dalla fonte","Equip":"letto dalla fonte"},team:[{n:"Ardelia",i:"https://endfield.wiki.gg/images/Ardelia_icon.png"},{n:"Laevatain",i:"https://endfield.wiki.gg/images/Laevatain_icon.png"}],
+   guide:"Guida letta dalla fonte."}]},
+ {id:"bd2",name:"Browndust 2",color:"#e07a5f",src:"Pocket Tactics",account:"manual",chars:[
+  {id:"ecl",name:"Eclipse",tier:"A",meta:["5★"],icon:"https://dotgg.gg/brown-dust-2/wp-content/uploads/sites/17/2024/03/Eclipse-__-The-Dimension-Witch.webp",art:"https://dotgg.gg/brown-dust-2/wp-content/uploads/sites/17/2024/03/Eclipse-__-The-Dimension-Witch.webp",
+   build:{"Costume":"letto dalla fonte","Skill":"letta dalla fonte"},team:[{n:"Eclipse",i:"https://dotgg.gg/brown-dust-2/wp-content/uploads/sites/17/2024/03/Eclipse-__-The-Dimension-Witch.webp"},{n:"Glacia",i:"https://dotgg.gg/brown-dust-2/wp-content/uploads/sites/17/2024/03/glaciathumb.webp"}],
+   guide:"Guida letta da DotGG."},
+  {id:"gla",name:"Glacia",tier:"A",meta:["5★"],icon:"https://dotgg.gg/brown-dust-2/wp-content/uploads/sites/17/2024/03/glaciathumb.webp",art:"https://dotgg.gg/brown-dust-2/wp-content/uploads/sites/17/2024/03/glaciathumb.webp",
+   build:{"Costume":"letto dalla fonte","Skill":"letta dalla fonte"},team:[{n:"Glacia",i:"https://dotgg.gg/brown-dust-2/wp-content/uploads/sites/17/2024/03/glaciathumb.webp"},{n:"Eclipse",i:"https://dotgg.gg/brown-dust-2/wp-content/uploads/sites/17/2024/03/Eclipse-__-The-Dimension-Witch.webp"}],
+   guide:"Guida letta da DotGG."}]},
+ {id:"sp",name:"Silver Palace",color:"#c9d1d9",src:"Icy Veins",account:"manual",chars:[
+  {id:"cin",name:"Cinderella",tier:"S",meta:["5★","Ignis","Outlaw","Striker DPS"],icon:"https://static.icy-veins.com/images/silver-palace/characters/busts/cinderella.webp",art:"https://static.icy-veins.com/images/silver-palace/characters/busts/cinderella.webp",
+   build:{"Motive":"letto dalla fonte","Stat":"letto dalla fonte"},team:[{n:"Cinderella",i:"https://static.icy-veins.com/images/silver-palace/characters/busts/cinderella.webp"},{n:"Detective",i:"https://static.icy-veins.com/images/silver-palace/characters/busts/detective.webp"}],
+   guide:"Spada di fuoco e mitragliatrice. Guida letta da Icy Veins."},
+  {id:"det",name:"Detective",tier:"S",meta:["5★","Gravitas","Hero"],icon:"https://static.icy-veins.com/images/silver-palace/characters/busts/detective.webp",art:"https://static.icy-veins.com/images/silver-palace/characters/busts/detective.webp",
+   build:{"Motive":"letto dalla fonte","Stat":"letto dalla fonte"},team:[{n:"Detective",i:"https://static.icy-veins.com/images/silver-palace/characters/busts/detective.webp"},{n:"Cinderella",i:"https://static.icy-veins.com/images/silver-palace/characters/busts/cinderella.webp"}],
+   guide:"Guida letta da Icy Veins."}]}
+];
+const TIERC={S:"#ff7f7f",A:"#ffbf7f",B:"#ffdf7f",C:"#bfff7f"};
+const TABS=["Tier list","Personaggi","Codici","Account"];
+let g=0,t=0,sel=null;
+const own=JSON.parse(localStorage.getItem("own")||"{}");
+const saveOwn=()=>localStorage.setItem("own",JSON.stringify(own));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById(id);
+const startedAt=new Date();
+
+function card(c){const G=GAMES[g];return `<div class="card ${own[G.id+c.id]?"":"no"}" onclick="sel='${c.id}';t=1;render()"><img src="${c.icon}" alt="${esc(c.name)}" loading="lazy"><span>${esc(c.name)}</span></div>`}
+function vTier(){const G=GAMES[g];return `<h2>Tier list</h2><p class="mut">Fonte: ${esc(G.src)}. Grigi: non posseduti. Prototipo: 2 personaggi, posizioni indicative.</p>`+
+ ["S","A","B","C"].map(k=>{const cs=G.chars.filter(c=>c.tier==k);return cs.length?`<div class="tier"><div class="tl" style="background:${TIERC[k]}">${k}</div><div class="cards">${cs.map(card).join("")}</div></div>`:""}).join("")}
+function vChars(){const G=GAMES[g];if(!sel)return `<h2>Personaggi</h2><p class="mut">Clicca un personaggio per build, team e guida.</p><div class="grid">${G.chars.map(card).join("")}</div>`;
+ const c=G.chars.find(x=>x.id==sel);const has=own[G.id+c.id];
+ return `<button onclick="sel=null;render()">&larr; Tutti i personaggi</button><div class="detail" style="margin-top:16px">
+ <div><img class="portrait" src="${c.art}" alt="${esc(c.name)}"></div>
+ <div><h2>${esc(c.name)}</h2><div style="margin:6px 0 10px">${c.meta.map(m=>`<span class="pill">${esc(m)}</span>`).join("")}<span class="pill">Tier ${c.tier}</span></div>
+ <p class="${has?"ok":"mut"}" style="margin:0 0 12px">${has?"Nel tuo account":"Non posseduto"} <button style="margin-left:8px" onclick="own['${G.id+c.id}']=!own['${G.id+c.id}'];saveOwn();render()">${has?"Segna non posseduto":"Segna posseduto"}</button></p>
+ <div class="box"><h3>Build consigliata</h3><div class="kv">${Object.entries(c.build).map(([k,v])=>`<b>${esc(k)}</b><span>${esc(v)}</span>`).join("")}</div></div>
+ <div class="box"><h3>Team</h3><div class="team">${c.team.map(m=>m.i?`<img src="${m.i}" title="${esc(m.n)}" alt="${esc(m.n)}">`:`<div class="mate">${esc(m.n)}</div>`).join("")}</div></div>
+ <div class="box"><h3>Guida</h3><div style="font-size:13px;line-height:1.6">${esc(c.guide)}</div></div>
+ <div class="banner">${NOTE} Fonte: ${esc(G.src)}.</div></div></div>`}
+async function vCodes(){const G=GAMES[g];
+ if(G.id!="hsr"&&G.id!="zzz")return `<h2>Codici</h2><p class="mut">Nel prototipo i codici sono live solo per HSR e ZZZ. Per ${esc(G.name)} l'app vera li leggerà dai siti della community.</p>`;
+ try{const r=await fetch("/api/codes/"+G.id);if(!r.ok)throw new Error((await r.json()).error);const j=await r.json();
+  const list=(j.codes||[]).filter(c=>c.status=="OK");
+  if(!list.length)return `<h2>Codici</h2><p>Nessun codice attivo al momento.</p>`;
+  const redeem=G.id=="hsr"?"https://hsr.hoyoverse.com/gift":"https://zenless.hoyoverse.com/redemption";
+  return `<h2>Codici attivi</h2><p class="mut">Scaricati ora, ${list.length} attivi. Fonte: hoyo-codes.</p>`+list.map(c=>`<div class="code"><div><div class="c">${esc(c.code)}</div><div class="mut">${esc(c.rewards||"")}</div></div><div style="display:flex;gap:6px"><button onclick="navigator.clipboard.writeText('${esc(c.code)}');this.textContent='Copiato'">Copia</button><button onclick="window.open('${redeem}?code=${encodeURIComponent(c.code)}')">Riscatta</button></div></div>`).join("")}
+ catch(e){return `<h2>Codici</h2><div class="warn">Fonte dei codici non raggiungibile: ${esc(e.message)}</div>`}}
+function vAcc(){const G=GAMES[g];
+ if(G.account!="uid")return `<h2>Account</h2><p>Per ${esc(G.name)} non esiste un collegamento automatico.</p><p class="mut">Segna i personaggi posseduti dalla loro scheda: vengono salvati su questo PC.</p>`;
+ return `<h2>Collega account</h2><p class="mut">Inserisci il tuo UID. Legge i personaggi in vetrina tramite Enka. Nessuna password.</p>
+ <div style="display:flex;gap:8px;margin:10px 0"><input id="uid" placeholder="UID" value="${esc(localStorage.getItem("uid_"+G.id)||"")}"><button class="pri" onclick="linkUid()">Collega</button></div><div id="accout"></div>`}
+let zzzStore=null;
+async function linkUid(){const G=GAMES[g];const uid=$("uid").value.trim();const out=$("accout");
+ if(!/^\d{6,12}$/.test(uid)){out.innerHTML=`<div class="warn">Inserisci un UID valido (solo numeri).</div>`;return}
+ localStorage.setItem("uid_"+G.id,uid);out.innerHTML=`<p class="mut">Lettura in corso...</p>`;
+ try{const r=await fetch(`/api/enka/${G.id}/${uid}`);const j=await r.json();if(!r.ok)throw new Error(j.error);
+  let nick,av=[];
+  if(G.id=="hsr"){const d=j.detailInfo||{};nick=d.nickname+" · Livello "+d.level;
+   const [cn,lc]=await Promise.all([fetch(SRH+"index_new/en/characters.json").then(r=>r.json()),fetch(SRH+"index_new/en/light_cones.json").then(r=>r.json())]);
+   av=(d.avatarDetailList||[]).map(a=>{const e=a.equipment||{};return {id:a.avatarId,name:cn[a.avatarId]?cn[a.avatarId].name:"?",lv:a.level,rank:"E"+(a.rank||0),img:SRH+"icon/character/"+a.avatarId+".png",
+    lc:e.tid?{name:lc[e.tid]?lc[e.tid].name:"?",img:SRH+"icon/light_cone/"+e.tid+".png",s:"S"+((e.rank)||1)}:null}});
+   for(const a of av){const m=G.chars.find(c=>c.name==a.name);if(m){own[G.id+m.id]=true}}saveOwn();
+   fetch("/api/mihomo/"+uid).then(r=>r.ok?r.json():null).then(m=>{EQUIP=m;document.querySelectorAll("[data-eq]").forEach(el=>el.style.cursor="pointer")}).catch(()=>{});}
+  else{if(!zzzStore)zzzStore=await (await fetch("https://raw.githubusercontent.com/EnkaNetwork/API-docs/master/store/zzz/avatars.json")).json();
+   const p=j.PlayerInfo||{};nick=p.SocialDetail&&p.SocialDetail.ProfileDetail&&p.SocialDetail.ProfileDetail.Nickname;
+   av=((p.ShowcaseDetail&&p.ShowcaseDetail.AvatarList)||[]).map(a=>({id:a.Id,lv:a.Level,img:zzzStore[a.Id]?ENKA+zzzStore[a.Id].CircleIcon:""}))}
+  out.innerHTML=`<div class="box"><h3>${esc(nick||"Giocatore")} <span class="ok" style="font-weight:400">collegato</span></h3><p class="mut">${av.length} personaggi in vetrina</p><p class="mut">Clicca un personaggio per vedere l'equipaggiamento completo.</p><div id="equip"></div><div class="grid">${av.map(a=>`<div class="box" data-eq="${esc(a.id)}" onclick="showEquip('${esc(a.id)}')" style="width:200px;margin:0;display:flex;gap:10px;align-items:center"><img src="${a.img}" alt="" style="width:64px;height:64px;border-radius:10px;background:var(--panel2)"><div><div style="font-weight:600">${esc(a.name||"")}</div><div class="mut">Lv ${esc(a.lv||"?")}${a.rank?" · "+a.rank:""}</div>${a.lc?`<div style="display:flex;gap:6px;align-items:center;margin-top:4px"><img src="${a.lc.img}" alt="" style="width:26px;height:26px"><span class="mut" style="font-size:11px">${esc(a.lc.name)} ${a.lc.s}</span></div>`:""}</div></div>`).join("")}</div></div>`}
+ catch(e){out.innerHTML=`<div class="warn">Impossibile leggere l'account: ${esc(e.message)}</div>`}}
+let EQUIP=null;
+function fmt(p){return p.percent?(p.value*100).toFixed(1)+"%":String(Math.floor(p.value))}
+function showEquip(id){const box=$("equip");
+ if(!EQUIP){box.innerHTML=`<div class="warn">Equipaggiamento non ancora caricato, riprova tra un attimo.</div>`;return}
+ const c=(EQUIP.characters||[]).find(x=>x.id==id);if(!c){box.innerHTML=`<div class="warn">Nessun dato di equip per questo personaggio.</div>`;return}
+ const tot={};for(const p of [...(c.attributes||[]),...(c.additions||[])]){if(!tot[p.field])tot[p.field]={name:p.name.replace("Base ",""),value:0,percent:p.percent,icon:p.icon};tot[p.field].value+=p.value}
+ const lcv=c.light_cone;
+ const sets=[...new Map((c.relic_sets||[]).map(s=>[s.name,s])).values()].map(s=>{const n=Math.max(...c.relic_sets.filter(x=>x.name==s.name).map(x=>x.num));return `<span class="pill">${esc(s.name)} (${n})</span>`}).join("");
+ const rec=GAMES[0].chars.find(x=>x.name==c.name);
+ box.innerHTML=`<div class="box" style="margin:12px 0 16px"><div style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap">
+  <img src="${SRH+c.preview}" alt="" style="width:150px;border-radius:12px;background:var(--panel2)">
+  <div style="flex:1;min-width:260px"><h2>${esc(c.name)} <span class="mut" style="font-size:14px">Lv ${c.level} · E${c.rank}</span></h2>
+  ${lcv?`<div style="display:flex;gap:8px;align-items:center;margin:6px 0"><img src="${SRH+lcv.icon}" style="width:40px"><div><div>${esc(lcv.name)}</div><div class="mut">Lv ${lcv.level} · S${lcv.rank}</div></div></div>`:""}
+  <div style="margin:8px 0">${sets}</div>
+  ${rec&&rec.build.Reliquie?`<div class="mut">Build consigliata (bozza): ${esc(rec.build.Reliquie)} + ${esc(rec.build.Ornamenti)}</div>`:""}
+  <h3 style="margin:12px 0 6px;font-size:14px">Statistiche finali</h3>
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 14px;font-size:13px">${Object.values(tot).map(p=>`<div style="display:flex;justify-content:space-between"><span class="mut" style="font-size:13px">${esc(p.name)}</span><b>${fmt(p)}</b></div>`).join("")}</div>
+  <h3 style="margin:12px 0 6px;font-size:14px">Tracce</h3><div>${(c.skills||[]).filter(s=>s.max_level>1).map(s=>`<span class="pill">${esc(s.type_text||s.name)}: ${s.level}/${s.max_level}</span>`).join("")}</div></div></div>
+  <h3 style="margin:14px 0 8px;font-size:14px">Reliquie</h3>
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px">${(c.relics||[]).map(r=>`<div style="background:var(--panel2);border-radius:10px;padding:10px">
+   <div style="display:flex;gap:8px;align-items:center"><img src="${SRH+r.icon}" style="width:40px"><div><div style="font-size:12px">${esc(r.name)}</div><div class="mut">+${r.level}</div></div></div>
+   <div style="margin:6px 0;font-weight:600;color:var(--acc)">${esc(r.main_affix.name)} ${esc(r.main_affix.display)}</div>
+   ${r.sub_affix.map(s=>`<div style="display:flex;justify-content:space-between;font-size:12px"><span class="mut" style="font-size:12px">${esc(s.name)}</span><span>${esc(s.display)}</span></div>`).join("")}</div>`).join("")}</div></div>`;
+ box.scrollIntoView({behavior:"smooth"})}
+async function render(){
+ $("games").innerHTML=GAMES.map((G,i)=>`<div class="game ${i==g?"on":""}" onclick="g=${i};sel=null;render()"><span class="dot" style="background:${G.color}"></span>${esc(G.name)}</div>`).join("");
+ document.documentElement.style.setProperty("--acc",GAMES[g].color=="#e8e2cf"||GAMES[g].color=="#c9d1d9"?"#8b7cf6":GAMES[g].color);
+ $("tabs").innerHTML=TABS.map((n,i)=>`<div class="tab ${i==t?"on":""}" onclick="t=${i};if(t!=1)sel=null;render()">${n}</div>`).join("");
+ $("sync").textContent="Aggiornato alle "+startedAt.toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"});
+ const v=[vTier,vChars,vCodes,vAcc][t];$("view").innerHTML=await v();}
+render();
+</script>
+</body>
+</html>

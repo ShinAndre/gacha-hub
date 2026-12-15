@@ -1,0 +1,3 @@
+<!DOCTYPE html><html><body><pre id="o"></pre><script>
+window.testUrls=async function(urls){return Promise.all(urls.map(u=>new Promise(r=>{const i=new Image();const t=setTimeout(()=>r([u,'timeout']),8000);i.onload=()=>{clearTimeout(t);r([u,'ok '+i.naturalWidth+'x'+i.naturalHeight])};i.onerror=()=>{clearTimeout(t);r([u,'ERR'])};i.src=u})))}
+</script></body></html>

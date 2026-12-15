@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><title>Stile B - Collezione</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#E9EDF4;--card:#fff;--ink:#1A2238;--dim:#5D6780;--gold:#C9A227;--violet:#7B61C9;--el:#8872F1}
+*{box-sizing:border-box}
+body{margin:0;font-family:Manrope,sans-serif;color:var(--ink);background:var(--paper);min-height:100vh}
+header{display:flex;align-items:baseline;gap:28px;padding:22px 36px 0}
+.logo{font:700 20px Unbounded}
+nav button{border:0;background:none;font:500 14px Manrope;color:var(--dim);padding:6px 0;margin-right:18px;cursor:pointer;border-bottom:2px solid transparent}
+nav button.on{color:var(--ink);border-color:var(--ink)}
+button:focus-visible,.cardc:focus-visible{outline:2px solid var(--violet);outline-offset:3px}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 430px;gap:30px;padding:22px 36px 36px}
+h2{font:700 26px Unbounded;margin:0 0 4px}
+.mut{color:var(--dim);font-size:13px}
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px;margin-top:18px}
+.cardc{position:relative;aspect-ratio:3/4;border-radius:16px;padding:3px;cursor:pointer;background:linear-gradient(150deg,#f6e7a8,var(--gold) 40%,#8a6d12 70%,#f3e2a0);transition:transform .25s}
+.cardc.r4{background:linear-gradient(150deg,#d9cff7,var(--violet) 45%,#4b3a8f 75%,#d4c8f5)}
+.cardc .in{height:100%;border-radius:13px;overflow:hidden;background:color-mix(in srgb,var(--c) 22%,#fff);position:relative}
+.cardc img{width:100%;height:100%;object-fit:cover;object-position:top}
+.cardc .nm{position:absolute;left:0;right:0;bottom:0;padding:22px 10px 8px;background:linear-gradient(transparent,rgba(16,20,36,.85));color:#fff;font:700 13px Unbounded}
+.cardc .nm small{display:block;font:500 11px Manrope;opacity:.85}
+.cardc.on{transform:translateY(-6px)}
+.cardc.on::after{content:"";position:absolute;inset:-7px;border-radius:20px;border:2px solid var(--ink)}
+.panel{background:var(--card);border-radius:22px;padding:22px;align-self:start;position:sticky;top:20px}
+.head{display:flex;gap:14px;align-items:center}
+.head img{width:72px;height:72px;border-radius:50%;background:color-mix(in srgb,var(--el) 25%,#fff)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+.chips span{font-size:12px;padding:4px 10px;border-radius:99px;background:var(--paper)}
+.lc{display:flex;gap:10px;align-items:center;padding:10px;border-radius:14px;background:var(--paper)}
+.lc img{width:44px}
+h3{font:700 13px Unbounded;margin:18px 0 8px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;font-size:13px}
+.stats div{display:flex;justify-content:space-between}
+.stats span{color:var(--dim)}
+table{width:100%;border-collapse:collapse;font-size:12px}
+td{padding:6px 4px;border-top:1px solid var(--paper);vertical-align:top}
+td img{width:30px}
+td b{display:block;color:var(--el);font-size:13px}
+.rec{font-size:12px;margin-top:10px;padding:8px 10px;border-radius:10px;background:#FFF6DA;color:#6b5410}
+@media (max-width:1050px){.wrap{grid-template-columns:1fr}.panel{position:static}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header><div class="logo">Gacha Hub</div><nav id="nav" aria-label="Giochi"></nav></header>
+<div class="wrap"><section><h2>La tua vetrina</h2><p class="mut" id="who">Caricamento account...</p><div class="shelf" id="shelf"></div></section><aside class="panel" id="panel"></aside></div>
+<script src="data.js"></script>
+<script>
+document.getElementById("nav").innerHTML=GAMES.map((g,i)=>`<button class="${i?"":"on"}">${g}</button>`).join("");
+let acc;
+function show(id){const c=acc.characters.find(x=>x.id==id);document.documentElement.style.setProperty("--el",c.element.color);
+ document.querySelectorAll(".cardc").forEach(e=>e.classList.toggle("on",e.dataset.id==id));const lc=c.light_cone;
+ document.getElementById("panel").innerHTML=`<div class="head"><img src="${SRH+c.icon}" alt=""><div><h2 style="font-size:22px">${esc(c.name)}</h2><div class="mut">Livello ${c.level}, eidolon ${c.rank}</div></div></div>
+ <div class="chips"><span>${esc(c.path.name)}</span><span>${esc(c.element.name)}</span>${activeSets(c).map(s=>`<span>${esc(s.name)} (${s.num})</span>`).join("")}</div>
+ ${lc?`<div class="lc"><img src="${SRH+lc.icon}" alt=""><div><b>${esc(lc.name)}</b><div class="mut">Livello ${lc.level}, sovrapposizione ${lc.rank}</div></div></div>`:""}
+ ${REC[c.id]?`<div class="rec">Build consigliata: ${esc(REC[c.id])}</div>`:""}
+ <h3>Statistiche finali</h3><div class="stats">${finalStats(c).slice(0,10).map(s=>`<div><span>${esc(s.name)}</span>${s.display}</div>`).join("")}</div>
+ <h3>Reliquie</h3><table>${c.relics.map(r=>`<tr><td><img src="${SRH+r.icon}" alt=""></td><td><b>${esc(r.main_affix.name)} ${esc(r.main_affix.display)}</b>${esc(r.name)} +${r.level}</td><td class="mut">${r.sub_affix.map(s=>`${esc(s.name)} ${esc(s.display)}`).join("<br>")}</td></tr>`).join("")}</table>`}
+loadAccount().then(j=>{acc=j;document.getElementById("who").textContent=`${j.player.nickname}, livello ${j.player.level}. ${j.characters.length} personaggi in vetrina.`;
+ document.getElementById("shelf").innerHTML=j.characters.map(c=>`<div class="cardc ${c.rarity<5?"r4":""}" tabindex="0" data-id="${c.id}" style="--c:${c.element.color}" onclick="show('${c.id}')" onkeydown="if(event.key=='Enter')show('${c.id}')"><div class="in"><img src="${SRH+c.preview}" alt="${esc(c.name)}"><div class="nm">${esc(c.name)}<small>Lv ${c.level}, E${c.rank}</small></div></div></div>`).join("");
+ show(j.characters.find(c=>c.id=="1005")?"1005":j.characters[0].id)})
+ .catch(e=>document.getElementById("who").textContent=e.message+". Controlla la connessione e riapri.");
+</script></body></html>

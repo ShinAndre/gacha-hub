@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><title>Stile C - Tattico</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--con:#D6D8D2;--plate:#ECEDE8;--ink:#1B1D1F;--dim:#5E625E;--haz:#F2C230;--el:#8872F1}
+*{box-sizing:border-box}
+body{margin:0;font-family:"IBM Plex Sans",sans-serif;color:var(--ink);background:var(--con);min-height:100vh}
+.bar{display:flex;align-items:stretch;background:var(--ink);color:var(--plate)}
+.brand{font:700 18px "Chakra Petch";padding:14px 22px;background:repeating-linear-gradient(-45deg,var(--haz) 0 14px,var(--ink) 14px 28px);color:var(--ink)}
+.brand span{background:var(--haz);padding:2px 8px}
+.bar button{border:0;background:none;color:#9da19c;font:600 13px "Chakra Petch";padding:0 18px;cursor:pointer}
+.bar button.on{color:var(--ink);background:var(--haz)}
+button:focus-visible,.unit:focus-visible{outline:2px solid var(--haz);outline-offset:2px}
+.units{display:flex;gap:8px;padding:14px 22px;border-bottom:2px solid var(--ink)}
+.unit{display:flex;gap:8px;align-items:center;padding:4px 12px 4px 4px;background:var(--plate);cursor:pointer;clip-path:polygon(0 0,100% 0,100% 70%,88% 100%,0 100%);font:600 13px "Chakra Petch"}
+.unit img{width:36px;height:36px;background:var(--con)}
+.unit.on{background:var(--ink);color:var(--haz)}
+.grid{display:grid;grid-template-columns:330px minmax(0,1fr) 360px;gap:18px;padding:18px 22px}
+.file{background:var(--plate);clip-path:polygon(0 0,86% 0,100% 7%,100% 100%,14% 100%,0 93%);position:relative}
+.file img{width:100%;height:430px;object-fit:cover;object-position:top;display:block;background:color-mix(in srgb,var(--el) 30%,var(--con))}
+.file .tag{padding:12px 16px 18px}
+.file h1{font:700 38px/1 "Chakra Petch";margin:0}
+.file .el{display:inline-block;margin-top:8px;padding:3px 10px;background:var(--el);color:#fff;font:600 12px "Chakra Petch"}
+.dim{color:var(--dim);font-size:13px}
+h2{font:700 15px "Chakra Petch";margin:0 0 10px;padding-left:10px;border-left:4px solid var(--haz)}
+.box{background:var(--plate);padding:16px;margin-bottom:16px}
+.lc{display:flex;gap:12px;align-items:center}
+.lc img{width:52px}
+.sets{margin-top:10px;display:flex;gap:6px;flex-wrap:wrap}
+.sets span{font:600 12px "Chakra Petch";padding:3px 9px;border:1.5px solid var(--ink)}
+.row{display:grid;grid-template-columns:130px 1fr 64px;gap:10px;align-items:center;font-size:13px;margin:6px 0}
+.track{height:8px;background:var(--con)}
+.track i{display:block;height:100%;background:var(--ink)}
+.row b{text-align:right;font-family:"Chakra Petch"}
+.rec{font-size:12px;margin-top:10px;padding:8px 10px;background:var(--haz)}
+.relic{display:grid;grid-template-columns:40px 1fr;gap:10px;padding:10px 0;border-top:1.5px solid var(--con)}
+.relic img{width:40px}
+.relic b{font-family:"Chakra Petch";display:block}
+.relic .subs{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;font-size:12px;color:var(--dim)}
+@media (max-width:1150px){.grid{grid-template-columns:300px 1fr}.grid>:last-child{grid-column:1/-1}}
+</style></head><body>
+<div class="bar"><div class="brand"><span>GACHA HUB</span></div><div id="nav" style="display:flex"></div></div>
+<div class="units" id="units"></div>
+<div class="grid"><div class="file" id="file"></div><div id="mid"></div><div class="box" id="relics"></div></div>
+<script src="data.js"></script>
+<script>
+document.getElementById("nav").innerHTML=GAMES.map((g,i)=>`<button class="${i?"":"on"}">${g}</button>`).join("");
+const MAX={hp:5000,atk:4000,def:2500,spd:180,crit_rate:1,crit_dmg:3,effect_hit:1.2,sp_rate:1.3,effect_res:1,break_dmg:3,heal_rate:.5};
+let acc;
+function show(id){const c=acc.characters.find(x=>x.id==id);document.documentElement.style.setProperty("--el",c.element.color);
+ document.querySelectorAll(".unit").forEach(e=>e.classList.toggle("on",e.dataset.id==id));const lc=c.light_cone;
+ document.getElementById("file").innerHTML=`<img src="${SRH+c.preview}" alt="${esc(c.name)}"><div class="tag"><h1>${esc(c.name)}</h1><span class="el">${esc(c.element.name)}</span> <span class="dim">${esc(c.path.name)}, Lv ${c.level}, E${c.rank}</span></div>`;
+ const st=finalStats(c).slice(0,10);
+ document.getElementById("mid").innerHTML=`<div class="box"><h2>Equipaggiamento</h2>${lc?`<div class="lc"><img src="${SRH+lc.icon}" alt=""><div><b>${esc(lc.name)}</b><div class="dim">Livello ${lc.level}, sovrapposizione ${lc.rank}</div></div></div>`:""}<div class="sets">${activeSets(c).map(s=>`<span>${esc(s.name)} ${s.num}</span>`).join("")}</div>${REC[c.id]?`<div class="rec">Consigliato: ${esc(REC[c.id])}</div>`:""}</div>
+ <div class="box"><h2>Statistiche finali</h2>${st.map(s=>{const m=MAX[s.field]||(s.percent?1:5000);const p=Math.min(100,s.value/m*100);return `<div class="row"><span>${esc(s.name)}</span><div class="track"><i style="width:${p}%"></i></div><b>${s.display}</b></div>`}).join("")}</div>`;
+ document.getElementById("relics").innerHTML=`<h2>Reliquie</h2>`+c.relics.map(r=>`<div class="relic"><img src="${SRH+r.icon}" alt=""><div><b>${esc(r.main_affix.name)} ${esc(r.main_affix.display)}</b><div class="dim" style="font-size:12px;margin-bottom:4px">${esc(r.name)} +${r.level}</div><div class="subs">${r.sub_affix.map(s=>`<span>${esc(s.name)} ${esc(s.display)}</span>`).join("")}</div></div></div>`).join("")}
+loadAccount().then(j=>{acc=j;document.getElementById("units").innerHTML=j.characters.map(c=>`<div class="unit" tabindex="0" data-id="${c.id}" onclick="show('${c.id}')" onkeydown="if(event.key=='Enter')show('${c.id}')"><img src="${SRH+c.icon}" alt="">${esc(c.name)}</div>`).join("");show(j.characters.find(c=>c.id=="1005")?"1005":j.characters[0].id)})
+ .catch(e=>document.getElementById("mid").innerHTML=`<div class="box">${esc(e.message)}. Controlla la connessione e riapri.</div>`);
+</script></body></html>
