@@ -17,9 +17,10 @@ export function matchCharacter(
   aliases: Record<string, string> = {}
 ): Character | null {
   const key = normalizeName(name)
+  if (!key) return null
   const direct = chars.find((c) => normalizeName(c.name) === key)
   if (direct) return direct
+  if (!Object.hasOwn(aliases, key)) return null
   const canonical = aliases[key]
-  if (canonical === undefined) return null
   return chars.find((c) => normalizeName(c.name) === canonical) ?? null
 }

@@ -26,6 +26,14 @@ describe('matchCharacter', () => {
     const aliases = { imbibitorlunae: 'danhengimbibitorlunae' }
     expect(matchCharacter('Imbibitor Lunae', chars, aliases)?.id).toBe('1213')
   })
+  it('returns null for input that normalizes to empty', () => {
+    const withSymbol = [...chars, mk('9', '★')]
+    expect(matchCharacter('★★', withSymbol)).toBeNull()
+  })
+  it('ignores inherited Object.prototype keys as aliases', () => {
+    expect(matchCharacter('constructor', chars)).toBeNull()
+    expect(matchCharacter('constructor', chars, {})).toBeNull()
+  })
   it('returns null when unknown', () => {
     expect(matchCharacter('Personaggio Inesistente', chars)).toBeNull()
   })
