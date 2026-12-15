@@ -8,7 +8,9 @@ import { refreshAll } from './refresh'
 import { providersFor } from './providers/registry'
 import type { Provider } from './providers/types'
 import { characterImageUrls } from './providers/hsr/characters'
-import { fetchBuffer } from './http'
+import { fetchBuffer, fetchJson } from './http'
+import { mihomoUrl, mergeOwned, parseMihomo } from './providers/hsr/account-mihomo'
+import { readCache, writeCache } from './cache'
 import { prefetchImages, type FetchBuf } from './images'
 
 export async function openExternalChecked(
@@ -55,6 +57,7 @@ export interface IpcDeps {
   getWindow: () => BrowserWindow | null
   providers?: Provider<unknown>[]
   fetchBuf?: FetchBuf
+  fetchJson?: <T>(url: string) => Promise<T>
 }
 
 export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promise<void>) {
@@ -66,6 +69,7 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
   let prefetching = false
   let imageProgress: { done: number; total: number } | null = null
   const fetchBuf = deps.fetchBuf ?? fetchBuffer
+  const getJson = deps.fetchJson ?? fetchJson
   const emitImages = (): void =>
     safeEmit(() => {
       const w = deps.getWindow()
@@ -124,8 +128,40 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
       return stubResult<Build>(game, 'build')
     },
     linkAccount: async (game: GameId, uid: string): Promise<Result<Showcase>> => {
-      void uid
-      return stubResult<Showcase>(game, 'account')
+      const providerId = `${game}.account`
+      const fail = (error: string, data: Showcase | null = null): Result<Showcase> => ({
+        state: { providerId, kind: 'account', label: 'Mihomo', state: 'error', error },
+        data
+      })
+      if (!GAMES.some((g) => g.id === game)) return fail('Gioco non riconosciuto.')
+      if (game !== 'hsr') return fail('Collegamento account non disponibile per questo gioco.')
+      if (typeof uid !== 'string' || !/^\d{9,10}$/.test(uid))
+        return fail('UID non valido: servono 9 o 10 cifre.')
+      const url = mihomoUrl(uid)
+      try {
+        const showcase = parseMihomo(await getJson<unknown>(url), uid)
+        const cur = await loadSettings(settingsFile)
+        await updateSettings(settingsFile, {
+          uid: { [game]: uid },
+          owned: { [game]: mergeOwned(cur.owned[game] ?? [], showcase) }
+        })
+        const fetchedAt = new Date().toISOString()
+        await writeCache(cacheDir, { providerId, sourceUrl: url, fetchedAt, data: showcase })
+        return {
+          state: { providerId, kind: 'account', label: 'Mihomo', state: 'fresh', fetchedAt },
+          data: showcase
+        }
+      } catch (e) {
+        console.error('collegamento account fallito', e)
+        // Failed lookup: settings and cache stay untouched; hand back the saved showcase if any.
+        const saved = await loadSettings(settingsFile)
+        const cached = await readCache<Showcase>(cacheDir, providerId)
+        const keep = cached && cached.data.uid === saved.uid[game] ? cached.data : null
+        return fail(
+          "Impossibile leggere la vetrina: controlla l'UID, che la vetrina sia pubblica nel gioco e che Mihomo sia raggiungibile.",
+          keep
+        )
+      }
     },
     openExternal: (url: string): Promise<void> => openExternalChecked(url, openExternal),
     clearCache: async (): Promise<void> => {
