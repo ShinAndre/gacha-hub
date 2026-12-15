@@ -1,0 +1,98 @@
+export type GameId = 'hsr' | 'zzz' | 'ak' | 'ef' | 'bd2' | 'sp' | 'czn'
+export type SourceKind = 'characters' | 'tier' | 'build' | 'codes' | 'account'
+
+export interface SourceState {
+  providerId: string
+  kind: SourceKind
+  label: string
+  state: 'fresh' | 'saved' | 'error'
+  fetchedAt?: string
+  error?: string
+}
+
+export interface Cached<T> {
+  providerId: string
+  sourceUrl: string
+  fetchedAt: string
+  data: T
+}
+
+export interface Character {
+  id: string
+  game: GameId
+  name: string
+  rarity: number
+  element?: string
+  path?: string
+  icon: string
+  art: string
+  card?: string
+}
+
+export interface TierEntry {
+  characterId: string | null
+  sourceName: string
+  sourceIcon?: string
+  tier: string
+  role?: string
+}
+
+export interface TierList {
+  source: string
+  sourceUrl: string
+  modes: { mode: string; tiers: string[]; entries: TierEntry[] }[]
+}
+
+export interface Build {
+  characterId: string
+  source: string
+  sourceUrl: string
+  weapons: string[]
+  sets: string[]
+  planars: string[]
+  mainStats: Record<string, string>
+  subStats: string[]
+  skillPriority: string | null
+  teams: { name: string; members: string[] }[]
+  summary: string
+}
+
+export interface Code {
+  code: string
+  rewards: string
+  status: 'active' | 'uncertain'
+  seenActiveIn: string[]
+  seenExpiredIn: string[]
+  lastSeen: string
+}
+
+export interface Stat {
+  field: string
+  name: string
+  display: string
+}
+
+export interface ShowcaseCharacter {
+  id: string
+  name: string
+  level: number
+  rank: number
+  element: { name: string; color: string }
+  path: string
+  icon: string
+  preview: string
+  portrait: string
+  lightCone: { name: string; level: number; rank: number; icon: string } | null
+  relics: { name: string; level: number; icon: string; main: Stat; subs: Stat[] }[]
+  sets: { name: string; num: number }[]
+  finalStats: Stat[]
+  skills: { name: string; level: number; max: number }[]
+}
+
+export interface Showcase {
+  game: GameId
+  uid: string
+  nickname: string
+  level: number
+  characters: ShowcaseCharacter[]
+}
