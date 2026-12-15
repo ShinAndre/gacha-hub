@@ -142,3 +142,25 @@ describe('games', () => {
     expect(GAMES.filter((g) => g.implemented).map((g) => g.id)).toEqual(['hsr'])
   })
 })
+
+describe('refreshAll extras', () => {
+  it('skips disabledProviders (no state emitted)', async () => {
+    const seen: string[] = []
+    const a = mk(async () => ({ entries: ['a'] }), { id: 'a' })
+    const b = mk(async () => ({ entries: ['b'] }), { id: 'b' })
+    await refreshAll(['hsr'], 'hsr', [a, b], dir, (s) => seen.push(s.providerId), ['b'])
+    expect(seen).toEqual(['a'])
+  })
+  it('onUpdate throwing does not abort the refresh', async () => {
+    const seen: string[] = []
+    const a = mk(async () => ({ entries: ['a'] }), { id: 'a' })
+    const b = mk(async () => ({ entries: ['b'] }), { id: 'b' })
+    await expect(
+      refreshAll(['hsr'], 'hsr', [a, b], dir, (s) => {
+        seen.push(s.providerId)
+        throw new Error('window closed')
+      })
+    ).resolves.toBeUndefined()
+    expect(seen.sort()).toEqual(['a', 'b'])
+  })
+})

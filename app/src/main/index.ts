@@ -1,13 +1,16 @@
-import { app, shell, BrowserWindow, ipcMain, protocol } from 'electron'
+import { app, shell, BrowserWindow, protocol } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { registerImageProtocol } from './images'
+import { registerIpc } from './ipc'
 
 // Must run before app ready.
 protocol.registerSchemesAsPrivileged([
   { scheme: 'img', privileges: { secure: true, supportFetchAPI: true } }
 ])
+
+let mainWin: BrowserWindow | null = null
 
 function createWindow(): void {
   // Create the browser window.
@@ -19,8 +22,15 @@ function createWindow(): void {
     ...(process.platform === 'linux' ? { icon } : {}),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
-      sandbox: false
+      sandbox: false,
+      contextIsolation: true,
+      nodeIntegration: false
     }
+  })
+
+  mainWin = mainWindow
+  mainWindow.on('closed', () => {
+    if (mainWin === mainWindow) mainWin = null
   })
 
   mainWindow.on('ready-to-show', () => {
@@ -28,7 +38,7 @@ function createWindow(): void {
   })
 
   mainWindow.webContents.setWindowOpenHandler((details) => {
-    shell.openExternal(details.url)
+    if (details.url.startsWith('https://')) shell.openExternal(details.url)
     return { action: 'deny' }
   })
 
@@ -55,12 +65,13 @@ app.whenReady().then(() => {
     optimizer.watchWindowShortcuts(window)
   })
 
-  // IPC test
-  ipcMain.on('ping', () => console.log('pong'))
-
-  registerImageProtocol(join(app.getPath('userData'), 'image-cache'))
+  const userData = app.getPath('userData')
+  registerImageProtocol(join(userData, 'images'))
+  const ipc = registerIpc({ userData, getWindow: () => mainWin })
 
   createWindow()
+  // Startup refresh: current game (settings.lastGame) first; results go to the renderer.
+  void ipc.refreshAll().catch((e) => console.error('refreshAll fallito', e))
 
   app.on('activate', function () {
     // On macOS it's common to re-create a window in the app when the

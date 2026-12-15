@@ -37,7 +37,11 @@ export async function refreshGame(
       .filter((p) => p.game === game)
       .map(async (p) => {
         const r = await runProvider(p, cacheDir)
-        onUpdate(r.state, r.data)
+        try {
+          onUpdate(r.state, r.data)
+        } catch {
+          /* a failing listener (e.g. closed window) must not abort the refresh */
+        }
       })
   )
 }
@@ -47,8 +51,10 @@ export async function refreshAll(
   current: GameId,
   providers: Provider<unknown>[],
   cacheDir: string,
-  onUpdate: (s: SourceState, data: unknown) => void
+  onUpdate: (s: SourceState, data: unknown) => void,
+  disabledProviders: string[] = []
 ): Promise<void> {
   const games = [current, ...order.filter((g) => g !== current)]
-  for (const g of games) await refreshGame(g, providers, cacheDir, onUpdate)
+  const active = providers.filter((p) => !disabledProviders.includes(p.id))
+  for (const g of games) await refreshGame(g, active, cacheDir, onUpdate)
 }
