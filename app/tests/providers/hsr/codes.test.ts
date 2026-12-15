@@ -1,0 +1,45 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { hsrCodesHoyo, parseHoyoCodes } from '../../../src/main/providers/hsr/codes-hoyo'
+import { hsrCodesPocketgamer, parsePocketgamerCodes } from '../../../src/main/providers/hsr/codes-pocketgamer'
+import { providersFor } from '../../../src/main/providers/registry'
+
+const fx = (f: string): string => readFileSync(join(__dirname, '../../../fixtures/hsr', f), 'utf8')
+
+describe('parseHoyoCodes', () => {
+  const r = parseHoyoCodes(JSON.parse(fx('hoyo-codes.json')))
+  it('has active codes', () => {
+    expect(r.source).toBe('hoyo-codes')
+    expect(r.active.length).toBeGreaterThan(0)
+    expect(r.active.some((c) => c.code === 'STARRAILGIFT')).toBe(true)
+  })
+  it('non-OK status goes to expired', () => {
+    const x = parseHoyoCodes({ codes: [{ code: 'A', status: 'OK', rewards: 'r' }, { code: 'B', status: 'NOT_OK', rewards: '' }] })
+    expect(x.active).toEqual([{ code: 'A', rewards: 'r' }])
+    expect(x.expired).toEqual(['B'])
+  })
+  it('bad shape throws', () => expect(() => parseHoyoCodes({})).toThrow())
+  it('schema validates', () => expect(() => hsrCodesHoyo.schema.parse(r)).not.toThrow())
+})
+
+describe('parsePocketgamerCodes', () => {
+  const r = parsePocketgamerCodes(fx('pocketgamer-codes.html'))
+  it('active and expired are arrays, active non-empty', () => {
+    expect(r.source).toBe('PocketGamer')
+    expect(Array.isArray(r.active)).toBe(true)
+    expect(Array.isArray(r.expired)).toBe(true)
+    expect(r.active.length).toBeGreaterThan(0)
+    expect(r.active[0]).toEqual({ code: 'NSJR3B97ZZ5X', rewards: '50 Stellar Jade, 10,000 Credits' })
+  })
+  it('empty html throws', () => expect(() => parsePocketgamerCodes('')).toThrow())
+  it('schema validates', () => expect(() => hsrCodesPocketgamer.schema.parse(r)).not.toThrow())
+})
+
+describe('registry', () => {
+  it('registers both code providers', () => {
+    const ids = providersFor('hsr').map((p) => p.id)
+    expect(ids).toContain('hsr.codes.hoyo')
+    expect(ids).toContain('hsr.codes.pocketgamer')
+  })
+})

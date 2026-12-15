@@ -48,8 +48,8 @@ describe('characterImageUrls', () => {
 })
 
 describe('registry', () => {
-  it('hsr has characters and tier providers, others none', () => {
-    expect(providersFor('hsr').map((p) => p.id)).toEqual(['hsr.characters', 'hsr.tier.prydwen'])
+  it('hsr has characters, tier and codes providers, others none', () => {
+    expect(providersFor('hsr').map((p) => p.id)).toEqual(['hsr.characters', 'hsr.tier.prydwen', 'hsr.codes.hoyo', 'hsr.codes.pocketgamer'])
     expect(providersFor('zzz')).toEqual([])
   })
 })
