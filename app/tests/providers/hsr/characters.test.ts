@@ -1,0 +1,43 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { characterImageUrls, hsrCharacters, parseCharacters } from '../../../src/main/providers/hsr/characters'
+import { providersFor } from '../../../src/main/providers/registry'
+
+const json = JSON.parse(readFileSync(join(__dirname, '../../../fixtures/hsr/characters.json'), 'utf8'))
+
+describe('parseCharacters', () => {
+  const list = parseCharacters(json)
+  it('returns > 50 entries', () => expect(list.length).toBeGreaterThan(50))
+  it('maps Kafka', () => {
+    const k = list.find((c) => c.id === '1005')!
+    expect(k.name).toBe('Kafka')
+    expect(k.rarity).toBe(5)
+    expect(k.game).toBe('hsr')
+    expect(k.element).toBe('Thunder')
+    expect(k.path).toBe('Warlock')
+    expect(k.icon).toMatch(/^https:\/\/.*icon\/character\/1005\.png$/)
+    expect(k.art).toMatch(/image\/character_preview\/1005\.png$/)
+  })
+  it('drops entries without name or id, keeps the rest', () => {
+    const r = parseCharacters({ a: { id: '1', name: 'A', rarity: 4 }, b: { id: '2', rarity: 4 }, c: { name: 'C' } })
+    expect(r.map((c) => c.id)).toEqual(['1'])
+  })
+  it('non-object input gives empty list', () => expect(parseCharacters(null)).toEqual([]))
+  it('schema validates parsed fixture', () => expect(() => hsrCharacters.schema.parse(list)).not.toThrow())
+})
+
+describe('characterImageUrls', () => {
+  it('icon, art and portrait per character', () => {
+    const urls = characterImageUrls(parseCharacters(json).filter((c) => c.id === '1005'))
+    expect(urls).toHaveLength(3)
+    expect(urls[2]).toMatch(/image\/character_portrait\/1005\.png$/)
+  })
+})
+
+describe('registry', () => {
+  it('hsr has characters provider, others none', () => {
+    expect(providersFor('hsr').map((p) => p.id)).toEqual(['hsr.characters'])
+    expect(providersFor('zzz')).toEqual([])
+  })
+})

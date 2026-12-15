@@ -78,3 +78,63 @@ describe('handlers', () => {
     await rm(dir, { recursive: true, force: true })
   })
 })
+
+describe('image prefetch', () => {
+  const chars = [
+    { id: '1005', game: 'hsr', name: 'Kafka', rarity: 5, icon: 'https://x.test/i.png', art: 'https://x.test/a.png' }
+  ]
+  const mk = (id: string, data: unknown, fail = false): Provider<unknown> => ({
+    id,
+    game: 'hsr',
+    kind: 'characters',
+    label: 'C',
+    sourceUrl: 'https://x.test',
+    schema: z.any(),
+    fetch: async () => {
+      if (fail) throw new Error('boom')
+      return data
+    }
+  })
+  const wait = async (cond: () => boolean): Promise<void> => {
+    for (let i = 0; i < 100 && !cond(); i++) await new Promise((r) => setTimeout(r, 10))
+  }
+
+  it('prefetches after fresh hsr.characters, progress via snapshot', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'gh-ipc-'))
+    const fetched: string[] = []
+    const h = createHandlers(
+      {
+        userData: dir,
+        getWindow: () => null,
+        providers: [mk('hsr.characters', chars)],
+        fetchBuf: async (u) => {
+          fetched.push(u)
+          return Buffer.from('x')
+        }
+      },
+      async () => {}
+    )
+    expect(await h.getImageProgress()).toBeNull()
+    await h.refreshAll()
+    await wait(() => fetched.length >= 3)
+    expect(fetched).toHaveLength(3)
+    expect(fetched.some((u) => u.endsWith('image/character_portrait/1005.png'))).toBe(true)
+    await wait(() => false) // let progress settle
+    expect(await h.getImageProgress()).toEqual({ done: 3, total: 3 })
+    await rm(dir, { recursive: true, force: true })
+  })
+
+  it('does not prefetch when refresh fails', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'gh-ipc-'))
+    const fetchBuf = vi.fn(async () => Buffer.from('x'))
+    const h = createHandlers(
+      { userData: dir, getWindow: () => null, providers: [mk('hsr.characters', null, true)], fetchBuf },
+      async () => {}
+    )
+    await h.refreshAll()
+    await new Promise((r) => setTimeout(r, 50))
+    expect(fetchBuf).not.toHaveBeenCalled()
+    expect(await h.getImageProgress()).toBeNull()
+    await rm(dir, { recursive: true, force: true })
+  })
+})

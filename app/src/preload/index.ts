@@ -15,6 +15,15 @@ const hub = {
   },
   getSources: (): Promise<{ state: SourceState; data: unknown }[]> =>
     ipcRenderer.invoke('hub:getSources'),
+  onImages: (cb: (p: { done: number; total: number } | null) => void): (() => void) => {
+    const listener = (_e: unknown, p: { done: number; total: number } | null): void => cb(p)
+    ipcRenderer.on('hub:images', listener)
+    return () => {
+      ipcRenderer.removeListener('hub:images', listener)
+    }
+  },
+  getImageProgress: (): Promise<{ done: number; total: number } | null> =>
+    ipcRenderer.invoke('hub:getImageProgress'),
   refreshAll: (): Promise<void> => ipcRenderer.invoke('hub:refreshAll'),
   getBuild: (
     game: GameId,

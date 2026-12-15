@@ -2,11 +2,14 @@ import { rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { BrowserWindow } from 'electron'
 import { GAMES } from '../shared/games'
-import type { Build, GameId, Showcase, SourceState } from '../shared/types'
+import type { Build, Character, GameId, Showcase, SourceState } from '../shared/types'
 import { loadSettings, updateSettings, type Settings } from './settings'
 import { refreshAll } from './refresh'
 import { providersFor } from './providers/registry'
 import type { Provider } from './providers/types'
+import { characterImageUrls } from './providers/hsr/characters'
+import { fetchBuffer } from './http'
+import { prefetchImages, type FetchBuf } from './images'
 
 export async function openExternalChecked(
   url: string,
@@ -51,6 +54,7 @@ export interface IpcDeps {
   userData: string
   getWindow: () => BrowserWindow | null
   providers?: Provider<unknown>[]
+  fetchBuf?: FetchBuf
 }
 
 export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promise<void>) {
@@ -59,7 +63,25 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
   const imagesDir = join(deps.userData, 'images')
   const snapshot = new Map<string, { state: SourceState; data: unknown }>()
   let inflight: Promise<void> | null = null
+  let imageProgress: { done: number; total: number } | null = null
+  const fetchBuf = deps.fetchBuf ?? fetchBuffer
+  const emitImages = (): void =>
+    safeEmit(() => {
+      const w = deps.getWindow()
+      if (w && !w.isDestroyed()) w.webContents.send('hub:images', imageProgress)
+    })
+  // Background prefetch after a successful hsr.characters refresh; never blocks or throws.
+  const startPrefetch = (chars: Character[]): void => {
+    const urls = characterImageUrls(chars)
+    imageProgress = { done: 0, total: new Set(urls).size }
+    emitImages()
+    void prefetchImages(imagesDir, urls, fetchBuf, (done, total) => {
+      imageProgress = { done, total }
+      emitImages()
+    }).catch((e) => console.error('prefetch immagini fallito', e))
+  }
   return {
+    getImageProgress: async (): Promise<{ done: number; total: number } | null> => imageProgress,
     getSources: async (): Promise<{ state: SourceState; data: unknown }[]> => [...snapshot.values()],
     getSettings: (): Promise<Settings> => loadSettings(settingsFile),
     setSettings: (patch: Partial<Settings>): Promise<Settings> =>
@@ -76,6 +98,8 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
         cacheDir,
         (state, data) => {
           snapshot.set(state.providerId, { state, data })
+          if (state.providerId === 'hsr.characters' && state.state === 'fresh' && Array.isArray(data))
+            startPrefetch(data as Character[])
           safeEmit(() => {
             const w = deps.getWindow()
             if (w && !w.isDestroyed()) w.webContents.send('hub:source', state, data)
@@ -110,6 +134,7 @@ export function registerIpc(deps: IpcDeps): ReturnType<typeof createHandlers> {
   const h = createHandlers(deps, (u) => shell.openExternal(u))
   ipcMain.handle('hub:getSettings', () => h.getSettings())
   ipcMain.handle('hub:setSettings', (_e, patch: Partial<Settings>) => h.setSettings(patch))
+  ipcMain.handle('hub:getImageProgress', () => h.getImageProgress())
   ipcMain.handle('hub:getSources', () => h.getSources())
   ipcMain.handle('hub:refreshAll', () => h.refreshAll())
   ipcMain.handle('hub:getBuild', (_e, g: GameId, id: string) => h.getBuild(g, id))
