@@ -36,7 +36,7 @@ function runSerialized<T>(url: string, task: () => Promise<T>): Promise<T> {
   return run
 }
 
-async function attempt(url: string, timeoutMs: number): Promise<{ res?: Response; err?: HttpError; retry: boolean }> {
+async function attempt(url: string, timeoutMs: number): Promise<{ text?: string; err?: HttpError; retry: boolean }> {
   const controller = new AbortController()
   let timedOut = false
   const timer = setTimeout(() => {
@@ -48,7 +48,8 @@ async function attempt(url: string, timeoutMs: number): Promise<{ res?: Response
       headers: { 'User-Agent': USER_AGENT },
       signal: controller.signal
     })
-    if (res.ok) return { res, retry: false }
+    if (res.ok) return { text: await res.text(), retry: false }
+    await res.body?.cancel().catch(() => undefined)
     return { err: new HttpError(`HTTP ${res.status} per ${url}`, url, res.status), retry: res.status >= 500 }
   } catch (e) {
     const msg = timedOut ? `timeout dopo ${timeoutMs} ms per ${url}` : `errore di rete per ${url}: ${(e as Error).message}`
@@ -65,14 +66,7 @@ export function fetchText(url: string, opts: FetchOpts = {}): Promise<string> {
     let last: HttpError | undefined
     for (let i = 0; i <= retries; i++) {
       const r = await attempt(url, timeoutMs)
-      if (r.res) {
-        try {
-          return await r.res.text()
-        } catch (e) {
-          last = new HttpError(`lettura risposta fallita per ${url}: ${(e as Error).message}`, url)
-          continue
-        }
-      }
+      if (r.text !== undefined) return r.text
       last = r.err
       if (!r.retry) break
     }

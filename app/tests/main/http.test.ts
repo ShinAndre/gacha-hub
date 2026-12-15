@@ -48,6 +48,21 @@ describe('http', () => {
     expect(err.message).toContain('timeout')
   })
 
+  it('times out while reading body', async () => {
+    const fetchMock = vi.fn().mockImplementation(async (_url: string, init: RequestInit) => {
+      const body = new ReadableStream({
+        start(controller) {
+          init.signal?.addEventListener('abort', () => controller.error(new DOMException('aborted', 'AbortError')))
+        }
+      })
+      return new Response(body, { status: 200 })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const err = await fetchText('https://a.test/x', { timeoutMs: 50, retries: 0 }).catch((e) => e)
+    expect(err).toBeInstanceOf(HttpError)
+    expect(err.message).toContain('timeout')
+  })
+
   it('serializes per host', async () => {
     let active = 0
     let maxActive = 0
