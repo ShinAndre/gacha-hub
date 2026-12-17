@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { Build, BuildVariant, Code, SourceState } from '../../src/shared/types'
 import { parseMihomo } from '../../src/main/providers/hsr/account-mihomo'
 import raw from '../../fixtures/hsr/mihomo-700000000.json'
@@ -110,8 +110,9 @@ describe('CodesView source dates', () => {
       vi.stubGlobal('navigator', { clipboard: { writeText: vi.fn().mockResolvedValue(undefined) } })
       const err = vi.spyOn(console, 'error').mockImplementation(() => {})
       const { unmount } = render(<CodesView codes={[code()]} sources={[]} />)
-      fireEvent.click(screen.getByRole('button', { name: 'Copia' }))
-      await vi.advanceTimersByTimeAsync(0)
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Copia' }))
+      })
       expect(screen.getByText('Copiato')).toBeTruthy()
       expect(vi.getTimerCount()).toBe(1)
       unmount()
