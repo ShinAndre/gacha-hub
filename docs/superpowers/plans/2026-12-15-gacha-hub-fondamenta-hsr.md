@@ -188,42 +188,49 @@ tests/...                      speculari a src/
 - [ ] **Step 1: Test che falliscono** (sulla fixture): `parseCharacters` restituisce più di 50 voci; quella con `id === "1005"` ha `name === "Kafka"`, `rarity === 5` e un'icona che finisce con `icon/character/1005.png`.
 - [ ] **Step 2:** FAIL. **Step 3:** Implementare. **Step 4:** PASS. Commit.
 
-### Task 7: Tier list HSR da Prydwen
+### Task 7: Tier list HSR da Game8 + Beebom (rifatto il 2026-12-17)
 
-**Files:** Create `src/main/providers/hsr/tier-prydwen.ts`, `fixtures/hsr/prydwen-tier.html`. Test `tests/providers/hsr/tier-prydwen.test.ts`.
+> Prydwen risponde 403 (Cloudflare) all'User-Agent onesto e non lo aggiriamo. Decisione dell'utente: i dati vengono da Game8; nell'interfaccia ci sarà un pulsante "Apri su Prydwen" che apre `https://www.prydwen.gg/star-rail/tier-list` nel browser di sistema (Task 11). Il commit 0299ac7 (parser Prydwen, alias) resta come riferimento: `HSR_ALIASES` e `NAME_OVERRIDES` si tengono, `tier-prydwen.ts` si rimuove insieme alla sua voce nel registro.
 
-**Interfaces:**
-- Produces: `parsePrydwenTier(html: string): TierList`, `hsrTierPrydwen: Provider<TierList>` con id `hsr.tier.prydwen` e URL `https://www.prydwen.gg/star-rail/tier-list`.
-- L'abbinamento `characterId` si fa nel renderer con `matchCharacter`: il provider salva `sourceName` e `sourceIcon` così come li trova.
+**Regole sulle fonti** (approvate dall'utente, valgono per tutti i giochi):
+- Ogni `TierList` riporta `sourceUpdated?: string` (data ISO letta dalla pagina: JSON-LD `dateModified` oppure "Last updated on: …"/"Updated: …") e `version?: string` (es. "4.7", se la pagina la dichiara).
+- `stale`: la UI lo mostra se `sourceUpdated` è più vecchio di 30 giorni rispetto a `now`. Il calcolo va in `src/shared/freshness.ts`, `isStale(sourceUpdated, now)`, ed è riusato dai codici.
+- Due fonti dove esistono: la UI affianca i tier e segnala un personaggio con disaccordo ≥ 2 livelli.
+- Controllo di plausibilità: meno di 20 voci, o nessun tier riconosciuto, è un errore; la cache non si tocca.
+- Personaggi in `hsr.characters` senza voce nella tier list → "non ancora valutato" (lo calcola la UI).
 
-- [ ] **Step 1:** `npx tsx scripts/save-fixture.ts https://www.prydwen.gg/star-rail/tier-list fixtures/hsr/prydwen-tier.html`. Se l'HTML salvato non contiene i nomi dei personaggi (rendering lato client), il parser deve leggere i dati inclusi nell'HTML stesso, cioè lo script `__NEXT_DATA__` o simile. Non va usato `/page-data/`.
-- [ ] **Step 2: Test che falliscono:**
-  - `modes` contiene almeno 1 modalità.
-  - Ogni `tier` appartiene all'insieme dei tier che la pagina dichiara.
-  - C'è una voce con `sourceName` uguale a `"Kafka"`.
-  - Nessun `sourceName` è vuoto.
-  - `parsePrydwenTier("<html></html>")` lancia un errore oppure restituisce dati che non superano lo schema. (Review Focus 2)
-  - Su questa fixture, ogni `sourceName` trova un personaggio con `matchCharacter(…, parseCharacters(fixture), HSR_ALIASES)`. I mancati abbinamenti si risolvono aggiungendo alias in `HSR_ALIASES`. (Review Focus 3)
-- [ ] **Step 3:** FAIL. **Step 4:** Implementare con cheerio. **Step 5:** PASS. Commit.
-
-### Task 8: Build, team e guida HSR da Prydwen (alla richiesta)
-
-**Files:** Create `src/main/providers/hsr/build-prydwen.ts`, `fixtures/hsr/prydwen-kafka.html`. Modify `src/main/ipc.ts` (`getBuild`). Test `tests/providers/hsr/build-prydwen.test.ts`.
+**Files:** Create `src/main/providers/hsr/tier-game8.ts`, `src/main/providers/hsr/tier-beebom.ts`, `src/shared/freshness.ts`, fixtures `fixtures/hsr/game8-tier.html`, `fixtures/hsr/beebom-tier.html`. Modify `types.ts`/`schemas.ts` (campi sopra), `registry.ts`. Delete `tier-prydwen.ts` e il suo test. Test `tests/providers/hsr/tier-game8.test.ts`, `tier-beebom.test.ts`, `tests/shared/freshness.test.ts`.
 
 **Interfaces:**
-- Produces: `parsePrydwenBuild(html: string, characterId: string, url: string): Build`, `buildProviderFor(characterId: string, slug: string): Provider<Build>` con id `hsr.build.prydwen.<characterId>` e URL `https://www.prydwen.gg/star-rail/characters/<slug>`.
-- Slug: `normalizeName` non basta (Prydwen usa i trattini). `slugFor(name)` converte in minuscolo, sostituisce gli spazi con `-` e rimuove i simboli. Se la richiesta risponde 404, si prova l'URL indicato da un eventuale link nella tier list (`sourceUrl` della voce).
-- `getBuild` scarica al massimo una volta per avvio per ogni personaggio, tramite un `Set` in memoria; le volte successive restituisce la cache.
+- `parseGame8Tier(html): TierList`, `hsrTierGame8: Provider<TierList>` id `hsr.tier.game8`, URL `https://game8.co/games/Honkai-Star-Rail/archives/409604`.
+- `parseBeebomTier(html): TierList`, `hsrTierBeebom: Provider<TierList>` id `hsr.tier.beebom`, URL `https://beebom.com/honkai-star-rail-character-tier-list/`.
+- `isStale(sourceUpdated: string | undefined, now: string, days = 30): boolean` (senza data → `false`, la UI mostra "data non indicata dalla fonte").
 
-- [ ] **Step 1:** Salvare la fixture della pagina di Kafka.
+- [ ] **Step 1:** salvare le due fixture con `scripts/save-fixture.ts` (UA onesto; se una risponde 403, quella fonte si scarta e si segnala).
+- [ ] **Step 2: Test che falliscono**, per ciascuna fixture:
+  - almeno 1 modalità e almeno 20 voci; ogni `tier` è tra quelli dichiarati dalla pagina; c'è `"Kafka"`; nessun `sourceName` vuoto;
+  - `sourceUpdated` è una data ISO valida; Game8: `version` non vuota se il titolo la contiene;
+  - ogni `sourceName` trova un personaggio con `matchCharacter(…, parseCharacters(fixture), HSR_ALIASES)`; per i mancati si aggiungono alias, oppure (solo se il personaggio manca davvero da StarRailRes) un'allowlist commentata;
+  - `parse…("<html></html>")` lancia;
+  - `isStale`: 31 giorni → true, 29 → false, undefined → false.
+- [ ] **Step 3:** FAIL. **Step 4:** implementare con cheerio. **Step 5:** PASS, suite completa, commit.
+
+### Task 8: Build, team e guida HSR da Game8 (alla richiesta)
+
+**Files:** Create `src/main/providers/hsr/build-game8.ts`, fixtures `fixtures/hsr/game8-builds-index.html`, `fixtures/hsr/game8-kafka.html`. Modify `src/main/ipc.ts` (`getBuild`, oggi stub). Test `tests/providers/hsr/build-game8.test.ts`.
+
+**Interfaces:**
+- L'indice `https://game8.co/games/Honkai-Star-Rail/archives/633162` elenca le pagine build per personaggio: `parseGame8BuildIndex(html): Record<string /*sourceName*/, string /*url*/>` (provider `hsr.buildindex.game8`, aggiornato a ogni avvio come le altre fonti).
+- `parseGame8Build(html, characterId, url): Build` con `sourceUpdated?` come sopra.
+- `getBuild(game, characterId)`: valida `game` (GameId noto) e `characterId` (esistente in `hsr.characters`), trova l'URL tramite indice + `matchCharacter(…, HSR_ALIASES)`, scarica al massimo una volta per avvio per personaggio (`Set` in memoria), poi cache. Personaggio senza pagina → stato error "Build non disponibile su Game8".
+
+- [ ] **Step 1:** salvare le fixture dell'indice e della pagina di Kafka.
 - [ ] **Step 2: Test che falliscono:**
-  - `weapons` contiene `"Patience Is All You Need"`.
-  - `sets.length >= 1`.
-  - `mainStats` ha almeno le chiavi `Body`, `Feet`, `Planar Sphere` e `Link Rope` (o le etichette equivalenti della pagina, salvate così come sono).
-  - `teams.length >= 1`.
-  - `summary` è più corto di 600 caratteri e non è vuoto.
-  - Su HTML senza sezione build: i campi mancanti sono array vuoti, `null` o stringhe vuote, senza eccezioni. L'interfaccia mostrerà "non indicato dalla fonte".
-- [ ] **Step 3:** FAIL. **Step 4:** Implementare. **Step 5:** PASS. Commit.
+  - l'indice contiene una voce che abbina Kafka (1005);
+  - `weapons` contiene `"Patience Is All You Need"`; `sets.length >= 1`; `mainStats` ha almeno Body, Feet, Planar Sphere e Link Rope (etichette come sulla pagina); `teams.length >= 1`; `summary` non vuoto e < 600 caratteri; `sourceUpdated` data ISO;
+  - HTML senza sezione build: campi vuoti/null, nessuna eccezione (UI: "non indicato dalla fonte");
+  - `getBuild` con `characterId` sconosciuto → error senza rete; seconda chiamata nello stesso avvio non rifà la richiesta.
+- [ ] **Step 3:** FAIL. **Step 4:** implementare. **Step 5:** PASS, suite completa, commit.
 
 ### Task 9: Codici HSR (hoyo-codes + PocketGamer) e unione
 
