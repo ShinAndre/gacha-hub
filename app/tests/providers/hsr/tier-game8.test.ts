@@ -1,0 +1,78 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { hsrTierGame8, parseGame8Tier } from '../../../src/main/providers/hsr/tier-game8'
+import { parseCharacters } from '../../../src/main/providers/hsr/characters'
+import { providersFor } from '../../../src/main/providers/registry'
+import { HSR_ALIASES, matchCharacter } from '../../../src/shared/names'
+import { TierListSchema } from '../../../src/shared/schemas'
+
+const html = readFileSync(join(__dirname, '../../../fixtures/hsr/game8-tier.html'), 'utf8')
+const chars = parseCharacters(JSON.parse(readFileSync(join(__dirname, '../../../fixtures/hsr/characters.json'), 'utf8')))
+const tl = parseGame8Tier(html)
+const entries = tl.modes.flatMap((m) => m.entries)
+
+// Names Game8 lists that StarRailRes (fixture) genuinely lacks (new releases / non-roster entries).
+// Each must still fail to match; checked for staleness below.
+const NOT_IN_STARRAILRES = new Set<string>([])
+
+describe('parseGame8Tier', () => {
+  it('has a mode, >= 20 entries, schema-valid', () => {
+    expect(tl.source).toBe('Game8')
+    expect(tl.sourceUrl).toBe('https://game8.co/games/Honkai-Star-Rail/archives/409604')
+    expect(tl.modes.length).toBeGreaterThanOrEqual(1)
+    expect(entries.length).toBeGreaterThanOrEqual(20)
+    expect(TierListSchema.safeParse(tl).success).toBe(true)
+  })
+  it('declares the tiers of the page and every entry uses one', () => {
+    for (const m of tl.modes) {
+      expect(m.tiers).toEqual(['SS', 'S+', 'S', 'A', 'B', 'C'])
+      for (const e of m.entries) expect(m.tiers).toContain(e.tier)
+    }
+  })
+  it('has Kafka in S+, no empty names', () => {
+    expect(entries.find((e) => e.sourceName === 'Kafka')?.tier).toBe('S+')
+    for (const e of entries) expect(e.sourceName.trim()).not.toBe('')
+  })
+  it('reads sourceUpdated as ISO (UTC) and version from the title', () => {
+    expect(tl.sourceUpdated).toBe('2026-12-07T05:45:05.000Z')
+    expect(tl.version).toBe('4.7')
+  })
+  it('throws on empty html', () => {
+    expect(() => parseGame8Tier('<html></html>')).toThrow()
+  })
+  it('throws when fewer than 20 entries (plausibility)', () => {
+    const tiny = '<table><tr><th>Tier</th><th>Characters</th></tr><tr><th>S Tier</th><td><a class="a-link" href="x"><img alt="Star Rail - Kafka"></a></td></tr></table>'
+    expect(() => parseGame8Tier(tiny)).toThrow()
+  })
+  it('every sourceName matches a character (with HSR_ALIASES)', () => {
+    const missing = [...new Set(entries.map((e) => e.sourceName))].filter((n) => !matchCharacter(n, chars, HSR_ALIASES))
+    expect(missing.filter((n) => !NOT_IN_STARRAILRES.has(n))).toEqual([])
+    for (const n of NOT_IN_STARRAILRES) expect(missing).toContain(n)
+  })
+})
+
+describe('hsrTierGame8', () => {
+  it('is registered with id/url; prydwen is gone', () => {
+    expect(hsrTierGame8.id).toBe('hsr.tier.game8')
+    expect(hsrTierGame8.sourceUrl).toBe('https://game8.co/games/Honkai-Star-Rail/archives/409604')
+    const ids = providersFor('hsr').map((p) => p.id)
+    expect(ids).toContain('hsr.tier.game8')
+    expect(ids).not.toContain('hsr.tier.prydwen')
+  })
+})
+
+describe('Trailblazer / March 7th aliases', () => {
+  const nm = (s: string) => matchCharacter(s, chars, HSR_ALIASES)?.name
+  it('Game8 element names and Beebom path names land on the same form', () => {
+    expect(nm('Trailblazer (Ice)')).toBe('Trailblazer (Remembrance)')
+    expect(nm('Remembrance Trailblazer')).toBe('Trailblazer (Remembrance)')
+    expect(nm('Trailblazer (Lightning)')).toBe(nm('Elation Trailblazer'))
+    expect(nm('Trailblazer')).toBe(nm('Destruction Trailblazer'))
+  })
+  it('March 7th forms stay distinct', () => {
+    expect(nm('March 7th (Imaginary)')).toBe('March 7th (The Hunt)')
+    expect(nm('Hunt March 7th')).toBe('March 7th (The Hunt)')
+    expect(nm('March 7th')).toBe('March 7th')
+  })
+})

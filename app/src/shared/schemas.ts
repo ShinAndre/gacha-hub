@@ -44,6 +44,8 @@ export const TierEntrySchema = z.object({
 export const TierListSchema = z.object({
   source: z.string(),
   sourceUrl: z.string(),
+  sourceUpdated: z.string().optional(),
+  version: z.string().optional(),
   modes: z
     .array(
       z.object({

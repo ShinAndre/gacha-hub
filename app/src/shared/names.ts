@@ -16,7 +16,34 @@ export const HSR_ALIASES: Record<string, string> = {
   // Prydwen "March 7th • Evernight" = StarRailRes "Evernight" (March 7th's Remembrance form)
   march7thevernight: 'evernight',
   // Prydwen "Tingyun • Fugue" = StarRailRes "Fugue"
-  tingyunfugue: 'fugue'
+  tingyunfugue: 'fugue',
+  // Game8 and Beebom name Himeko/Robin/Aventurine/Dan Heng variants with a space or an element-less name
+  nova: 'himekonova',
+  summeretto: 'robinsummeretto',
+  robinsumerreto: 'robinsummeretto', // typo on Beebom
+  waveflair: 'aventurinewaveflair',
+  permansorterrae: 'danhengpermansorterrae',
+  imbibitorlunae: 'danhengimbibitorlunae',
+  topaz: 'topaznumby',
+  // Game8 "Nihilux - Aha"
+  nihiluxaha: 'aeonaha',
+  // March 7th: Game8 "(Imaginary)" and Beebom "Hunt March 7th" = The Hunt form; Beebom "Preservation March 7th" = base
+  march7thimaginary: 'march7ththehunt',
+  huntmarch7th: 'march7ththehunt',
+  preservationmarch7th: 'march7th',
+  // Trailblazer: Game8 names forms by element, Beebom by path; StarRailRes by path.
+  // Plain "Trailblazer" (Game8) is the default Physical/Destruction form.
+  trailblazer: 'trailblazerdestruction',
+  trailblazerphysical: 'trailblazerdestruction',
+  trailblazerfire: 'trailblazerpreservation',
+  trailblazerimaginary: 'trailblazerharmony',
+  trailblazerice: 'trailblazerremembrance',
+  trailblazerlightning: 'trailblazerelation',
+  destructiontrailblazer: 'trailblazerdestruction',
+  preservationtrailblazer: 'trailblazerpreservation',
+  harmonytrailblazer: 'trailblazerharmony',
+  remembrancetrailblazer: 'trailblazerremembrance',
+  elationtrailblazer: 'trailblazerelation'
 }
 
 export function matchCharacter(

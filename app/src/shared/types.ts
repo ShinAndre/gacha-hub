@@ -41,6 +41,10 @@ export interface TierList {
   source: string
   sourceUrl: string
   modes: { mode: string; tiers: string[]; entries: TierEntry[] }[]
+  /** ISO date (UTC) the source page says it was last updated */
+  sourceUpdated?: string
+  /** game version the source declares, e.g. "4.7" */
+  version?: string
 }
 
 export interface Build {

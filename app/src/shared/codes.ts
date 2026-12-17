@@ -1,4 +1,5 @@
 import type { Code } from './types'
+import { isStale } from './freshness'
 
 export interface CodeReport {
   source: string
@@ -10,13 +11,8 @@ export interface CodeReport {
   retired?: boolean
 }
 
-const STALE_MS = 30 * 24 * 3600 * 1000
-
-function isStale(r: CodeReport, now: string): boolean {
-  if (r.retired) return true
-  if (!r.sourceUpdated) return false
-  const t = Date.parse(r.sourceUpdated)
-  return !Number.isNaN(t) && Date.parse(now) - t > STALE_MS
+function isUntrusted(r: CodeReport, now: string): boolean {
+  return r.retired === true || isStale(r.sourceUpdated, now)
 }
 
 interface Acc {
@@ -43,7 +39,7 @@ export function mergeCodes(reports: CodeReport[], now: string): Code[] {
     return a
   }
   for (const r of reports) {
-    const stale = isStale(r, now)
+    const stale = isUntrusted(r, now)
     for (const c of stale ? [] : r.active) {
       const a = get(c.code)
       if (!a.activeIn.includes(r.source)) a.activeIn.push(r.source)
