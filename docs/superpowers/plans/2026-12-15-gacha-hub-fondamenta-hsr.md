@@ -372,6 +372,15 @@ Le barre usano i massimi della mappa `MAX` del prototipo, spostati in `themes/ta
   - `EquipPanel` di Kafka (fixture della Task 10) con la build consigliata "Prisoner in Deep Confinement" mostra l'avviso "Set diverso dalla build consigliata".
 - [ ] **Step 2:** FAIL. **Step 3:** Implementare. **Step 4:** PASS. Commit.
 
+### Task 18: Temi scuri Astrale, Giada, Rubino (dopo il 14, prima del 17)
+
+**Files:** Create `themes/{astrale,giada,rubino}/{tokens.css,CharacterGrid.tsx,CharacterDetail.tsx,TierListView.tsx}`. Modify `themes/index.ts`, `settings.ts` (enum `theme` + i 3 nuovi valori), `SettingsView` (scelta tema). Installare i font @fontsource: marcellus, nunito-sans, shippori-mincho, zen-kaku-gothic-new, syne, karla. Test `tests/renderer/theme-dark.test.tsx`.
+
+**Interfaces:** stesse props dei temi 12-14; valori dei token nella sezione 9c della spec. Dove possibile le viste riusano componenti condivisi dai temi 12-14 (estrarre le parti comuni invece di copiarle), cambiando solo token e piccoli dettagli (rarità a rombi in Rubino, linea giada in Giada, bordi oro in Astrale).
+
+- [ ] **Step 1: Test che falliscono:** scegliere ciascun tema imposta `data-theme` e salva l'impostazione; un'impostazione salvata con un tema nuovo supera lo schema; in Rubino un personaggio non posseduto ha la classe del bordo tratteggiato; in Giada un posseduto ha la linea giada.
+- [ ] **Step 2:** FAIL. **Step 3:** Implementare. **Step 4:** PASS. Commit.
+
 ### Task 17: Lettore OST (si esegue dopo il 14 e prima del 16)
 
 **Files:** Create `src/shared/music.ts` (playlist ufficiali per gioco), `src/main/music.ts` (elenco file locali + protocollo `music://`), `src/renderer/src/components/MusicPlayer.tsx` (logica comune), una pelle per tema in `src/renderer/src/themes/<tema>/PlayerSkin.tsx`. Modify `settings.ts` (campo `music`), `index.html` (CSP). Test `tests/main/music.test.ts`, `tests/renderer/MusicPlayer.test.tsx`.

@@ -159,6 +159,18 @@ Musica di sottofondo con le OST del gioco aperto. Decisioni dell'utente:
 - Il player YouTube è un'eccezione dichiarata alla regola "il renderer non fa richieste di rete": un iframe nascosto `youtube-nocookie.com`, consentito solo nella CSP.
 - Niente animazioni dei personaggi: l'utente le ha escluse.
 
+## 9c. Temi scuri aggiuntivi (approvati il 2026-12-17)
+
+Oltre ai 3 temi, l'utente ha approvato altri 3 temi scuri, selezionabili allo stesso modo:
+
+| Tema | Colori | Font | Tratti distintivi |
+|---|---|---|---|
+| Astrale | blu notte #0B1022, oro #D9B46A, testo #E8E4D8, attenuato #8b93ad, carte #121a33 con bordo #2d3a5e | Marcellus + Nunito Sans | linee da carta stellare, bordi sottili oro sulla voce attiva, raggio 4-6px |
+| Giada | verde inchiostro #0F1A18, giada #4FBF9A / #7FD1B0, testo #E6EDE8, attenuato #86a097, carte #17261f | Shippori Mincho + Zen Kaku Gothic New | linea giada sotto i personaggi posseduti, raggio 2px, voce attiva con barra a sinistra |
+| Rubino | vinaccia #140B0F, rubino #D2344C, testo #F2E9EA, attenuato #a8949a, carte #22121a con bordo #4a1f2b | Syne + Karla | rarità a rombi ◆, non posseduti con bordo tratteggiato e opacità .55, raggio 8px |
+
+Videoteca è stato scartato dall'utente. Ogni tema scuro riusa la struttura delle 3 schermate e ha la propria pelle del lettore OST.
+
 ## 10. Ordine di costruzione
 
 1. Struttura dell'app, cache, sistema dei provider, stato delle fonti, impostazioni, 3 temi.
