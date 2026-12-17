@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { mkdtempSync, rmSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { toImgUrl as sharedImgUrl } from '../../src/shared/imgUrl'
 import { resolveImage, prefetchImages, toImgUrl } from '../../src/main/images'
 
 let dir: string
@@ -55,5 +56,12 @@ describe('images', () => {
     const u = toImgUrl('https://example.com/a.png')
     expect(u).toMatch(/^img:\/\/cache\/[0-9a-f]{40}\.png\?src=/)
     expect(u).toContain(encodeURIComponent('https://example.com/a.png'))
+  })
+
+  it('shared and main toImgUrl carry the same src param', () => {
+    const r = 'https://example.com/a b.png'
+    const src = (u: string): string | null => new URL(u).searchParams.get('src')
+    expect(src(sharedImgUrl(r))).toBe(r)
+    expect(src(sharedImgUrl(r))).toBe(src(toImgUrl(r)))
   })
 })

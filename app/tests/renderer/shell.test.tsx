@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { StrictMode } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { Character, SourceState, TierList } from '../../src/shared/types'
 import type { Settings } from '../../src/main/settings'
@@ -23,6 +24,8 @@ const src = (over: Partial<SourceState>): SourceState => ({
 })
 
 interface Opts {
+  strict?: boolean
+  linkAccount?: () => Promise<unknown>
   settings?: Partial<Settings>
   snapshot?: { state: SourceState; data: unknown }[]
   progress?: { done: number; total: number } | null
@@ -40,14 +43,14 @@ async function mount(o: Opts = {}) {
     getImageProgress: vi.fn(async () => o.progress ?? null),
     onImages: vi.fn(() => () => {}),
     getBuild: vi.fn(async () => ({ state: src({ kind: 'build' }), data: null })),
-    linkAccount: vi.fn(),
+    linkAccount: vi.fn(o.linkAccount ?? (async () => ({ state: src({ providerId: 'hsr.account', kind: 'account', label: 'Mihomo' }), data: null }))),
     openExternal: vi.fn(async () => {}),
     clearCache: vi.fn(async () => {})
   }
   vi.stubGlobal('hub', hub)
   window.hub = hub as unknown as typeof window.hub
   const { default: App } = await import('../../src/renderer/src/App')
-  render(<App />)
+  render(o.strict ? <StrictMode><App /></StrictMode> : <App />)
   await screen.findByRole('navigation', { name: 'Giochi' })
   return hub
 }
@@ -122,7 +125,7 @@ describe('tier tab', () => {
 
   it('opens Prydwen through openExternal', async () => {
     const hub = await mount()
-    fireEvent.click(screen.getByRole('tab', { name: 'Tier list' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Tier list' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Apri su Prydwen' }))
     expect(hub.openExternal).toHaveBeenCalledWith('https://www.prydwen.gg/star-rail/tier-list')
   })
@@ -132,7 +135,7 @@ describe('tier tab', () => {
     await mount({
       snapshot: [{ state: src({}), data: chars }, snap(old, 'hsr.tier.game8', 'Game8')]
     })
-    fireEvent.click(screen.getByRole('tab', { name: 'Tier list' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Tier list' }))
     expect(await screen.findByText(/Fonte aggiornata il 01\/01\/2020/)).toBeTruthy()
     expect(screen.getByText('Possibile dato superato')).toBeTruthy()
   })
@@ -142,14 +145,14 @@ describe('tier tab', () => {
     await mount({
       snapshot: [{ state: src({}), data: chars }, snap(recent, 'hsr.tier.game8', 'Game8')]
     })
-    fireEvent.click(screen.getByRole('tab', { name: 'Tier list' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Tier list' }))
     await screen.findByText(/Fonte aggiornata il/)
     expect(screen.queryByText('Possibile dato superato')).toBeNull()
   })
 
   it('lists unrated characters', async () => {
     await mount({ snapshot: [{ state: src({}), data: chars }, snap(tier({}), 'hsr.tier.game8', 'Game8')] })
-    fireEvent.click(screen.getByRole('tab', { name: 'Tier list' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Tier list' }))
     expect(await screen.findByText(/Non ancora valutati.*Beta/)).toBeTruthy()
   })
 })
@@ -173,5 +176,46 @@ describe('settings', () => {
     confirm.mockReturnValue(true)
     fireEvent.click(screen.getByRole('button', { name: 'Svuota cache' }))
     await waitFor(() => expect(hub.clearCache).toHaveBeenCalled())
+  })
+})
+
+describe('account source', () => {
+  const account = { state: src({ providerId: 'hsr.account', kind: 'account', label: 'Mihomo' }), data: { game: 'hsr', uid: '800000000', nickname: 'N', level: 1, characters: [{ id: '1' }] } }
+  const snapshot = [{ state: src({}), data: chars }, account]
+
+  it('showcase marks owned when enabled', async () => {
+    await mount({ snapshot, settings: { uid: { hsr: '800000000' } } })
+    expect(await screen.findByText('Alpha (posseduto)')).toBeTruthy()
+  })
+
+  it('disabled hsr.account: no owned from showcase, no auto-link', async () => {
+    const hub = await mount({ snapshot, settings: { uid: { hsr: '800000000' }, disabledProviders: ['hsr.account'] } })
+    await screen.findByText('Alpha')
+    await new Promise((r) => setTimeout(r, 10))
+    expect(screen.queryByText('Alpha (posseduto)')).toBeNull()
+    expect(hub.linkAccount).not.toHaveBeenCalled()
+  })
+
+  it('auto-link runs once under StrictMode', async () => {
+    const hub = await mount({ strict: true, snapshot: [{ state: src({}), data: chars }], settings: { uid: { hsr: '800000000' } } })
+    await waitFor(() => expect(hub.linkAccount).toHaveBeenCalled())
+    await new Promise((r) => setTimeout(r, 20))
+    expect(hub.linkAccount).toHaveBeenCalledTimes(1)
+  })
+
+  it('Mihomo is listed in settings', async () => {
+    await mount()
+    fireEvent.click(screen.getByRole('button', { name: 'Impostazioni' }))
+    expect(await screen.findByRole('checkbox', { name: /Mihomo/ })).toBeTruthy()
+  })
+})
+
+describe('re-enabling a source', () => {
+  it('shows the hint and triggers refreshAll', async () => {
+    const hub = await mount({ settings: { disabledProviders: ['hsr.tier.game8'] } })
+    fireEvent.click(screen.getByRole('button', { name: 'Impostazioni' }))
+    fireEvent.click(await screen.findByRole('checkbox', { name: /Game8$/ }))
+    expect(await screen.findByText(/si applica al prossimo aggiornamento/)).toBeTruthy()
+    expect(hub.refreshAll).toHaveBeenCalled()
   })
 })

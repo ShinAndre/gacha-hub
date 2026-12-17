@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { Build, Character, Code, GameId, Showcase, SourceState, TierList } from '../../shared/types'
 import { mergeCodes, type CodeReport } from '../../shared/codes'
 import { resolveTier } from '../../shared/tiers'
@@ -22,7 +22,9 @@ export function useGameData(game: GameId): GameData {
   const { sources, data, settings } = useStore()
   const disabled = settings?.disabledProviders ?? EMPTY
   const manual = settings?.owned[game] ?? EMPTY
-  const showcase = data[`${game}.account`] as Showcase | undefined
+  const showcase = disabled.includes(`${game}.account`)
+    ? undefined
+    : (data[`${game}.account`] as Showcase | undefined)
 
   return useMemo(() => {
     const prefix = `${game}.`
@@ -52,8 +54,9 @@ export function useGameData(game: GameId): GameData {
 }
 
 export function useShowcase(game: GameId): { showcase: Showcase | null; state: SourceState | null } {
-  const { sources, data } = useStore()
+  const { sources, data, settings } = useStore()
   const id = `${game}.account`
+  if (settings?.disabledProviders.includes(id)) return { showcase: null, state: null }
   return { showcase: (data[id] as Showcase | undefined) ?? null, state: sources[id] ?? null }
 }
 
@@ -90,19 +93,22 @@ export function useImageProgress(): { done: number; total: number } | null {
   return p
 }
 
-/** Re-reads the saved showcase on startup (main falls back to cache if Mihomo is down). */
+const linked = new Set<string>()
+
+/** Re-reads the saved showcase on startup (main falls back to cache if Mihomo is down). Once per game+uid, StrictMode-safe. */
 export function useAutoLink(game: GameId): void {
   const { settings, data } = useStore()
   const uid = settings?.uid[game]
   const has = Boolean(data[`${game}.account`])
-  const [done, setDone] = useState<string | null>(null)
-  const link = useCallback(async (u: string) => {
-    const r = await window.hub.linkAccount(game, u)
-    applySource(r.state, r.data)
-  }, [game])
+  const off = settings?.disabledProviders.includes(`${game}.account`) ?? false
   useEffect(() => {
-    if (!uid || has || done === `${game}:${uid}`) return
-    setDone(`${game}:${uid}`)
-    void link(uid).catch(() => undefined)
-  }, [uid, has, done, game, link])
+    if (!uid || has || off) return
+    const key = `${game}:${uid}`
+    if (linked.has(key)) return
+    linked.add(key)
+    void window.hub
+      .linkAccount(game, uid)
+      .then((r) => applySource(r.state, r.data))
+      .catch(() => undefined)
+  }, [uid, has, off, game])
 }

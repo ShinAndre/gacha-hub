@@ -8,13 +8,12 @@ export function Tabs<T extends string>({
   onSelect: (t: T) => void
 }): React.JSX.Element {
   return (
-    <div role="tablist" className="tabs">
+    <div className="tabs">
       {tabs.map((t) => (
         <button
           key={t.id}
           type="button"
-          role="tab"
-          aria-selected={t.id === current}
+          aria-current={t.id === current ? 'true' : undefined}
           onClick={() => onSelect(t.id)}
         >
           {t.label}

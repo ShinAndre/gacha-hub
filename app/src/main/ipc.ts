@@ -140,6 +140,8 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
       })
       if (!GAMES.some((g) => g.id === game) || game !== 'hsr') return fail('Build non disponibile per questo gioco.')
       if (typeof characterId !== 'string' || !characterId) return fail('Personaggio non valido.')
+      if ((await loadSettings(settingsFile)).disabledProviders.includes('hsr.buildindex.game8'))
+        return fail('Fonte disattivata nelle Impostazioni')
       const pending = buildInflight.get(characterId)
       if (pending) return pending
       const run = (async (): Promise<Result<Build>> => {
@@ -200,6 +202,8 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
       })
       if (!GAMES.some((g) => g.id === game)) return fail('Gioco non riconosciuto.')
       if (game !== 'hsr') return fail('Collegamento account non disponibile per questo gioco.')
+      if ((await loadSettings(settingsFile)).disabledProviders.includes(providerId))
+        return fail('Fonte disattivata nelle Impostazioni')
       if (typeof uid !== 'string' || !/^\d{9,10}$/.test(uid))
         return fail('UID non valido: servono 9 o 10 cifre.')
       const url = mihomoUrl(uid)

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { GAMES } from '../../../shared/games'
 import { KNOWN_SOURCES } from '../../../shared/sources'
 import type { GameId, SourceState } from '../../../shared/types'
@@ -16,6 +17,7 @@ export function SettingsView({
   sources: SourceState[]
   onUpdate: (patch: Partial<Settings>) => void
 }): React.JSX.Element {
+  const [hint, setHint] = useState(false)
   const known = KNOWN_SOURCES[game] ?? []
   const rows = [
     ...known.map((k) => ({ id: k.id, label: k.label, state: sources.find((s) => s.providerId === k.id) ?? null })),
@@ -26,6 +28,8 @@ export function SettingsView({
   const toggle = (id: string, on: boolean): void => {
     const cur = settings.disabledProviders
     onUpdate({ disabledProviders: on ? cur.filter((x) => x !== id) : [...new Set([...cur, id])] })
+    setHint(on)
+    if (on) void window.hub.refreshAll()
   }
   const clear = async (): Promise<void> => {
     if (window.confirm('Svuotare la cache? Dati e immagini verranno scaricati di nuovo.')) await window.hub.clearCache()
@@ -42,6 +46,7 @@ export function SettingsView({
         ))}
       </div>
       <h3>Fonti, {GAMES.find((g) => g.id === game)?.name}</h3>
+      {hint && <p className="source-hint">Fonte riattivata: si applica al prossimo aggiornamento.</p>}
       {rows.length === 0 && <p>Nessuna fonte per questo gioco.</p>}
       <ul className="source-list">
         {rows.map((r) => {

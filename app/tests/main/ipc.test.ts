@@ -188,3 +188,24 @@ describe('image prefetch', () => {
     await rm(dir, { recursive: true, force: true })
   })
 })
+
+describe('disabled sources', () => {
+  it('getBuild and linkAccount refuse without network when disabled', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'gh-ipc-'))
+    const fetchText = vi.fn()
+    const fetchJson = vi.fn()
+    const h = createHandlers(
+      { userData: dir, getWindow: () => null, providers: [], fetchText, fetchJson },
+      async () => {}
+    )
+    await h.setSettings({ disabledProviders: ['hsr.buildindex.game8', 'hsr.account'] })
+    const b = await h.getBuild('hsr', '1001')
+    expect(b.state.state).toBe('error')
+    expect(b.state.error).toBe('Fonte disattivata nelle Impostazioni')
+    const a = await h.linkAccount('hsr', '800000000')
+    expect(a.state.error).toBe('Fonte disattivata nelle Impostazioni')
+    expect(fetchText).not.toHaveBeenCalled()
+    expect(fetchJson).not.toHaveBeenCalled()
+    await rm(dir, { recursive: true, force: true })
+  })
+})
