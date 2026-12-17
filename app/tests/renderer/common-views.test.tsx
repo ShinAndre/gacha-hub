@@ -104,19 +104,34 @@ describe('CodesView source dates', () => {
     render(<CodesView codes={[]} sources={[r]} />)
     expect(screen.getByText('Possibile dato superato')).toBeTruthy()
   })
-  it('Copiato timer cleared on unmount', async () => {
-    vi.stubGlobal('navigator', { clipboard: { writeText: vi.fn().mockResolvedValue(undefined) } })
-    const spy = vi.spyOn(globalThis, 'clearTimeout')
-    const { unmount } = render(<CodesView codes={[code()]} sources={[]} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Copia' }))
-    await screen.findByText('Copiato')
-    spy.mockClear()
-    unmount()
-    expect(spy).toHaveBeenCalled()
+  it('no state update or warning after unmount with pending timer', async () => {
+    vi.useFakeTimers()
+    try {
+      vi.stubGlobal('navigator', { clipboard: { writeText: vi.fn().mockResolvedValue(undefined) } })
+      const err = vi.spyOn(console, 'error').mockImplementation(() => {})
+      const { unmount } = render(<CodesView codes={[code()]} sources={[]} />)
+      fireEvent.click(screen.getByRole('button', { name: 'Copia' }))
+      await vi.advanceTimersByTimeAsync(0)
+      expect(screen.getByText('Copiato')).toBeTruthy()
+      expect(vi.getTimerCount()).toBe(1)
+      unmount()
+      expect(vi.getTimerCount()).toBe(0)
+      await vi.advanceTimersByTimeAsync(3000)
+      expect(err).not.toHaveBeenCalled()
+      err.mockRestore()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
 
 describe('AccountView', () => {
+  it('typed UID is kept when showcase arrives later', () => {
+    const { rerender } = render(<AccountView game="hsr" showcase={null} state={null} />)
+    fireEvent.change(screen.getByLabelText('UID'), { target: { value: '123456789' } })
+    rerender(<AccountView game="hsr" showcase={showcase} state={null} />)
+    expect((screen.getByLabelText('UID') as HTMLInputElement).value).toBe('123456789')
+  })
   it('UID field syncs when showcase arrives after mount', () => {
     const { rerender } = render(<AccountView game="hsr" showcase={null} state={null} />)
     rerender(<AccountView game="hsr" showcase={showcase} state={null} />)

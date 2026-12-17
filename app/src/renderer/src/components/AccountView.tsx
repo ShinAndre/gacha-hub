@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { GameId, Showcase, SourceState } from '../../../shared/types'
 import { toImgUrl } from '../../../shared/imgUrl'
 import { useBuild } from '../hooks'
@@ -16,9 +16,10 @@ export function AccountView({
   state: SourceState | null
 }): React.JSX.Element {
   const [uid, setUid] = useState(showcase?.uid ?? '')
+  const dirty = useRef(false)
   const shownUid = showcase?.uid
   useEffect(() => {
-    if (shownUid) setUid(shownUid)
+    if (shownUid && !dirty.current) setUid(shownUid)
   }, [shownUid])
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -38,6 +39,7 @@ export function AccountView({
     try {
       const r = await window.hub.linkAccount(game, v)
       applySource(r.state, r.data)
+      if (r.state.state === 'fresh') dirty.current = false
       if (r.state.state !== 'fresh' && r.state.error) setError(r.state.error)
     } catch {
       setError('Collegamento non riuscito')
@@ -51,7 +53,10 @@ export function AccountView({
       {state && <SourceBadge source={state} />}
       <form onSubmit={(e) => void link(e)}>
         <label>
-          UID <input value={uid} onChange={(e) => setUid(e.target.value)} inputMode="numeric" />
+          UID <input value={uid} onChange={(e) => {
+            dirty.current = true
+            setUid(e.target.value)
+          }} inputMode="numeric" />
         </label>{' '}
         <button type="submit" disabled={busy}>
           Collega
