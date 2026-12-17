@@ -52,10 +52,10 @@ describe('linkAccount', () => {
     vi.restoreAllMocks()
     if (dir) await rm(dir, { recursive: true, force: true })
   })
-  const make = async (fetchJson: (u: string) => Promise<unknown>) => {
+  const make = async (fetchJson: (u: string) => Promise<unknown>, writeCache?: unknown) => {
     dir = await mkdtemp(join(tmpdir(), 'gh-acc-'))
     const h = createHandlers(
-      { userData: dir, getWindow: () => null, providers: [], fetchJson: fetchJson as never },
+      { userData: dir, getWindow: () => null, providers: [], fetchJson: fetchJson as never, writeCache: writeCache as never },
       async () => {}
     )
     return h
@@ -92,7 +92,24 @@ describe('linkAccount', () => {
     expect(s.owned.hsr).toContain('1102')
     expect(s.owned.hsr).toContain('1005')
   })
-  it('404 -> error, uid/owned untouched, cached showcase returned as saved', async () => {
+  it('404 -> saved with cache of same uid, settings untouched', async () => {
+    const f = vi
+      .fn()
+      .mockResolvedValueOnce(raw)
+      .mockRejectedValueOnce(new HttpError('HTTP 404', 'u', 404))
+    const h = await make(f)
+    const first = await h.linkAccount('hsr', UID)
+    const file = join(dir, 'settings.json')
+    const before = await loadSettings(file)
+    const r = await h.linkAccount('hsr', UID)
+    expect(r.state.state).toBe('saved')
+    expect(r.state.label).toBe('Mihomo')
+    expect(r.state.fetchedAt).toBe(first.state.fetchedAt)
+    expect(r.state.error).toMatch(/UID/)
+    expect(r.data?.uid).toBe(UID)
+    expect(await loadSettings(file)).toEqual(before)
+  })
+  it('404 for a different uid -> error, no foreign cache, settings untouched', async () => {
     const f = vi
       .fn()
       .mockResolvedValueOnce(raw)
@@ -103,11 +120,46 @@ describe('linkAccount', () => {
     const before = await loadSettings(file)
     const r = await h.linkAccount('hsr', '123456789')
     expect(r.state.state).toBe('error')
-    expect(r.state.error).toMatch(/UID/)
+    expect(r.state.label).toBe('Mihomo')
+    expect(r.data).toBeNull()
     expect(await loadSettings(file)).toEqual(before)
     expect(before.uid.hsr).toBe(UID)
-    // cached showcase for the saved uid survives
-    expect(r.data?.uid).toBe(UID)
+  })
+  it('empty characters -> error, nothing written', async () => {
+    const f = vi.fn().mockResolvedValue({ player: raw.player, characters: [] })
+    const h = await make(f)
+    const r = await h.linkAccount('hsr', UID)
+    expect(r.state.state).toBe('error')
+    expect(r.state.error).toBe(
+      'Vetrina vuota o privata: mostra i personaggi nella vetrina del profilo in gioco e riprova'
+    )
+    expect(r.data).toBeNull()
+    await expect(readFile(join(dir, 'settings.json'))).rejects.toThrow()
+    await expect(readFile(join(dir, 'cache', 'hsr.account.json'))).rejects.toThrow()
+  })
+  it('empty characters with existing cache -> saved, cache/uid/owned kept', async () => {
+    const f = vi
+      .fn()
+      .mockResolvedValueOnce(raw)
+      .mockResolvedValueOnce({ player: raw.player, characters: [] })
+    const h = await make(f)
+    const first = await h.linkAccount('hsr', UID)
+    const file = join(dir, 'settings.json')
+    const before = await loadSettings(file)
+    const r = await h.linkAccount('hsr', UID)
+    expect(r.state.state).toBe('saved')
+    expect(r.state.fetchedAt).toBe(first.state.fetchedAt)
+    expect(r.state.error).toMatch(/Vetrina vuota o privata/)
+    expect(r.data?.characters).toHaveLength(6)
+    expect(await loadSettings(file)).toEqual(before)
+  })
+  it('writeCache failure leaves uid and owned unchanged', async () => {
+    const h = await make(async () => raw, async () => {
+      throw new Error('disk full')
+    })
+    const r = await h.linkAccount('hsr', UID)
+    expect(r.state.state).toBe('error')
+    await expect(readFile(join(dir, 'settings.json'))).rejects.toThrow()
   })
   it('404 on first ever link -> error, no settings file', async () => {
     const h = await make(async () => {

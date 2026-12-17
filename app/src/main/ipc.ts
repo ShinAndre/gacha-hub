@@ -58,6 +58,7 @@ export interface IpcDeps {
   providers?: Provider<unknown>[]
   fetchBuf?: FetchBuf
   fetchJson?: <T>(url: string) => Promise<T>
+  writeCache?: typeof writeCache
 }
 
 export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promise<void>) {
@@ -70,6 +71,7 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
   let imageProgress: { done: number; total: number } | null = null
   const fetchBuf = deps.fetchBuf ?? fetchBuffer
   const getJson = deps.fetchJson ?? fetchJson
+  const putCache = deps.writeCache ?? writeCache
   const emitImages = (): void =>
     safeEmit(() => {
       const w = deps.getWindow()
@@ -138,29 +140,44 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
       if (typeof uid !== 'string' || !/^\d{9,10}$/.test(uid))
         return fail('UID non valido: servono 9 o 10 cifre.')
       const url = mihomoUrl(uid)
+      let message =
+        "Impossibile leggere la vetrina: controlla l'UID, che la vetrina sia pubblica nel gioco e che Mihomo sia raggiungibile."
       try {
         const showcase = parseMihomo(await getJson<unknown>(url), uid)
+        if (showcase.characters.length === 0) {
+          message =
+            'Vetrina vuota o privata: mostra i personaggi nella vetrina del profilo in gioco e riprova'
+          throw new Error('vetrina senza personaggi')
+        }
+        const fetchedAt = new Date().toISOString()
+        // Cache first, settings last: a failed write leaves uid and owned unchanged.
+        await putCache(cacheDir, { providerId, sourceUrl: url, fetchedAt, data: showcase })
         const cur = await loadSettings(settingsFile)
         await updateSettings(settingsFile, {
           uid: { [game]: uid },
           owned: { [game]: mergeOwned(cur.owned[game] ?? [], showcase) }
         })
-        const fetchedAt = new Date().toISOString()
-        await writeCache(cacheDir, { providerId, sourceUrl: url, fetchedAt, data: showcase })
         return {
           state: { providerId, kind: 'account', label: 'Mihomo', state: 'fresh', fetchedAt },
           data: showcase
         }
       } catch (e) {
         console.error('collegamento account fallito', e)
-        // Failed lookup: settings and cache stay untouched; hand back the saved showcase if any.
-        const saved = await loadSettings(settingsFile)
+        // Failed lookup: settings and cache stay untouched; hand back the cache for this uid if any.
         const cached = await readCache<Showcase>(cacheDir, providerId)
-        const keep = cached && cached.data.uid === saved.uid[game] ? cached.data : null
-        return fail(
-          "Impossibile leggere la vetrina: controlla l'UID, che la vetrina sia pubblica nel gioco e che Mihomo sia raggiungibile.",
-          keep
-        )
+        if (cached && cached.data.uid === uid)
+          return {
+            state: {
+              providerId,
+              kind: 'account',
+              label: 'Mihomo',
+              state: 'saved',
+              fetchedAt: cached.fetchedAt,
+              error: message
+            },
+            data: cached.data
+          }
+        return fail(message)
       }
     },
     openExternal: (url: string): Promise<void> => openExternalChecked(url, openExternal),
