@@ -1,0 +1,108 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import type { Build, Character, Code, GameId, Showcase, SourceState, TierList } from '../../shared/types'
+import { mergeCodes, type CodeReport } from '../../shared/codes'
+import { resolveTier } from '../../shared/tiers'
+import { applySource, useStore } from './store'
+
+export interface GameData {
+  characters: Character[]
+  /** Game8 first, then Beebom; only sources with data */
+  tiers: TierList[]
+  /** tier lists paired with the state of their source */
+  tierSources: { state: SourceState; tier: TierList }[]
+  codes: Code[]
+  owned: Set<string>
+  sources: SourceState[]
+}
+
+const TIER_ORDER = ['Game8', 'Beebom']
+const EMPTY: string[] = []
+
+export function useGameData(game: GameId): GameData {
+  const { sources, data, settings } = useStore()
+  const disabled = settings?.disabledProviders ?? EMPTY
+  const manual = settings?.owned[game] ?? EMPTY
+  const showcase = data[`${game}.account`] as Showcase | undefined
+
+  return useMemo(() => {
+    const prefix = `${game}.`
+    const live = (s: SourceState): boolean => s.providerId.startsWith(prefix) && !disabled.includes(s.providerId)
+    const states = Object.values(sources).filter(live)
+    const chars = states.find((s) => s.kind === 'characters')
+    const characters = (chars ? (data[chars.providerId] as Character[] | null) : null) ?? []
+
+    const tierSources = states
+      .filter((s) => s.kind === 'tier' && data[s.providerId])
+      .map((s) => ({ state: s, tier: resolveTier(data[s.providerId] as TierList, characters) }))
+      .sort((a, b) => TIER_ORDER.indexOf(a.tier.source) - TIER_ORDER.indexOf(b.tier.source))
+
+    const reports = states
+      .filter((s) => s.kind === 'codes' && data[s.providerId])
+      .map((s) => data[s.providerId] as CodeReport)
+
+    return {
+      characters,
+      tiers: tierSources.map((t) => t.tier),
+      tierSources,
+      codes: mergeCodes(reports, new Date().toISOString()),
+      owned: new Set([...manual, ...(showcase?.characters.map((c) => c.id) ?? [])]),
+      sources: states
+    }
+  }, [sources, data, game, disabled, manual, showcase])
+}
+
+export function useShowcase(game: GameId): { showcase: Showcase | null; state: SourceState | null } {
+  const { sources, data } = useStore()
+  const id = `${game}.account`
+  return { showcase: (data[id] as Showcase | undefined) ?? null, state: sources[id] ?? null }
+}
+
+/** Fetches (or reads from cache) the build when the character sheet opens. */
+export function useBuild(game: GameId, id: string | null): { build: Build | null; state: SourceState | null } {
+  const [res, setRes] = useState<{ key: string; build: Build | null; state: SourceState | null } | null>(null)
+  const key = id ? `${game}:${id}` : null
+  useEffect(() => {
+    if (!id || !key) return
+    let alive = true
+    void window.hub.getBuild(game, id).then((r) => {
+      if (alive) setRes({ key, build: r.data, state: r.state })
+    })
+    return () => {
+      alive = false
+    }
+  }, [game, id, key])
+  return res && res.key === key ? { build: res.build, state: res.state } : { build: null, state: null }
+}
+
+export function useImageProgress(): { done: number; total: number } | null {
+  const [p, setP] = useState<{ done: number; total: number } | null>(null)
+  useEffect(() => {
+    let alive = true
+    void window.hub.getImageProgress().then((v) => {
+      if (alive) setP((cur) => cur ?? v)
+    })
+    const off = window.hub.onImages(setP)
+    return () => {
+      alive = false
+      off()
+    }
+  }, [])
+  return p
+}
+
+/** Re-reads the saved showcase on startup (main falls back to cache if Mihomo is down). */
+export function useAutoLink(game: GameId): void {
+  const { settings, data } = useStore()
+  const uid = settings?.uid[game]
+  const has = Boolean(data[`${game}.account`])
+  const [done, setDone] = useState<string | null>(null)
+  const link = useCallback(async (u: string) => {
+    const r = await window.hub.linkAccount(game, u)
+    applySource(r.state, r.data)
+  }, [game])
+  useEffect(() => {
+    if (!uid || has || done === `${game}:${uid}`) return
+    setDone(`${game}:${uid}`)
+    void link(uid).catch(() => undefined)
+  }, [uid, has, done, game, link])
+}

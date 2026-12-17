@@ -1,0 +1,71 @@
+import { GAMES } from '../../../shared/games'
+import { KNOWN_SOURCES } from '../../../shared/sources'
+import type { GameId, SourceState } from '../../../shared/types'
+import type { Settings } from '../../../main/settings'
+import { THEMES } from '../themes'
+import { SourceBadge } from './SourceBadge'
+
+export function SettingsView({
+  game,
+  settings,
+  sources,
+  onUpdate
+}: {
+  game: GameId
+  settings: Settings
+  sources: SourceState[]
+  onUpdate: (patch: Partial<Settings>) => void
+}): React.JSX.Element {
+  const known = KNOWN_SOURCES[game] ?? []
+  const rows = [
+    ...known.map((k) => ({ id: k.id, label: k.label, state: sources.find((s) => s.providerId === k.id) ?? null })),
+    ...sources
+      .filter((s) => !known.some((k) => k.id === s.providerId))
+      .map((s) => ({ id: s.providerId, label: s.label, state: s as SourceState | null }))
+  ]
+  const toggle = (id: string, on: boolean): void => {
+    const cur = settings.disabledProviders
+    onUpdate({ disabledProviders: on ? cur.filter((x) => x !== id) : [...new Set([...cur, id])] })
+  }
+  const clear = async (): Promise<void> => {
+    if (window.confirm('Svuotare la cache? Dati e immagini verranno scaricati di nuovo.')) await window.hub.clearCache()
+  }
+  return (
+    <section className="settings">
+      <h2>Impostazioni</h2>
+      <h3>Tema</h3>
+      <div className="theme-picker">
+        {(Object.keys(THEMES) as Settings['theme'][]).map((t) => (
+          <button key={t} type="button" aria-pressed={settings.theme === t} onClick={() => onUpdate({ theme: t })}>
+            {THEMES[t].label}
+          </button>
+        ))}
+      </div>
+      <h3>Fonti, {GAMES.find((g) => g.id === game)?.name}</h3>
+      {rows.length === 0 && <p>Nessuna fonte per questo gioco.</p>}
+      <ul className="source-list">
+        {rows.map((r) => {
+          const on = !settings.disabledProviders.includes(r.id)
+          return (
+            <li key={r.id}>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={on}
+                  aria-label={`Attiva ${r.label}`}
+                  onChange={(e) => toggle(r.id, e.target.checked)}
+                />{' '}
+                {r.label}
+              </label>{' '}
+              {on ? r.state ? <SourceBadge source={r.state} /> : <span>non ancora scaricata</span> : <span>disattivata</span>}
+            </li>
+          )
+        })}
+      </ul>
+      <h3>Cache</h3>
+      <button type="button" onClick={() => void clear()}>
+        Svuota cache
+      </button>
+    </section>
+  )
+}

@@ -1,0 +1,16 @@
+@import '@fontsource/chakra-petch/600.css';
+@import '@fontsource/chakra-petch/700.css';
+@import '@fontsource/ibm-plex-sans/400.css';
+@import '@fontsource/ibm-plex-sans/600.css';
+
+[data-theme='tattico'] {
+  --bg: #d6d8d2;
+  --surface: #ecede8;
+  --ink: #1b1d1f;
+  --dim: #5e625e;
+  --accent: #f2c230;
+  --warn: #b3261e;
+  --radius: 2px;
+  --font-display: 'Chakra Petch', sans-serif;
+  --font-body: 'IBM Plex Sans', sans-serif;
+}

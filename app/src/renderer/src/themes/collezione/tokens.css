@@ -1,0 +1,16 @@
+@import '@fontsource/unbounded/600.css';
+@import '@fontsource/unbounded/700.css';
+@import '@fontsource/manrope/400.css';
+@import '@fontsource/manrope/600.css';
+
+[data-theme='collezione'] {
+  --bg: #e9edf4;
+  --surface: #ffffff;
+  --ink: #1a2238;
+  --dim: #5d6780;
+  --accent: #7b61c9;
+  --warn: #c9a227;
+  --radius: 20px;
+  --font-display: 'Unbounded', sans-serif;
+  --font-body: 'Manrope', sans-serif;
+}
