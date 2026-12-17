@@ -83,7 +83,7 @@ function GameArea({
   const views = THEMES[settings.theme].views
 
   if (view === 'settings')
-    return <SettingsView game={game} settings={settings} sources={data.sources} onUpdate={(p) => void updateSettings(p)} />
+    return <SettingsView game={game} settings={settings} sources={data.sources} onUpdate={(p) => updateSettings(p)} />
   if (!info.implemented) return <p className="coming-soon">In arrivo</p>
 
   const toggleOwned = (id: string): void => {

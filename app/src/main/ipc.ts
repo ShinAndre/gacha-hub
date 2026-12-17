@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import type { BrowserWindow } from 'electron'
 import { GAMES } from '../shared/games'
 import type { Build, Character, GameId, Showcase, SourceState } from '../shared/types'
-import { loadSettings, updateSettings, type Settings } from './settings'
+import { enqueueSettings, loadSettings, updateSettings, type Settings } from './settings'
 import { refreshAll } from './refresh'
 import { providersFor } from './providers/registry'
 import type { Provider } from './providers/types'
@@ -109,7 +109,7 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
     refreshAll: (): Promise<void> => {
       if (inflight) return inflight
       inflight = (async () => {
-        const s = await loadSettings(settingsFile)
+        const s = await enqueueSettings(() => loadSettings(settingsFile))
         const providers = deps.providers ?? GAMES.flatMap((g) => providersFor(g.id))
         await refreshAll(
         GAMES.map((g) => g.id),
@@ -140,7 +140,7 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
       })
       if (!GAMES.some((g) => g.id === game) || game !== 'hsr') return fail('Build non disponibile per questo gioco.')
       if (typeof characterId !== 'string' || !characterId) return fail('Personaggio non valido.')
-      if ((await loadSettings(settingsFile)).disabledProviders.includes('hsr.buildindex.game8'))
+      if ((await enqueueSettings(() => loadSettings(settingsFile))).disabledProviders.includes('hsr.buildindex.game8'))
         return fail('Fonte disattivata nelle Impostazioni')
       const pending = buildInflight.get(characterId)
       if (pending) return pending
@@ -202,7 +202,7 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
       })
       if (!GAMES.some((g) => g.id === game)) return fail('Gioco non riconosciuto.')
       if (game !== 'hsr') return fail('Collegamento account non disponibile per questo gioco.')
-      if ((await loadSettings(settingsFile)).disabledProviders.includes(providerId))
+      if ((await enqueueSettings(() => loadSettings(settingsFile))).disabledProviders.includes(providerId))
         return fail('Fonte disattivata nelle Impostazioni')
       if (typeof uid !== 'string' || !/^\d{9,10}$/.test(uid))
         return fail('UID non valido: servono 9 o 10 cifre.')

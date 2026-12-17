@@ -78,3 +78,19 @@ h3 {
 .source-saved {
   color: var(--warn, #f2c94c);
 }
+
+.tabs button {
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius, 8px);
+  background: transparent;
+  color: var(--dim, #a7a3b8);
+  font: inherit;
+  cursor: pointer;
+}
+
+.tabs [aria-current] {
+  background: var(--accent, #8872f1);
+  color: var(--bg, #100e1a);
+  font-weight: 600;
+}

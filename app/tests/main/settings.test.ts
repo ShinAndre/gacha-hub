@@ -78,3 +78,16 @@ describe('settings hardening', () => {
     expect(Object.keys((await loadSettings(f)).uid).sort()).toEqual([...games].sort())
   })
 })
+
+describe('queued reads', () => {
+  it('a loadSettings queued after updateSettings sees the new value', async () => {
+    const d = await mkdtemp(join(tmpdir(), 'gh-set-'))
+    const f = join(d, 'settings.json')
+    const { enqueueSettings } = await import('../../src/main/settings')
+    const w = updateSettings(f, { disabledProviders: ['x'] })
+    const r = enqueueSettings(() => loadSettings(f))
+    await w
+    expect((await r).disabledProviders).toEqual(['x'])
+    await rm(d, { recursive: true, force: true })
+  })
+})

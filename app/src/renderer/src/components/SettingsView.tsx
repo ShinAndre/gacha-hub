@@ -15,7 +15,7 @@ export function SettingsView({
   game: GameId
   settings: Settings
   sources: SourceState[]
-  onUpdate: (patch: Partial<Settings>) => void
+  onUpdate: (patch: Partial<Settings>) => void | Promise<void>
 }): React.JSX.Element {
   const [hint, setHint] = useState(false)
   const known = KNOWN_SOURCES[game] ?? []
@@ -25,9 +25,9 @@ export function SettingsView({
       .filter((s) => !known.some((k) => k.id === s.providerId))
       .map((s) => ({ id: s.providerId, label: s.label, state: s as SourceState | null }))
   ]
-  const toggle = (id: string, on: boolean): void => {
+  const toggle = async (id: string, on: boolean): Promise<void> => {
     const cur = settings.disabledProviders
-    onUpdate({ disabledProviders: on ? cur.filter((x) => x !== id) : [...new Set([...cur, id])] })
+    await onUpdate({ disabledProviders: on ? cur.filter((x) => x !== id) : [...new Set([...cur, id])] })
     setHint(on)
     if (on) void window.hub.refreshAll()
   }
@@ -58,7 +58,7 @@ export function SettingsView({
                   type="checkbox"
                   checked={on}
                   aria-label={`Attiva ${r.label}`}
-                  onChange={(e) => toggle(r.id, e.target.checked)}
+                  onChange={(e) => void toggle(r.id, e.target.checked)}
                 />{' '}
                 {r.label}
               </label>{' '}

@@ -218,4 +218,16 @@ describe('re-enabling a source', () => {
     expect(await screen.findByText(/si applica al prossimo aggiornamento/)).toBeTruthy()
     expect(hub.refreshAll).toHaveBeenCalled()
   })
+
+  it('calls refreshAll only after setSettings resolved', async () => {
+    const hub = await mount({ settings: { disabledProviders: ['hsr.tier.game8'] } })
+    let release: (v: Settings) => void = () => {}
+    hub.setSettings.mockImplementationOnce(() => new Promise<Settings>((r) => (release = r)))
+    fireEvent.click(screen.getByRole('button', { name: 'Impostazioni' }))
+    fireEvent.click(await screen.findByRole('checkbox', { name: /Game8$/ }))
+    await new Promise((r) => setTimeout(r, 20))
+    expect(hub.refreshAll).not.toHaveBeenCalled()
+    release({ ...baseSettings, disabledProviders: [] })
+    await waitFor(() => expect(hub.refreshAll).toHaveBeenCalled())
+  })
 })
