@@ -59,6 +59,8 @@ export interface Build {
   skillPriority: string | null
   teams: { name: string; members: string[] }[]
   summary: string
+  /** ISO date (UTC) the source page says it was last updated */
+  sourceUpdated?: string
 }
 
 export interface Code {

@@ -68,7 +68,8 @@ export const BuildSchema = z.object({
   subStats: z.array(z.string()),
   skillPriority: z.string().nullable(),
   teams: z.array(z.object({ name: z.string(), members: z.array(z.string()) })),
-  summary: z.string()
+  summary: z.string(),
+  sourceUpdated: z.string().optional()
 })
 
 export const CodeSchema = z.object({

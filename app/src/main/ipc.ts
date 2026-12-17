@@ -8,7 +8,10 @@ import { refreshAll } from './refresh'
 import { providersFor } from './providers/registry'
 import type { Provider } from './providers/types'
 import { characterImageUrls } from './providers/hsr/characters'
-import { fetchBuffer, fetchJson } from './http'
+import { fetchBuffer, fetchJson, fetchText } from './http'
+import { parseGame8Build } from './providers/hsr/build-game8'
+import { BuildSchema } from '../shared/schemas'
+import { HSR_ALIASES, matchCharacter } from '../shared/names'
 import { mihomoUrl, mergeOwned, parseMihomo } from './providers/hsr/account-mihomo'
 import { readCache, writeCache } from './cache'
 import { prefetchImages, type FetchBuf } from './images'
@@ -38,8 +41,8 @@ export function safeEmit(send: () => void): void {
 
 type Result<T> = { state: SourceState; data: T | null }
 
-// Stubs: replaced by Task 8 (build) and Task 10 (account).
-export function stubResult<T>(game: GameId, suffix: 'build' | 'account'): Result<T> {
+// Stub: replaced by Task 10 (account).
+export function stubResult<T>(game: GameId, suffix: 'account'): Result<T> {
   return {
     state: {
       providerId: `${game}.${suffix}`,
@@ -58,6 +61,7 @@ export interface IpcDeps {
   providers?: Provider<unknown>[]
   fetchBuf?: FetchBuf
   fetchJson?: <T>(url: string) => Promise<T>
+  fetchText?: (url: string) => Promise<string>
   writeCache?: typeof writeCache
 }
 
@@ -71,6 +75,8 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
   let imageProgress: { done: number; total: number } | null = null
   const fetchBuf = deps.fetchBuf ?? fetchBuffer
   const getJson = deps.fetchJson ?? fetchJson
+  const getText = deps.fetchText ?? fetchText
+  const buildAttempted = new Set<string>() // `${characterId}`: one download per launch
   const putCache = deps.writeCache ?? writeCache
   const emitImages = (): void =>
     safeEmit(() => {
@@ -126,8 +132,44 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
       return inflight
     },
     getBuild: async (game: GameId, characterId: string): Promise<Result<Build>> => {
-      void characterId
-      return stubResult<Build>(game, 'build')
+      const providerId = `${game}.build.${characterId}`
+      const fail = (error: string, data: Build | null = null): Result<Build> => ({
+        state: { providerId, kind: 'build', label: 'Game8', state: 'error', error },
+        data
+      })
+      if (!GAMES.some((g) => g.id === game) || game !== 'hsr') return fail('Build non disponibile per questo gioco.')
+      if (typeof characterId !== 'string' || !characterId) return fail('Personaggio non valido.')
+      const chars = (await readCache<Character[]>(cacheDir, 'hsr.characters'))?.data
+      if (!Array.isArray(chars)) return fail('Elenco personaggi non ancora disponibile: riprova tra poco.')
+      const char = chars.find((c) => c.id === characterId)
+      if (!char) return fail('Personaggio sconosciuto.')
+      const cached = await readCache<Build>(cacheDir, providerId)
+      const saved = (error?: string): Result<Build> | null =>
+        cached
+          ? {
+              state: { providerId, kind: 'build', label: 'Game8', state: 'saved', fetchedAt: cached.fetchedAt, ...(error ? { error } : {}) },
+              data: cached.data
+            }
+          : null
+      if (buildAttempted.has(characterId)) return saved() ?? fail('Build non disponibile al momento.')
+      const index = (await readCache<Record<string, string>>(cacheDir, 'hsr.buildindex.game8'))?.data ?? {}
+      const name = Object.keys(index).find((n) => matchCharacter(n, [char], HSR_ALIASES))
+      if (!name) return saved() ?? fail('Build non disponibile su Game8')
+      buildAttempted.add(characterId)
+      const url = index[name]
+      try {
+        const build = parseGame8Build(await getText(url), characterId, url)
+        if (!build.weapons.length && !build.sets.length && !build.teams.length)
+          throw new Error('pagina Game8 senza sezione build (layout cambiato?)')
+        BuildSchema.parse(build)
+        const fetchedAt = new Date().toISOString()
+        await putCache(cacheDir, { providerId, sourceUrl: url, fetchedAt, data: build })
+        return { state: { providerId, kind: 'build', label: 'Game8', state: 'fresh', fetchedAt }, data: build }
+      } catch (e) {
+        console.error('build non scaricata', e)
+        const msg = 'Impossibile aggiornare la build da Game8: mostro la copia salvata se presente.'
+        return saved(msg) ?? fail('Impossibile scaricare la build da Game8.')
+      }
     },
     linkAccount: async (game: GameId, uid: string): Promise<Result<Showcase>> => {
       const providerId = `${game}.account`

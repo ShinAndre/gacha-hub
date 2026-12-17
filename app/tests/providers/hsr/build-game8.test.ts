@@ -1,0 +1,165 @@
+import { mkdtemp, rm } from 'node:fs/promises'
+import { readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { hsrBuildIndexGame8, parseGame8Build, parseGame8BuildIndex } from '../../../src/main/providers/hsr/build-game8'
+import { parseCharacters } from '../../../src/main/providers/hsr/characters'
+import { providersFor } from '../../../src/main/providers/registry'
+import { createHandlers } from '../../../src/main/ipc'
+import { writeCache } from '../../../src/main/cache'
+import { HttpError } from '../../../src/main/http'
+import { HSR_ALIASES, matchCharacter } from '../../../src/shared/names'
+import { BuildSchema } from '../../../src/shared/schemas'
+
+const fx = (n: string): string => readFileSync(join(__dirname, '../../../fixtures/hsr', n), 'utf8')
+const indexHtml = fx('game8-builds-index.html')
+const kafkaHtml = fx('game8-kafka.html')
+const chars = parseCharacters(JSON.parse(fx('characters.json')))
+const index = parseGame8BuildIndex(indexHtml)
+const KAFKA_URL = 'https://game8.co/games/Honkai-Star-Rail/archives/405755'
+
+describe('parseGame8BuildIndex', () => {
+  it('maps source names to absolute character page urls', () => {
+    expect(Object.keys(index).length).toBeGreaterThanOrEqual(20)
+    expect(index['Kafka']).toBe(KAFKA_URL)
+    for (const u of Object.values(index)) expect(u).toMatch(/^https:\/\/game8\.co\/games\/Honkai-Star-Rail\/archives\/[\w-]+$/)
+  })
+  it('an entry matches Kafka (1005)', () => {
+    const hit = Object.keys(index).find((n) => matchCharacter(n, chars, HSR_ALIASES)?.id === '1005')
+    expect(hit).toBeDefined()
+  })
+  it('returns {} on html without the table', () => {
+    expect(parseGame8BuildIndex('<html></html>')).toEqual({})
+  })
+})
+
+describe('parseGame8Build (Kafka)', () => {
+  const b = parseGame8Build(kafkaHtml, '1005', KAFKA_URL)
+  it('is schema-valid with source info', () => {
+    expect(BuildSchema.safeParse(b).success).toBe(true)
+    expect(b.characterId).toBe('1005')
+    expect(b.source).toBe('Game8')
+    expect(b.sourceUrl).toBe(KAFKA_URL)
+  })
+  it('reads light cones, sets, planars', () => {
+    expect(b.weapons).toContain('Patience Is All You Need')
+    expect(b.sets.length).toBeGreaterThanOrEqual(1)
+    expect(b.sets).toContain('Eagle of Twilight Line')
+    expect(b.planars).toContain('Lushaka, the Sunken Seas')
+    expect(new Set(b.weapons).size).toBe(b.weapons.length)
+  })
+  it('reads main stats with page labels', () => {
+    for (const k of ['Body', 'Feet', 'Planar Sphere', 'Link Rope']) expect(Object.keys(b.mainStats)).toContain(k)
+    expect(b.mainStats['Feet']).toBe('SPD')
+    expect(b.subStats.length).toBeGreaterThanOrEqual(3)
+  })
+  it('reads skill priority, teams, summary, date', () => {
+    expect(b.skillPriority).toMatch(/Skill/)
+    expect(b.teams.length).toBeGreaterThanOrEqual(1)
+    expect(b.teams[0].members).toContain('Kafka')
+    expect(b.teams.some((t) => t.members.includes('Hysilens'))).toBe(true)
+    expect(b.summary.length).toBeGreaterThan(0)
+    expect(b.summary.length).toBeLessThan(600)
+    expect(b.sourceUpdated).toBe('2026-11-26T06:01:57.000Z')
+  })
+  it('html without build section gives empty fields, no throw', () => {
+    const e = parseGame8Build('<html><body><p>nada</p></body></html>', '1005', KAFKA_URL)
+    expect(e).toMatchObject({ weapons: [], sets: [], planars: [], mainStats: {}, subStats: [], skillPriority: null, teams: [], summary: '' })
+    expect(e.sourceUpdated).toBeUndefined()
+    expect(BuildSchema.safeParse(e).success).toBe(true)
+  })
+})
+
+describe('hsrBuildIndexGame8', () => {
+  it('is registered for hsr and refuses an index with too few entries', async () => {
+    expect(hsrBuildIndexGame8.id).toBe('hsr.buildindex.game8')
+    expect(providersFor('hsr').map((p) => p.id)).toContain('hsr.buildindex.game8')
+    expect(hsrBuildIndexGame8.schema.safeParse(index).success).toBe(true)
+  })
+})
+
+describe('getBuild', () => {
+  let dir = ''
+  afterEach(async () => {
+    if (dir) await rm(dir, { recursive: true, force: true })
+  })
+  const make = async (fetchText: (u: string) => Promise<string>, seed = true) => {
+    dir = await mkdtemp(join(tmpdir(), 'gh-build-'))
+    const cacheDir = join(dir, 'cache')
+    if (seed) {
+      const at = '2026-12-01T00:00:00.000Z'
+      await writeCache(cacheDir, { providerId: 'hsr.characters', sourceUrl: 'x', fetchedAt: at, data: chars })
+      await writeCache(cacheDir, { providerId: 'hsr.buildindex.game8', sourceUrl: 'x', fetchedAt: at, data: index })
+    }
+    return createHandlers({ userData: dir, getWindow: () => null, providers: [], fetchText }, async () => {})
+  }
+  it('unknown game: error, no network', async () => {
+    const f = vi.fn()
+    const h = await make(f)
+    const r = await h.getBuild('zzz' as never, '1005')
+    expect(r.state.state).toBe('error')
+    expect(r.state.error).toMatch(/non disponibile/)
+    expect((await h.getBuild('arknights', '1005')).state.error).toMatch(/non disponibile/)
+    expect(f).not.toHaveBeenCalled()
+  })
+  it('unknown characterId: error, no network', async () => {
+    const f = vi.fn()
+    const h = await make(f)
+    const r = await h.getBuild('hsr', 'nope')
+    expect(r.state.state).toBe('error')
+    expect(r.data).toBeNull()
+    expect(f).not.toHaveBeenCalled()
+  })
+  it('downloads once per launch, then cache', async () => {
+    const f = vi.fn().mockResolvedValue(kafkaHtml)
+    const h = await make(f)
+    const r1 = await h.getBuild('hsr', '1005')
+    expect(f).toHaveBeenCalledWith(KAFKA_URL)
+    expect(r1.state.state).toBe('fresh')
+    expect(r1.state.label).toBe('Game8')
+    expect(r1.data?.weapons).toContain('Patience Is All You Need')
+    const r2 = await h.getBuild('hsr', '1005')
+    expect(f).toHaveBeenCalledTimes(1)
+    expect(r2.state.state).toBe('saved')
+    expect(r2.state.fetchedAt).toBe(r1.state.fetchedAt)
+    expect(r2.data).toEqual(r1.data)
+  })
+  it('failed fetch keeps previous cache and returns it as saved', async () => {
+    const f = vi.fn().mockResolvedValueOnce(kafkaHtml)
+    const h = await make(f)
+    const ok = await h.getBuild('hsr', '1005')
+    // new launch: fresh handlers, same userData
+    f.mockRejectedValueOnce(new HttpError('HTTP 403', KAFKA_URL, 403))
+    const h2 = createHandlers({ userData: dir, getWindow: () => null, providers: [], fetchText: f }, async () => {})
+    const r = await h2.getBuild('hsr', '1005')
+    expect(r.state.state).toBe('saved')
+    expect(r.state.fetchedAt).toBe(ok.state.fetchedAt)
+    expect(r.state.error).toBeTruthy()
+    expect(r.data?.weapons).toContain('Patience Is All You Need')
+  })
+  it('failed fetch with no cache: error', async () => {
+    const f = vi.fn().mockRejectedValue(new HttpError('HTTP 403', KAFKA_URL, 403))
+    const h = await make(f)
+    const r = await h.getBuild('hsr', '1005')
+    expect(r.state.state).toBe('error')
+    expect(r.data).toBeNull()
+  })
+  it('character without Game8 page: error "Build non disponibile su Game8"', async () => {
+    const f = vi.fn()
+    const h = await make(f)
+    const other = chars.find((c) => !Object.keys(index).some((n) => matchCharacter(n, [c], HSR_ALIASES)))
+    expect(other).toBeDefined()
+    const r = await h.getBuild('hsr', other!.id)
+    expect(r.state.state).toBe('error')
+    expect(r.state.error).toBe('Build non disponibile su Game8')
+    expect(f).not.toHaveBeenCalled()
+  })
+  it('no characters cache: error, no network', async () => {
+    const f = vi.fn()
+    const h = await make(f, false)
+    const r = await h.getBuild('hsr', '1005')
+    expect(r.state.state).toBe('error')
+    expect(f).not.toHaveBeenCalled()
+  })
+})

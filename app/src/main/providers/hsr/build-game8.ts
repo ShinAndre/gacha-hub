@@ -1,0 +1,197 @@
+import * as cheerio from 'cheerio'
+import type { AnyNode, Element } from 'domhandler'
+import { z } from 'zod'
+import { fetchText } from '../../http'
+import type { Build } from '../../../shared/types'
+import type { Provider } from '../types'
+import { MIN_ENTRIES, readPageDate } from '../page-date'
+
+export const GAME8_BUILDS_INDEX_URL = 'https://game8.co/games/Honkai-Star-Rail/archives/633162'
+const BASE = 'https://game8.co'
+const SUMMARY_MAX = 500
+
+const clean = (s: string): string => s.replace(/\s+/g, ' ').trim()
+
+/**
+ * Game8 "All Best Builds" index -> { source name: absolute character page url }.
+ * First cell of each row of the "Character | Build" table links to the character page.
+ * Returns {} when the table is missing (the provider turns that into an error).
+ */
+export function parseGame8BuildIndex(html: string): Record<string, string> {
+  const $ = cheerio.load(html)
+  const out: Record<string, string> = {}
+  $('table').each((_, table) => {
+    if (clean($(table).find('tr').first().text()) !== 'Character Build') return
+    $(table)
+      .find('tr')
+      .each((__, row) => {
+        const a = $(row).children('td').first().find('a.a-link').first()
+        const href = a.attr('href')
+        const name = clean(a.text()) || clean((a.find('img').attr('alt') ?? '').replace(/^Star Rail\s*-\s*/i, ''))
+        if (!href || !name || Object.hasOwn(out, name)) return
+        out[name] = href.startsWith('/') ? `${BASE}${href}` : href
+      })
+  })
+  return out
+}
+
+const STAT_LABELS: Record<string, string> = { Sphere: 'Planar Sphere', Rope: 'Link Rope' }
+
+const itemNames = ($: cheerio.CheerioAPI, cell: cheerio.Cheerio<Element>): string[] =>
+  cell
+    .find('a.a-link')
+    .map((_, a) => clean($(a).text()))
+    .get()
+    .filter(Boolean)
+
+const lines = (cell: cheerio.Cheerio<Element>): string[] => {
+  const c = cell.clone()
+  c.find('br').replaceWith('\n')
+  return c
+    .text()
+    .split('\n')
+    .map(clean)
+    .filter(Boolean)
+}
+
+/** Walk the siblings of the first h2 whose text matches until the next h2. */
+function section($: cheerio.CheerioAPI, h2: RegExp): AnyNode[] {
+  const start = $('h2')
+    .filter((_, h) => h2.test(clean($(h).text())))
+    .first()
+  if (!start.length) return []
+  return start.nextUntil('h2').toArray()
+}
+
+const stars = (s: string): number => (s.match(/★/g) ?? []).length
+
+function parseSkillPriority($: cheerio.CheerioAPI): string | null {
+  const rows: { name: string; n: number }[] = []
+  const trace = $('h3')
+    .filter((_, h) => /^Combat Traces$/i.test(clean($(h).text())))
+    .first()
+  trace
+    .nextUntil('h2, h3')
+    .filter('table')
+    .first()
+    .find('tr')
+    .each((_, tr) => {
+      const name = clean($(tr).children('td').first().text())
+      const n = stars($(tr).children('td').eq(1).text())
+      if (name && n) rows.push({ name, n })
+    })
+  if (!rows.length) return null
+  rows.sort((a, b) => b.n - a.n) // stable: page order within equal stars
+  return rows.map((r, i) => (i === 0 ? r.name : `${rows[i - 1].n === r.n ? ' = ' : ' > '}${r.name}`)).join('')
+}
+
+/**
+ * Game8 character page -> Build. Never throws: missing sections give empty fields.
+ * With several builds (e.g. Support and DPS) light cones/sets/planars are the union in page
+ * order, while main stats and substats come from the first build.
+ */
+export function parseGame8Build(html: string, characterId: string, url: string): Build {
+  const $ = cheerio.load(html)
+  const weapons = new Set<string>()
+  const sets = new Set<string>()
+  const planars = new Set<string>()
+  const mainStats: Record<string, string> = {}
+  let subStats: string[] = []
+
+  const builds = section($, /Best Builds$/i)
+  let firstBuild = true
+  for (const node of builds) {
+    const el = $(node)
+    if (el.is('table') && el.find('th').filter((_, th) => /^Best Light Cone$/i.test(clean($(th).text()))).length) {
+      const rows = el.find('tr').toArray()
+      for (let i = 0; i < rows.length; i++) {
+        const head = clean($(rows[i]).children('th').first().text())
+        const cells = $(rows[i + 1] ?? []).children('td')
+        if (!cells.length) continue
+        if (/^Best Light Cone$/i.test(head)) {
+          cells.each((_, td) => itemNames($, $(td)).forEach((n) => weapons.add(n)))
+        } else if (/^Best Relic$/i.test(head)) {
+          itemNames($, cells.eq(0)).forEach((n) => sets.add(n))
+          if (firstBuild)
+            cells
+              .eq(1)
+              .find('.align')
+              .each((_, d) => {
+                const label = clean($(d).find('b').first().text()).replace(/:$/, '')
+                const value = clean($(d).clone().find('b').remove().end().text())
+                if (label && value) mainStats[STAT_LABELS[label] ?? label] = value
+              })
+        } else if (/^Best Ornament$/i.test(head)) {
+          itemNames($, cells.eq(0)).forEach((n) => planars.add(n))
+          if (firstBuild) subStats = lines(cells.eq(1))
+        }
+      }
+      firstBuild = false
+    }
+  }
+
+  // Summary: the paragraphs between the first build table and the next heading.
+  let summary = ''
+  const first = builds.findIndex((n) => $(n).is('table') && $(n).find('th').text().includes('Best Light Cone'))
+  if (first >= 0) {
+    const parts: string[] = []
+    for (const n of builds.slice(first + 1)) {
+      if ($(n).is('h3, h4, table')) break
+      if ($(n).is('p')) parts.push(clean($(n).text()))
+    }
+    summary = parts.filter(Boolean).join(' ')
+    if (summary.length > SUMMARY_MAX) summary = `${summary.slice(0, SUMMARY_MAX).replace(/\s+\S*$/, '')}…`
+  }
+
+  const teams: Build['teams'] = []
+  let current = ''
+  let taken = false
+  for (const node of section($, /Best Teams$/i)) {
+    const el = $(node)
+    if (el.is('h3')) {
+      current = clean(el.text())
+      taken = false
+    } else if (el.is('table') && current && !taken) {
+      taken = true
+      const row = el.find('tr').eq(1)
+      const members = row
+        .children('th, td')
+        .map((_, c) => clean($(c).text()))
+        .get()
+        .filter(Boolean)
+      if (members.length) teams.push({ name: current, members })
+    }
+  }
+
+  const out: Build = {
+    characterId,
+    source: 'Game8',
+    sourceUrl: url,
+    weapons: [...weapons],
+    sets: [...sets],
+    planars: [...planars],
+    mainStats,
+    subStats,
+    skillPriority: parseSkillPriority($),
+    teams,
+    summary
+  }
+  const sourceUpdated = readPageDate(html)
+  if (sourceUpdated) out.sourceUpdated = sourceUpdated
+  return out
+}
+
+export const hsrBuildIndexGame8: Provider<Record<string, string>> = {
+  id: 'hsr.buildindex.game8',
+  game: 'hsr',
+  kind: 'build',
+  label: 'Game8 (indice build)',
+  sourceUrl: GAME8_BUILDS_INDEX_URL,
+  schema: z.record(z.string(), z.string()),
+  fetch: async () => {
+    const idx = parseGame8BuildIndex(await fetchText(GAME8_BUILDS_INDEX_URL))
+    const n = Object.keys(idx).length
+    if (n < MIN_ENTRIES) throw new Error(`Game8: ${n} pagine build nell'indice, attese almeno ${MIN_ENTRIES} (layout cambiato?)`)
+    return idx
+  }
+}
