@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import type { Build, BuildVariant, ShowcaseCharacter } from '../../../shared/types'
 import { toImgUrl } from '../../../shared/imgUrl'
+import { normalizeName } from '../../../shared/names'
 
 const MISSING = 'non indicato dalla fonte'
+const norm = (s: string): string => normalizeName(s.replace(/^the\s+/i, ''))
 
 function variantsOf(b: Build): BuildVariant[] {
   if (b.variants && b.variants.length > 0) return b.variants
@@ -19,8 +21,9 @@ export function EquipPanel({
   const [sel, setSel] = useState(0)
   const variants = recommended ? variantsOf(recommended) : []
   const v = variants[Math.min(sel, variants.length - 1)]
-  const worn = character.sets.map((s) => s.name)
-  const mismatch = variants.length > 0 && !variants.some((x) => worn.some((w) => x.sets.includes(w)))
+  const worn = character.sets.map((s) => norm(s.name))
+  const anySets = variants.some((x) => x.sets.length > 0)
+  const mismatch = anySets && !variants.some((x) => x.sets.some((r) => worn.includes(norm(r))))
   const list = (a: string[]): string => (a.length ? a.join(', ') : MISSING)
   return (
     <div className="equip-panel">
@@ -66,7 +69,7 @@ export function EquipPanel({
               </div>
             )}
             <p>Coni di luce: {list(v.weapons)}</p>
-            <p>Set reliquie: {list(v.sets)}</p>
+            <p>{v.sets.length ? `Set reliquie: ${v.sets.join(', ')}` : `Set consigliati: ${MISSING}`}</p>
             <p>Set ornamenti: {list(v.planars)}</p>
             {mismatch && (
               <p className="equip-warning" role="alert">

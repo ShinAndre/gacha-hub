@@ -75,7 +75,7 @@ function GameArea({
   openId: string | null
   setOpenId: (id: string | null) => void
 }): React.JSX.Element {
-  const { settings } = useStore()
+  const { settings, data: store } = useStore()
   const info = GAMES.find((g) => g.id === game)!
   const data = useGameData(game)
   const { showcase, state: accountState } = useShowcase(game)
@@ -139,7 +139,10 @@ function GameArea({
           <views.TierListView tiers={data.tiers} characters={data.characters} owned={data.owned} onOpen={(id) => { setTab('characters'); setOpenId(id) }} />
         </>
       )}
-      {tab === 'codes' && <CodesView codes={data.codes} sources={kindStates('codes')} />}
+      {tab === 'codes' && <CodesView codes={data.codes} sources={kindStates('codes').map((s) => {
+        const r = store[s.providerId] as { sourceUpdated?: string; retired?: boolean } | null | undefined
+        return { ...s, sourceUpdated: r?.sourceUpdated, retired: r?.retired }
+      })} />}
       {tab === 'account' && <AccountView game={game} showcase={showcase} state={accountState} />}
     </>
   )

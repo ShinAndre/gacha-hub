@@ -72,7 +72,7 @@ describe('CodesView', () => {
   it('shows sources, date and missing rewards text', () => {
     render(<CodesView codes={[code({ rewards: '' })]} sources={[]} />)
     expect(screen.getByText(/Hoyo, PocketGamer/)).toBeTruthy()
-    expect(screen.getByText(/10\/12\/2026/)).toBeTruthy()
+    expect(screen.getByText(/controllato il 10\/12\/2026/)).toBeTruthy()
     expect(screen.getByText('non indicato dalla fonte')).toBeTruthy()
   })
   it('Riscatta opens the redeem link', () => {
@@ -92,7 +92,36 @@ describe('CodesView', () => {
   })
 })
 
+describe('CodesView source dates', () => {
+  it('old or retired source shows stale warning and source date', () => {
+    const old = { ...state({ providerId: 'hsr.codes-pg', label: 'PocketGamer' }), sourceUpdated: '2020-01-01T00:00:00.000Z' }
+    render(<CodesView codes={[]} sources={[old]} />)
+    expect(screen.getByText(/Fonte aggiornata il/)).toBeTruthy()
+    expect(screen.getByText('Possibile dato superato')).toBeTruthy()
+  })
+  it('retired source shows stale warning', () => {
+    const r = { ...state({ label: 'PocketGamer' }), sourceUpdated: new Date().toISOString(), retired: true }
+    render(<CodesView codes={[]} sources={[r]} />)
+    expect(screen.getByText('Possibile dato superato')).toBeTruthy()
+  })
+  it('Copiato timer cleared on unmount', async () => {
+    vi.stubGlobal('navigator', { clipboard: { writeText: vi.fn().mockResolvedValue(undefined) } })
+    const spy = vi.spyOn(globalThis, 'clearTimeout')
+    const { unmount } = render(<CodesView codes={[code()]} sources={[]} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Copia' }))
+    await screen.findByText('Copiato')
+    spy.mockClear()
+    unmount()
+    expect(spy).toHaveBeenCalled()
+  })
+})
+
 describe('AccountView', () => {
+  it('UID field syncs when showcase arrives after mount', () => {
+    const { rerender } = render(<AccountView game="hsr" showcase={null} state={null} />)
+    rerender(<AccountView game="hsr" showcase={showcase} state={null} />)
+    expect((screen.getByLabelText('UID') as HTMLInputElement).value).toBe('700000000')
+  })
   it('invalid UID shows error and does not link', () => {
     render(<AccountView game="hsr" showcase={null} state={null} />)
     fireEvent.change(screen.getByLabelText('UID'), { target: { value: '12' } })
@@ -112,6 +141,25 @@ describe('AccountView', () => {
     fireEvent.click(screen.getByRole('button', { name: new RegExp(kafka.name) }))
     expect(await screen.findByText(kafka.lightCone!.name)).toBeTruthy()
     expect(hub.getBuild).toHaveBeenCalledWith('hsr', '1005')
+  })
+})
+
+describe('EquipPanel set matching', () => {
+  const worn = (names: string[]) => ({ ...kafka, sets: names.map((name) => ({ name, num: 2 })) })
+  it('ignores casing, apostrophes and leading "The"', () => {
+    render(<EquipPanel character={worn(["The Ashblazing Grand Duke"])} recommended={build([variant('A', ["ashblazing grand duke"])])} />)
+    expect(screen.queryByText('Set diverso dalla build consigliata')).toBeNull()
+    cleanup()
+    render(<EquipPanel character={worn(["Musketeer of Wild Wheat"])} recommended={build([variant('A', ["MUSKETEER OF WILD WHEAT"])])} />)
+    expect(screen.queryByText('Set diverso dalla build consigliata')).toBeNull()
+    cleanup()
+    render(<EquipPanel character={worn(["Duran, Dynasty of Running Wolves"])} recommended={build([variant('A', ["Duran Dynasty of Running Wolves"])])} />)
+    expect(screen.queryByText('Set diverso dalla build consigliata')).toBeNull()
+  })
+  it('empty recommended sets: no warning, shows missing text', () => {
+    render(<EquipPanel character={kafka} recommended={build([variant('A', [])])} />)
+    expect(screen.queryByText('Set diverso dalla build consigliata')).toBeNull()
+    expect(screen.getByText('Set consigliati: non indicato dalla fonte')).toBeTruthy()
   })
 })
 
