@@ -94,3 +94,36 @@ h3 {
   color: var(--bg, #100e1a);
   font-weight: 600;
 }
+
+.code-row,
+.equip-panel section,
+.account-view form {
+  margin-block: 8px;
+}
+.code-row {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 8px 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.code-meta,
+.relics small {
+  color: var(--dim);
+}
+.code-uncertain,
+.equip-warning,
+.form-error {
+  color: var(--warn);
+}
+.variant-select [aria-current] {
+  background: var(--accent);
+  color: var(--bg);
+}
+.showcase-grid,
+.codes-list {
+  list-style: none;
+  padding: 0;
+}

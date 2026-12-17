@@ -7,6 +7,8 @@ import { initStore, updateSettings, useStore } from './store'
 import { Sidebar } from './components/Sidebar'
 import { SettingsView } from './components/SettingsView'
 import { SourceBadge } from './components/SourceBadge'
+import { CodesView } from './components/CodesView'
+import { AccountView } from './components/AccountView'
 import { Tabs } from './components/Tabs'
 import { THEMES } from './themes'
 
@@ -76,7 +78,7 @@ function GameArea({
   const { settings } = useStore()
   const info = GAMES.find((g) => g.id === game)!
   const data = useGameData(game)
-  const { showcase } = useShowcase(game)
+  const { showcase, state: accountState } = useShowcase(game)
   const { build, state: buildState } = useBuild(game, openId)
   useAutoLink(game)
   if (!settings) return <></>
@@ -137,29 +139,8 @@ function GameArea({
           <views.TierListView tiers={data.tiers} characters={data.characters} owned={data.owned} onOpen={(id) => { setTab('characters'); setOpenId(id) }} />
         </>
       )}
-      {tab === 'codes' && (
-        <>
-          {kindStates('codes').map((s) => (
-            <SourceBadge key={s.providerId} source={s} />
-          ))}
-          {data.codes.length === 0 ? (
-            <p>Nessun codice attivo</p>
-          ) : (
-            <ul>
-              {data.codes.map((c) => (
-                <li key={c.code}>
-                  <button type="button" onClick={() => void window.hub.openExternal(`https://hsr.hoyoverse.com/gift?code=${encodeURIComponent(c.code)}`)}>
-                    {c.code}
-                  </button>{' '}
-                  {c.rewards || 'non indicato dalla fonte'}
-                  {c.status === 'uncertain' && ' (incerto)'}
-                </li>
-              ))}
-            </ul>
-          )}
-        </>
-      )}
-      {tab === 'account' && <p>{showcase ? `${showcase.nickname}, livello ${showcase.level}` : 'Nessun account collegato.'}</p>}
+      {tab === 'codes' && <CodesView codes={data.codes} sources={kindStates('codes')} />}
+      {tab === 'account' && <AccountView game={game} showcase={showcase} state={accountState} />}
     </>
   )
 }
