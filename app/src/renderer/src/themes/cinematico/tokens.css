@@ -1,6 +1,8 @@
 @import '@fontsource/saira-condensed/600.css';
 @import '@fontsource/saira-condensed/700.css';
+@import '@fontsource/saira-condensed/800.css';
 @import '@fontsource/saira/400.css';
+@import '@fontsource/saira/500.css';
 @import '@fontsource/saira/600.css';
 
 [data-theme='cinematico'] {
@@ -10,7 +12,16 @@
   --dim: #a7a3b8;
   --accent: #8872f1;
   --warn: #f2c94c;
+  --ok: #6fd6a0;
   --radius: 14px;
   --font-display: 'Saira Condensed', sans-serif;
   --font-body: 'Saira', sans-serif;
+  /* element colour; views override it per character */
+  --el: var(--accent);
+  /* glass and hairline layers from the prototype */
+  --glass: rgba(14, 12, 24, 0.62);
+  --chip: rgba(255, 255, 255, 0.09);
+  --line: rgba(255, 255, 255, 0.12);
+  --halo: rgba(255, 255, 255, 0.08);
+  --on-el: #fff;
 }

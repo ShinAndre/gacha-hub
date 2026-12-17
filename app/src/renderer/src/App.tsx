@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { GAMES } from '../../shared/games'
-import { unratedCharacters, disagreements } from '../../shared/tiers'
 import type { GameId } from '../../shared/types'
 import { useAutoLink, useBuild, useGameData, useImageProgress, useShowcase } from './hooks'
 import { initStore, updateSettings, useStore } from './store'
@@ -129,14 +128,14 @@ function GameArea({
           <button type="button" onClick={() => void window.hub.openExternal(PRYDWEN_TIER)}>
             Apri su Prydwen
           </button>
-          {data.tierSources.map(({ state, tier }) => (
-            <p key={state.providerId}>
-              <SourceBadge source={state} sourceUpdated={tier.sourceUpdated} />
-            </p>
-          ))}
           {data.tiers.length === 0 && <p>Nessuna tier list disponibile.</p>}
-          <TierNotes tiers={data.tiers} characters={data.characters} />
-          <views.TierListView tiers={data.tiers} characters={data.characters} owned={data.owned} onOpen={(id) => { setTab('characters'); setOpenId(id) }} />
+          <views.TierListView
+            tiers={data.tiers}
+            sources={data.tierSources.map((t) => t.state)}
+            characters={data.characters}
+            owned={data.owned}
+            onOpen={(id) => { setTab('characters'); setOpenId(id) }}
+          />
         </>
       )}
       {tab === 'codes' && <CodesView codes={data.codes} sources={kindStates('codes').map((s) => {
@@ -144,22 +143,6 @@ function GameArea({
         return { ...s, sourceUpdated: r?.sourceUpdated, retired: r?.retired }
       })} />}
       {tab === 'account' && <AccountView game={game} showcase={showcase} state={accountState} />}
-    </>
-  )
-}
-
-function TierNotes({ tiers, characters }: { tiers: import('../../shared/types').TierList[]; characters: import('../../shared/types').Character[] }): React.JSX.Element | null {
-  const unrated = unratedCharacters(characters, tiers)
-  const gaps = disagreements(tiers)
-  if (tiers.length === 0) return null
-  return (
-    <>
-      {gaps.size > 0 && (
-        <p>
-          Fonti in disaccordo: {characters.filter((c) => gaps.has(c.id)).map((c) => c.name).join(', ')}
-        </p>
-      )}
-      {unrated.length > 0 && <p>Non ancora valutati: {unrated.map((c) => c.name).join(', ')}</p>}
     </>
   )
 }

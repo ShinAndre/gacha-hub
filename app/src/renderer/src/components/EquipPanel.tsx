@@ -1,15 +1,12 @@
 import { useState } from 'react'
-import type { Build, BuildVariant, ShowcaseCharacter } from '../../../shared/types'
+import type { Build, ShowcaseCharacter } from '../../../shared/types'
+import { buildVariants } from '../../../shared/builds'
 import { toImgUrl } from '../../../shared/imgUrl'
 import { normalizeName } from '../../../shared/names'
 
 const MISSING = 'non indicato dalla fonte'
 const norm = (s: string): string => normalizeName(s.replace(/^the\s+/i, ''))
 
-function variantsOf(b: Build): BuildVariant[] {
-  if (b.variants && b.variants.length > 0) return b.variants
-  return [{ name: 'Build', weapons: b.weapons, sets: b.sets, planars: b.planars, mainStats: b.mainStats, subStats: b.subStats }]
-}
 
 export function EquipPanel({
   character,
@@ -19,7 +16,7 @@ export function EquipPanel({
   recommended: Build | null
 }): React.JSX.Element {
   const [sel, setSel] = useState(0)
-  const variants = recommended ? variantsOf(recommended) : []
+  const variants = recommended ? buildVariants(recommended) : []
   const v = variants[Math.min(sel, variants.length - 1)]
   const worn = character.sets.map((s) => norm(s.name))
   const anySets = variants.some((x) => x.sets.length > 0)

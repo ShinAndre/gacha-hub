@@ -5,8 +5,9 @@ import { fetchText } from '../../http'
 import type { Build, BuildVariant } from '../../../shared/types'
 import type { Provider } from '../types'
 import { MIN_ENTRIES, readPageDate } from '../page-date'
+import { BUILD_INDEX_URL } from '../../../shared/sources'
 
-export const GAME8_BUILDS_INDEX_URL = 'https://game8.co/games/Honkai-Star-Rail/archives/633162'
+export const GAME8_BUILDS_INDEX_URL = BUILD_INDEX_URL.hsr as string
 const BASE = 'https://game8.co'
 const SUMMARY_MAX = 500
 

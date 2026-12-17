@@ -19,6 +19,8 @@ export interface DetailProps {
 
 export interface TierProps {
   tiers: TierList[]
+  /** source state of each list, same order as `tiers` */
+  sources?: SourceState[]
   characters: Character[]
   owned: Set<string>
   onOpen: (id: string) => void

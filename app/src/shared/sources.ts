@@ -12,3 +12,8 @@ export const KNOWN_SOURCES: Partial<Record<GameId, { id: string; kind: SourceKin
     { id: 'hsr.account', kind: 'account', label: 'Mihomo' }
   ]
 }
+
+/** Page that lists every build of a game (also the fallback link when a character build is unavailable). */
+export const BUILD_INDEX_URL: Partial<Record<GameId, string>> = {
+  hsr: 'https://game8.co/games/Honkai-Star-Rail/archives/633162'
+}

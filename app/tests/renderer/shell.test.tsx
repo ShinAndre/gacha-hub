@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { StrictMode } from 'react'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { Character, SourceState, TierList } from '../../src/shared/types'
 import type { Settings } from '../../src/main/settings'
 
@@ -153,7 +153,8 @@ describe('tier tab', () => {
   it('lists unrated characters', async () => {
     await mount({ snapshot: [{ state: src({}), data: chars }, snap(tier({}), 'hsr.tier.game8', 'Game8')] })
     fireEvent.click(screen.getByRole('button', { name: 'Tier list' }))
-    expect(await screen.findByText(/Non ancora valutati.*Beta/)).toBeTruthy()
+    const group = await screen.findByRole('region', { name: 'Non ancora valutati' })
+    expect(within(group).getByText('Beta')).toBeTruthy()
   })
 })
 
@@ -185,14 +186,14 @@ describe('account source', () => {
 
   it('showcase marks owned when enabled', async () => {
     await mount({ snapshot, settings: { uid: { hsr: '800000000' } } })
-    expect(await screen.findByText('Alpha (posseduto)')).toBeTruthy()
+    expect(await screen.findByRole('button', { name: 'Alpha' })).toBeTruthy()
   })
 
   it('disabled hsr.account: no owned from showcase, no auto-link', async () => {
     const hub = await mount({ snapshot, settings: { uid: { hsr: '800000000' }, disabledProviders: ['hsr.account'] } })
-    await screen.findByText('Alpha')
+    await screen.findByRole('button', { name: 'Alpha, non posseduto' })
     await new Promise((r) => setTimeout(r, 10))
-    expect(screen.queryByText('Alpha (posseduto)')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Alpha' })).toBeNull()
     expect(hub.linkAccount).not.toHaveBeenCalled()
   })
 
