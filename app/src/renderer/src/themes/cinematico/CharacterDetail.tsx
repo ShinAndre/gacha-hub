@@ -3,7 +3,8 @@ import type { Build, Character, SourceState } from '../../../../shared/types'
 import type { DetailProps } from '../types'
 import { toImgUrl } from '../../../../shared/imgUrl'
 import { portraitUrl } from '../../../../shared/portrait'
-import { elementColor, elementName, pathName } from '../../../../shared/elements'
+import { elementColor, elementName, onElementColor, pathName } from '../../../../shared/elements'
+import { buildErrorMessage } from '../../../../shared/sourceErrors'
 import { buildVariants, teamMembers } from '../../../../shared/builds'
 import { BUILD_INDEX_URL } from '../../../../shared/sources'
 import { SourceBadge } from '../../components/SourceBadge'
@@ -43,7 +44,9 @@ function BuildBlock({ character, build, buildState }: { character: Character; bu
     return (
       <div className="cine-build-missing">
         <p>Build non disponibile</p>
-        {buildState.error && <p className="cine-dim">{buildState.error}</p>}
+        <p className="cine-dim" title={buildState.error}>
+          {buildErrorMessage(buildState.error)}
+        </p>
         {url && (
           <button type="button" className="cine-link" onClick={() => void window.hub.openExternal(url)}>
             Apri la fonte ({buildState.label})
@@ -169,7 +172,7 @@ export function CharacterDetail({
   characters,
   ownedSet
 }: DetailProps): React.JSX.Element {
-  const style = { '--el': elementColor(character.element) } as CSSProperties
+  const style = { '--el': elementColor(character.element), '--on-el': onElementColor(character.element) } as CSSProperties
   const sub = [character.path ? pathName(character.path) : null, character.element ? elementName(character.element) : null].filter(Boolean)
   return (
     <article className="cine-detail" style={style}>
@@ -182,7 +185,7 @@ export function CharacterDetail({
         <h2 className="cine-name">{character.name}</h2>
         <p className="cine-sub">{sub.length ? sub.join(', ') : MISSING}</p>
         <button type="button" className="cine-own" aria-pressed={owned} onClick={onToggleOwned}>
-          {owned ? 'Posseduto' : 'Non posseduto'}
+          Posseduto
         </button>
         <BuildBlock key={character.id} character={character} build={build} buildState={buildState} />
         {build && <Teams build={build} characters={characters} ownedSet={ownedSet} />}

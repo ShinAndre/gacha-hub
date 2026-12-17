@@ -8,7 +8,8 @@ import { parseGame8Build } from '../../src/main/providers/hsr/build-game8'
 import { parseCharacters } from '../../src/main/providers/hsr/characters'
 import { THEMES } from '../../src/renderer/src/themes'
 import { portraitUrl } from '../../src/shared/portrait'
-import { elementColor } from '../../src/shared/elements'
+import { elementColor, elementName, onElementColor, pathName } from '../../src/shared/elements'
+import { buildErrorMessage } from '../../src/shared/sourceErrors'
 import { toImgUrl } from '../../src/shared/imgUrl'
 
 const { CharacterGrid, CharacterDetail, TierListView } = THEMES.cinematico.views
@@ -112,6 +113,71 @@ describe('cinematico CharacterDetail', () => {
   })
 })
 
+function lum(hex: string): number {
+  const ch = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+  return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2]
+}
+const contrast = (a: string, b: string): number => {
+  const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m)
+  return (x + 0.05) / (y + 0.05)
+}
+
+describe('element colours and names', () => {
+  const ELEMENTS = ['Fire', 'Ice', 'Thunder', 'Wind', 'Quantum', 'Imaginary', 'Physical']
+  it('light elements get the dark on-colour, every pair is >= 4.5:1', () => {
+    const dark = onElementColor('Physical')
+    for (const e of ['Physical', 'Wind', 'Imaginary', 'Ice']) expect(onElementColor(e)).toBe(dark)
+    expect(onElementColor('Quantum')).not.toBe(dark)
+    for (const e of ELEMENTS) expect(contrast(elementColor(e), onElementColor(e))).toBeGreaterThanOrEqual(4.5)
+  })
+  it('the detail sets --on-el next to --el', () => {
+    const { container } = detail()
+    const root = container.firstElementChild as HTMLElement
+    expect(root.style.getPropertyValue('--on-el')).toBe(onElementColor(kafka.element))
+  })
+  it('English in-game names, unknown values and prototype keys pass through', () => {
+    expect(ELEMENTS.map(elementName)).toEqual(['Fire', 'Ice', 'Lightning', 'Wind', 'Quantum', 'Imaginary', 'Physical'])
+    expect(['Warrior', 'Rogue', 'Mage', 'Shaman', 'Warlock', 'Knight', 'Priest', 'Memory', 'Elation'].map(pathName)).toEqual([
+      'Destruction', 'The Hunt', 'Erudition', 'Harmony', 'Nihility', 'Preservation', 'Abundance', 'Remembrance', 'Elation'
+    ])
+    expect(elementName('constructor')).toBe('constructor')
+    expect(pathName('constructor')).toBe('constructor')
+    expect(elementColor('constructor')).toBe(elementColor(undefined))
+    expect(onElementColor('constructor')).toBe(onElementColor(undefined))
+  })
+  it('detail subtitle uses the English in-game names', () => {
+    detail()
+    expect(screen.getByText('Nihility, Lightning')).toBeTruthy()
+  })
+})
+
+describe('build error messages', () => {
+  it('maps raw errors to short Italian messages', () => {
+    expect(buildErrorMessage('Impossibile aggiornare la build da Game8: timeout dopo 15000 ms per https://x')).toBe('Fonte non raggiungibile')
+    expect(buildErrorMessage('Impossibile aggiornare la build da Game8: errore di rete per https://x: boom')).toBe('Fonte non raggiungibile')
+    expect(buildErrorMessage('Impossibile aggiornare la build da Game8: HTTP 404 per https://x')).toBe('Pagina non trovata su Game8')
+    expect(buildErrorMessage('Build non disponibile su Game8')).toBe('Pagina non trovata su Game8')
+    expect(buildErrorMessage('pagina Game8 senza sezione build completa (layout cambiato?)')).toBe('Formato della pagina cambiato')
+  })
+  it('the box shows the short message, raw error only as tooltip', () => {
+    const raw = 'Impossibile aggiornare la build da Game8: HTTP 404 per https://game8.co/x'
+    detail({ build: null, buildState: st({ state: 'error', error: raw }) })
+    const msg = screen.getByText('Pagina non trovata su Game8')
+    expect(msg.getAttribute('title')).toBe(raw)
+    expect(screen.queryByText(raw)).toBeNull()
+  })
+})
+
+describe('own button', () => {
+  it('has a fixed label and reports state with aria-pressed', () => {
+    detail()
+    expect(screen.getByRole('button', { name: 'Posseduto' }).getAttribute('aria-pressed')).toBe('false')
+    cleanup()
+    detail({ owned: new Set([kafka.id]) })
+    expect(screen.getByRole('button', { name: 'Posseduto' }).getAttribute('aria-pressed')).toBe('true')
+  })
+})
+
 describe('shared helpers', () => {
   it('portraitUrl uses StarRailRes portrait for hsr', () => {
     expect(portraitUrl(kafka)).toBe('https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/image/character_portrait/1005.png')
@@ -185,6 +251,12 @@ describe('cinematico TierListView', () => {
     view()
     expect(screen.getByText('Beebom: B')).toBeTruthy()
     expect(screen.queryByText('Beebom: S')).toBeNull()
+  })
+
+  it('entries with a tier outside the declared list go in "Altro"', () => {
+    const odd: TierList = { ...g8, modes: [{ ...g8.modes[0], entries: [...g8.modes[0].entries, { characterId: seele.id, sourceName: 'Seele', tier: 'T0' }] }] }
+    render(<TierListView tiers={[odd]} characters={[kafka, swan, seele]} owned={new Set()} onOpen={vi.fn()} />)
+    expect(within(screen.getByRole('region', { name: 'Tier Altro' })).getByText('Seele')).toBeTruthy()
   })
 
   it('lists unrated characters and unmatched names', () => {

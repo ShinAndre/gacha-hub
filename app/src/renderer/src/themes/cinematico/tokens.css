@@ -23,5 +23,6 @@
   --chip: rgba(255, 255, 255, 0.09);
   --line: rgba(255, 255, 255, 0.12);
   --halo: rgba(255, 255, 255, 0.08);
-  --on-el: #fff;
+  /* text on --el; views set it per element (elements.ts onElementColor) */
+  --on-el: var(--bg);
 }

@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 import type { GridProps } from '../types'
 import { toImgUrl } from '../../../../shared/imgUrl'
-import { elementColor } from '../../../../shared/elements'
+import { elementColor, onElementColor } from '../../../../shared/elements'
 
 export function CharacterGrid({ characters, owned, onOpen }: GridProps): React.JSX.Element {
   return (
@@ -13,7 +13,7 @@ export function CharacterGrid({ characters, owned, onOpen }: GridProps): React.J
             <button
               type="button"
               className={`cine-card${has ? '' : ' not-owned'}`}
-              style={{ '--el': elementColor(c.element) } as CSSProperties}
+              style={{ '--el': elementColor(c.element), '--on-el': onElementColor(c.element) } as CSSProperties}
               aria-label={has ? c.name : `${c.name}, non posseduto`}
               onClick={() => onOpen(c.id)}
             >

@@ -2,9 +2,11 @@ import { useState, type CSSProperties } from 'react'
 import type { Character, TierList } from '../../../../shared/types'
 import type { TierProps } from '../types'
 import { toImgUrl } from '../../../../shared/imgUrl'
-import { elementColor } from '../../../../shared/elements'
+import { elementColor, onElementColor } from '../../../../shared/elements'
 import { disagreements, unratedCharacters } from '../../../../shared/tiers'
 import { SourceBadge } from '../../components/SourceBadge'
+
+const OTHER = 'Altro'
 
 function tierIn(tl: TierList, id: string): string | null {
   for (const m of tl.modes) for (const e of m.entries) if (e.characterId === id) return e.tier
@@ -16,7 +18,7 @@ function Avatar({ c, owned, onOpen, note }: { c: Character; owned: boolean; onOp
     <button
       type="button"
       className={`cine-tier-entry${owned ? '' : ' not-owned'}`}
-      style={{ '--el': elementColor(c.element) } as CSSProperties}
+      style={{ '--el': elementColor(c.element), '--on-el': onElementColor(c.element) } as CSSProperties}
       onClick={() => onOpen(c.id)}
     >
       <img src={toImgUrl(c.icon)} alt="" loading="lazy" />
@@ -72,8 +74,8 @@ export function TierListView({ tiers, sources, characters, owned, onOpen }: Tier
         {tl.version && <span className="cine-dim">Versione {tl.version}</span>}
       </div>
       {m &&
-        m.tiers.map((t) => {
-          const entries = m.entries.filter((e) => e.tier === t)
+        [...m.tiers, OTHER].map((t) => {
+          const entries = m.entries.filter((e) => (t === OTHER ? !m.tiers.includes(e.tier) : e.tier === t))
           if (entries.length === 0) return null
           return (
             <section key={t} className="cine-tier-row" aria-label={`Tier ${t}`}>
