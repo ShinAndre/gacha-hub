@@ -57,6 +57,15 @@ export const TierListSchema = z.object({
     .min(1)
 })
 
+export const BuildVariantSchema = z.object({
+  name: z.string(),
+  weapons: z.array(z.string()),
+  sets: z.array(z.string()),
+  planars: z.array(z.string()),
+  mainStats: z.record(z.string(), z.string()),
+  subStats: z.array(z.string())
+})
+
 export const BuildSchema = z.object({
   characterId: z.string(),
   source: z.string(),
@@ -66,6 +75,7 @@ export const BuildSchema = z.object({
   planars: z.array(z.string()),
   mainStats: z.record(z.string(), z.string()),
   subStats: z.array(z.string()),
+  variants: z.array(BuildVariantSchema),
   skillPriority: z.string().nullable(),
   teams: z.array(z.object({ name: z.string(), members: z.array(z.string()) })),
   summary: z.string(),

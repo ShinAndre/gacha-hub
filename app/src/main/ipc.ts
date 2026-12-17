@@ -76,7 +76,8 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
   const fetchBuf = deps.fetchBuf ?? fetchBuffer
   const getJson = deps.fetchJson ?? fetchJson
   const getText = deps.fetchText ?? fetchText
-  const buildAttempted = new Set<string>() // `${characterId}`: one download per launch
+  const buildAttempted = new Set<string>() // characterIds done this launch (success or non-network failure)
+  const buildInflight = new Map<string, Promise<Result<Build>>>()
   const putCache = deps.writeCache ?? writeCache
   const emitImages = (): void =>
     safeEmit(() => {
@@ -139,37 +140,57 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
       })
       if (!GAMES.some((g) => g.id === game) || game !== 'hsr') return fail('Build non disponibile per questo gioco.')
       if (typeof characterId !== 'string' || !characterId) return fail('Personaggio non valido.')
-      const chars = (await readCache<Character[]>(cacheDir, 'hsr.characters'))?.data
-      if (!Array.isArray(chars)) return fail('Elenco personaggi non ancora disponibile: riprova tra poco.')
-      const char = chars.find((c) => c.id === characterId)
-      if (!char) return fail('Personaggio sconosciuto.')
-      const cached = await readCache<Build>(cacheDir, providerId)
-      const saved = (error?: string): Result<Build> | null =>
-        cached
-          ? {
-              state: { providerId, kind: 'build', label: 'Game8', state: 'saved', fetchedAt: cached.fetchedAt, ...(error ? { error } : {}) },
-              data: cached.data
-            }
-          : null
-      if (buildAttempted.has(characterId)) return saved() ?? fail('Build non disponibile al momento.')
-      const index = (await readCache<Record<string, string>>(cacheDir, 'hsr.buildindex.game8'))?.data ?? {}
-      const name = Object.keys(index).find((n) => matchCharacter(n, [char], HSR_ALIASES))
-      if (!name) return saved() ?? fail('Build non disponibile su Game8')
-      buildAttempted.add(characterId)
-      const url = index[name]
-      try {
-        const build = parseGame8Build(await getText(url), characterId, url)
-        if (!build.weapons.length && !build.sets.length && !build.teams.length)
-          throw new Error('pagina Game8 senza sezione build (layout cambiato?)')
-        BuildSchema.parse(build)
-        const fetchedAt = new Date().toISOString()
-        await putCache(cacheDir, { providerId, sourceUrl: url, fetchedAt, data: build })
-        return { state: { providerId, kind: 'build', label: 'Game8', state: 'fresh', fetchedAt }, data: build }
-      } catch (e) {
-        console.error('build non scaricata', e)
-        const msg = 'Impossibile aggiornare la build da Game8: mostro la copia salvata se presente.'
-        return saved(msg) ?? fail('Impossibile scaricare la build da Game8.')
-      }
+      const pending = buildInflight.get(characterId)
+      if (pending) return pending
+      const run = (async (): Promise<Result<Build>> => {
+        const chars = (await readCache<Character[]>(cacheDir, 'hsr.characters'))?.data
+        if (!Array.isArray(chars)) return fail('Elenco personaggi non ancora disponibile: riprova tra poco.')
+        const char = chars.find((c) => c.id === characterId)
+        if (!char) return fail('Personaggio sconosciuto.')
+        const cached = await readCache<Build>(cacheDir, providerId)
+        const saved = (error?: string): Result<Build> | null =>
+          cached
+            ? {
+                state: { providerId, kind: 'build', label: 'Game8', state: 'saved', fetchedAt: cached.fetchedAt, ...(error ? { error } : {}) },
+                data: cached.data
+              }
+            : null
+        if (buildAttempted.has(characterId)) return saved() ?? fail('Build non disponibile al momento.')
+        const index = (await readCache<Record<string, string>>(cacheDir, 'hsr.buildindex.game8'))?.data ?? {}
+        const name = Object.keys(index).find((n) => matchCharacter(n, [char], HSR_ALIASES))
+        if (!name) return saved() ?? fail('Build non disponibile su Game8')
+        const url = index[name]
+        let html: string
+        try {
+          html = await getText(url)
+        } catch (e) {
+          console.error('build non scaricata', e)
+          // Network error or 5xx: a later call may retry. Other HTTP errors (403, 404) count as attempted.
+          const status = (e as { status?: number }).status
+          if (status !== undefined && status < 500) buildAttempted.add(characterId)
+          const msg = `Impossibile aggiornare la build da Game8: ${e instanceof Error ? e.message : String(e)}`
+          return saved(msg) ?? fail(msg)
+        }
+        buildAttempted.add(characterId)
+        try {
+          const build = parseGame8Build(html, characterId, url)
+          // Partial layout drift must not overwrite a full cache.
+          if (!build.variants.length || build.variants.some((v) => !v.sets.length || !Object.keys(v.mainStats).length))
+            throw new Error('pagina Game8 senza sezione build completa (layout cambiato?)')
+          BuildSchema.parse(build)
+          const fetchedAt = new Date().toISOString()
+          await putCache(cacheDir, { providerId, sourceUrl: url, fetchedAt, data: build })
+          return { state: { providerId, kind: 'build', label: 'Game8', state: 'fresh', fetchedAt }, data: build }
+        } catch (e) {
+          console.error('build non valida', e)
+          const msg = `Impossibile aggiornare la build da Game8: ${e instanceof Error ? e.message : String(e)}`
+          return saved(msg) ?? fail(msg)
+        }
+      })().finally(() => {
+        buildInflight.delete(characterId)
+      })
+      buildInflight.set(characterId, run)
+      return run
     },
     linkAccount: async (game: GameId, uid: string): Promise<Result<Showcase>> => {
       const providerId = `${game}.account`

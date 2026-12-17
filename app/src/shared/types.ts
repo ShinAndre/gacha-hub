@@ -47,6 +47,15 @@ export interface TierList {
   version?: string
 }
 
+export interface BuildVariant {
+  name: string
+  weapons: string[]
+  sets: string[]
+  planars: string[]
+  mainStats: Record<string, string>
+  subStats: string[]
+}
+
 export interface Build {
   characterId: string
   source: string
@@ -56,6 +65,8 @@ export interface Build {
   planars: string[]
   mainStats: Record<string, string>
   subStats: string[]
+  /** one entry per build on the source page; the fields above mirror variants[0] */
+  variants: BuildVariant[]
   skillPriority: string | null
   teams: { name: string; members: string[] }[]
   summary: string

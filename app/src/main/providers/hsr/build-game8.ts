@@ -2,7 +2,7 @@ import * as cheerio from 'cheerio'
 import type { AnyNode, Element } from 'domhandler'
 import { z } from 'zod'
 import { fetchText } from '../../http'
-import type { Build } from '../../../shared/types'
+import type { Build, BuildVariant } from '../../../shared/types'
 import type { Provider } from '../types'
 import { MIN_ENTRIES, readPageDate } from '../page-date'
 
@@ -35,6 +35,7 @@ export function parseGame8BuildIndex(html: string): Record<string, string> {
   return out
 }
 
+// Game8 labels the relic slots "Sphere"/"Rope"; normalised to the in-game names "Planar Sphere"/"Link Rope".
 const STAT_LABELS: Record<string, string> = { Sphere: 'Planar Sphere', Rope: 'Link Rope' }
 
 const itemNames = ($: cheerio.CheerioAPI, cell: cheerio.Cheerio<Element>): string[] =>
@@ -87,48 +88,54 @@ function parseSkillPriority($: cheerio.CheerioAPI): string | null {
 
 /**
  * Game8 character page -> Build. Never throws: missing sections give empty fields.
- * With several builds (e.g. Support and DPS) light cones/sets/planars are the union in page
- * order, while main stats and substats come from the first build.
+ * One variant per build on the page ("DoT Support", "DoT DPS", ...), named after its heading;
+ * the top-level weapons/sets/planars/mainStats/subStats mirror variants[0].
  */
 export function parseGame8Build(html: string, characterId: string, url: string): Build {
   const $ = cheerio.load(html)
-  const weapons = new Set<string>()
-  const sets = new Set<string>()
-  const planars = new Set<string>()
-  const mainStats: Record<string, string> = {}
-  let subStats: string[] = []
+  const variants: BuildVariant[] = []
 
+  const prefix = clean($('h2').filter((_, h) => /Best Builds$/i.test(clean($(h).text()))).first().text())
+    .replace(/Best Builds$/i, '')
+    .replace(/(?:'|\u2019)s\s*$/i, '')
+    .trim()
   const builds = section($, /Best Builds$/i)
-  let firstBuild = true
+  let heading = ''
   for (const node of builds) {
     const el = $(node)
-    if (el.is('table') && el.find('th').filter((_, th) => /^Best Light Cone$/i.test(clean($(th).text()))).length) {
-      const rows = el.find('tr').toArray()
-      for (let i = 0; i < rows.length; i++) {
-        const head = clean($(rows[i]).children('th').first().text())
-        const cells = $(rows[i + 1] ?? []).children('td')
-        if (!cells.length) continue
-        if (/^Best Light Cone$/i.test(head)) {
-          cells.each((_, td) => itemNames($, $(td)).forEach((n) => weapons.add(n)))
-        } else if (/^Best Relic$/i.test(head)) {
-          itemNames($, cells.eq(0)).forEach((n) => sets.add(n))
-          if (firstBuild)
-            cells
-              .eq(1)
-              .find('.align')
-              .each((_, d) => {
-                const label = clean($(d).find('b').first().text()).replace(/:$/, '')
-                const value = clean($(d).clone().find('b').remove().end().text())
-                if (label && value) mainStats[STAT_LABELS[label] ?? label] = value
-              })
-        } else if (/^Best Ornament$/i.test(head)) {
-          itemNames($, cells.eq(0)).forEach((n) => planars.add(n))
-          if (firstBuild) subStats = lines(cells.eq(1))
-        }
-      }
-      firstBuild = false
+    if (el.is('h3')) heading = clean(el.text())
+    if (!(el.is('table') && el.find('th').filter((_, th) => /^Best Light Cone$/i.test(clean($(th).text()))).length)) continue
+    let name = heading.replace(/\s*Build$/i, '')
+    if (prefix && name.startsWith(prefix)) name = name.slice(prefix.length).trim()
+    const v: BuildVariant = { name: name || `Build ${variants.length + 1}`, weapons: [], sets: [], planars: [], mainStats: {}, subStats: [] }
+    const add = (list: string[], n: string): void => {
+      if (!list.includes(n)) list.push(n)
     }
+    const rows = el.find('tr').toArray()
+    for (let i = 0; i < rows.length; i++) {
+      const head = clean($(rows[i]).children('th').first().text())
+      const cells = $(rows[i + 1] ?? []).children('td')
+      if (!cells.length) continue
+      if (/^Best Light Cone$/i.test(head)) {
+        cells.each((_, td) => itemNames($, $(td)).forEach((n) => add(v.weapons, n)))
+      } else if (/^Best Relic$/i.test(head)) {
+        itemNames($, cells.eq(0)).forEach((n) => add(v.sets, n))
+        cells
+          .eq(1)
+          .find('.align')
+          .each((_, d) => {
+            const label = clean($(d).find('b').first().text()).replace(/:$/, '')
+            const value = clean($(d).clone().find('b').remove().end().text())
+            if (label && value) v.mainStats[STAT_LABELS[label] ?? label] = value
+          })
+      } else if (/^Best Ornament$/i.test(head)) {
+        itemNames($, cells.eq(0)).forEach((n) => add(v.planars, n))
+        v.subStats = lines(cells.eq(1))
+      }
+    }
+    variants.push(v)
   }
+  const top: BuildVariant = variants[0] ?? { name: '', weapons: [], sets: [], planars: [], mainStats: {}, subStats: [] }
 
   // Summary: the paragraphs between the first build table and the next heading.
   let summary = ''
@@ -167,11 +174,12 @@ export function parseGame8Build(html: string, characterId: string, url: string):
     characterId,
     source: 'Game8',
     sourceUrl: url,
-    weapons: [...weapons],
-    sets: [...sets],
-    planars: [...planars],
-    mainStats,
-    subStats,
+    weapons: top.weapons,
+    sets: top.sets,
+    planars: top.planars,
+    mainStats: top.mainStats,
+    subStats: top.subStats,
+    variants,
     skillPriority: parseSkillPriority($),
     teams,
     summary
