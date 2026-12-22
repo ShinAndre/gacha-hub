@@ -10,6 +10,16 @@ export const KNOWN_SOURCES: Partial<Record<GameId, { id: string; kind: SourceKin
     { id: 'hsr.codes.hoyo', kind: 'codes', label: 'hoyo-codes' },
     { id: 'hsr.codes.pocketgamer', kind: 'codes', label: 'PocketGamer' },
     { id: 'hsr.account', kind: 'account', label: 'Mihomo' }
+  ],
+  zzz: [
+    { id: 'zzz.characters', kind: 'characters', label: 'Enka.Network' },
+    { id: 'zzz.tier.game8', kind: 'tier', label: 'Game8' },
+    { id: 'zzz.tier.pockettactics', kind: 'tier', label: 'Pocket Tactics' }
+  ],
+  ef: [
+    { id: 'ef.characters', kind: 'characters', label: 'Enka.Network' },
+    { id: 'ef.tier.game8', kind: 'tier', label: 'Game8' },
+    { id: 'ef.tier.pocketgamer', kind: 'tier', label: 'PocketGamer' }
   ]
 }
 

@@ -358,7 +358,7 @@ describe('collezione colours', () => {
 
   it('element-tinted text is readable on the panel for every element', () => {
     const pct = Number(/--el-text:\s*color-mix\(in srgb, var\(--el\) (\d+)%, var\(--ink\)\)/.exec(css)![1]) / 100
-    for (const e of ['Fire', 'Ice', 'Thunder', 'Wind', 'Quantum', 'Imaginary', 'Physical']) {
+    for (const e of ['Fire', 'Ice', 'Thunder', 'Wind', 'Quantum', 'Imaginary', 'Physical', 'Electric', 'Ether', 'Lumiflux', 'Heat', 'Cryo', 'Nature']) {
       const ink = rgb(tokens.ink)
       const mixed = rgb(elementColor(e)).map((v, i) => v * pct + ink[i] * (1 - pct))
       expect(contrast(mixed, rgb(tokens.surface))).toBeGreaterThanOrEqual(4.5)

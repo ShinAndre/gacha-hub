@@ -166,9 +166,9 @@ describe('refreshGame / refreshAll', () => {
 })
 
 describe('games', () => {
-  it('lists 7 games, only hsr implemented', () => {
+  it('lists 7 games, only those with sources implemented', () => {
     expect(GAMES.map((g) => g.id)).toEqual(['hsr', 'zzz', 'ak', 'ef', 'bd2', 'sp', 'czn'])
-    expect(GAMES.filter((g) => g.implemented).map((g) => g.id)).toEqual(['hsr'])
+    expect(GAMES.filter((g) => g.implemented).map((g) => g.id)).toEqual(['hsr', 'zzz', 'ef'])
   })
 })
 

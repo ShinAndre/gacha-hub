@@ -1,0 +1,40 @@
+import * as cheerio from 'cheerio'
+import { fetchText } from '../../http'
+import { TierListSchema } from '../../../shared/schemas'
+import type { TierList } from '../../../shared/types'
+import { readGame8Tables } from '../game8-tier'
+import { MIN_ENTRIES, readPageDate, requireEntries } from '../page-date'
+import type { Provider } from '../types'
+
+const SOURCE_URL = 'https://game8.co/games/Arknights-Endfield/archives/530563'
+
+/** Game8 Endfield tier list page -> TierList. Throws with fewer than 20 operators, so the old cache is kept. */
+export function parseEfGame8Tier(html: string): TierList {
+  const modes = readGame8Tables(html, [
+    {
+      header: /^Tier Characters$/,
+      mode: 'Overall',
+      nameFromAlt: (alt) => alt.replace(/^Arknights:? Endfield\s*-\s*/i, '')
+    }
+  ])
+  requireEntries('Game8', modes[0]?.entries.length ?? 0, MIN_ENTRIES)
+  const sourceUpdated = readPageDate(html)
+  const version = /Tier List for (\d+\.\d+)/i.exec(cheerio.load(html)('h2').text())?.[1]
+  return {
+    source: 'Game8',
+    sourceUrl: SOURCE_URL,
+    modes,
+    ...(sourceUpdated ? { sourceUpdated } : {}),
+    ...(version ? { version } : {})
+  }
+}
+
+export const efTierGame8: Provider<TierList> = {
+  id: 'ef.tier.game8',
+  game: 'ef',
+  kind: 'tier',
+  label: 'Game8',
+  sourceUrl: SOURCE_URL,
+  schema: TierListSchema,
+  fetch: async () => parseEfGame8Tier(await fetchText(SOURCE_URL))
+}

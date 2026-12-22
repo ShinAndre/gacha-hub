@@ -9,7 +9,14 @@ const ELEMENT_COLORS: Record<string, string> = {
   Wind: '#00FF9C',
   Quantum: '#1C29BA',
   Imaginary: '#F4D258',
-  Physical: '#FFFFFF'
+  Physical: '#FFFFFF',
+  // Zenless Zone Zero, Endfield (names not used by Honkai Star Rail)
+  Electric: '#2EB6FF',
+  Ether: '#FE437E',
+  Lumiflux: '#FFE9A8',
+  Heat: '#FF623D',
+  Cryo: '#21CDCB',
+  Nature: '#AAC94A'
 }
 const FALLBACK = '#8872F1'
 const LIGHT_TEXT = '#FFFFFF'
