@@ -70,7 +70,7 @@ export function SettingsView({
           )
         })}
       </ul>
-      <MusicSettings dir={settings.music.dir} />
+      <MusicSettings game={game} music={settings.music} />
       <h3>Cache</h3>
       <button type="button" className="shell-button" onClick={() => void clear()}>
         Clear cache

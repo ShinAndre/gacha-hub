@@ -164,7 +164,7 @@ Musica di sottofondo con le OST del gioco aperto. Decisioni dell'utente:
 **Update (user decision, 2026-12-22), overrides the points above where they differ:**
 
 - Both sources are available and the user picks one per game in the player: **Local** or **YouTube**. Default until they pick: Local when the folder has files, otherwise YouTube.
-- When YouTube plays, its video is visible in the player (at least 200x200 px), because YouTube does not allow hidden players. With local files there is no video box. Collapsing the player pauses YouTube; local music keeps playing.
+- When YouTube plays, its video is visible in the player (at least 200x200 px), because YouTube does not allow hidden players. With local files there is no video box. Collapsing the player never stops the music: with YouTube only the controls fold, and the video stays visible at that size.
 - All six themes get a player skin; Astral, Jade and Ruby follow their own visual language.
 - Silver Palace has no official music playlist, so it only offers local files.
 

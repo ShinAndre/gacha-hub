@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, type ReactNode, type RefObject } from 'react'
 import type { GameId } from '../../../shared/types'
 import type { MusicSettings, Settings } from '../../../main/settings'
 import { THEMES, type PlayerPlace, type Theme } from '../themes'
@@ -9,6 +9,8 @@ interface MusicContextValue {
   player: Player
   media: PlayerMedia
   skin: Theme['player']
+  /** fold or play, when it was the last button pressed in the player */
+  pressedRef: RefObject<string | null>
 }
 const MusicContext = createContext<MusicContextValue | null>(null)
 
@@ -36,22 +38,22 @@ export function MusicPlayer({
   children: ReactNode
 }): React.JSX.Element {
   const { player, media, audioRef } = useMusic(game, settings, onSave)
+  const pressedRef = useRef<string | null>(null)
   return (
-    <MusicContext value={{ player, media, skin: THEMES[theme].player }}>
+    <MusicContext value={{ player, media, skin: THEMES[theme].player, pressedRef }}>
       {media.audio && <audio ref={audioRef} {...media.audio} />}
       {children}
     </MusicContext>
   )
 }
 
-/** The YouTube video: visible while it plays, nothing drawn over it. */
+/** The YouTube video: always visible, also with the controls collapsed, and nothing drawn over it. */
 export function PlayerVideo(): React.JSX.Element | null {
-  const { player, media } = useMusicContext()
-  const { video, setFrame } = media
+  const { video, setFrame } = useMusicContext().media
   if (!video) return null
   const { key, src, title } = video
   return (
-    <div className="player-video" hidden={player.collapsed}>
+    <div className="player-video">
       <iframe
         key={key}
         ref={setFrame}
@@ -64,34 +66,32 @@ export function PlayerVideo(): React.JSX.Element | null {
   )
 }
 
-/** The controls, in the place the theme wants them. */
+/** The controls, in the place the theme wants them; collapsed they stay next to the video, if there is one. */
 export function PlayerSlot({ slot }: { slot: PlayerPlace }): React.JSX.Element | null {
-  const { skin } = useMusicContext()
-  return skin.place === slot ? <Controls /> : null
+  const { player, media, skin } = useMusicContext()
+  const place = player.collapsed && media.video ? 'sidebar' : skin.place
+  return place === slot ? <Controls place={place} /> : null
 }
 
-function Controls(): React.JSX.Element {
-  const { player, skin } = useMusicContext()
+function Controls({ place }: { place: PlayerPlace }): React.JSX.Element {
+  const { player, skin, pressedRef } = useMusicContext()
   const root = useRef<HTMLElement>(null)
-  const was = useRef(player.collapsed)
-  const pressed = useRef('.player-fold')
   const { collapsed } = player
-  // The button that was pressed (fold, or Play in a collapsed YouTube player) is gone: focus moves to its
-  // counterpart.
+  // Folding, or a video that appears while collapsed, replaces the button that was pressed: focus moves to its
+  // counterpart. It runs on mounting too, because the controls may have changed place.
   useEffect(() => {
-    if (was.current === collapsed) return
-    was.current = collapsed
-    root.current?.querySelector<HTMLElement>(pressed.current)?.focus()
-  }, [collapsed])
+    if (pressedRef.current && document.activeElement === document.body)
+      root.current?.querySelector<HTMLElement>(pressedRef.current)?.focus()
+  }, [collapsed, pressedRef])
   return (
     <section
       ref={root}
-      className={`player player-${skin.place}`}
+      className={`player player-${place}`}
       data-collapsed={collapsed}
       aria-label="Music player"
       onClickCapture={(e) => {
-        const play = (e.target as Element).closest('.player-play')
-        pressed.current = play ? '.player-play' : '.player-fold'
+        const button = (e.target as Element).closest('.player-play, .player-fold')
+        pressedRef.current = button && (button.matches('.player-play') ? '.player-play' : '.player-fold')
       }}
     >
       {collapsed ? <MiniPlayer player={player} /> : <skin.Skin player={player} />}

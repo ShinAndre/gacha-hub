@@ -13,9 +13,9 @@ export interface VideoInfo {
   time?: number
   duration?: number
   title?: string
-  /** position in the playlist and its length */
+  /** position in the playlist and the ids of its videos */
   index?: number
-  count?: number
+  ids?: string[]
 }
 
 export type FrameEvent =
@@ -61,7 +61,7 @@ export function parseMessage(data: unknown): FrameEvent | null {
           duration: num(duration),
           title: title || undefined,
           index: num(playlistIndex),
-          count: Array.isArray(playlist) ? playlist.length : undefined
+          ids: Array.isArray(playlist) ? playlist.map(String) : undefined
         }
       }
     }

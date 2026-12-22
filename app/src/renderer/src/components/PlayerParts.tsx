@@ -184,6 +184,11 @@ export function SourceRow({ player }: P): React.JSX.Element {
       <p id={messageId} className="player-message" role="status">
         {player.message}
       </p>
+      {player.useOfficial && (
+        <button type="button" className="player-official" onClick={player.useOfficial}>
+          Use the official playlist
+        </button>
+      )}
       {reason && (
         <p id={reasonId} className="player-reason">
           {reason}
@@ -214,8 +219,13 @@ export function MiniPlayer({ player }: P): React.JSX.Element {
   return (
     <div className="player-mini">
       <PlayButton player={player} />
-      <div className="player-title" title={player.title}>
-        {player.title || player.message}
+      <div
+        className="player-title"
+        role="status"
+        data-message={player.message !== null}
+        title={player.message ?? player.title}
+      >
+        {player.message ?? player.title}
       </div>
       <FoldButton player={player} />
     </div>

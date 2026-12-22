@@ -10,10 +10,12 @@ import {
 import { GAMES } from '../../../shared/games'
 import {
   chooseSource,
+  isOfficialMusic,
   OFFICIAL_PLAYLISTS,
   type LocalTrack,
   type MusicSource,
-  type Playlist
+  type Playlist,
+  type VideoFacts
 } from '../../../shared/music'
 import type { GameId } from '../../../shared/types'
 import type { MusicSettings } from '../../../main/settings'
@@ -33,6 +35,8 @@ export interface Player {
   subtitle: string
   /** something the user should know: errors, no music */
   message: string | null
+  /** way back when the personal playlist cannot be played */
+  useOfficial?: () => void
   playing: boolean
   /** there is something loaded to move in */
   canSkip: boolean
@@ -65,6 +69,8 @@ const MESSAGES = {
   unreadable: 'The music folder cannot be read',
   none: 'No music for this game',
   files: 'These files cannot be played',
+  excluded: 'This playlist has no official music to play',
+  personal: 'This playlist cannot be played. It must be public or unlisted.',
   blocked: 'YouTube does not allow this playlist here',
   identity: 'YouTube did not accept the player (error 153)',
   offline: 'You are offline. YouTube needs a connection.',
@@ -75,6 +81,8 @@ const MESSAGES = {
 const MAX_FAILURES = 10
 const SAVE_DELAY = 400
 const ANSWER_TIMEOUT = 15000
+/** Longest wait for the answer about the first video; then it plays, whatever it is. */
+const CHECK_TIMEOUT = 3000
 /** YouTube reports a pause of a few ms between two videos; only a longer one comes from the user. */
 const PAUSE_SETTLE = 400
 /** After Pause, "playing" messages this late are leftovers from before it. */
@@ -105,27 +113,37 @@ function subscribeOnline(changed: () => void): () => void {
 
 const newRun = (): Meter & {
   index: number
-  count: number
+  ids: string[]
   failures: number
   step: number
   /** Next or Previous was pressed: YouTube starts the new video even from a pause */
   moving: boolean
   /** when our Pause was pressed, until YouTube has confirmed it */
   pausedAt: number | null
+  /** place of the excluded video just passed over: YouTube keeps reporting it for a moment */
+  passed: number | null
 } => ({
   index: 0,
-  count: 0,
+  ids: [],
   failures: 0,
   step: 1,
   moving: false,
   pausedAt: null,
+  passed: null,
   last: 0,
   played: 0
 })
 
 const NO_TRACKS: LocalTrack[] = []
 const NO_PLAYLISTS: Playlist[] = []
-const NO_VIDEO = { phase: 'loading' as 'loading' | 'ready' | 'started', title: '' }
+const NO_VIDEO = {
+  phase: 'loading' as 'loading' | 'ready' | 'started',
+  title: '',
+  /** videos of the playlist, once YouTube has told them */
+  ids: null as string[] | null,
+  /** the first video may play: it is known to be official music, or nobody can tell */
+  cleared: false
+}
 
 export function useMusic(
   game: GameId,
@@ -165,7 +183,11 @@ export function useMusic(
   const filesKey = `${game}|${settings.dir}`
   const loaded = files?.key === filesKey
   const tracks = loaded ? files.tracks : NO_TRACKS
-  const playlists = OFFICIAL_PLAYLISTS[game] ?? NO_PLAYLISTS
+  const official = OFFICIAL_PLAYLISTS[game] ?? NO_PLAYLISTS
+  const personalId = settings.customPlaylists[game]
+  const playlists = personalId
+    ? [{ playlistId: personalId, channel: '', title: 'Your playlist' }]
+    : official
   const available = { local: tracks.length > 0, youtube: playlists.length > 0 }
   const unreadable = loaded && files.unreadable
   const saved = settings.source[game]
@@ -178,17 +200,16 @@ export function useMusic(
   const track = source === 'local' ? tracks[trackIndex] : undefined
   if (track && (track.url !== at?.url || trackIndex !== at.index))
     setTrackAt((cur) => ({ ...cur, [filesKey]: { url: track.url, index: trackIndex } }))
-  const playlistIndex = playlistAt[game] ?? 0
+  const playlistIndex = personalId ? 0 : (playlistAt[game] ?? 0)
   const playlist = source === 'youtube' ? playlists[playlistIndex] : undefined
 
   const key = track ? `local|${filesKey}` : playlist ? `youtube|${playlist.playlistId}` : ''
   const failure = failed && failed.key === key ? failed.message : null
-  const hidden = source === 'youtube' && collapsed
   // A loaded video may go on from its buffer; a new one is not even tried.
   const offline = playlist !== undefined && !online && frameId !== playlist.playlistId
-  const playing = on && key !== '' && !failure && !hidden && !offline
+  const playing = on && key !== '' && !failure && !offline
   // Remembered as a failure: when the connection is back, playback waits for Play.
-  if (offline && on && !hidden && !failure) setFailed({ key, message: MESSAGES.offline })
+  if (offline && on && !failure) setFailed({ key, message: MESSAGES.offline })
 
   // The frame appears with the first play of a playlist and stays, paused or not, until the source changes.
   const wantedFrame =
@@ -290,39 +311,113 @@ export function useMusic(
     run.current.pausedAt = null
     if (playing) setOn(false)
   })
+  /** what is known about single videos; a personal playlist is played as it is */
+  const facts = useRef(new Map<string, VideoFacts>())
+  const isOut = (index: number): boolean => {
+    const known = facts.current.get(run.current.ids[index])
+    return !personalId && !!known && !!playlist && !isOfficialMusic(known, playlist)
+  }
+  /** first video to play after `from` in that direction, at last `from` itself; null when all are excluded */
+  const nextPlayable = (from: number, step: number): number | null => {
+    const count = run.current.ids.length
+    if (!count) return Math.max(0, from + step)
+    for (let i = 1; i <= count; i++) {
+      const index = (((from + step * i) % count) + count) % count
+      if (!isOut(index)) return index
+    }
+    return null
+  }
+  const playAt = (index: number | null): void => {
+    if (index === null) return fail(MESSAGES.excluded)
+    Object.assign(run.current, { index, last: 0, played: 0 })
+    command(frame, 'playVideoAt', index)
+  }
+  const passOver = (): void => {
+    const r = run.current
+    r.passed = r.index
+    playAt(nextPlayable(r.index, r.step))
+  }
   const onFrameEvent = useEffectEvent((e: FrameEvent) => {
     const r = run.current
     if (e.type === 'ready') {
       setVideo((v) => (v.phase === 'loading' ? { ...v, phase: 'ready' } : v))
     } else if (e.type === 'info') {
-      const { time, duration, title, index, count } = e.info
-      if (index !== undefined && index >= 0) r.index = index
-      if (count) r.count = count
+      const { time, duration, title, index, ids } = e.info
+      if (ids?.length && ids.join() !== r.ids.join()) {
+        r.ids = ids
+        setVideo((v) => ({ ...v, ids }))
+      }
+      if (index !== undefined && index >= 0) {
+        if (index === r.passed) return
+        // Moved inside YouTube: its own Previous goes on backwards too.
+        if (index !== r.index && !r.moving)
+          r.step = index === r.index - 1 && r.ids.length > 2 ? -1 : 1
+        r.index = index
+        r.passed = null
+        if (isOut(index) && video.cleared && (playing || r.moving)) return passOver()
+      }
+      if (r.passed !== null) return
       if (title) setVideo((v) => (v.title === title ? v : { ...v, title }))
       if (time !== undefined || duration !== undefined) report(time, duration)
       if (time !== undefined && advance(r, time)) Object.assign(r, { failures: 0, step: 1 })
     } else if (e.type === 'error') {
       if (!navigator.onLine) return fail(MESSAGES.offline)
       if (e.code === 153) return fail(MESSAGES.identity)
+      // a playlist that cannot be opened fails without ever telling its videos
+      if (personalId && !r.ids.length) return fail(MESSAGES.personal)
       if (!playing && !r.moving) return
-      Object.assign(r, { last: 0, played: 0 })
       r.failures++
-      if (r.failures >= Math.min(r.count || MAX_FAILURES, MAX_FAILURES))
-        return fail(MESSAGES.blocked)
-      const index = r.index + r.step
-      r.index = r.count ? (index + r.count) % r.count : Math.max(0, index)
-      command(frame, 'playVideoAt', r.index)
+      const count = r.ids.filter((_, i) => !isOut(i)).length
+      if (r.failures >= Math.min(count || MAX_FAILURES, MAX_FAILURES))
+        return fail(personalId ? MESSAGES.personal : MESSAGES.blocked)
+      playAt(nextPlayable(r.index, r.step))
     } else if (e.state === STATE.playing) {
       r.moving = false
       setVideo((v) => (v.phase === 'started' ? v : { ...v, phase: 'started' }))
       setStalled(false)
       const late = r.pausedAt !== null && Date.now() - r.pausedAt < LATE_PLAYING
-      if (hidden || late) command(frame, 'pauseVideo')
+      if (late) command(frame, 'pauseVideo')
       else setOn(true)
     } else if (e.state === STATE.ended) {
-      if (r.count && r.index === r.count - 1) command(frame, 'playVideoAt', 0)
+      if (r.ids.length && r.index === r.ids.length - 1) playAt(nextPlayable(r.index, 1))
     }
   })
+
+  // Shipped playlists: which videos are Shorts or by others, the current one first, then around it. Main
+  // remembers the answers, so each video is asked for once.
+  const { ids, cleared } = video
+  const onVerdict = useEffectEvent((asked: Set<string>) => {
+    const r = run.current
+    if (!cleared) {
+      const first = isOut(r.index) ? nextPlayable(r.index, 1) : r.index
+      if (first === null || asked.has(r.ids[first])) setVideo((v) => ({ ...v, cleared: true }))
+    } else if (isOut(r.index) && r.passed === null && (playing || r.moving)) passOver()
+  })
+  const checked = playlist && !personalId ? playlist.playlistId : null
+  useEffect(() => {
+    if (!ids || !checked) return
+    let alive = true
+    const check = async (): Promise<void> => {
+      const from = Math.min(run.current.index, ids.length - 1)
+      const near = ids
+        .map((id, i) => ({ id, far: Math.min(Math.abs(i - from), ids.length - Math.abs(i - from)) }))
+        .sort((a, b) => a.far - b.far)
+      const asked = new Set<string>()
+      for (const { id } of near) {
+        if (!facts.current.has(id)) {
+          const known = await window.hub.checkVideo(id).catch(() => null)
+          if (!alive) return
+          if (known) facts.current.set(id, known)
+        }
+        asked.add(id)
+        onVerdict(asked)
+      }
+    }
+    void check()
+    return () => {
+      alive = false
+    }
+  }, [ids, checked])
   useEffect(() => {
     if (!frame) return
     run.current = newRun()
@@ -343,9 +438,21 @@ export function useMusic(
   useEffect(() => {
     if (ready) command(frame, 'setVolume', volume)
   }, [ready, frame, volume])
+  const mayStart = cleared || !!personalId
   useEffect(() => {
-    if (ready) command(frame, playing ? 'playVideo' : 'pauseVideo')
-  }, [ready, frame, playing])
+    if (!ready || mayStart) return
+    const t = setTimeout(() => setVideo((v) => ({ ...v, cleared: true })), CHECK_TIMEOUT)
+    return () => clearTimeout(t)
+  }, [ready, mayStart])
+  const resume = useEffectEvent(() => {
+    if (isOut(run.current.index)) passOver()
+    else command(frame, 'playVideo')
+  })
+  useEffect(() => {
+    if (!ready) return
+    if (!playing) command(frame, 'pauseVideo')
+    else if (mayStart) resume()
+  }, [ready, frame, playing, mayStart])
 
   const giveUpWaiting = useEffectEvent(() => {
     if (video.phase === 'loading') fail(MESSAGES.silent)
@@ -381,7 +488,6 @@ export function useMusic(
     local.current = { bad: new Set(), step: 1, last: 0, played: 0 }
     Object.assign(run.current, { failures: 0, pausedAt: null })
     setFailed(null)
-    if (source === 'youtube') setCollapsed(false)
     setOn(true)
   }
   const stop = (): void => {
@@ -393,7 +499,9 @@ export function useMusic(
     if (source === 'local') return moveTrack(step)
     const r = run.current
     Object.assign(r, { step, moving: true, failures: 0, pausedAt: null, last: 0, played: 0 })
-    if (step === 1 && r.count && r.index === r.count - 1) command(frame, 'playVideoAt', 0)
+    const beside = r.index + step
+    if (isOut(beside) || (r.ids.length && beside === r.ids.length))
+      playAt(nextPlayable(r.index, step))
     else command(frame, step === 1 ? 'nextVideo' : 'previousVideo')
   }
 
@@ -404,6 +512,10 @@ export function useMusic(
         : MESSAGES.none
       : ((failure === MESSAGES.offline && online ? null : failure) ??
         (stalled && waiting ? MESSAGES.stalled : null))
+
+  const channel = playlist?.channel ? `Official · ${playlist.channel}` : ''
+  // The title says "Your playlist" too until YouTube has told the name of the video.
+  const youtubeLabel = personalId && video.title ? 'Your playlist' : channel
 
   const player: Player = {
     game,
@@ -422,8 +534,12 @@ export function useMusic(
     playlistIndex,
     selectPlaylist: (i) => setPlaylistAt((cur) => ({ ...cur, [game]: i })),
     title: track?.title ?? (playlist ? video.title || playlist.title : ''),
-    subtitle: track ? (GAMES.find((g) => g.id === game)?.name ?? '') : (playlist?.channel ?? ''),
+    subtitle: track ? (GAMES.find((g) => g.id === game)?.name ?? '') : youtubeLabel,
     message,
+    useOfficial:
+      message === MESSAGES.personal && official.length
+        ? () => onSave({ customPlaylists: { [game]: '' } })
+        : undefined,
     playing,
     canSkip: source === 'local' || (source === 'youtube' && ready),
     toggle: () => (playing ? stop() : start()),
@@ -444,11 +560,7 @@ export function useMusic(
       if (ready && v > 0) command(frame, 'unMute')
     },
     collapsed,
-    // Hiding the video means pausing it, and it stays paused at the next start too.
-    toggleCollapsed: () => {
-      if (!collapsed && source === 'youtube') stop()
-      setCollapsed(!collapsed)
-    }
+    toggleCollapsed: () => setCollapsed(!collapsed)
   }
   const media: PlayerMedia = {
     audio: track

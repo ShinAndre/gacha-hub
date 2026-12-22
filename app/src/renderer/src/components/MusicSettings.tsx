@@ -1,8 +1,12 @@
 import { useEffect, useState } from 'react'
+import type { GameId } from '../../../shared/types'
+import type { MusicSettings as Saved } from '../../../main/settings'
 import { setSettingsState } from '../store'
+import { PlaylistSettings } from './PlaylistSettings'
 
-/** Folder of the local tracks. `dir` is the saved setting: when it changes, the path shown is read again. */
-export function MusicSettings({ dir }: { dir: string }): React.JSX.Element {
+/** Folder of the local tracks and the user's own playlists. When `dir` changes, the path shown is read again. */
+export function MusicSettings({ game, music }: { game: GameId; music: Saved }): React.JSX.Element {
+  const { dir } = music
   const [path, setPath] = useState('')
   const [error, setError] = useState('')
   useEffect(() => {
@@ -43,6 +47,7 @@ export function MusicSettings({ dir }: { dir: string }): React.JSX.Element {
           {error}
         </p>
       )}
+      <PlaylistSettings game={game} saved={music.customPlaylists} />
     </>
   )
 }

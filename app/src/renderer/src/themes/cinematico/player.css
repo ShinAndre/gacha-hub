@@ -13,10 +13,17 @@
   border-radius: 29px;
   background: var(--surface);
 }
+/* collapsed, next to the video */
+[data-theme='cinematico'] .player-sidebar {
+  padding: 6px 8px 10px;
+}
 [data-theme='cinematico'] .player-mini {
   width: min(100%, 340px);
   min-height: 48px;
   margin-left: auto;
+}
+[data-theme='cinematico'] .player-sidebar .player-mini {
+  gap: 8px;
 }
 .cine-disc {
   display: flex;
