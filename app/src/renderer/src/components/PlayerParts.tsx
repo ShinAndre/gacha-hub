@@ -222,9 +222,9 @@ export function FoldButton({ player }: P): React.JSX.Element {
 /** Collapsed player, the same in every theme except for its colours and fonts. */
 export function MiniPlayer({ player }: P): React.JSX.Element {
   return (
-    <>
-      <div className="player-mini">
-        <PlayButton player={player} />
+    <div className="player-mini">
+      <PlayButton player={player} />
+      <div className="player-mini-text">
         <div
           className="player-title"
           role="status"
@@ -233,9 +233,9 @@ export function MiniPlayer({ player }: P): React.JSX.Element {
         >
           {player.message ?? player.title}
         </div>
-        <FoldButton player={player} />
+        <OfficialButton player={player} />
       </div>
-      <OfficialButton player={player} />
-    </>
+      <FoldButton player={player} />
+    </div>
   )
 }

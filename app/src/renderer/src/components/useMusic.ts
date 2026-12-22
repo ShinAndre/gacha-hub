@@ -136,8 +136,14 @@ const newRun = (): Meter & {
   pausedAt: number | null
   /** place of the excluded video just passed over: YouTube keeps reporting it for a moment */
   passed: number | null
-  /** errors held so far, see `doubt` in NO_VIDEO */
+  /** errors held so far */
   held: number
+  /** number of the held error, see NO_VIDEO; here it is gone at once, there only when React renders */
+  doubt: number
+  /** place of the song that failed while the music was paused: Play goes on from there */
+  blocked: number | null
+  /** times we have asked for a song to play */
+  attempts: number
   /** the last state YouTube gave since we asked for a video */
   buffering: boolean
 } => ({
@@ -149,6 +155,9 @@ const newRun = (): Meter & {
   pausedAt: null,
   passed: null,
   held: 0,
+  doubt: 0,
+  blocked: null,
+  attempts: 1,
   buffering: false,
   last: 0,
   played: 0
@@ -157,7 +166,9 @@ const newRun = (): Meter & {
 const NO_TRACKS: LocalTrack[] = []
 const NO_PLAYLISTS: Playlist[] = []
 const NO_VIDEO = {
-  phase: 'loading' as 'loading' | 'ready' | 'started',
+  phase: 'loading' as 'loading' | 'ready',
+  /** number of the attempt to play that has not been answered with sound; 0 when there is none */
+  attempt: 1,
   title: '',
   /** videos of the playlist, once YouTube has told them */
   ids: null as string[] | null,
@@ -193,7 +204,8 @@ export function useMusic(
   const [frameId, setFrameId] = useState<string | null>(null)
   const [frame, setFrame] = useState<HTMLIFrameElement | null>(null)
   const [video, setVideo] = useState(NO_VIDEO)
-  const [stalled, setStalled] = useState(false)
+  /** attempt that took too long */
+  const [stalled, setStalled] = useState(0)
   const online = useSyncExternalStore(subscribeOnline, () => navigator.onLine)
   const audioRef = useRef<HTMLAudioElement>(null)
   /** bookkeeping of the running playlist, read by the next message before React renders */
@@ -241,7 +253,7 @@ export function useMusic(
   if (wantedFrame !== frameId) {
     setFrameId(wantedFrame)
     setVideo(NO_VIDEO)
-    setStalled(false)
+    setStalled(0)
   }
 
   // Local files: read again when the window gets the focus, the user may have added some. A read that fails
@@ -351,11 +363,21 @@ export function useMusic(
     }
     return null
   }
-  const dropDoubt = (): void => setVideo((v) => (v.doubt ? { ...v, doubt: 0 } : v))
+  const dropDoubt = (): void => {
+    run.current.doubt = 0
+    setVideo((v) => (v.doubt ? { ...v, doubt: 0 } : v))
+  }
+  /** From now on YouTube has a limited time to play something. */
+  const expectSound = (): void => {
+    const attempt = ++run.current.attempts
+    setVideo((v) => ({ ...v, attempt }))
+  }
+  const soundCame = (): void => setVideo((v) => (v.attempt ? { ...v, attempt: 0 } : v))
   const playAt = (index: number | null): void => {
     dropDoubt()
     if (index === null) return fail(MESSAGES.excluded)
-    Object.assign(run.current, { index, last: 0, played: 0, buffering: false })
+    Object.assign(run.current, { index, last: 0, played: 0, buffering: false, blocked: null })
+    expectSound()
     command(frame, 'playVideoAt', index)
   }
   const passOver = (): void => {
@@ -372,8 +394,9 @@ export function useMusic(
     playAt(nextPlayable(r.index, r.step))
   }
   /** The error is about the next one after all, unless that one still has time or the music is paused. */
-  const onDoubt = useEffectEvent((deadline: number) => {
+  const onDoubt = useEffectEvent((held: number, deadline: number) => {
     const r = run.current
+    if (r.doubt !== held) return
     if (!playing && !r.moving) return
     if (deadline === 0 && r.passed === null) return
     if (deadline === 1 && r.passed === null && r.buffering) return
@@ -383,7 +406,7 @@ export function useMusic(
   // The time starts again after a pause.
   useEffect(() => {
     if (!doubt) return
-    const timers = DOUBT.map((ms, i) => setTimeout(() => onDoubt(i), ms))
+    const timers = DOUBT.map((ms, i) => setTimeout(() => onDoubt(doubt, i), ms))
     return () => timers.forEach(clearTimeout)
   }, [doubt, playing])
   const onFrameEvent = useEffectEvent((e: FrameEvent) => {
@@ -401,7 +424,10 @@ export function useMusic(
         // Moved inside YouTube: its own Previous goes on backwards too.
         if (index !== r.index && !r.moving)
           r.step = index === r.index - 1 && r.ids.length > 2 ? -1 : 1
-        if (index !== r.index) dropDoubt()
+        if (index !== r.index) {
+          dropDoubt()
+          r.blocked = null
+        }
         r.index = index
         r.passed = null
         if (isOut(index) && video.cleared && (playing || r.moving)) return passOver()
@@ -412,6 +438,7 @@ export function useMusic(
       if (time !== undefined && advance(r, time)) {
         Object.assign(r, { failures: 0, step: 1 })
         dropDoubt()
+        soundCame()
       }
     } else if (e.type === 'error') {
       if (!navigator.onLine) return fail(MESSAGES.offline)
@@ -420,13 +447,14 @@ export function useMusic(
       if (personalId && !r.ids.length) return fail(MESSAGES.personal)
       if (r.passed !== null) {
         const held = ++r.held
+        r.doubt = held
         setVideo((v) => ({ ...v, doubt: held }))
       } else if (playing || r.moving) skipFailed()
+      else r.blocked = r.index
     } else if (e.state === STATE.playing) {
-      Object.assign(r, { moving: false, buffering: false })
+      Object.assign(r, { moving: false, buffering: false, blocked: null })
       if (r.passed === null) dropDoubt()
-      setVideo((v) => (v.phase === 'started' ? v : { ...v, phase: 'started' }))
-      setStalled(false)
+      soundCame()
       const late = r.pausedAt !== null && Date.now() - r.pausedAt < LATE_PLAYING
       if (late) command(frame, 'pauseVideo')
       else setOn(true)
@@ -514,7 +542,9 @@ export function useMusic(
     return () => clearTimeout(t)
   }, [ready, mayStart])
   const resume = useEffectEvent(() => {
-    if (isOut(run.current.index)) passOver()
+    const r = run.current
+    if (isOut(r.index)) passOver()
+    else if (r.blocked === r.index) skipFailed()
     else command(frame, 'playVideo')
   })
   useEffect(() => {
@@ -525,14 +555,14 @@ export function useMusic(
 
   const giveUpWaiting = useEffectEvent(() => {
     if (video.phase === 'loading') fail(MESSAGES.silent)
-    else setStalled(true)
+    else setStalled(video.attempt)
   })
-  const waiting = playing && source === 'youtube' && video.phase !== 'started'
+  const waiting = playing && source === 'youtube' && video.attempt > 0
   useEffect(() => {
     if (!waiting) return
     const t = setTimeout(() => giveUpWaiting(), ANSWER_TIMEOUT)
     return () => clearTimeout(t)
-  }, [waiting, frame, video.phase])
+  }, [waiting, frame, video.phase, video.attempt])
 
   // ---- controls ----
   const progressKey = track ? track.url : key
@@ -555,7 +585,8 @@ export function useMusic(
   const start = (): void => {
     if (failure && source === 'local') audioRef.current?.load()
     local.current = { bad: new Set(), step: 1, last: 0, played: 0 }
-    Object.assign(run.current, { failures: 0, pausedAt: null })
+    Object.assign(run.current, { failures: 0, pausedAt: null, last: 0, played: 0 })
+    expectSound()
     setFailed(null)
     setOn(true)
   }
@@ -567,8 +598,9 @@ export function useMusic(
     setFailed(null)
     if (source === 'local') return moveTrack(step)
     const r = run.current
-    Object.assign(r, { step, moving: true, failures: 0, pausedAt: null, last: 0, played: 0, buffering: false })
+    Object.assign(r, { step, moving: true, failures: 0, pausedAt: null, last: 0, played: 0, buffering: false, blocked: null })
     dropDoubt()
+    expectSound()
     const beside = r.index + step
     // Right after one was passed over YouTube may still be on it, so its own "next" could end elsewhere.
     if (r.passed !== null || isOut(beside) || (r.ids.length && beside === r.ids.length))
@@ -582,7 +614,7 @@ export function useMusic(
         ? MESSAGES.unreadable
         : MESSAGES.none
       : ((failure === MESSAGES.offline && online ? null : failure) ??
-        (stalled && waiting ? MESSAGES.stalled : null))
+        (waiting && stalled === video.attempt ? MESSAGES.stalled : null))
 
   const channel = playlist?.channel ? `Official · ${playlist.channel}` : ''
   // The title says "Your playlist" too until YouTube has told the name of the video.

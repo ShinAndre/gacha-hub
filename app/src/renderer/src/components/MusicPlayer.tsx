@@ -9,7 +9,7 @@ interface MusicContextValue {
   player: Player
   media: PlayerMedia
   skin: Theme['player']
-  /** fold or play, when it was the last button pressed in the player */
+  /** button to focus if the last one pressed in the player goes away: itself, or play for the official playlist */
   pressedRef: RefObject<string | null>
 }
 const MusicContext = createContext<MusicContextValue | null>(null)
@@ -77,12 +77,13 @@ function Controls({ place }: { place: PlayerPlace }): React.JSX.Element {
   const { player, skin, pressedRef } = useMusicContext()
   const root = useRef<HTMLElement>(null)
   const { collapsed } = player
+  const wayBack = !!player.useOfficial
   // Folding, or a video that appears while collapsed, replaces the button that was pressed: focus moves to its
   // counterpart. It runs on mounting too, because the controls may have changed place.
   useEffect(() => {
     if (pressedRef.current && document.activeElement === document.body)
       root.current?.querySelector<HTMLElement>(pressedRef.current)?.focus()
-  }, [collapsed, pressedRef])
+  }, [collapsed, wayBack, pressedRef])
   return (
     <section
       ref={root}
@@ -90,8 +91,8 @@ function Controls({ place }: { place: PlayerPlace }): React.JSX.Element {
       data-collapsed={collapsed}
       aria-label="Music player"
       onClickCapture={(e) => {
-        const button = (e.target as Element).closest('.player-play, .player-fold')
-        pressedRef.current = button && (button.matches('.player-play') ? '.player-play' : '.player-fold')
+        const button = (e.target as Element).closest('.player-play, .player-fold, .player-official')
+        pressedRef.current = button && (button.matches('.player-fold') ? '.player-fold' : '.player-play')
       }}
     >
       {collapsed ? <MiniPlayer player={player} /> : <skin.Skin player={player} />}
