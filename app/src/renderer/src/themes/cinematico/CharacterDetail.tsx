@@ -136,7 +136,14 @@ export function CharacterDetail({
           {(b) => <BuildContent key={character.id} build={b} buildState={buildState} />}
         </BuildGate>
         {build && (
-          <Teams build={build} characters={characters} ownedSet={ownedSet} classes={teamClasses} renderMember={Member} />
+          <Teams
+            build={build}
+            buildState={buildState}
+            characters={characters}
+            ownedSet={ownedSet}
+            classes={teamClasses}
+            renderMember={Member}
+          />
         )}
       </div>
       {showcase && (

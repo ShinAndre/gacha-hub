@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import type { Build, BuildVariant, Code, SourceState } from '../../src/shared/types'
+import type { Build, BuildVariant, Code, ShowcaseCharacter, SourceState } from '../../src/shared/types'
 import { parseMihomo } from '../../src/main/providers/hsr/account-mihomo'
 import raw from '../../fixtures/hsr/mihomo-700000000.json'
 import { CodesView } from '../../src/renderer/src/components/CodesView'
@@ -74,6 +74,11 @@ describe('CodesView', () => {
     expect(screen.getByText(/Hoyo, PocketGamer/)).toBeTruthy()
     expect(screen.getByText(/checked on 10\/12\/2026/)).toBeTruthy()
     expect(screen.getByText('not listed by the source')).toBeTruthy()
+  })
+  it('Redeem encodes the code', () => {
+    render(<CodesView codes={[code({ code: 'A&b=1 #é' })]} sources={[]} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Redeem' }))
+    expect(hub.openExternal).toHaveBeenCalledWith('https://hsr.hoyoverse.com/gift?code=A%26b%3D1%20%23%C3%A9')
   })
   it('Redeem opens the redeem link', () => {
     render(<CodesView codes={[code()]} sources={[]} />)
@@ -174,7 +179,7 @@ describe('shell button classes', () => {
 })
 
 describe('EquipPanel set matching', () => {
-  const worn = (names: string[]) => ({ ...kafka, sets: names.map((name) => ({ name, num: 2 })) })
+  const worn = (names: string[]): ShowcaseCharacter => ({ ...kafka, sets: names.map((name) => ({ name, num: 2 })) })
   it('ignores casing, apostrophes and leading "The"', () => {
     render(<EquipPanel character={worn(["The Ashblazing Grand Duke"])} recommended={build([variant('A', ["ashblazing grand duke"])])} />)
     expect(screen.queryByText('Different set from the recommended build')).toBeNull()

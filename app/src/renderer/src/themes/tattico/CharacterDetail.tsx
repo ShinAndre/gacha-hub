@@ -94,6 +94,7 @@ function Dossier({
         {build && (
           <Teams
             build={build}
+            buildState={buildState}
             characters={characters}
             ownedSet={ownedSet}
             classes={teamClasses}

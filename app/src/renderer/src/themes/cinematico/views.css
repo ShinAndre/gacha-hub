@@ -228,10 +228,10 @@
   padding: 14px 18px;
 }
 
-/* not owned: brief rule */
+/* not owned: brief rule; the note of the other source stays readable */
 .cine-detail .not-owned,
 .cine-grid .not-owned,
-.cine-tier .not-owned {
+.cine-tier .not-owned > :not(.cine-gap) {
   filter: grayscale(1);
   opacity: 0.45;
 }

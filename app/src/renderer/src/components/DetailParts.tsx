@@ -126,13 +126,15 @@ export function BuildPart({
 
 export function TeamsPart({
   build,
+  buildState,
   characters,
   ownedSet
-}: Pick<DetailProps, 'build' | 'characters' | 'ownedSet'>): React.JSX.Element | null {
+}: Pick<DetailProps, 'build' | 'buildState' | 'characters' | 'ownedSet'>): React.JSX.Element | null {
   if (!build) return null
   return (
     <Teams
       build={build}
+      buildState={buildState}
       characters={characters}
       ownedSet={ownedSet}
       classes={teamClasses}

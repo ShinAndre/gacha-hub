@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
-import type { Build, Character } from '../../../shared/types'
+import type { Build, Character, SourceState } from '../../../shared/types'
 import { missingMembers, teamMembers, type TeamMember } from '../../../shared/builds'
 import { toImgUrl } from '../../../shared/imgUrl'
+import { SourceBadge } from './SourceBadge'
 import { elementStyle, MISSING } from './themeHooks'
 
 /** Team member as its icon, or the source name when the app does not know the character. */
@@ -13,12 +14,14 @@ export function MemberIcon({ name, character: c }: TeamMember): React.JSX.Elemen
 /** Recommended teams with what is missing to build them. The theme draws each member. */
 export function Teams({
   build,
+  buildState,
   characters,
   ownedSet,
   classes,
   renderMember
 }: {
   build: Build
+  buildState: SourceState | null
   characters: Character[]
   ownedSet: Set<string>
   classes: { section?: string; missing: string; list?: string; team?: string; roster: string; ok: string; warn: string }
@@ -28,6 +31,7 @@ export function Teams({
   return (
     <section className={classes.section} aria-label="Recommended teams">
       <h3>Recommended teams</h3>
+      {buildState && <SourceBadge source={buildState} sourceUpdated={build.sourceUpdated} />}
       {build.teams.length === 0 ? (
         <p className={classes.missing}>{MISSING}</p>
       ) : (
