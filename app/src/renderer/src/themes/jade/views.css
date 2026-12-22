@@ -145,9 +145,9 @@
   :is(.part-rows, .part-team-list, .final-stats, .relic-table, .equip-panel > section > ul) {
   justify-self: stretch;
 }
-.jade-text .part-build-missing > *,
-.jade-text > .part-dim {
-  grid-column: 1 / -1;
+/* loading, no build: no title, so no margin column for it */
+.jade-text .part-box:is(.part-dim, .part-build-missing) {
+  display: block;
 }
 .jade-text .equip-warning {
   margin-bottom: 20px;

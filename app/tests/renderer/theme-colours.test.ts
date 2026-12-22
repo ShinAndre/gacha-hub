@@ -59,16 +59,6 @@ describe.each(DARK)('%s tokens', (theme) => {
     expect(contrast(rgb(t[text]), rgb(t[surface]))).toBeGreaterThanOrEqual(4.5)
   })
 
-  it('names stay readable over white art', () => {
-    const t = tokensOf(theme)
-    const m = /--scrim: color-mix\(in srgb, var\(--bg\) (\d+)%, transparent\);/.exec(
-      read(`themes/${theme}/tokens.css`)
-    )!
-    const under = blend(rgb(t.bg), [255, 255, 255], Number(m[1]) / 100)
-    expect(contrast(rgb(t.ink), under)).toBeGreaterThanOrEqual(4.5)
-    expect(contrast(rgb(t.dim), under)).toBeGreaterThanOrEqual(4.5)
-  })
-
   it('imports only latin font files', () => {
     const imports = [...read(`themes/${theme}/tokens.css`).matchAll(/@import '([^']+)'/g)].map(
       (m) => m[1]
@@ -82,7 +72,40 @@ describe.each(DARK)('%s tokens', (theme) => {
   })
 })
 
+describe('names on the cards of the dark themes', () => {
+  it.each(['astral', 'ruby'])('%s: readable on the scrim, even over white art', (theme) => {
+    const t = tokensOf(theme)
+    const m = /--scrim: color-mix\(in srgb, var\(--bg\) (\d+)%, transparent\);/.exec(
+      read(`themes/${theme}/tokens.css`)
+    )!
+    expect(read(`themes/${theme}/views.css`)).toContain('var(--scrim)')
+    const under = blend(rgb(t.bg), [255, 255, 255], Number(m[1]) / 100)
+    expect(contrast(rgb(t.ink), under)).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(rgb(t.dim), under)).toBeGreaterThanOrEqual(4.5)
+  })
+
+  it('jade: no scrim, readable on the card surface at rest and on hover', () => {
+    const t = tokensOf('jade')
+    const css = read('themes/jade/views.css')
+    expect(css + read('themes/jade/tokens.css')).not.toContain('--scrim')
+    const m =
+      /\.art-card:hover \.art-card-in \{\s*background: color-mix\(in srgb, var\(--accent\) (\d+)%, var\(--surface\)\);/.exec(
+        css
+      )!
+    const hover = blend(rgb(t.accent), rgb(t.surface), Number(m[1]) / 100)
+    for (const text of ['ink', 'dim'])
+      for (const under of [rgb(t.surface), hover])
+        expect(contrast(rgb(t[text]), under)).toBeGreaterThanOrEqual(4.5)
+  })
+})
+
 describe('colours of the dark themes', () => {
+  it('the dashed line of a not-owned Ruby card is visible on the page and on a tier row', () => {
+    const t = tokensOf('ruby')
+    for (const under of ['bg', 'side'])
+      expect(contrast(rgb(t['line-off']), rgb(t[under]))).toBeGreaterThanOrEqual(3)
+  })
+
   it('shared parts use tokens only', () => {
     expect(read('components/parts.css')).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i)
   })

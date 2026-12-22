@@ -160,6 +160,19 @@ describe('AccountView', () => {
   })
 })
 
+describe('shell button classes', () => {
+  const classOf = (name: string | RegExp): string => screen.getByRole('button', { name }).className
+
+  it('Redeem and Link are primary, Copy and the characters are quiet', () => {
+    render(<CodesView codes={[code()]} sources={[]} />)
+    render(<AccountView game="hsr" showcase={showcase} state={null} />)
+    expect(classOf('Redeem')).toBe('shell-button primary')
+    expect(classOf('Link')).toBe('shell-button primary')
+    expect(classOf('Copy')).toBe('shell-button')
+    expect(classOf(new RegExp(kafka.name))).toBe('shell-button')
+  })
+})
+
 describe('EquipPanel set matching', () => {
   const worn = (names: string[]) => ({ ...kafka, sets: names.map((name) => ({ name, num: 2 })) })
   it('ignores casing, apostrophes and leading "The"', () => {

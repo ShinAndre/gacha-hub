@@ -137,7 +137,13 @@ export function EquipPanel({
                 {variants.length > 1 && (
                   <div className="variant-select">
                     {variants.map((x, i) => (
-                      <button key={x.name} type="button" aria-current={i === sel ? 'true' : undefined} onClick={() => setSel(i)}>
+                      <button
+                        key={x.name}
+                        type="button"
+                        className="shell-button"
+                        aria-current={i === sel ? 'true' : undefined}
+                        onClick={() => setSel(i)}
+                      >
                         {x.name}
                       </button>
                     ))}

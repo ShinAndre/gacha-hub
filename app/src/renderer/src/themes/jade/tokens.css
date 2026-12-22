@@ -25,6 +25,4 @@
   --active: #16241f;
   /* line under cards not owned, dividers */
   --line: #2a3d36;
-  /* behind names on the card art */
-  --scrim: color-mix(in srgb, var(--bg) 92%, transparent);
 }

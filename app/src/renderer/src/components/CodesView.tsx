@@ -22,7 +22,7 @@ function CopyButton({ code }: { code: string }): React.JSX.Element {
   }
   return (
     <>
-      <button type="button" onClick={() => void copy()}>
+      <button type="button" className="shell-button" onClick={() => void copy()}>
         Copy
       </button>
       {res && (
@@ -66,10 +66,16 @@ export function CodesView({ codes, sources }: { codes: Code[]; sources: CodeSour
               <small className="code-meta">
                 Sources: {c.seenActiveIn.join(', ')} · checked on {fmtDate(c.lastSeen)}
               </small>
-              <CopyButton code={c.code} />
-              <button type="button" onClick={() => void window.hub.openExternal(redeemUrl(c.code))}>
-                Redeem
-              </button>
+              <span className="code-actions">
+                <CopyButton code={c.code} />
+                <button
+                  type="button"
+                  className="shell-button primary"
+                  onClick={() => void window.hub.openExternal(redeemUrl(c.code))}
+                >
+                  Redeem
+                </button>
+              </span>
             </li>
           ))}
         </ul>

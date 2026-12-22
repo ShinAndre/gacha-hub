@@ -122,12 +122,8 @@ h3 {
 .form-error {
   color: var(--warn);
 }
-.variant-select [aria-current] {
-  background: var(--accent);
-  color: var(--on-accent);
-}
 
-/* quiet secondary button of the shell: "Back", "Open on Prydwen" */
+/* quiet secondary button of the shell ("Back", "Copy"); `primary` for the main action of a screen */
 .shell-button {
   padding: 6px 14px;
   border: 1px solid color-mix(in srgb, var(--ink) 35%, transparent);
@@ -137,9 +133,26 @@ h3 {
   font: 500 13px/1.5 var(--font-body);
   cursor: pointer;
 }
-.shell-button:hover {
+.shell-button:hover:where(:not(:disabled)) {
   border-color: var(--ink);
   background: color-mix(in srgb, var(--ink) 9%, transparent);
+}
+/* filled: the main action, or the open item of a list */
+.shell-button.primary,
+.shell-button[aria-current] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+.shell-button.primary:hover:where(:not(:disabled)),
+.shell-button[aria-current]:hover:where(:not(:disabled)) {
+  border-color: var(--ink);
+}
+.shell-button:disabled {
+  border-color: transparent;
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 .shell-button:focus-visible {
   outline: 2px solid var(--ink);
@@ -213,4 +226,98 @@ h3 {
 .codes-list {
   list-style: none;
   padding: 0;
+}
+
+/* codes */
+.codes-view > span {
+  display: inline-block;
+  margin-right: 18px;
+}
+.code-value {
+  font-weight: 700;
+}
+/* the two buttons wrap together, on the right */
+.code-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* settings */
+.settings h3 {
+  margin-top: 18px;
+}
+.settings > .shell-button {
+  margin-top: 8px;
+}
+.source-list {
+  padding: 0;
+}
+.source-list input {
+  accent-color: var(--accent);
+}
+
+/* account */
+.account-view .equip-panel {
+  margin-top: 20px;
+}
+.account-view .equip-panel section {
+  margin-block: 14px;
+}
+.account-view .equip-panel h4 {
+  font-weight: 600;
+}
+.account-view .equip-panel ul {
+  padding: 0;
+}
+.account-view .equip-panel img {
+  vertical-align: middle;
+}
+.account-view .final-stats {
+  columns: 220px;
+}
+.account-view .relics li {
+  margin-block: 6px;
+}
+.account-view form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.account-view input {
+  width: 150px;
+  margin-left: 6px;
+  padding: 6px 10px;
+  border: 1px solid color-mix(in srgb, var(--ink) 55%, transparent);
+  border-radius: min(var(--radius), 10px);
+  background: var(--surface);
+  color: var(--ink);
+  font: 400 14px/1.4 var(--font-body);
+}
+.account-view input:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.showcase-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 8px;
+  margin-block: 12px;
+}
+.showcase-grid button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.variant-select {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: 6px;
 }

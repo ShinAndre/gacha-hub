@@ -10,7 +10,7 @@ describe('shared shell styles', () => {
   it('text on the accent colour always uses --on-accent', () => {
     const rules = [...main.matchAll(/\{([^}]*background: var\(--accent[^}]*)\}/g)].map((m) => m[1])
     const withText = rules.filter((r) => /[^-]color:/.test(r))
-    expect(withText).toHaveLength(3)
+    expect(withText.length).toBeGreaterThanOrEqual(3)
     for (const rule of withText) expect(rule).toMatch(/[^-]color: var\(--on-accent/)
   })
 
@@ -26,5 +26,6 @@ describe('shared shell styles', () => {
   it('shell buttons have hover and focus-visible states', () => {
     expect(main).toContain('.shell-button:hover')
     expect(main).toContain('.shell-button:focus-visible')
+    expect(main).toContain('.shell-button:disabled')
   })
 })

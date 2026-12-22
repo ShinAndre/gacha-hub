@@ -58,7 +58,7 @@ export function AccountView({
             setUid(e.target.value)
           }} inputMode="numeric" />
         </label>{' '}
-        <button type="submit" disabled={busy}>
+        <button type="submit" className="shell-button primary" disabled={busy}>
           Link
         </button>
         {error && (
@@ -77,7 +77,12 @@ export function AccountView({
           <ul className="showcase-grid">
             {showcase.characters.map((c) => (
               <li key={c.id}>
-                <button type="button" aria-current={c.id === openId ? 'true' : undefined} onClick={() => setOpenId(c.id === openId ? null : c.id)}>
+                <button
+                  type="button"
+                  className="shell-button"
+                  aria-current={c.id === openId ? 'true' : undefined}
+                  onClick={() => setOpenId(c.id === openId ? null : c.id)}
+                >
                   <img src={toImgUrl(c.icon)} alt="" width={48} height={48} /> {c.name} Lv {c.level}
                 </button>
               </li>

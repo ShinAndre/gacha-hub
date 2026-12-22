@@ -79,7 +79,7 @@ export function SettingsView({
         })}
       </ul>
       <h3>Cache</h3>
-      <button type="button" onClick={() => void clear()}>
+      <button type="button" className="shell-button" onClick={() => void clear()}>
         Clear cache
       </button>
     </section>

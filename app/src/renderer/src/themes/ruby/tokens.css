@@ -26,8 +26,8 @@
   --active: #2a141c;
   /* card borders */
   --line: #4a1f2b;
-  /* cards not owned: dashed line, background, diamonds (light, because the card is at 55% opacity) */
-  --line-off: #3a2229;
+  /* cards not owned: dashed line (3:1 on --bg and --side), background, diamonds (light, because the card is at 55% opacity) */
+  --line-off: #805864;
   --surface-off: #1a1014;
   --mark-off: #d8ccd0;
   /* behind names and diamonds on the card art */
