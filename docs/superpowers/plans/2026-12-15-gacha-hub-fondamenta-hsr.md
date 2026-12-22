@@ -383,6 +383,8 @@ Le barre usano i massimi della mappa `MAX` del prototipo, spostati in `themes/ta
 
 ### Task 17: Lettore OST (si esegue dopo il 14 e prima del 16)
 
+> **Update (2026-12-22):** see the update at the end of spec section 9b. Source is chosen per game (`music.source: Partial<Record<GameId, "local" | "youtube">>`), the YouTube video is visible (min 200x200), and all six themes get a skin.
+
 **Files:** Create `src/shared/music.ts` (playlist ufficiali per gioco), `src/main/music.ts` (elenco file locali + protocollo `music://`), `src/renderer/src/components/MusicPlayer.tsx` (logica comune), una pelle per tema in `src/renderer/src/themes/<tema>/PlayerSkin.tsx`. Modify `settings.ts` (campo `music`), `index.html` (CSP). Test `tests/main/music.test.ts`, `tests/renderer/MusicPlayer.test.tsx`.
 
 **Interfaces:**
