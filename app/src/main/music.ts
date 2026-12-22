@@ -39,23 +39,30 @@ const isMissing = (e: unknown): boolean =>
 /** Music folders found since the start of the app. */
 const seenDirs = new Set<string>()
 /** Throws when `dir` cannot be read. One that was there before and is now missing is a drive that went away. */
-async function checkBase(dir: string): Promise<void> {
+async function checkBase(dir: string, mustExist: boolean): Promise<void> {
   try {
     await stat(dir)
     seenDirs.add(dir)
   } catch (e) {
-    if (!isMissing(e) || seenDirs.has(dir)) throw e
+    if (!isMissing(e) || mustExist || seenDirs.has(dir)) throw e
   }
 }
 
-/** Audio files of `<dir>/<game>/`, sorted by name. Throws when the folder is there but cannot be read. */
-export async function listLocalTracks(dir: string, game: GameId): Promise<LocalTrack[]> {
+/**
+ * Audio files of `<dir>/<game>/`, sorted by name. Throws when the folder is there but cannot be read;
+ * with `mustExist` also when `dir` is missing.
+ */
+export async function listLocalTracks(
+  dir: string,
+  game: GameId,
+  mustExist = false
+): Promise<LocalTrack[]> {
   let names: string[]
   try {
     names = await readdir(join(dir, game))
   } catch (e) {
     if (!isMissing(e)) throw e
-    await checkBase(dir)
+    await checkBase(dir, mustExist)
     return []
   }
   seenDirs.add(dir)
@@ -72,7 +79,7 @@ export async function listLocalTracks(dir: string, game: GameId): Promise<LocalT
       }
     })
   )
-  if (missing) await checkBase(dir)
+  if (missing) await checkBase(dir, mustExist)
   return names
     .filter((_, i) => playable[i])
     .sort((a, b) => a.localeCompare(b, 'en', { numeric: true, sensitivity: 'base' }))

@@ -73,6 +73,8 @@ export interface IpcDeps {
   openPath?: (path: string) => Promise<string>
 }
 
+// The return type is the list of handlers itself.
+// eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promise<void>) {
   const settingsFile = join(deps.userData, 'settings.json')
   const cacheDir = join(deps.userData, 'cache')
@@ -108,13 +110,19 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
         prefetching = false
       })
   }
-  const getMusicDir = async (): Promise<string> =>
-    (await enqueueSettings(() => loadSettings(settingsFile))).music.dir ||
-    (deps.defaultMusicDir ?? join(deps.userData, 'music'))
+  /** folder the user picked, '' for the default one */
+  const getPickedDir = async (): Promise<string> =>
+    (await enqueueSettings(() => loadSettings(settingsFile))).music.dir
+  const defaultMusicDir = deps.defaultMusicDir ?? join(deps.userData, 'music')
+  const getMusicDir = async (): Promise<string> => (await getPickedDir()) || defaultMusicDir
   return {
     getMusicDir,
-    listTracks: async (game: GameId): Promise<LocalTrack[]> =>
-      GAMES.some((g) => g.id === game) ? listLocalTracks(await getMusicDir(), game) : [],
+    listTracks: async (game: GameId): Promise<LocalTrack[]> => {
+      if (!GAMES.some((g) => g.id === game)) return []
+      const picked = await getPickedDir()
+      // The default folder may not have been created yet; a picked one that is missing is an error.
+      return listLocalTracks(picked || defaultMusicDir, game, picked !== '')
+    },
     chooseMusicDir: async (): Promise<Settings> => {
       const dir = await deps.pickFolder?.(await getMusicDir())
       return dir ? updateSettings(settingsFile, { music: { dir } }) : loadSettings(settingsFile)

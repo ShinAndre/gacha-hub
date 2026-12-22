@@ -30,7 +30,7 @@ describe('safeEmit', () => {
   })
 })
 
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { z } from 'zod'
@@ -211,7 +211,9 @@ describe('disabled sources', () => {
 })
 
 describe('music', () => {
-  const setup = async (over: Partial<Parameters<typeof createHandlers>[0]> = {}) => {
+  const setup = async (
+    over: Partial<Parameters<typeof createHandlers>[0]> = {}
+  ): Promise<{ dir: string; h: ReturnType<typeof createHandlers> }> => {
     const dir = await mkdtemp(join(tmpdir(), 'gh-ipc-'))
     const h = createHandlers(
       { userData: dir, getWindow: () => null, providers: [], defaultMusicDir: join(dir, 'default'), ...over },
@@ -251,6 +253,18 @@ describe('music', () => {
     expect((await h.listTracks('zzz')).map((t) => t.title)).toEqual(['a'])
     openPath.mockResolvedValue('cannot open')
     await expect(h.openMusicDir()).rejects.toThrow('cannot open')
+    await rm(dir, { recursive: true, force: true })
+  })
+
+  it('a picked folder that is missing is an error, the default one is an empty list', async () => {
+    const picked = join(tmpdir(), `gh-picked-${process.pid}-${Date.now()}`)
+    const { dir, h } = await setup({ pickFolder: async () => picked })
+    expect(await h.listTracks('hsr')).toEqual([])
+    await h.chooseMusicDir()
+    await expect(h.listTracks('hsr')).rejects.toMatchObject({ code: 'ENOENT' })
+    await mkdir(picked)
+    expect(await h.listTracks('hsr')).toEqual([])
+    await rm(picked, { recursive: true, force: true })
     await rm(dir, { recursive: true, force: true })
   })
 
