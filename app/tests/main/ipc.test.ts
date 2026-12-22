@@ -406,3 +406,24 @@ describe('music', () => {
     await rm(dir, { recursive: true, force: true })
   })
 })
+
+describe('startup refresh', () => {
+  it('goes on trying until the settings can be read', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'gh-ipc-'))
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    await mkdir(join(dir, 'settings.json'))
+    const fetch = vi.fn(async () => 1)
+    const p: Provider<unknown> = { id: 'x', game: 'hsr', kind: 'tier', label: 'X', sourceUrl: 'https://x.test', schema: z.any(), fetch }
+    const h = createHandlers({ userData: dir, getWindow: () => null, providers: [p], settingsRetry: 20 }, async () => {})
+    const done = h.startupRefresh()
+    await new Promise((r) => setTimeout(r, 100))
+    expect(fetch).not.toHaveBeenCalled()
+    expect(console.error).toHaveBeenCalledTimes(1)
+    await rm(join(dir, 'settings.json'), { recursive: true })
+    await done
+    expect(fetch).toHaveBeenCalledTimes(1)
+    expect(await h.getSettingsFile()).toBe(join(dir, 'settings.json'))
+    vi.restoreAllMocks()
+    await rm(dir, { recursive: true, force: true })
+  })
+})

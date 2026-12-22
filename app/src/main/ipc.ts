@@ -1,4 +1,3 @@
-import { rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { BrowserWindow } from 'electron'
 import { z } from 'zod'
@@ -16,6 +15,7 @@ import { parseGame8Build } from './providers/hsr/build-game8'
 import { BuildSchema, CachedBuildSchema, CharacterListSchema, ShowcaseSchema } from '../shared/schemas'
 import { HSR_ALIASES, matchCharacter } from '../shared/names'
 import { mihomoUrl, mergeOwned, parseMihomo } from './providers/hsr/account-mihomo'
+import { removeFolder } from './files'
 import { moveOldCache, readCache, writeCache } from './cache'
 import { forgetImageFailures, prefetchImages, type FetchBuf } from './images'
 
@@ -72,6 +72,8 @@ export interface IpcDeps {
   pickFolder?: (current: string) => Promise<string | null>
   /** shows a folder in Explorer; resolves to an error message, '' when it worked */
   openPath?: (path: string) => Promise<string>
+  /** ms between two attempts of the startup refresh */
+  settingsRetry?: number
 }
 
 // The return type is the list of handlers itself.
@@ -147,6 +149,17 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
     })
     return inflight
   }
+  /** Goes on until the settings can be read: a refresh fails only for them. */
+  const startupRefresh = async (): Promise<void> => {
+    for (let first = true; ; first = false) {
+      try {
+        return await refresh()
+      } catch (e) {
+        if (first) console.error('refresh waiting for the settings', e)
+        await new Promise((done) => setTimeout(done, deps.settingsRetry ?? 2000))
+      }
+    }
+  }
   /** Downloads again what was cleared; a refresh already running may have written part of it before. */
   const refillCache = (): void => {
     refill ??= (inflight ?? Promise.resolve())
@@ -189,6 +202,8 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
     getImageProgress: async (): Promise<{ done: number; total: number } | null> => imageProgress,
     getSources: async (): Promise<{ state: SourceState; data: unknown }[]> => [...snapshot.values()],
     getSettings: (): Promise<Settings> => loadSettings(settingsFile),
+    /** for the message shown when they cannot be read */
+    getSettingsFile: async (): Promise<string> => settingsFile,
     setSettings: async (patch: SettingsPatch): Promise<Settings> => {
       // music:// serves what is in this folder, so only the native dialog may change it
       if (patch?.music && 'dir' in patch.music) throw new Error('the music folder is chosen in the dialog')
@@ -207,6 +222,7 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
         return { disabledProviders: on ? others : [...others, providerId] }
       }),
     refreshAll: refresh,
+    startupRefresh,
     getBuild: async (game: GameId, characterId: string): Promise<Result<Build>> => {
       const providerId = `${game}.build.${characterId}`
       const fail = (error: string, errorCode?: SourceErrorCode): Result<Build> => ({
@@ -336,9 +352,7 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
     },
     openExternal: (url: string): Promise<void> => openExternalChecked(url, openExternal),
     clearCache: async (): Promise<void> => {
-      // Files may be arriving meanwhile (refresh, images): Windows then needs a few attempts.
-      const options = { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }
-      const removed = await Promise.allSettled([rm(cacheDir, options), rm(imagesDir, options)])
+      const removed = await Promise.allSettled([removeFolder(cacheDir), removeFolder(imagesDir)])
       forgetImageFailures()
       buildAttempted.clear()
       refillCache()
@@ -370,6 +384,7 @@ export function registerIpc(deps: IpcDeps): ReturnType<typeof createHandlers> {
     (u) => shell.openExternal(u)
   )
   ipcMain.handle('hub:getSettings', () => h.getSettings())
+  ipcMain.handle('hub:getSettingsFile', () => h.getSettingsFile())
   ipcMain.handle('hub:setSettings', (_e, patch: SettingsPatch) => h.setSettings(patch))
   ipcMain.handle('hub:setOwned', (_e, g: GameId, id: string, owned: boolean) => h.setOwned(g, id, owned))
   ipcMain.handle('hub:setSource', (_e, id: string, on: boolean) => h.setSource(id, on))

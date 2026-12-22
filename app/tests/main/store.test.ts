@@ -42,22 +42,26 @@ describe('store snapshot', () => {
 })
 
 describe('settings that cannot be read at startup', () => {
-  it('are asked again, then the sources are refreshed', async () => {
+  it('are asked again until they arrive; after a few failures the file is named', async () => {
     vi.resetModules()
     vi.useFakeTimers()
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const settings = { theme: 'jade' }
-    const getSettings = vi.fn().mockRejectedValueOnce(new Error('EBUSY')).mockResolvedValue(settings)
-    const refreshAll = vi.fn(async () => {})
-    vi.stubGlobal('window', { hub: { onSource: () => () => {}, getSources: async () => [], getSettings, refreshAll } })
+    const getSettings = vi.fn().mockRejectedValue(new Error('EISDIR'))
+    const getSettingsFile = async (): Promise<string> => 'C:\\x\\settings.json'
+    vi.stubGlobal('window', { hub: { onSource: () => () => {}, getSources: async () => [], getSettings, getSettingsFile } })
     const { initStore, getState } = await import('../../src/renderer/src/store')
     const stop = initStore()
     await vi.advanceTimersByTimeAsync(100)
-    expect(getState().settings).toBeNull()
+    expect(getState().unreadableSettings).toBeNull()
     await vi.advanceTimersByTimeAsync(5000)
-    expect(getState().settings).toEqual(settings)
-    expect(getSettings).toHaveBeenCalledTimes(2)
-    expect(refreshAll).toHaveBeenCalledTimes(1)
+    expect(getState().unreadableSettings).toBe('C:\\x\\settings.json')
+    expect(getState().settings).toBeNull()
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(getSettings.mock.calls.length).toBeGreaterThan(20)
+    getSettings.mockResolvedValue(settings)
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(getState()).toMatchObject({ settings, unreadableSettings: null })
     stop()
     vi.useRealTimers()
     vi.restoreAllMocks()
