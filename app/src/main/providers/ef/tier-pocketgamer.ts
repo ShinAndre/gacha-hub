@@ -3,7 +3,7 @@ import { fetchText } from '../../http'
 import { TierListSchema } from '../../../shared/schemas'
 import type { TierList } from '../../../shared/types'
 import { readPageDate, requireEntries } from '../page-date'
-import { requireTier } from '../tier-label'
+import { MISSING_NAME, requireNames, requireTier } from '../tier-label'
 import type { Provider } from '../types'
 
 const SOURCE_URL = 'https://www.pocketgamer.com/arknights-endfield/tier-list/'
@@ -45,8 +45,10 @@ export function parseEfPocketgamerTier(html: string): TierList {
       const names = $(cell)
         .find('img')
         .toArray()
-        .map((img) => nameFromFile($(img).attr('data-src') ?? $(img).attr('src') ?? ''))
-        .filter(Boolean)
+        .map((img) => {
+          const address = [$(img).attr('data-src'), $(img).attr('src')].find((a) => a?.trim() && !a.startsWith('data:'))
+          return nameFromFile(address ?? '') || MISSING_NAME
+        })
       if (names.length === 0) continue
       const tier = requireTier('PocketGamer', clean(cells.first().text()))
       const mode = modes[i]
@@ -56,6 +58,7 @@ export function parseEfPocketgamerTier(html: string): TierList {
     }
   }
   requireEntries('PocketGamer', modes.reduce((n, m) => n + m.entries.length, 0), MIN_ENTRIES)
+  requireNames('PocketGamer', modes)
   const empty = modes.find((m) => m.entries.length === 0)
   if (empty) throw new Error(`PocketGamer: no characters in the column "${empty.mode}" (layout changed?)`)
   const sourceUpdated = readPageDate(html)

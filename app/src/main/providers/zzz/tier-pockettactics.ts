@@ -1,9 +1,9 @@
 import * as cheerio from 'cheerio'
 import { fetchText } from '../../http'
 import { TierListSchema } from '../../../shared/schemas'
-import type { TierEntry, TierList } from '../../../shared/types'
+import type { TierList } from '../../../shared/types'
 import { readPageDate, requireEntries } from '../page-date'
-import { requireTier } from '../tier-label'
+import { readTextRows } from '../tier-label'
 import type { Provider } from '../types'
 
 const SOURCE_URL = 'https://www.pockettactics.com/zenless-zone-zero/tier-list'
@@ -13,7 +13,8 @@ const clean = (s: string): string => s.replace(/\s+/g, ' ').trim()
 
 /**
  * Pocket Tactics ZZZ tier list page -> TierList: the table "Rank | Character", names separated by commas.
- * The page does not say which game version it is about. Throws with fewer than 47 names or without a readable tier, so the old cache is kept.
+ * The page does not say which game version it is about. Throws with fewer than 47 names or when a tier
+ * cannot be read (see readTextRows), so the old cache is kept.
  */
 export function parseZzzPocketTacticsTier(html: string): TierList {
   const $ = cheerio.load(html)
@@ -25,16 +26,8 @@ export function parseZzzPocketTacticsTier(html: string): TierList {
   const table = $('table')
     .toArray()
     .find((t) => /^Rank\|Characters?$/.test(cellsOf($(t).find('tr').first()).join('|')))
-  const tiers: string[] = []
-  const entries: TierEntry[] = []
-  for (const row of table ? $(table).find('tr').toArray().slice(1) : []) {
-    const [label = '', list = ''] = cellsOf(row)
-    const names = list.split(',').map(clean).filter((n) => n && n !== '-')
-    if (names.length === 0) continue
-    const tier = requireTier('Pocket Tactics', label)
-    if (!tiers.includes(tier)) tiers.push(tier)
-    entries.push(...names.map((sourceName) => ({ characterId: null, sourceName, tier })))
-  }
+  const rows = table ? $(table).find('tr').toArray().slice(1).map(cellsOf) : []
+  const { tiers, entries } = readTextRows('Pocket Tactics', rows.map(([label = '', names = '']) => [label, names]))
   requireEntries('Pocket Tactics', entries.length, MIN_ENTRIES)
   const sourceUpdated = readPageDate(html)
   return {

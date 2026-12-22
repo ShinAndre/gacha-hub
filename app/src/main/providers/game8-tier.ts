@@ -1,6 +1,6 @@
 import * as cheerio from 'cheerio'
 import type { TierEntry, TierList } from '../../shared/types'
-import { requireTier } from './tier-label'
+import { MISSING_NAME, requireNames, requireTier } from './tier-label'
 
 export interface Game8Table {
   /** matches the text of the first row, e.g. "Tier Agents" */
@@ -17,7 +17,7 @@ const tierLabel = (s: string): string => s.replace(/\s*(Tier|Rank)$/i, '').repla
 /**
  * Tier tables of a Game8 page, one mode per table: a row per tier, its label in the `th` (a picture whose alt says
  * the tier, or text), the characters as linked pictures. The first table with that header and with characters counts.
- * Throws when a mode has none, or when a row with characters has no readable tier.
+ * Throws when a mode has none, when a row with characters has no readable tier, or when requireNames does.
  * No sourceIcon: the pictures are on img.game8.co (see isBlockedImage).
  */
 export function readGame8Tables(html: string, tables: Game8Table[]): TierList['modes'] {
@@ -38,8 +38,7 @@ export function readGame8Tables(html: string, tables: Game8Table[]): TierList['m
       const names = $(row)
         .find('td a img')
         .toArray()
-        .map((img) => clean(nameFromAlt(clean($(img).attr('alt')))))
-        .filter(Boolean)
+        .map((img) => clean(nameFromAlt(clean($(img).attr('alt')))) || MISSING_NAME)
       if (names.length === 0) continue
       // Next to a picture the text can be something else: Endfield has "SS Tier" as picture and "Tier 1" as text.
       const picture = th.find('img')
@@ -50,7 +49,7 @@ export function readGame8Tables(html: string, tables: Game8Table[]): TierList['m
     return { mode, tiers, entries }
   }
 
-  return tables.map((spec) => {
+  const modes = tables.map((spec) => {
     for (const { head, rows } of found) {
       if (!spec.header.test(head)) continue
       const mode = read(rows, spec)
@@ -58,4 +57,6 @@ export function readGame8Tables(html: string, tables: Game8Table[]): TierList['m
     }
     throw new Error(`Game8: no characters for "${spec.mode}" in the tier list (layout changed?)`)
   })
+  requireNames('Game8', modes)
+  return modes
 }

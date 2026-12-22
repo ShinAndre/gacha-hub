@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { characterImageUrls } from '../../../src/main/images'
-import { hsrCharacters, parseCharacters } from '../../../src/main/providers/hsr/characters'
+import { hsrCharacters, parseCharacters, parseRoster } from '../../../src/main/providers/hsr/characters'
 import { providersFor } from '../../../src/main/providers/registry'
 
 const json = JSON.parse(readFileSync(join(__dirname, '../../../fixtures/hsr/characters.json'), 'utf8'))
@@ -26,6 +26,19 @@ describe('parseCharacters', () => {
   })
   it('non-object input gives empty list', () => expect(parseCharacters(null)).toEqual([]))
   it('schema validates parsed fixture', () => expect(() => hsrCharacters.schema.parse(list)).not.toThrow())
+})
+
+describe('parseRoster', () => {
+  const entries = Object.entries(json as Record<string, Record<string, unknown>>)
+  it('is the whole list of the fixture', () => expect(parseRoster(json)).toEqual(parseCharacters(json)))
+  it('throws below 70 characters', () => {
+    expect(() => parseRoster(Object.fromEntries(entries.slice(0, 60)))).toThrow(/StarRailRes.*at least 70/)
+    expect(() => parseRoster(null)).toThrow()
+  })
+  it.each(['element', 'path', 'rarity'])('throws when %s is renamed', (field) => {
+    const renamed = entries.map(([id, { [field]: value, ...rest }]) => [id, { ...rest, [`${field}2`]: value }])
+    expect(() => parseRoster(Object.fromEntries(renamed))).toThrow(/StarRailRes/)
+  })
 })
 
 describe('Trailblazer placeholders', () => {

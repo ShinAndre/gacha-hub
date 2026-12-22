@@ -53,8 +53,17 @@ describe('readGame8Tables', () => {
     }
   )
 
-  it('skips rows without characters and pictures without a name, and takes no picture address', () => {
-    const page = table('All', row('Note', []) + row('S Tier', ['', 'Game - ', 'B']))
+  it('keeps one or two characters without a name in their tier and refuses more', () => {
+    const page = (n: number): string => table('All', row('S Tier', ['A']) + row('A Tier', Array(n).fill('Game - ')))
+    const specs = [spec(/^Tier All$/, 'Overall')]
+    expect(readGame8Tables(page(2), specs)[0].entries.slice(1)).toEqual(
+      Array(2).fill({ characterId: null, sourceName: 'Name missing at the source', tier: 'A' })
+    )
+    expect(() => readGame8Tables(page(3), specs)).toThrow(/Game8.*3/)
+  })
+
+  it('skips rows without characters, and takes no picture address', () => {
+    const page = table('All', row('Note', []) + row('S Tier', ['B']))
     expect(readGame8Tables(page, [spec(/^Tier All$/, 'Overall')])).toEqual([
       { mode: 'Overall', tiers: ['S'], entries: [{ characterId: null, sourceName: 'B', tier: 'S' }] }
     ])

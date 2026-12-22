@@ -39,16 +39,16 @@ describe('parseBeebomTier', () => {
   })
   it.each(['', 'Best'])('throws when the label over names is "%s"', (label) => {
     const page = (tier: string): string => `<table><tr><th>Tier</th><th>Characters</th></tr>
-      <tr><td>S</td><td>${Array.from({ length: 20 }, (_, i) => `Name ${i}`).join(', ')}</td></tr>
+      <tr><td>S</td><td>${Array.from({ length: 68 }, (_, i) => `Name ${i}`).join(', ')}</td></tr>
       <tr><td>${tier}</td><td>One, Two</td></tr></table>`
-    expect(parseBeebomTier(page('A')).modes[0].entries).toHaveLength(22)
+    expect(parseBeebomTier(page('A')).modes[0].entries).toHaveLength(70)
     expect(() => parseBeebomTier(page(label))).toThrow(/Beebom.*tier label/)
   })
   it('skips rows without names and names listed twice', () => {
-    const names = Array.from({ length: 20 }, (_, i) => `Name ${i}`)
+    const names = Array.from({ length: 68 }, (_, i) => `Name ${i}`)
     const row = (tier: string, list: string): string => `<tr><td>${tier}</td><td>${list}</td></tr>`
     const page = `<table><tr><th>Tier</th><th>Characters</th></tr>${row('S', names.join(', '))}
-      <tr><td colspan="2">Ratings change, often</td></tr>${row('', '')}${row('B', ' , ')}${row('A+', 'New One, name  3, New One')}</table>`
+      <tr><td colspan="2">Ratings change, often</td></tr>${row('Note', 'Ratings change, often')}${row('', '')}${row('B', ' , ')}${row('A+', 'New One, name  3, New One')}</table>`
     const [mode] = parseBeebomTier(page).modes
     expect(mode.tiers).toEqual(['S', 'A+'])
     expect(mode.entries.map((e) => e.sourceName)).toEqual([...names, 'New One'])
@@ -56,9 +56,9 @@ describe('parseBeebomTier', () => {
   it('throws on empty html', () => {
     expect(() => parseBeebomTier('<html></html>')).toThrow()
   })
-  it('throws when fewer than 20 entries (plausibility)', () => {
+  it('throws when fewer than 68 entries (plausibility)', () => {
     const tiny = '<table><tr><th>Tier</th><th>Characters</th></tr><tr><td><strong>S</strong></td><td>Kafka, Seele</td></tr></table>'
-    expect(() => parseBeebomTier(tiny)).toThrow()
+    expect(() => parseBeebomTier(tiny)).toThrow(/2 entries.*at least 68/)
   })
   it('every sourceName matches a character (with HSR_ALIASES)', () => {
     const missing = [...new Set(entries.map((e) => e.sourceName))].filter((n) => !matchCharacter(n, chars, HSR_ALIASES))

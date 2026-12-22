@@ -77,6 +77,16 @@ describe('PocketGamer', () => {
     expect(() => parseEfPocketgamerTier(blank('Tank'))).toThrow(/PocketGamer.*column/)
     expect(() => parseEfPocketgamerTier(pgPage.replace(/<td>\s*<strong>Tank<\/strong>\s*<\/td>/, ''))).toThrow(/PocketGamer.*column/)
   })
+  it('keeps one or two pictures without an address in their tier and refuses more', () => {
+    const blank = (n: number): string => {
+      let left = n
+      return pgPage.replace(/src="[^"]*"/g, (src) => (left-- > 0 ? (left % 2 ? 'src=""' : 'src="data:image/gif;base64,R0lG"') : src))
+    }
+    const [dps] = parseEfPocketgamerTier(blank(2)).modes
+    expect(dps.entries).toHaveLength(12)
+    expect(dps.entries.filter((e) => e.sourceName === 'Name missing at the source').map((e) => e.tier)).toEqual(['S+', 'S+'])
+    expect(() => parseEfPocketgamerTier(blank(3))).toThrow(/PocketGamer.*3/)
+  })
   it('throws when a column has no characters', () => {
     const page = pgPage.replace('<strong>Tank</strong></td>', '<strong>Tank</strong></td><td>Healer</td>')
     expect(page).not.toBe(pgPage)
