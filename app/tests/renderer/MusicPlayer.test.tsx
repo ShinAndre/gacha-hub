@@ -969,6 +969,76 @@ describe('Shorts and videos of others in a shipped playlist', () => {
       act(() => void vi.advanceTimersByTime(10_000))
       expect(sent).toEqual([{ func: 'playVideoAt', args: [3] }])
     })
+    // second by second, so that React renders in between as it does in the app
+    const wait = (ms: number): void => {
+      for (let t = 0; t < ms; t += 1000) act(() => void vi.advanceTimersByTime(1000))
+    }
+    it('is forgotten when the user picks another song', async () => {
+      at(2)
+      await click('Next track')
+      at(3)
+      say('onStateChange', 3)
+      sent = []
+      wait(60_000)
+      expect(sent).toEqual([])
+    })
+    it('or picks it before YouTube has announced the next one', async () => {
+      await click('Next track')
+      expect(sent).toEqual([{ func: 'playVideoAt', args: [3] }])
+      at(3)
+      wait(60_000)
+      expect(sent).toHaveLength(1)
+    })
+    it("or picks it with YouTube's own controls", () => {
+      at(2)
+      at(4)
+      wait(60_000)
+      expect(sent).toEqual([])
+    })
+    it('is forgotten after real progress when "playing" came before the new index', () => {
+      say('onStateChange', 1)
+      at(2)
+      for (let t = 0; t <= 4; t++) say('infoDelivery', { currentTime: t })
+      wait(60_000)
+      expect(sent).toEqual([])
+    })
+    it('"playing" before the new index is no proof by itself', () => {
+      say('onStateChange', 1)
+      at(2)
+      wait(13_000)
+      expect(sent).toEqual([{ func: 'playVideoAt', args: [3] }])
+    })
+    it('a slow song may buffer for longer, but not forever', () => {
+      at(2)
+      say('onStateChange', -1)
+      say('onStateChange', 3)
+      wait(40_000)
+      expect(sent).toEqual([])
+      wait(10_000)
+      expect(sent).toEqual([{ func: 'playVideoAt', args: [3] }])
+    })
+    it('a slow song that then plays is not skipped', () => {
+      at(2)
+      say('onStateChange', 3)
+      wait(30_000)
+      say('onStateChange', 1)
+      wait(60_000)
+      expect(sent).toEqual([])
+    })
+    it.each([true, false])('is kept during a pause (next song announced: %s)', async (announced) => {
+      if (announced) at(2)
+      await click('Pause')
+      wait(60_000)
+      expect(funcs()).not.toContain('playVideoAt')
+      await click('Play')
+      wait(13_000)
+      expect(sent.filter((c) => c.func === 'playVideoAt')).toEqual([{ func: 'playVideoAt', args: [3] }])
+    })
+    it('late reports of the passed video do not bring the blocked song back', () => {
+      wait(3000)
+      at(1)
+      expect(sent).toEqual([{ func: 'playVideoAt', args: [3] }])
+    })
     it('an error of the next song itself counts at once', () => {
       at(2)
       say('onError', 150)
@@ -978,6 +1048,54 @@ describe('Shorts and videos of others in a shipped playlist', () => {
       act(() => void vi.advanceTimersByTime(20_000))
       expect(sent).toHaveLength(1)
     })
+  })
+
+  describe('a playlist that is already checked starts at once', () => {
+    const back = async (): Promise<void> => {
+      sent = []
+      listenTo()
+      say('onReady')
+      say('infoDelivery', { playlist: ['v0', 'v1', 'v2'], playlistIndex: 0 })
+      await act(async () => {})
+    }
+    beforeEach(async () => {
+      vi.useFakeTimers()
+      facts = { v0: null }
+      await begin(3)
+      say('onStateChange', 1)
+      vi.mocked(window.hub.checkVideo).mockClear()
+    })
+    afterEach(() => expect(window.hub.checkVideo).not.toHaveBeenCalled())
+
+    it('after changing game and coming back', async () => {
+      await go('sp')
+      expect(frame()).toBeNull()
+      await go('hsr')
+      await back()
+      expect(funcs()).toContain('playVideo')
+    })
+    it('after a failure', async () => {
+      say('onError', 153)
+      expect(frame()).toBeNull()
+      await click('Play')
+      await back()
+      expect(funcs()).toContain('playVideo')
+    })
+  })
+
+  it('all checked, the first excluded: starts at once from the first song', async () => {
+    vi.useFakeTimers()
+    facts = { v0: SHORT }
+    await begin(3)
+    await go('sp')
+    await go('hsr')
+    sent = []
+    listenTo()
+    say('onReady')
+    say('infoDelivery', { playlist: ['v0', 'v1', 'v2'], playlistIndex: 0 })
+    await act(async () => {})
+    expect(sent).toContainEqual({ func: 'playVideoAt', args: [1] })
+    expect(funcs()).not.toContain('playVideo')
   })
 
   it('each video is asked for once', async () => {
@@ -1052,6 +1170,22 @@ describe('personal playlist', () => {
     say('onReady')
     say('onError', 150)
     expect(screen.getByText(REFUSED)).toBeTruthy()
+  })
+
+  it('the way back is in the collapsed player too, and focus stays where it is', async () => {
+    await mount(mine)
+    await click('Collapse player')
+    button('Play').focus()
+    await click('Play')
+    listenTo()
+    say('onReady')
+    say('onError', 150)
+    expect(document.activeElement).toBe(button('Play'))
+    await click('Use the official playlist')
+    expect(controls.settings().customPlaylists).toEqual({ hsr: '' })
+    expect(frame()!.src).not.toContain(MINE)
+    expect(button('Expand player')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Use the official playlist' })).toBeNull()
   })
 
   it('no official playlist to go back to: no button', async () => {

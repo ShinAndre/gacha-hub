@@ -93,9 +93,10 @@ const CHECK_RETRY = 60_000
 const CHECK_AHEAD = 3
 /**
  * An error may still be about the video just passed over. It is about the next one if YouTube has not
- * announced that one after the first time, or has not played it after the second.
+ * announced that one after the first time, or has not played it after the second. A song that is loading then
+ * gets until the third.
  */
-const DOUBT = [2000, 12_000]
+const DOUBT = [2000, 12_000, 45_000]
 /** YouTube reports a pause of a few ms between two videos; only a longer one comes from the user. */
 const PAUSE_SETTLE = 400
 /** After Pause, "playing" messages this late are leftovers from before it. */
@@ -135,8 +136,10 @@ const newRun = (): Meter & {
   pausedAt: number | null
   /** place of the excluded video just passed over: YouTube keeps reporting it for a moment */
   passed: number | null
-  /** an error came that may be about the passed video */
-  doubt: boolean
+  /** errors held so far, see `doubt` in NO_VIDEO */
+  held: number
+  /** the last state YouTube gave since we asked for a video */
+  buffering: boolean
 } => ({
   index: 0,
   ids: [],
@@ -145,7 +148,8 @@ const newRun = (): Meter & {
   moving: false,
   pausedAt: null,
   passed: null,
-  doubt: false,
+  held: 0,
+  buffering: false,
   last: 0,
   played: 0
 })
@@ -158,7 +162,9 @@ const NO_VIDEO = {
   /** videos of the playlist, once YouTube has told them */
   ids: null as string[] | null,
   /** the first video may play: it is known to be official music, or nobody can tell */
-  cleared: false
+  cleared: false,
+  /** number of an error that may be about the video passed over or about the next one; 0 when there is none */
+  doubt: 0
 }
 
 export function useMusic(
@@ -345,9 +351,11 @@ export function useMusic(
     }
     return null
   }
+  const dropDoubt = (): void => setVideo((v) => (v.doubt ? { ...v, doubt: 0 } : v))
   const playAt = (index: number | null): void => {
+    dropDoubt()
     if (index === null) return fail(MESSAGES.excluded)
-    Object.assign(run.current, { index, last: 0, played: 0 })
+    Object.assign(run.current, { index, last: 0, played: 0, buffering: false })
     command(frame, 'playVideoAt', index)
   }
   const passOver = (): void => {
@@ -363,12 +371,21 @@ export function useMusic(
       return fail(personalId ? MESSAGES.personal : MESSAGES.blocked)
     playAt(nextPlayable(r.index, r.step))
   }
-  const onDoubt = useEffectEvent((last: boolean) => {
+  /** The error is about the next one after all, unless that one still has time or the music is paused. */
+  const onDoubt = useEffectEvent((deadline: number) => {
     const r = run.current
-    if (!r.doubt || (!last && r.passed === null)) return
-    Object.assign(r, { doubt: false, passed: null })
-    if (playing) skipFailed()
+    if (!playing && !r.moving) return
+    if (deadline === 0 && r.passed === null) return
+    if (deadline === 1 && r.passed === null && r.buffering) return
+    skipFailed()
   })
+  const { doubt } = video
+  // The time starts again after a pause.
+  useEffect(() => {
+    if (!doubt) return
+    const timers = DOUBT.map((ms, i) => setTimeout(() => onDoubt(i), ms))
+    return () => timers.forEach(clearTimeout)
+  }, [doubt, playing])
   const onFrameEvent = useEffectEvent((e: FrameEvent) => {
     const r = run.current
     if (e.type === 'ready') {
@@ -384,6 +401,7 @@ export function useMusic(
         // Moved inside YouTube: its own Previous goes on backwards too.
         if (index !== r.index && !r.moving)
           r.step = index === r.index - 1 && r.ids.length > 2 ? -1 : 1
+        if (index !== r.index) dropDoubt()
         r.index = index
         r.passed = null
         if (isOut(index) && video.cleared && (playing || r.moving)) return passOver()
@@ -391,25 +409,31 @@ export function useMusic(
       if (r.passed !== null) return
       if (title) setVideo((v) => (v.title === title ? v : { ...v, title }))
       if (time !== undefined || duration !== undefined) report(time, duration)
-      if (time !== undefined && advance(r, time)) Object.assign(r, { failures: 0, step: 1 })
+      if (time !== undefined && advance(r, time)) {
+        Object.assign(r, { failures: 0, step: 1 })
+        dropDoubt()
+      }
     } else if (e.type === 'error') {
       if (!navigator.onLine) return fail(MESSAGES.offline)
       if (e.code === 153) return fail(MESSAGES.identity)
       // a playlist that cannot be opened fails without ever telling its videos
       if (personalId && !r.ids.length) return fail(MESSAGES.personal)
-      if (!playing && !r.moving) return
-      r.doubt = r.passed !== null
-      if (!r.doubt) skipFailed()
+      if (r.passed !== null) {
+        const held = ++r.held
+        setVideo((v) => ({ ...v, doubt: held }))
+      } else if (playing || r.moving) skipFailed()
     } else if (e.state === STATE.playing) {
-      r.moving = false
-      if (r.passed === null) r.doubt = false
+      Object.assign(r, { moving: false, buffering: false })
+      if (r.passed === null) dropDoubt()
       setVideo((v) => (v.phase === 'started' ? v : { ...v, phase: 'started' }))
       setStalled(false)
       const late = r.pausedAt !== null && Date.now() - r.pausedAt < LATE_PLAYING
       if (late) command(frame, 'pauseVideo')
       else setOn(true)
-    } else if (e.state === STATE.ended) {
-      if (r.ids.length && r.index === r.ids.length - 1) playAt(nextPlayable(r.index, 1))
+    } else {
+      r.buffering = e.state === STATE.buffering
+      if (e.state === STATE.ended && r.ids.length && r.index === r.ids.length - 1)
+        playAt(nextPlayable(r.index, 1))
     }
   })
 
@@ -437,9 +461,11 @@ export function useMusic(
       return close ?? ids.map((_, i) => at(i)).find((id) => todo.has(id))!
     }
     const check = async (): Promise<void> => {
-      const asked = new Set<string>()
-      const todo = new Set(ids.filter((id) => !settled.current.has(id)))
+      const asked = new Set(ids.filter((id) => settled.current.has(id)))
+      const todo = new Set(ids.filter((id) => !asked.has(id)))
       let wait = Infinity
+      // what is known already is enough to start when the first video is among it
+      onVerdict(asked)
       while (todo.size) {
         const id = nearest(todo)
         todo.delete(id)
@@ -465,22 +491,14 @@ export function useMusic(
     if (!frame) return
     run.current = newRun()
     let pauseTimer: ReturnType<typeof setTimeout> | undefined
-    let doubtTimers: ReturnType<typeof setTimeout>[] = []
     const disconnect = connect(frame, (e) => {
       if (e.type === 'state') clearTimeout(pauseTimer)
       onFrameEvent(e)
-      if (e.type === 'error') {
-        doubtTimers.forEach(clearTimeout)
-        doubtTimers = run.current.doubt
-          ? DOUBT.map((ms, i) => setTimeout(() => onDoubt(i > 0), ms))
-          : []
-      }
       if (e.type === 'state' && e.state === STATE.paused)
         pauseTimer = setTimeout(() => pausedInFrame(), PAUSE_SETTLE)
     })
     return () => {
       clearTimeout(pauseTimer)
-      doubtTimers.forEach(clearTimeout)
       disconnect()
     }
   }, [frame])
@@ -549,9 +567,11 @@ export function useMusic(
     setFailed(null)
     if (source === 'local') return moveTrack(step)
     const r = run.current
-    Object.assign(r, { step, moving: true, failures: 0, pausedAt: null, last: 0, played: 0 })
+    Object.assign(r, { step, moving: true, failures: 0, pausedAt: null, last: 0, played: 0, buffering: false })
+    dropDoubt()
     const beside = r.index + step
-    if (isOut(beside) || (r.ids.length && beside === r.ids.length))
+    // Right after one was passed over YouTube may still be on it, so its own "next" could end elsewhere.
+    if (r.passed !== null || isOut(beside) || (r.ids.length && beside === r.ids.length))
       playAt(nextPlayable(r.index, step))
     else command(frame, step === 1 ? 'nextVideo' : 'previousVideo')
   }

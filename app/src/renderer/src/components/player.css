@@ -271,6 +271,10 @@
   flex: 1;
   min-width: 0;
 }
+/* the way back to the official playlist, under the message */
+.player[data-collapsed='true'] > .player-official {
+  margin-top: 6px;
+}
 /* a message is read in full */
 .player .player-mini .player-title[data-message='true'] {
   color: var(--player-ink);
