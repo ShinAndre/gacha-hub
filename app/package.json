@@ -23,7 +23,6 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@electron-toolkit/preload": "^3.0.2",
     "@electron-toolkit/utils": "^4.0.0",
     "@fontsource/chakra-petch": "^5.3.1",
     "@fontsource/ibm-plex-sans": "^5.3.1",
