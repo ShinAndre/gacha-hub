@@ -21,3 +21,8 @@ export function teamMembers(members: string[], chars: Character[], owned: Set<st
     return { name, character, owned: !!character && owned.has(character.id) }
   })
 }
+
+/** Display names of the members the user does not own (source name when unmatched). */
+export function missingMembers(members: TeamMember[]): string[] {
+  return members.filter((m) => !m.owned).map((m) => m.character?.name ?? m.name)
+}

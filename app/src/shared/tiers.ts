@@ -1,4 +1,4 @@
-import type { Character, TierList } from './types'
+import type { Character, TierEntry, TierList } from './types'
 import { HSR_ALIASES, matchCharacter } from './names'
 
 /** Common scale: higher = better. Game8 and Beebom share SS/S/A/B/C; Game8 adds S+, Beebom adds D. */
@@ -55,4 +55,34 @@ export function unratedCharacters(chars: Character[], tiers: TierList[]): Charac
   // entries with an unknown tier label still count as rated
   for (const t of tiers) for (const m of t.modes) for (const e of m.entries) if (e.characterId) rated.add(e.characterId)
   return chars.filter((c) => !rated.has(c.id))
+}
+
+/** Row for entries whose tier is not in the mode's declared list. */
+export const OTHER_TIER = 'Altro'
+
+/** Tier of a character in a list (first mode that rates it), or null. */
+export function tierOf(tl: TierList, id: string): string | null {
+  for (const m of tl.modes) for (const e of m.entries) if (e.characterId === id) return e.tier
+  return null
+}
+
+/** Declared tiers in order, then "Altro" for unknown labels; empty rows are left out. */
+export function tierRows(mode: TierList['modes'][number]): { tier: string; entries: TierEntry[] }[] {
+  return [...mode.tiers, OTHER_TIER]
+    .map((tier) => ({
+      tier,
+      entries: mode.entries.filter((e) => (tier === OTHER_TIER ? !mode.tiers.includes(e.tier) : e.tier === tier))
+    }))
+    .filter((r) => r.entries.length > 0)
+}
+
+/** Note for disagreeing characters: the tier given by every other list ("Beebom: B"). */
+export function disagreementNotes(tiers: TierList[], current: number): (id: string) => string | undefined {
+  const gaps = disagreements(tiers)
+  const others = tiers.filter((_, i) => i !== current)
+  return (id) => {
+    if (!gaps.has(id)) return undefined
+    const parts = others.map((o) => [o.source, tierOf(o, id)] as const).filter(([, t]) => t !== null)
+    return parts.map(([s, t]) => `${s}: ${t}`).join(' · ') || undefined
+  }
 }

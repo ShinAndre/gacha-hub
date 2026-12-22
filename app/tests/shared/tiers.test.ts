@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { disagreements, resolveTier, tierOrdinal, unratedCharacters } from '../../src/shared/tiers'
+import {
+  disagreementNotes,
+  disagreements,
+  OTHER_TIER,
+  resolveTier,
+  tierOrdinal,
+  tierRows,
+  unratedCharacters
+} from '../../src/shared/tiers'
 import type { Character, TierList } from '../../src/shared/types'
 
 const ch = (id: string, name: string): Character => ({ id, game: 'hsr', name, rarity: 5, icon: '', art: '' })
@@ -40,6 +48,28 @@ describe('disagreements', () => {
   })
   it('needs two lists', () => {
     expect(disagreements([g8]).size).toBe(0)
+  })
+})
+
+describe('tierRows', () => {
+  const mode = tl('Game8', ['SS', 'S', 'A'], [['Alpha', 'A'], ['Beta', 'T0'], ['Gamma', 'SS'], ['Delta', 'A']]).modes[0]
+  it('keeps the declared order, drops empty rows and puts unknown labels last', () => {
+    expect(tierRows(mode).map((r) => [r.tier, r.entries.map((e) => e.sourceName)])).toEqual([
+      ['SS', ['Gamma']],
+      ['A', ['Alpha', 'Delta']],
+      [OTHER_TIER, ['Beta']]
+    ])
+  })
+})
+
+describe('disagreementNotes', () => {
+  const g8 = resolveTier(tl('Game8', ['SS', 'A'], [['Alpha', 'SS'], ['Beta', 'A']]), chars)
+  const bb = resolveTier(tl('Beebom', ['SS', 'A'], [['Alpha', 'A'], ['Beta', 'A']]), chars)
+  it('gives the tier of every other list, only for disagreeing characters', () => {
+    expect(disagreementNotes([g8, bb], 0)('1')).toBe('Beebom: A')
+    expect(disagreementNotes([g8, bb], 1)('1')).toBe('Game8: SS')
+    expect(disagreementNotes([g8, bb], 0)('2')).toBeUndefined()
+    expect(disagreementNotes([g8], 0)('1')).toBeUndefined()
   })
 })
 

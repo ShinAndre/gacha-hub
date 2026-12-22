@@ -1,14 +1,14 @@
-import { useState, type CSSProperties } from 'react'
+import type { CSSProperties } from 'react'
 import type { Build, Character, SourceState } from '../../../../shared/types'
 import type { DetailProps } from '../types'
 import { toImgUrl } from '../../../../shared/imgUrl'
-import { portraitUrl } from '../../../../shared/portrait'
 import { elementColor, elementName, onElementColor, pathName } from '../../../../shared/elements'
 import { buildErrorMessage } from '../../../../shared/sourceErrors'
-import { buildVariants, teamMembers } from '../../../../shared/builds'
+import { missingMembers, teamMembers } from '../../../../shared/builds'
 import { BUILD_INDEX_URL } from '../../../../shared/sources'
 import { SourceBadge } from '../../components/SourceBadge'
 import { EquipPanel } from '../../components/EquipPanel'
+import { useBuildVariant, usePortrait } from '../../components/themeHooks'
 
 const MISSING = 'non indicato dalla fonte'
 
@@ -24,20 +24,11 @@ function Chips({ items }: { items: string[] }): React.JSX.Element {
 }
 
 function Portrait({ character }: { character: Character }): React.JSX.Element {
-  const [failed, setFailed] = useState(false)
-  const src = failed ? character.art : portraitUrl(character)
-  return (
-    <img
-      className="cine-art"
-      src={toImgUrl(src)}
-      alt={`Ritratto di ${character.name}`}
-      onError={() => setFailed(true)}
-    />
-  )
+  const { src, onError } = usePortrait(character)
+  return <img className="cine-art" src={src} alt={`Ritratto di ${character.name}`} onError={onError} />
 }
 
 function BuildBlock({ character, build, buildState }: { character: Character; build: Build | null; buildState: SourceState | null }): React.JSX.Element {
-  const [sel, setSel] = useState(0)
   if (!build) {
     if (!buildState) return <p className="cine-dim">Caricamento della build…</p>
     const url = BUILD_INDEX_URL[character.game]
@@ -55,8 +46,11 @@ function BuildBlock({ character, build, buildState }: { character: Character; bu
       </div>
     )
   }
-  const variants = buildVariants(build)
-  const v = variants[Math.min(sel, variants.length - 1)]
+  return <BuildContent build={build} buildState={buildState} />
+}
+
+function BuildContent({ build, buildState }: { build: Build; buildState: SourceState | null }): React.JSX.Element {
+  const { variants, variant: v, selected, select } = useBuildVariant(build)
   const [cone, ...altCones] = v.weapons
   const mains = Object.entries(v.mainStats)
   return (
@@ -68,7 +62,7 @@ function BuildBlock({ character, build, buildState }: { character: Character; bu
       {variants.length > 1 && (
         <div className="cine-switch" role="group" aria-label="Varianti della build">
           {variants.map((x, i) => (
-            <button key={`${x.name}-${i}`} type="button" aria-pressed={i === sel} onClick={() => setSel(i)}>
+            <button key={`${x.name}-${i}`} type="button" aria-pressed={i === selected} onClick={() => select(i)}>
               {x.name}
             </button>
           ))}
@@ -131,7 +125,7 @@ function Teams({ build, characters, ownedSet }: { build: Build; characters: Char
         <ul>
           {build.teams.map((t, ti) => {
             const members = teamMembers(t.members, characters, ownedSet)
-            const missing = members.filter((m) => !m.owned).map((m) => m.character?.name ?? m.name)
+            const missing = missingMembers(members)
             return (
               <li key={`${t.name}-${ti}`} className="cine-team cine-glass">
                 <b>{t.name}</b>

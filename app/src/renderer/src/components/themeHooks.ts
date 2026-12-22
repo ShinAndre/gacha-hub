@@ -1,0 +1,54 @@
+import { useState } from 'react'
+import type { Build, BuildVariant, Character, SourceState, TierList } from '../../../shared/types'
+import { buildVariants } from '../../../shared/builds'
+import { portraitUrl } from '../../../shared/portrait'
+import { toImgUrl } from '../../../shared/imgUrl'
+import { disagreementNotes, tierRows, unratedCharacters } from '../../../shared/tiers'
+
+// Logic shared by the theme views; each theme only adds its own markup and styles.
+
+/** Big portrait URL that falls back to `art` once the portrait fails to load. Remount (key) per character. */
+export function usePortrait(character: Character): { src: string; onError: () => void } {
+  const [failed, setFailed] = useState(false)
+  return { src: toImgUrl(failed ? character.art : portraitUrl(character)), onError: () => setFailed(true) }
+}
+
+/** Selected build variant; the first by default. Old caches without variants give one variant. Remount (key) per character. */
+export function useBuildVariant(build: Build): {
+  variants: BuildVariant[]
+  variant: BuildVariant
+  selected: number
+  select: (i: number) => void
+} {
+  const [sel, setSel] = useState(0)
+  const variants = buildVariants(build)
+  const selected = Math.min(sel, variants.length - 1)
+  return { variants, variant: variants[selected], selected, select: setSel }
+}
+
+/** Source / mode switch, rows with "Altro", disagreement notes and unrated characters. */
+export function useTierView(tiers: TierList[], sources: SourceState[] | undefined, characters: Character[]) {
+  const [src, setSrc] = useState(0)
+  const [mode, setMode] = useState(0)
+  if (tiers.length === 0) return null
+  const sourceIndex = Math.min(src, tiers.length - 1)
+  const list = tiers[sourceIndex]
+  const modeIndex = Math.min(mode, list.modes.length - 1)
+  const current = list.modes[modeIndex]
+  return {
+    list,
+    sourceIndex,
+    modeIndex,
+    mode: current,
+    rows: current ? tierRows(current) : [],
+    byId: new Map(characters.map((c) => [c.id, c])),
+    noteFor: disagreementNotes(tiers, sourceIndex),
+    unrated: unratedCharacters(characters, tiers),
+    state: sources?.[sourceIndex],
+    selectSource: (i: number) => {
+      setSrc(i)
+      setMode(0)
+    },
+    selectMode: setMode
+  }
+}
