@@ -8,6 +8,7 @@ const classes: TierClasses = {
   switch: 'tact-switch',
   version: 'tact-dim',
   row: 'tact-tier-row',
+  other: 'tact-other',
   unrated: 'tact-unrated',
   label: 'tact-tier-label',
   unmatched: 'tact-unmatched-entry'

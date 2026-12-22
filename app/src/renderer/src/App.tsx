@@ -101,7 +101,7 @@ function GameArea({
       {tab === 'characters' &&
         (open ? (
           <>
-            <button type="button" onClick={() => setOpenId(null)}>
+            <button type="button" className="shell-button" onClick={() => setOpenId(null)}>
               Back
             </button>
             <views.CharacterDetail
@@ -126,7 +126,11 @@ function GameArea({
         ))}
       {tab === 'tier' && (
         <>
-          <button type="button" onClick={() => void window.hub.openExternal(PRYDWEN_TIER)}>
+          <button
+            type="button"
+            className="shell-button"
+            onClick={() => void window.hub.openExternal(PRYDWEN_TIER)}
+          >
             Open on Prydwen
           </button>
           {data.tiers.length === 0 && <p>No tier list available.</p>}

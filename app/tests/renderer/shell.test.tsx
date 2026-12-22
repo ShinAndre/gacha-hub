@@ -67,9 +67,30 @@ describe('shell', () => {
   it('changing theme in Settings sets data-theme and persists it', async () => {
     const hub = await mount()
     fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Tactical' }))
+    fireEvent.click(await screen.findByRole('radio', { name: 'Tactical' }))
     await waitFor(() => expect(document.documentElement.dataset.theme).toBe('tattico'))
     expect(hub.setSettings).toHaveBeenCalledWith({ theme: 'tattico' })
+  })
+
+  it('the theme picker is one radio group with a swatch in the colours of each theme', async () => {
+    await mount({ settings: { theme: 'collezione' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    const radios = within(await screen.findByRole('radiogroup', { name: 'Theme' })).getAllByRole<HTMLInputElement>('radio')
+    expect(radios.filter((r) => r.checked).map((r) => r.value)).toEqual(['collezione'])
+    expect(new Set(radios.map((r) => r.name)).size).toBe(1)
+    for (const r of radios) {
+      const swatch = r.closest('label')!.querySelector<HTMLElement>('.theme-swatch')!
+      expect(swatch.dataset.theme).toBe(r.value)
+      expect(swatch.getAttribute('aria-hidden')).toBe('true')
+    }
+  })
+
+  it('"Back" and "Open on Prydwen" share the quiet shell button', async () => {
+    await mount()
+    fireEvent.click(await screen.findByRole('button', { name: 'Alpha, not owned' }))
+    expect(screen.getByRole('button', { name: 'Back' }).className).toBe('shell-button')
+    fireEvent.click(screen.getByRole('button', { name: 'Tier list' }))
+    expect(screen.getByRole('button', { name: 'Open on Prydwen' }).className).toBe('shell-button')
   })
 
   it('applies the saved theme at startup', async () => {

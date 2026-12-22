@@ -402,7 +402,7 @@
   margin: 0;
   font: 700 28px/1.2 var(--font-display);
 }
-.coll-tier-row[aria-label='Tier Other'] .coll-tier-label,
+.coll-other .coll-tier-label,
 .coll-unrated .coll-tier-label {
   color: var(--dim);
   font-size: 15px;

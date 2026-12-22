@@ -8,6 +8,7 @@ const classes: TierClasses = {
   switch: 'coll-switch',
   version: 'coll-dim',
   row: 'coll-tier-row',
+  other: 'coll-other',
   unrated: 'coll-unrated',
   label: 'coll-tier-label',
   unmatched: 'coll-unmatched-entry'

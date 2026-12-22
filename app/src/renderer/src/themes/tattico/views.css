@@ -27,8 +27,7 @@
 [data-theme='tattico'] .sidebar button:hover {
   color: var(--surface);
 }
-[data-theme='tattico'] :is(.sidebar button.active, .tabs [aria-current], .variant-select [aria-current]) {
-  background: var(--accent);
+[data-theme='tattico'] .sidebar button.active {
   color: var(--on-accent);
 }
 [data-theme='tattico'] .sidebar button:focus-visible {
@@ -440,7 +439,7 @@
   clip-path: polygon(0 0, 100% 0, 100% 70%, 85% 100%, 0 100%);
   font: 700 28px/1.3 var(--font-display);
 }
-.tact-tier-row[aria-label='Tier Other'] .tact-tier-label,
+.tact-other .tact-tier-label,
 .tact-unrated .tact-tier-label {
   color: var(--surface);
   font-size: 14px;

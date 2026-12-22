@@ -300,6 +300,8 @@ describe('collezione TierListView', () => {
   it('has "Other" and "Not rated yet" rows and greys out characters not owned', () => {
     view()
     expect(within(row('Tier Other')).getByText('Mystery')).toBeTruthy()
+    expect(row('Tier Other').classList.contains('coll-other')).toBe(true)
+    expect(row('Tier SS').classList.contains('coll-other')).toBe(false)
     expect(within(row('Not rated yet')).getByText('Seele')).toBeTruthy()
     expect(screen.getByRole('button', { name: /Seele/ }).classList.contains('not-owned')).toBe(true)
   })

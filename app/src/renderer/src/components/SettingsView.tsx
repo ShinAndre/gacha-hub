@@ -37,12 +37,23 @@ export function SettingsView({
   return (
     <section className="settings">
       <h2>Settings</h2>
-      <h3>Theme</h3>
-      <div className="theme-picker">
+      <h3 id="theme-heading">Theme</h3>
+      <div className="theme-picker" role="radiogroup" aria-labelledby="theme-heading">
         {(Object.keys(THEMES) as Settings['theme'][]).map((t) => (
-          <button key={t} type="button" aria-pressed={settings.theme === t} onClick={() => onUpdate({ theme: t })}>
+          <label key={t} className="theme-option">
+            <span className="theme-swatch" data-theme={t} aria-hidden="true">
+              <span className="theme-swatch-side" />
+              <span className="theme-swatch-text">Aa</span>
+            </span>
+            <input
+              type="radio"
+              name="theme"
+              value={t}
+              checked={settings.theme === t}
+              onChange={() => void onUpdate({ theme: t })}
+            />
             {THEMES[t].label}
-          </button>
+          </label>
         ))}
       </div>
       <h3>Sources for {GAMES.find((g) => g.id === game)?.name}</h3>

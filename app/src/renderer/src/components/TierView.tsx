@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import type { Character } from '../../../shared/types'
 import type { TierProps } from '../themes/types'
 import { toImgUrl } from '../../../shared/imgUrl'
+import { OTHER_TIER } from '../../../shared/tiers'
 import { SourceBadge } from './SourceBadge'
 import { Switch } from './Switch'
 import { useTierView } from './themeHooks'
@@ -12,6 +13,8 @@ export interface TierClasses {
   switch: string
   version: string
   row: string
+  /** added to `row` for "Other", the tiers the source did not declare */
+  other?: string
   /** added to `row` for "Not rated yet" */
   unrated: string
   label: string
@@ -56,7 +59,11 @@ export function TierView({
         {list.version && <span className={classes.version}>Version {list.version}</span>}
       </div>
       {rows.map(({ tier, entries }) => (
-        <section key={tier} className={classes.row} aria-label={`Tier ${tier}`}>
+        <section
+          key={tier}
+          className={tier === OTHER_TIER && classes.other ? `${classes.row} ${classes.other}` : classes.row}
+          aria-label={`Tier ${tier}`}
+        >
           <h3 className={classes.label}>{tier}</h3>
           <ul>
             {entries.map((e, i) => {
