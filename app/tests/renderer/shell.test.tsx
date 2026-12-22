@@ -54,7 +54,7 @@ async function mount(o: Opts = {}) {
     getMusicDir: vi.fn(async () => 'C:\\Music\\GachaHub'),
     chooseMusicDir: vi.fn(async () => ({ ...settings, music: { ...settings.music, dir: 'D:\\OST' } })),
     openMusicDir: vi.fn(async () => {}),
-    checkVideo: vi.fn(async () => null)
+    checkVideo: vi.fn(async () => ({ facts: null }))
   }
   vi.stubGlobal('hub', hub)
   window.hub = hub as unknown as typeof window.hub
@@ -436,6 +436,11 @@ describe('personal playlists in Settings', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
     return hub
   }
+
+  it('says that saving switches the game to YouTube', async () => {
+    await open()
+    expect(screen.getByText(/switches that game to YouTube/)).toBeTruthy()
+  })
 
   it('one field per game, the current game first', async () => {
     await open({ settings: { lastGame: 'czn' } })

@@ -6,7 +6,7 @@ import { GAMES } from '../shared/games'
 import type { Build, Character, GameId, Showcase, SourceState } from '../shared/types'
 import { enqueueSettings, loadSettings, updateSettings, type Settings, type SettingsPatch } from './settings'
 import { ensureGameFolders, listLocalTracks } from './music'
-import type { LocalTrack, VideoFacts } from '../shared/music'
+import type { LocalTrack, VideoAnswer } from '../shared/music'
 import { createVideoChecker } from './videos'
 import { refreshAll } from './refresh'
 import { providersFor } from './providers/registry'
@@ -126,7 +126,7 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
       // The default folder may not have been created yet; a picked one that is missing is an error.
       return listLocalTracks(picked || defaultMusicDir, game, picked !== '')
     },
-    checkVideo: (id: string): Promise<VideoFacts | null> => videos.check(id),
+    checkVideo: (id: string): Promise<VideoAnswer> => videos.check(id),
     chooseMusicDir: async (): Promise<Settings> => {
       const dir = await deps.pickFolder?.(await getMusicDir())
       return dir ? updateSettings(settingsFile, { music: { dir } }) : loadSettings(settingsFile)
@@ -299,8 +299,7 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
     clearCache: async (): Promise<void> => {
       // Files may be arriving meanwhile (refresh, images): Windows then needs a few attempts.
       const options = { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }
-      await rm(cacheDir, options)
-      videos.forget()
+      await videos.clearing(() => rm(cacheDir, options))
       await rm(imagesDir, options)
       forgetImageFailures()
     }

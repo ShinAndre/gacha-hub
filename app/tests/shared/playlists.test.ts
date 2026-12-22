@@ -17,7 +17,8 @@ describe('parsePlaylist', () => {
     `https://youtube.com/playlist?list=${ID}&si=abc`,
     `https://m.youtube.com/watch?v=GxT66LIBcE8&list=${ID}&index=2`,
     `https://music.youtube.com/playlist?list=${ID}`,
-    `https://youtu.be/GxT66LIBcE8?list=${ID}`
+    `https://youtu.be/GxT66LIBcE8?list=${ID}`,
+    `https://www.youtube.com:443/playlist?list=${ID}`
   ])('accepts %s', (text) => expect(parsePlaylist(text)).toEqual({ id: ID }))
 
   it.each([
@@ -29,6 +30,9 @@ describe('parsePlaylist', () => {
     [`https://youtube.com@evil.test/playlist?list=${ID}`, 'This is not a YouTube link'],
     [`https://notyoutube.com/playlist?list=${ID}`, 'This is not a YouTube link'],
     [`http://www.youtube.com/playlist?list=${ID}`, 'This is not a YouTube link'],
+    [`https://user@www.youtube.com/playlist?list=${ID}`, 'This is not a YouTube link'],
+    [`https://user:pw@www.youtube.com/playlist?list=${ID}`, 'This is not a YouTube link'],
+    [`https://www.youtube.com:8443/playlist?list=${ID}`, 'This is not a YouTube link'],
     [`javascript:alert(1)//list=${ID}`, 'This is not a YouTube link'],
     ['', 'Paste a YouTube playlist link or its id'],
     ['GxT66LIBcE8', 'This is not a playlist id'],
@@ -39,7 +43,7 @@ describe('parsePlaylist', () => {
     expect('error' in r && r.error).toContain(error)
   })
 
-  it.each(['WL', 'LL', 'LM'])('refuses %s, which only its owner can open', (id) => {
+  it.each(['WL', 'LL', 'LM', 'LLUCJ4yjqc1XuGgiE35NsSSkYA'])('refuses %s, which only its owner can open', (id) => {
     for (const text of [id, `https://www.youtube.com/playlist?list=${id}`])
       expect(parsePlaylist(text)).toEqual({
         error: 'Only you can open this list. Choose a public or unlisted playlist.'
@@ -55,7 +59,7 @@ describe('parsePlaylist', () => {
 
 it('isPlaylistId', () => {
   expect(isPlaylistId(ID)).toBe(true)
-  for (const bad of ['', 'WL', 'RDGxT66LIBcE8', 'x'.repeat(12), 'x'.repeat(65), `${ID}&a=b`, `${ID}\n`])
+  for (const bad of ['', 'WL', 'RDGxT66LIBcE8', 'LLUCJ4yjqc1XuGgiE35NsSSkYA', 'x'.repeat(12), 'x'.repeat(65), `${ID}&a=b`, `${ID}\n`])
     expect(isPlaylistId(bad)).toBe(false)
 })
 

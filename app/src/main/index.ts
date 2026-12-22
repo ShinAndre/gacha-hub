@@ -24,6 +24,8 @@ function createWindow(): void {
   const mainWindow = new BrowserWindow({
     width: 900,
     height: 670,
+    // about 480 px of page: below that the player controls under the video would not fit
+    minHeight: 520,
     show: false,
     autoHideMenuBar: true,
     ...(process.platform === 'linux' ? { icon } : {}),

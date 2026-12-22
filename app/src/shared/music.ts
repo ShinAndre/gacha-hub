@@ -18,6 +18,13 @@ export interface VideoFacts {
   short: boolean
 }
 
+export interface VideoAnswer {
+  /** null when nothing is known */
+  facts: VideoFacts | null
+  /** ms after which asking again may tell more; missing when this is the final answer for now */
+  retryIn?: number
+}
+
 export interface LocalTrack {
   title: string
   url: string
@@ -82,6 +89,33 @@ export const OFFICIAL_PLAYLISTS: Partial<Record<GameId, Playlist[]>> = {
   ]
 }
 
+const cznShort = {
+  author: 'Chaos Zero Nightmare',
+  authorUrl: 'https://www.youtube.com/@ChaosZeroNightmare_EN',
+  short: true,
+  checkedAt: '2026-12-22T00:00:00.000Z'
+}
+/** Videos of the playlists above that are not played, so that they are passed over without asking YouTube. */
+export const KNOWN_EXCLUDED: Readonly<Record<string, VideoFacts & { checkedAt: string }>> = {
+  GxT66LIBcE8: cznShort,
+  EFjtExknOME: cznShort,
+  m_4RupO40C4: cznShort,
+  kU0vYwnSh_k: cznShort,
+  sQ_OZnqGSo4: cznShort,
+  '6PzKXR62aZw': {
+    ...cznShort,
+    author: "Sophie's Magic Diary",
+    authorUrl: 'https://www.youtube.com/@S2smd'
+  },
+  // Hyper Commission
+  ZBM9cvABSMo: {
+    ...cznShort,
+    author: 'NARUMI',
+    authorUrl: 'https://www.youtube.com/@narunde',
+    short: false
+  }
+}
+
 /**
  * False for Shorts and for videos that the owner of a shipped playlist did not upload. In albums ("OLAK5uy_")
  * the uploaders are "Topic" channels, which YouTube creates from what the label delivers.
@@ -102,12 +136,12 @@ const YOUTUBE_HOSTS = [
   'music.youtube.com',
   'youtu.be'
 ]
-/** Watch later and the two lists of liked videos. */
-const PRIVATE_LISTS = ['WL', 'LL', 'LM']
+/** Watch later and the lists of liked videos (LL alone or followed by the channel). */
+const isPrivateList = (id: string): boolean => id === 'WL' || id === 'LM' || id.startsWith('LL')
 
 /** An id that others can open too: no mixes (RD...), which YouTube makes up for each viewer. */
 export const isPlaylistId = (id: string): boolean =>
-  /^[A-Za-z0-9_-]{13,64}$/.test(id) && !id.startsWith('RD')
+  /^[A-Za-z0-9_-]{13,64}$/.test(id) && !id.startsWith('RD') && !isPrivateList(id)
 
 /** Playlist id in what the user pasted, a link or the id itself, or why it cannot be used. */
 export function parsePlaylist(text: string): { id: string } | { error: string } {
@@ -120,12 +154,17 @@ export function parsePlaylist(text: string): { id: string } | { error: string } 
     } catch {
       // not a link at all, answered below
     }
-    if (url?.protocol !== 'https:' || !YOUTUBE_HOSTS.includes(url.hostname))
+    if (
+      url?.protocol !== 'https:' ||
+      !YOUTUBE_HOSTS.includes(url.host) || // with the port, if it is not the usual one
+      url.username ||
+      url.password
+    )
       return { error: 'This is not a YouTube link. It must start with https://' }
     id = url.searchParams.get('list') ?? ''
     if (!id) return { error: 'This link has no playlist' }
   }
-  if (PRIVATE_LISTS.includes(id))
+  if (isPrivateList(id))
     return { error: 'Only you can open this list. Choose a public or unlisted playlist.' }
   if (id.startsWith('RD'))
     return { error: 'YouTube mixes change all the time. Choose a playlist instead.' }

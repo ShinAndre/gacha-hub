@@ -132,7 +132,7 @@ beforeEach(() => {
   vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(pause as never)
   window.hub = {
     listTracks: vi.fn(async (g: GameId) => files[g] ?? []),
-    checkVideo: vi.fn(async (id: string) => (id in facts ? facts[id] : OFFICIAL))
+    checkVideo: vi.fn(async (id: string) => ({ facts: id in facts ? facts[id] : OFFICIAL }))
   } as unknown as typeof window.hub
 })
 afterEach(() => {
@@ -808,16 +808,16 @@ describe('Shorts and videos of others in a shipped playlist', () => {
   })
 
   it('an answer that comes while the video plays still passes it over', async () => {
-    let answer: (f: VideoFacts) => void = () => {}
+    let answer: (a: { facts: VideoFacts }) => void = () => {}
     await mount()
     vi.mocked(window.hub.checkVideo).mockImplementation((id) =>
-      id === 'v1' ? new Promise((r) => (answer = r)) : Promise.resolve(OFFICIAL)
+      id === 'v1' ? new Promise((r) => (answer = r)) : Promise.resolve({ facts: OFFICIAL })
     )
     await startYoutube()
     at(1)
     say('onStateChange', 1)
     sent = []
-    await act(async () => answer(SHORT))
+    await act(async () => answer({ facts: SHORT }))
     expect(sent).toEqual([{ func: 'playVideoAt', args: [2] }])
   })
 
@@ -873,6 +873,111 @@ describe('Shorts and videos of others in a shipped playlist', () => {
     sent = []
     say('onError', 150)
     expect(sent).toEqual([{ func: 'playVideoAt', args: [2] }])
+  })
+
+  it('asks again when main says so: a failure does not switch the filter off', async () => {
+    vi.useFakeTimers()
+    const check = vi.mocked(window.hub.checkVideo)
+    check.mockResolvedValue({ facts: null, retryIn: 60_000 })
+    await begin()
+    expect(funcs()).toContain('playVideo')
+    say('onStateChange', 1)
+    const calls = check.mock.calls.length
+    expect(calls).toBe(5)
+    await act(async () => void (await vi.advanceTimersByTimeAsync(59_000)))
+    expect(check).toHaveBeenCalledTimes(calls)
+    check.mockImplementation(async (id) => ({ facts: id === 'v1' ? SHORT : OFFICIAL }))
+    await act(async () => void (await vi.advanceTimersByTimeAsync(2000)))
+    expect(check).toHaveBeenCalledTimes(calls * 2)
+    sent = []
+    at(1)
+    expect(sent).toEqual([{ func: 'playVideoAt', args: [2] }])
+    await act(async () => void (await vi.advanceTimersByTimeAsync(600_000)))
+    expect(check).toHaveBeenCalledTimes(calls * 2)
+  })
+
+  it('asks again after a failed call too, and stops with the playlist', async () => {
+    vi.useFakeTimers()
+    const check = vi.mocked(window.hub.checkVideo)
+    check.mockRejectedValue(new Error('x'))
+    await begin()
+    const calls = check.mock.calls.length
+    await act(async () => void (await vi.advanceTimersByTimeAsync(61_000)))
+    expect(check).toHaveBeenCalledTimes(calls * 2)
+    await go('sp')
+    await act(async () => void (await vi.advanceTimersByTimeAsync(600_000)))
+    expect(check).toHaveBeenCalledTimes(calls * 2)
+  })
+
+  it('checks the current and the next videos first, also after a jump', async () => {
+    const answers: (() => void)[] = []
+    const check = vi.mocked(window.hub.checkVideo)
+    check.mockImplementation(() => new Promise((r) => answers.push(() => r({ facts: OFFICIAL }))))
+    await begin(20)
+    const next = async (n: number): Promise<void> => {
+      for (let i = 0; i < n; i++) await act(async () => answers.shift()!())
+    }
+    await next(4)
+    expect(check.mock.calls.map(([id]) => id)).toEqual(['v0', 'v1', 'v2', 'v3', 'v19'])
+    at(10)
+    await next(3)
+    expect(check.mock.calls.slice(5).map(([id]) => id)).toEqual(['v10', 'v11', 'v12'])
+  })
+
+  it('the videos known to be excluded are passed over before any answer', async () => {
+    vi.mocked(window.hub.checkVideo).mockResolvedValue({ facts: null, retryIn: 60_000 })
+    await mount()
+    await go('czn')
+    await click('Play')
+    listenTo()
+    say('onReady')
+    say('infoDelivery', { playlist: ['xSXDPwGMGu0', 'GxT66LIBcE8', 'rx3yS0tJUrw'], playlistIndex: 0 })
+    await act(async () => {})
+    say('onStateChange', 1)
+    sent = []
+    at(1)
+    expect(sent).toEqual([{ func: 'playVideoAt', args: [2] }])
+  })
+
+  describe('an error right after one was passed over', () => {
+    beforeEach(async () => {
+      facts = { v1: SHORT }
+      await begin()
+      say('onStateChange', 1)
+      vi.useFakeTimers()
+      at(1)
+      sent = []
+      say('onError', 150)
+    })
+    it('belongs to it when the next song then plays', () => {
+      at(2)
+      say('onStateChange', 3)
+      say('onStateChange', 1)
+      act(() => void vi.advanceTimersByTime(20_000))
+      expect(sent).toEqual([])
+      expect(frame()).not.toBeNull()
+    })
+    it('belongs to the next song when YouTube never gets to it', () => {
+      expect(sent).toEqual([])
+      act(() => void vi.advanceTimersByTime(3000))
+      expect(sent).toEqual([{ func: 'playVideoAt', args: [3] }])
+    })
+    it('or when it is announced and never plays', () => {
+      at(2)
+      act(() => void vi.advanceTimersByTime(3000))
+      expect(sent).toEqual([])
+      act(() => void vi.advanceTimersByTime(10_000))
+      expect(sent).toEqual([{ func: 'playVideoAt', args: [3] }])
+    })
+    it('an error of the next song itself counts at once', () => {
+      at(2)
+      say('onError', 150)
+      expect(sent).toEqual([{ func: 'playVideoAt', args: [3] }])
+      at(3)
+      say('onStateChange', 1)
+      act(() => void vi.advanceTimersByTime(20_000))
+      expect(sent).toHaveLength(1)
+    })
   })
 
   it('each video is asked for once', async () => {
@@ -957,6 +1062,35 @@ describe('personal playlist', () => {
     say('onReady')
     say('onError', 150)
     expect(screen.getByText(REFUSED)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Use the official playlist' })).toBeNull()
+  })
+
+  it('YouTube does not answer: the way back is offered', async () => {
+    vi.useFakeTimers()
+    await mount(mine)
+    await click('Play')
+    act(() => void vi.advanceTimersByTime(16_000))
+    expect(screen.getByText(/YouTube is not responding/)).toBeTruthy()
+    await click('Use the official playlist')
+    expect(frame()!.src).not.toContain(MINE)
+  })
+
+  it('the video does not start: the way back is offered', async () => {
+    vi.useFakeTimers()
+    await mount(mine)
+    await startYoutube()
+    act(() => void vi.advanceTimersByTime(16_000))
+    expect(screen.getByText(/The video has not started/)).toBeTruthy()
+    await click('Use the official playlist')
+    expect(frame()!.src).not.toContain(MINE)
+  })
+
+  it('an official playlist that does not start offers no such button', async () => {
+    vi.useFakeTimers()
+    await mount()
+    await startYoutube()
+    act(() => void vi.advanceTimersByTime(16_000))
+    expect(screen.getByText(/The video has not started/)).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Use the official playlist' })).toBeNull()
   })
 

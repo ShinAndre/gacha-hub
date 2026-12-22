@@ -11,10 +11,12 @@ import { GAMES } from '../../../shared/games'
 import {
   chooseSource,
   isOfficialMusic,
+  KNOWN_EXCLUDED,
   OFFICIAL_PLAYLISTS,
   type LocalTrack,
   type MusicSource,
   type Playlist,
+  type VideoAnswer,
   type VideoFacts
 } from '../../../shared/music'
 import type { GameId } from '../../../shared/types'
@@ -77,12 +79,23 @@ const MESSAGES = {
   silent: 'YouTube is not responding. Check the connection, then press play.',
   stalled: 'The video has not started. YouTube may explain why in the video box.'
 }
+/** With a personal playlist these offer the way back to the official one. */
+const WAY_BACK = [MESSAGES.personal, MESSAGES.silent, MESSAGES.stalled]
 /** Unplayable videos skipped in a row before giving up, on long playlists. */
 const MAX_FAILURES = 10
 const SAVE_DELAY = 400
 const ANSWER_TIMEOUT = 15000
 /** Longest wait for the answer about the first video; then it plays, whatever it is. */
 const CHECK_TIMEOUT = 3000
+/** Next try when main could not even be asked about a video. */
+const CHECK_RETRY = 60_000
+/** Videos after the current one that are checked before all others, then the one before it. */
+const CHECK_AHEAD = 3
+/**
+ * An error may still be about the video just passed over. It is about the next one if YouTube has not
+ * announced that one after the first time, or has not played it after the second.
+ */
+const DOUBT = [2000, 12_000]
 /** YouTube reports a pause of a few ms between two videos; only a longer one comes from the user. */
 const PAUSE_SETTLE = 400
 /** After Pause, "playing" messages this late are leftovers from before it. */
@@ -122,6 +135,8 @@ const newRun = (): Meter & {
   pausedAt: number | null
   /** place of the excluded video just passed over: YouTube keeps reporting it for a moment */
   passed: number | null
+  /** an error came that may be about the passed video */
+  doubt: boolean
 } => ({
   index: 0,
   ids: [],
@@ -130,6 +145,7 @@ const newRun = (): Meter & {
   moving: false,
   pausedAt: null,
   passed: null,
+  doubt: false,
   last: 0,
   played: 0
 })
@@ -312,7 +328,9 @@ export function useMusic(
     if (playing) setOn(false)
   })
   /** what is known about single videos; a personal playlist is played as it is */
-  const facts = useRef(new Map<string, VideoFacts>())
+  const facts = useRef(new Map<string, VideoFacts>(Object.entries(KNOWN_EXCLUDED)))
+  /** videos with a final answer */
+  const settled = useRef(new Set<string>())
   const isOut = (index: number): boolean => {
     const known = facts.current.get(run.current.ids[index])
     return !personalId && !!known && !!playlist && !isOfficialMusic(known, playlist)
@@ -337,6 +355,20 @@ export function useMusic(
     r.passed = r.index
     playAt(nextPlayable(r.index, r.step))
   }
+  const skipFailed = (): void => {
+    const r = run.current
+    r.failures++
+    const count = r.ids.filter((_, i) => !isOut(i)).length
+    if (r.failures >= Math.min(count || MAX_FAILURES, MAX_FAILURES))
+      return fail(personalId ? MESSAGES.personal : MESSAGES.blocked)
+    playAt(nextPlayable(r.index, r.step))
+  }
+  const onDoubt = useEffectEvent((last: boolean) => {
+    const r = run.current
+    if (!r.doubt || (!last && r.passed === null)) return
+    Object.assign(r, { doubt: false, passed: null })
+    if (playing) skipFailed()
+  })
   const onFrameEvent = useEffectEvent((e: FrameEvent) => {
     const r = run.current
     if (e.type === 'ready') {
@@ -366,13 +398,11 @@ export function useMusic(
       // a playlist that cannot be opened fails without ever telling its videos
       if (personalId && !r.ids.length) return fail(MESSAGES.personal)
       if (!playing && !r.moving) return
-      r.failures++
-      const count = r.ids.filter((_, i) => !isOut(i)).length
-      if (r.failures >= Math.min(count || MAX_FAILURES, MAX_FAILURES))
-        return fail(personalId ? MESSAGES.personal : MESSAGES.blocked)
-      playAt(nextPlayable(r.index, r.step))
+      r.doubt = r.passed !== null
+      if (!r.doubt) skipFailed()
     } else if (e.state === STATE.playing) {
       r.moving = false
+      if (r.passed === null) r.doubt = false
       setVideo((v) => (v.phase === 'started' ? v : { ...v, phase: 'started' }))
       setStalled(false)
       const late = r.pausedAt !== null && Date.now() - r.pausedAt < LATE_PLAYING
@@ -383,53 +413,74 @@ export function useMusic(
     }
   })
 
-  // Shipped playlists: which videos are Shorts or by others, the current one first, then around it. Main
-  // remembers the answers, so each video is asked for once.
+  // Shipped playlists: which videos are Shorts or by others, first the current one and those around it. Main
+  // remembers the answers, so each video is asked for once, or again when main says so.
   const { ids, cleared } = video
   const onVerdict = useEffectEvent((asked: Set<string>) => {
     const r = run.current
     if (!cleared) {
       const first = isOut(r.index) ? nextPlayable(r.index, 1) : r.index
-      if (first === null || asked.has(r.ids[first])) setVideo((v) => ({ ...v, cleared: true }))
+      const id = first === null ? null : r.ids[first]
+      if (id === null || asked.has(id) || facts.current.has(id)) setVideo((v) => ({ ...v, cleared: true }))
     } else if (isOut(r.index) && r.passed === null && (playing || r.moving)) passOver()
   })
   const checked = playlist && !personalId ? playlist.playlistId : null
   useEffect(() => {
     if (!ids || !checked) return
     let alive = true
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const near = [0, ...Array.from({ length: CHECK_AHEAD }, (_, i) => i + 1), -1]
+    const nearest = (todo: Set<string>): string => {
+      const at = (offset: number): string =>
+        ids[(run.current.index + offset + ids.length) % ids.length]
+      const close = near.map(at).find((id) => todo.has(id))
+      return close ?? ids.map((_, i) => at(i)).find((id) => todo.has(id))!
+    }
     const check = async (): Promise<void> => {
-      const from = Math.min(run.current.index, ids.length - 1)
-      const near = ids
-        .map((id, i) => ({ id, far: Math.min(Math.abs(i - from), ids.length - Math.abs(i - from)) }))
-        .sort((a, b) => a.far - b.far)
       const asked = new Set<string>()
-      for (const { id } of near) {
-        if (!facts.current.has(id)) {
-          const known = await window.hub.checkVideo(id).catch(() => null)
-          if (!alive) return
-          if (known) facts.current.set(id, known)
-        }
+      const todo = new Set(ids.filter((id) => !settled.current.has(id)))
+      let wait = Infinity
+      while (todo.size) {
+        const id = nearest(todo)
+        todo.delete(id)
+        const answer: VideoAnswer = await window.hub
+          .checkVideo(id)
+          .catch(() => ({ facts: null, retryIn: CHECK_RETRY }))
+        if (!alive) return
+        if (answer.facts) facts.current.set(id, answer.facts)
+        if (answer.retryIn === undefined) settled.current.add(id)
+        else wait = Math.min(wait, answer.retryIn)
         asked.add(id)
         onVerdict(asked)
       }
+      if (wait < Infinity) timer = setTimeout(() => void check(), Math.max(1000, wait))
     }
     void check()
     return () => {
       alive = false
+      clearTimeout(timer)
     }
   }, [ids, checked])
   useEffect(() => {
     if (!frame) return
     run.current = newRun()
     let pauseTimer: ReturnType<typeof setTimeout> | undefined
+    let doubtTimers: ReturnType<typeof setTimeout>[] = []
     const disconnect = connect(frame, (e) => {
       if (e.type === 'state') clearTimeout(pauseTimer)
       onFrameEvent(e)
+      if (e.type === 'error') {
+        doubtTimers.forEach(clearTimeout)
+        doubtTimers = run.current.doubt
+          ? DOUBT.map((ms, i) => setTimeout(() => onDoubt(i > 0), ms))
+          : []
+      }
       if (e.type === 'state' && e.state === STATE.paused)
         pauseTimer = setTimeout(() => pausedInFrame(), PAUSE_SETTLE)
     })
     return () => {
       clearTimeout(pauseTimer)
+      doubtTimers.forEach(clearTimeout)
       disconnect()
     }
   }, [frame])
@@ -537,7 +588,7 @@ export function useMusic(
     subtitle: track ? (GAMES.find((g) => g.id === game)?.name ?? '') : youtubeLabel,
     message,
     useOfficial:
-      message === MESSAGES.personal && official.length
+      personalId && official.length && message && WAY_BACK.includes(message)
         ? () => onSave({ customPlaylists: { [game]: '' } })
         : undefined,
     playing,

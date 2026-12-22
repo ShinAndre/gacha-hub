@@ -1,5 +1,11 @@
 import { z } from 'zod'
-import type { VideoFacts } from '../shared/music'
+import {
+  isOfficialMusic,
+  KNOWN_EXCLUDED,
+  OFFICIAL_PLAYLISTS,
+  type VideoAnswer,
+  type VideoFacts
+} from '../shared/music'
 import { readCache, writeCache } from './cache'
 
 // Who uploaded a video and whether it is a Short, from YouTube's public oEmbed: one request per video, then saved.
@@ -10,6 +16,14 @@ const OEMBED = 'https://www.youtube.com/oembed'
 const CACHE_ID = 'youtube.videos'
 /** After a failure that is not about the single video, no more requests for this long. */
 const PAUSE = 10 * 60_000
+/** 403 answers in a row after which YouTube is refusing us, not the videos. */
+const MAX_REFUSED = 3
+/** The first requests go out at once, the following ones one every GAP ms. */
+const BURST = 5
+const GAP = 300
+/** Exclusions older than this are asked for again; the renderer comes back for the answer after RECHECK ms. */
+const MAX_AGE = 30 * 24 * 60 * 60_000
+const RECHECK = 30_000
 
 const AnswerSchema = z.object({
   author_name: z.string(),
@@ -17,77 +31,152 @@ const AnswerSchema = z.object({
   width: z.number(),
   height: z.number()
 })
-const FactsSchema = z.record(
-  z.string(),
-  z.object({ author: z.string(), authorUrl: z.string(), short: z.boolean() })
-)
+const EntrySchema = z.object({
+  author: z.string(),
+  authorUrl: z.string(),
+  short: z.boolean(),
+  checkedAt: z.iso.datetime()
+})
+type Entries = Record<string, z.infer<typeof EntrySchema>>
+
+const isExcluded = (video: VideoFacts): boolean =>
+  !Object.values(OFFICIAL_PLAYLISTS)
+    .flat()
+    .some((p) => isOfficialMusic(video, p))
 
 export interface VideoChecker {
-  /** null when there is no clear answer */
-  check: (id: string) => Promise<VideoFacts | null>
-  /** the cache folder was cleared */
-  forget: () => void
+  check: (id: string) => Promise<VideoAnswer>
+  /** Runs `remove`, which deletes the cache folder: no old answer survives it. */
+  clearing: <T>(remove: () => Promise<T>) => Promise<T>
 }
 
 export function createVideoChecker(
   cacheDir: string,
-  getJson: (url: string) => Promise<unknown>
+  getJson: (url: string) => Promise<unknown>,
+  {
+    now = Date.now,
+    sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
+  } = {}
 ): VideoChecker {
-  let known: Promise<Record<string, VideoFacts>> | null = null
-  let saving: Promise<void> = Promise.resolve()
+  /** goes up when the cache is cleared: what began before must not be saved after */
+  let generation = 0
+  let entries: Promise<Entries> | null = null
+  let saving: Promise<unknown> = Promise.resolve()
+  let turn: Promise<void> = Promise.resolve()
+  let credit = BURST
+  let creditAt = now()
   let pausedUntil = 0
-  /** answers of this run, unclear ones included */
-  const asked = new Map<string, Promise<VideoFacts | null>>()
+  let refusedInRow = 0
+  /** refused once, asked again after this time */
+  const refused = new Map<string, number>()
+  /** no clear answer in this run */
+  const unclear = new Set<string>()
+  const pending = new Map<string, Promise<VideoAnswer>>()
 
-  const load = (): Promise<Record<string, VideoFacts>> =>
-    (known ??= readCache(cacheDir, CACHE_ID, FactsSchema).then((c) => c?.data ?? {}))
-  const save = (data: Record<string, VideoFacts>): Promise<void> =>
-    (saving = saving.then(() =>
-      writeCache(cacheDir, {
+  const read = (): Promise<Entries> =>
+    readCache(cacheDir, CACHE_ID, z.record(z.string(), EntrySchema)).then((c) => c?.data ?? {})
+  const load = (): Promise<Entries> => (entries ??= read())
+  const save = (data: Entries, from: number): Promise<unknown> =>
+    (saving = saving.then(async () => {
+      if (from !== generation) return
+      await writeCache(cacheDir, {
         providerId: CACHE_ID,
         sourceUrl: OEMBED,
-        fetchedAt: new Date().toISOString(),
+        fetchedAt: new Date(now()).toISOString(),
         data
       }).catch((e) => console.error('video facts not saved', e))
-    ))
+    }))
 
-  const ask = async (id: string): Promise<VideoFacts | null> => {
-    const data = await load()
-    if (Object.hasOwn(data, id)) return data[id]
-    // Requests to one host wait for each other: an earlier one may have failed by now.
-    if (Date.now() < pausedUntil) {
-      asked.delete(id)
-      return null
-    }
+  const waitForTurn = (): Promise<void> =>
+    (turn = turn.then(async () => {
+      if (now() < pausedUntil) return
+      credit = Math.min(BURST, credit + (now() - creditAt) / GAP)
+      creditAt = now()
+      if (credit < 1) {
+        await sleep(Math.ceil((1 - credit) * GAP))
+        credit = 1
+        creditAt = now()
+      }
+      credit--
+    }))
+  const pause = (): void => {
+    pausedUntil = now() + PAUSE
+    refusedInRow = 0
+  }
+
+  const request = async (id: string): Promise<VideoAnswer> => {
+    const from = generation
+    await waitForTurn()
+    // Requests wait for each other: an earlier one may have failed by now.
+    if (now() < pausedUntil) return { facts: null, retryIn: pausedUntil - now() }
     try {
       const page = encodeURIComponent(`https://www.youtube.com/shorts/${id}`)
       const a = AnswerSchema.parse(await getJson(`${OEMBED}?format=json&url=${page}`))
       const facts = { author: a.author_name, authorUrl: a.author_url, short: a.height > a.width }
-      data[id] = facts
-      await save(data)
-      return facts
+      refusedInRow = 0
+      refused.delete(id)
+      if (from === generation) {
+        const data = await load()
+        data[id] = { ...facts, checkedAt: new Date(now()).toISOString() }
+        await save(data, from)
+      }
+      return { facts }
     } catch (e) {
       const status = (e as { status?: number }).status
+      if (status === 403) {
+        const again = refused.has(id)
+        if (again) unclear.add(id)
+        else refused.set(id, now() + PAUSE)
+        if (++refusedInRow >= MAX_REFUSED) pause()
+        return again ? { facts: null } : { facts: null, retryIn: PAUSE }
+      }
       const aboutThisVideo =
         e instanceof z.ZodError ||
         (status !== undefined && status >= 400 && status < 500 && status !== 429)
-      if (!aboutThisVideo) {
-        pausedUntil = Date.now() + PAUSE
-        asked.delete(id)
+      if (aboutThisVideo) {
+        refusedInRow = 0
+        unclear.add(id)
+        return { facts: null }
       }
-      return null
+      pause()
+      return { facts: null, retryIn: PAUSE }
     }
   }
-  return {
-    check: async (id) => {
-      if (typeof id !== 'string' || !/^[\w-]{11}$/.test(id)) return null
-      const running = asked.get(id) ?? ask(id)
-      asked.set(id, running)
-      return running
-    },
-    forget: () => {
-      known = null
-      asked.clear()
+
+  const check = async (id: string): Promise<VideoAnswer> => {
+    if (typeof id !== 'string' || !/^[\w-]{11}$/.test(id)) return { facts: null }
+    const data = await load()
+    const entry = Object.hasOwn(data, id)
+      ? data[id]
+      : Object.hasOwn(KNOWN_EXCLUDED, id)
+        ? KNOWN_EXCLUDED[id]
+        : undefined
+    const facts = entry
+      ? { author: entry.author, authorUrl: entry.authorUrl, short: entry.short }
+      : null
+    const stale = entry && isExcluded(entry) && now() - Date.parse(entry.checkedAt) > MAX_AGE
+    if ((entry && !stale) || unclear.has(id)) return { facts }
+
+    const waitUntil = Math.max(pausedUntil, refused.get(id) ?? 0)
+    if (now() < waitUntil) return { facts, retryIn: waitUntil - now() }
+    let running = pending.get(id)
+    if (!running) {
+      running = request(id).finally(() => pending.delete(id))
+      pending.set(id, running)
     }
+    // The old verdict holds until there is a new one.
+    return facts ? { facts, retryIn: RECHECK } : running
   }
+
+  const clearing = <T>(remove: () => Promise<T>): Promise<T> => {
+    generation++
+    refused.clear()
+    unclear.clear()
+    pending.clear()
+    const removed = saving.then(remove)
+    // checks that start meanwhile wait, so they cannot read the old file
+    entries = removed.then(read, read)
+    return removed
+  }
+  return { check, clearing }
 }

@@ -51,6 +51,11 @@ it('settingsSettled resolves after every queued write, also those added meanwhil
   await rm(dir, { recursive: true, force: true })
 })
 
+it('the window cannot get too low for the player controls', () => {
+  const main = readFileSync(join(__dirname, '../../src/main/index.ts'), 'utf8')
+  expect(Number(/minHeight: (\d+)/.exec(main)?.[1])).toBeGreaterThanOrEqual(520)
+})
+
 it('the window that shows YouTube is sandboxed and isolated', () => {
   const main = readFileSync(join(__dirname, '../../src/main/index.ts'), 'utf8')
   for (const option of [
