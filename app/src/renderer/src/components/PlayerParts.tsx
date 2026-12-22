@@ -53,7 +53,7 @@ export function Transport({ player }: P): React.JSX.Element {
       className="player-button"
       aria-label={label}
       title={label}
-      disabled={!player.source}
+      disabled={!player.canSkip}
       onClick={onClick}
     >
       <Icon name={icon} />

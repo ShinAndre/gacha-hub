@@ -5,6 +5,8 @@ import icon from '../../resources/icon.png?asset'
 import { registerImageProtocol } from './images'
 import { registerIpc } from './ipc'
 import { registerMusicProtocol } from './music'
+import { holdQuit } from './quit'
+import { settingsSettled } from './settings'
 import { APP_ID, guardSession, guardWindow } from './youtube'
 
 // Must run before app ready.
@@ -27,7 +29,7 @@ function createWindow(): void {
     ...(process.platform === 'linux' ? { icon } : {}),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
-      sandbox: false,
+      sandbox: true,
       contextIsolation: true,
       nodeIntegration: false,
       // the YouTube frame must never get the preload
@@ -85,6 +87,9 @@ app.whenReady().then(() => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
   })
 })
+
+// Settings changed just before closing are still written.
+app.on('will-quit', holdQuit(settingsSettled, () => app.quit()))
 
 // Quit when all windows are closed, except on macOS. There, it's common
 // for applications and their menu bar to stay active until the user quits

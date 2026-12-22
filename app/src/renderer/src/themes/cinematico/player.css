@@ -56,3 +56,15 @@
 [data-theme='cinematico'] .player-sources {
   padding: 0 14px;
 }
+/* default window: the slider needs the room more than the gaps do */
+@media (max-width: 960px) {
+  .cine-bar {
+    gap: 10px;
+  }
+  [data-theme='cinematico'] .player-name {
+    flex-basis: 80px;
+  }
+  [data-theme='cinematico'] .player-volume {
+    width: 74px;
+  }
+}

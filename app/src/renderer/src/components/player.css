@@ -216,13 +216,22 @@
   max-width: 100%;
 }
 
-/* video and controls both under the list: tighter rows in low windows, so that more games stay in view */
+/* The video takes room from the list of games. In low windows the rows get tighter, more so when the controls
+   are in that column too, where the title makes way as well. */
+@media (max-height: 660px) {
+  .shell-side:has(> .player-video:not([hidden])) .sidebar button {
+    padding-block: 5px;
+  }
+}
 @media (max-height: 780px) {
   .shell-side:has(> .player-video:not([hidden])):has(> .player-sidebar) .sidebar button {
-    padding-block: 4px;
+    padding-block: 2px;
   }
   .shell-side:has(> .player-video:not([hidden])):has(> .player-sidebar) .sidebar nav {
     gap: 0;
+  }
+  .shell-side:has(> .player-video:not([hidden])):has(> .player-sidebar) .sidebar .brand {
+    display: none;
   }
 }
 

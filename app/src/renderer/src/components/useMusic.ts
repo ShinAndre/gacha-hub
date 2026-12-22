@@ -34,6 +34,8 @@ export interface Player {
   /** something the user should know: errors, no music */
   message: string | null
   playing: boolean
+  /** there is something loaded to move in */
+  canSkip: boolean
   toggle: () => void
   next: () => void
   previous: () => void
@@ -74,6 +76,22 @@ const SAVE_DELAY = 400
 const ANSWER_TIMEOUT = 15000
 /** YouTube reports a pause of a few ms between two videos; only a longer one comes from the user. */
 const PAUSE_SETTLE = 400
+/** After Pause, "playing" messages this late are leftovers from before it. */
+const LATE_PLAYING = 1500
+/** Seconds of real playback after which earlier failures are forgotten. */
+const REAL_PROGRESS = 3
+
+/** Seconds really played in a row; jumps (seeking, a new track) do not count. */
+interface Meter {
+  last: number
+  played: number
+}
+function advance(m: Meter, time: number): boolean {
+  const step = time - m.last
+  if (step > 0 && step <= 2) m.played += step
+  m.last = time
+  return m.played >= REAL_PROGRESS
+}
 
 function subscribeOnline(changed: () => void): () => void {
   window.addEventListener('online', changed)
@@ -83,6 +101,26 @@ function subscribeOnline(changed: () => void): () => void {
     window.removeEventListener('offline', changed)
   }
 }
+
+const newRun = (): Meter & {
+  index: number
+  count: number
+  failures: number
+  step: number
+  /** Next or Previous was pressed: YouTube starts the new video even from a pause */
+  moving: boolean
+  /** when our Pause was pressed, until YouTube has confirmed it */
+  pausedAt: number | null
+} => ({
+  index: 0,
+  count: 0,
+  failures: 0,
+  step: 1,
+  moving: false,
+  pausedAt: null,
+  last: 0,
+  played: 0
+})
 
 const NO_TRACKS: LocalTrack[] = []
 const NO_PLAYLISTS: Playlist[] = []
@@ -98,8 +136,9 @@ export function useMusic(
   const [volume, setVolumeState] = useState(settings.volume)
   const [collapsed, setCollapsed] = useState(false)
   const [files, setFiles] = useState<{ key: string; tracks: LocalTrack[] } | null>(null)
-  // positions are per game, so going back to a game finds them again
-  const [trackAt, setTrackAt] = useState<Partial<Record<GameId, number>>>({})
+  // Positions are kept, so going back to a game finds them again. Local ones are per folder and by URL: the
+  // list may change under the song. The index is only for when its file is gone.
+  const [trackAt, setTrackAt] = useState<Record<string, { url: string; index: number }>>({})
   const [playlistAt, setPlaylistAt] = useState<Partial<Record<GameId, number>>>({})
   const [failed, setFailed] = useState<{ key: string; message: string } | null>(null)
   const [progress, setProgress] = useState({ key: '', time: 0, duration: 0 })
@@ -110,8 +149,9 @@ export function useMusic(
   const online = useSyncExternalStore(subscribeOnline, () => navigator.onLine)
   const audioRef = useRef<HTMLAudioElement>(null)
   /** bookkeeping of the running playlist, read by the next message before React renders */
-  const run = useRef({ index: 0, count: 0, failures: 0 })
-  const fileFailures = useRef(0)
+  const run = useRef(newRun())
+  /** same for local files: those that failed and have not played since, and where to go after a failure */
+  const local = useRef({ bad: new Set<string>(), step: 1, last: 0, played: 0 })
 
   // ---- what can be played ----
   const filesKey = `${game}|${settings.dir}`
@@ -120,8 +160,12 @@ export function useMusic(
   const playlists = OFFICIAL_PLAYLISTS[game] ?? NO_PLAYLISTS
   const available = { local: tracks.length > 0, youtube: playlists.length > 0 }
   const source = loaded ? chooseSource(settings.source[game], available) : null
-  const trackIndex = Math.min(trackAt[game] ?? 0, Math.max(0, tracks.length - 1))
+  const at = trackAt[filesKey]
+  const found = tracks.findIndex((t) => t.url === at?.url)
+  const trackIndex = found >= 0 ? found : Math.min(at?.index ?? 0, Math.max(0, tracks.length - 1))
   const track = source === 'local' ? tracks[trackIndex] : undefined
+  if (track && (track.url !== at?.url || trackIndex !== at.index))
+    setTrackAt((cur) => ({ ...cur, [filesKey]: { url: track.url, index: trackIndex } }))
   const playlistIndex = playlistAt[game] ?? 0
   const playlist = source === 'youtube' ? playlists[playlistIndex] : undefined
 
@@ -131,6 +175,8 @@ export function useMusic(
   // A loaded video may go on from its buffer; a new one is not even tried.
   const offline = playlist !== undefined && !online && frameId !== playlist.playlistId
   const playing = on && key !== '' && !failure && !hidden && !offline
+  // Remembered as a failure: when the connection is back, playback waits for Play.
+  if (offline && on && !hidden && !failure) setFailed({ key, message: MESSAGES.offline })
 
   // The frame appears with the first play of a playlist and stays, paused or not, until the source changes.
   const wantedFrame =
@@ -147,12 +193,12 @@ export function useMusic(
   useEffect(() => {
     let alive = true
     const read = async (): Promise<void> => {
-      const list = await window.hub.listTracks(game).catch(() => [])
+      const list = await window.hub.listTracks(game).catch(() => null)
       if (!alive) return
       setFiles((cur) =>
-        cur?.key === filesKey && JSON.stringify(cur.tracks) === JSON.stringify(list)
+        cur?.key === filesKey && (!list || JSON.stringify(cur.tracks) === JSON.stringify(list))
           ? cur
-          : { key: filesKey, tracks: list }
+          : { key: filesKey, tracks: list ?? NO_TRACKS }
       )
     }
     const onFocus = (): void => void read()
@@ -203,17 +249,23 @@ export function useMusic(
   }, [playing, trackUrl])
 
   const moveTrack = (step: number): void => {
+    local.current.step = step
+    Object.assign(local.current, { last: 0, played: 0 })
     if (tracks.length === 1 && audioRef.current) {
+      // an element that failed stays failed until it loads again
+      if (track && local.current.bad.has(track.url)) audioRef.current.load()
       audioRef.current.currentTime = 0
       if (playing) audioRef.current.play().catch(() => undefined)
       return
     }
-    setTrackAt((cur) => ({ ...cur, [game]: (trackIndex + step + tracks.length) % tracks.length }))
+    const index = (trackIndex + step + tracks.length) % tracks.length
+    setTrackAt((cur) => ({ ...cur, [filesKey]: { url: tracks[index].url, index } }))
   }
   const onFileError = (): void => {
-    fileFailures.current++
-    if (fileFailures.current >= tracks.length) setFailed({ key, message: MESSAGES.files })
-    else moveTrack(1)
+    const { bad, step } = local.current
+    if (track) bad.add(track.url)
+    if (tracks.every((t) => bad.has(t.url))) setFailed({ key, message: MESSAGES.files })
+    else moveTrack(step)
   }
 
   // ---- YouTube ----
@@ -221,6 +273,7 @@ export function useMusic(
     setFailed({ key, message })
   }
   const pausedInFrame = useEffectEvent(() => {
+    run.current.pausedAt = null
     if (playing) setOn(false)
   })
   const onFrameEvent = useEffectEvent((e: FrameEvent) => {
@@ -233,20 +286,24 @@ export function useMusic(
       if (count) r.count = count
       if (title) setVideo((v) => (v.title === title ? v : { ...v, title }))
       if (time !== undefined || duration !== undefined) report(time, duration)
+      if (time !== undefined && advance(r, time)) Object.assign(r, { failures: 0, step: 1 })
     } else if (e.type === 'error') {
       if (!navigator.onLine) return fail(MESSAGES.offline)
       if (e.code === 153) return fail(MESSAGES.identity)
-      if (!playing) return
+      if (!playing && !r.moving) return
+      Object.assign(r, { last: 0, played: 0 })
       r.failures++
       if (r.failures >= Math.min(r.count || MAX_FAILURES, MAX_FAILURES))
         return fail(MESSAGES.blocked)
-      r.index = r.count ? (r.index + 1) % r.count : r.index + 1
+      const index = r.index + r.step
+      r.index = r.count ? (index + r.count) % r.count : Math.max(0, index)
       command(frame, 'playVideoAt', r.index)
     } else if (e.state === STATE.playing) {
-      r.failures = 0
+      r.moving = false
       setVideo((v) => (v.phase === 'started' ? v : { ...v, phase: 'started' }))
       setStalled(false)
-      if (hidden) command(frame, 'pauseVideo')
+      const late = r.pausedAt !== null && Date.now() - r.pausedAt < LATE_PLAYING
+      if (hidden || late) command(frame, 'pauseVideo')
       else setOn(true)
     } else if (e.state === STATE.ended) {
       if (r.count && r.index === r.count - 1) command(frame, 'playVideoAt', 0)
@@ -254,7 +311,7 @@ export function useMusic(
   })
   useEffect(() => {
     if (!frame) return
-    run.current = { index: 0, count: 0, failures: 0 }
+    run.current = newRun()
     let pauseTimer: ReturnType<typeof setTimeout> | undefined
     const disconnect = connect(frame, (e) => {
       if (e.type === 'state') clearTimeout(pauseTimer)
@@ -290,28 +347,38 @@ export function useMusic(
   // ---- controls ----
   const progressKey = track ? track.url : key
   const { time, duration } = progress.key === progressKey ? progress : { time: 0, duration: 0 }
-  function report(nextTime = time, nextDuration = duration): void {
+  function report(newTime?: number, newDuration?: number): void {
     // Whole seconds: fewer renders, and the slider moves by seconds anyway.
-    const next = {
-      key: progressKey,
-      time: Math.floor(nextTime),
-      duration: Number.isFinite(nextDuration) ? Math.floor(nextDuration) : 0
-    }
+    const whole = (v: number): number => (Number.isFinite(v) ? Math.floor(v) : 0)
+    // Several reports can arrive before a render, so what is missing here comes from the latest state.
     setProgress((cur) => {
+      const known = cur.key === progressKey ? cur : { time: 0, duration: 0 }
+      const next = {
+        key: progressKey,
+        time: newTime === undefined ? known.time : whole(newTime),
+        duration: newDuration === undefined ? known.duration : whole(newDuration)
+      }
       const same = cur.key === next.key && cur.time === next.time && cur.duration === next.duration
       return same ? cur : next
     })
   }
   const start = (): void => {
     if (failure && source === 'local') audioRef.current?.load()
-    fileFailures.current = 0
+    local.current = { bad: new Set(), step: 1, last: 0, played: 0 }
+    Object.assign(run.current, { failures: 0, pausedAt: null })
     setFailed(null)
     if (source === 'youtube') setCollapsed(false)
     setOn(true)
   }
+  const stop = (): void => {
+    Object.assign(run.current, { moving: false, pausedAt: Date.now() })
+    setOn(false)
+  }
   const move = (step: 1 | -1): void => {
+    setFailed(null)
     if (source === 'local') return moveTrack(step)
     const r = run.current
+    Object.assign(r, { step, moving: true, failures: 0, pausedAt: null, last: 0, played: 0 })
     if (step === 1 && r.count && r.index === r.count - 1) command(frame, 'playVideoAt', 0)
     else command(frame, step === 1 ? 'nextVideo' : 'previousVideo')
   }
@@ -319,8 +386,7 @@ export function useMusic(
   const message =
     loaded && !source
       ? MESSAGES.none
-      : (failure ??
-        (offline && on ? MESSAGES.offline : null) ??
+      : ((failure === MESSAGES.offline && online ? null : failure) ??
         (stalled && waiting ? MESSAGES.stalled : null))
 
   const player: Player = {
@@ -343,7 +409,8 @@ export function useMusic(
     subtitle: track ? (GAMES.find((g) => g.id === game)?.name ?? '') : (playlist?.channel ?? ''),
     message,
     playing,
-    toggle: () => (playing ? setOn(false) : start()),
+    canSkip: source === 'local' || (source === 'youtube' && ready),
+    toggle: () => (playing ? stop() : start()),
     next: () => move(1),
     previous: () => move(-1),
     time,
@@ -363,7 +430,7 @@ export function useMusic(
     collapsed,
     // Hiding the video means pausing it, and it stays paused at the next start too.
     toggleCollapsed: () => {
-      if (!collapsed && source === 'youtube') setOn(false)
+      if (!collapsed && source === 'youtube') stop()
       setCollapsed(!collapsed)
     }
   }
@@ -372,17 +439,21 @@ export function useMusic(
       ? {
           src: track.url,
           preload: 'metadata',
-          onTimeUpdate: (e) => report(e.currentTarget.currentTime),
-          onDurationChange: (e) => report(undefined, e.currentTarget.duration),
-          onPlaying: () => {
-            fileFailures.current = 0
+          onTimeUpdate: (e) => {
+            const { currentTime } = e.currentTarget
+            report(currentTime)
+            if (!advance(local.current, currentTime)) return
+            local.current.bad.delete(track.url)
+            local.current.step = 1
           },
+          onDurationChange: (e) => report(undefined, e.currentTarget.duration),
           onEnded: () => moveTrack(1),
           onError: onFileError,
-          // Keyboard media keys; not the pause that comes with the end of a track or with the element going away.
+          // Keyboard media keys; not the pauses that come with the end of a track, a failure or
+          // the element going away.
           onPause: (e) => {
             const a = e.currentTarget
-            if (a.paused && !a.ended && a.isConnected) setOn(false)
+            if (playing && a.paused && !a.ended && !a.error && a.isConnected) setOn(false)
           },
           onPlay: (e) => {
             if (!e.currentTarget.paused) setOn(true)

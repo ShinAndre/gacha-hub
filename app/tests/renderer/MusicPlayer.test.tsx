@@ -451,6 +451,286 @@ describe('YouTube playback', () => {
   })
 })
 
+/** Audio plays `seconds` in steps of half a second, as the browser reports it. */
+const playFor = async (seconds: number): Promise<void> => {
+  const a = audio()!
+  const from = a.currentTime
+  for (let t = 0; t <= seconds; t += 0.5) {
+    a.currentTime = from + t
+    await act(async () => void fireEvent.timeUpdate(a))
+  }
+}
+const src = (): string | null => audio()?.getAttribute('src') ?? null
+const reread = async (): Promise<void> =>
+  act(async () => void window.dispatchEvent(new Event('focus')))
+const audioError = async (): Promise<void> => act(async () => void fireEvent.error(audio()!))
+const setAudio = (props: Partial<Record<'paused' | 'ended' | 'error', unknown>>): void => {
+  for (const [k, value] of Object.entries(props))
+    Object.defineProperty(audio()!, k, { value, configurable: true })
+}
+
+describe('folder read again', () => {
+  it('files added or removed before the current one do not change the song', async () => {
+    await mount({ enabled: true })
+    const element = audio()
+    play.mockClear()
+    files = { hsr: [track('0'), track('a'), track('b')] }
+    await reread()
+    expect(src()).toBe(track('a').url)
+    await click('Next track')
+    expect(src()).toBe(track('b').url)
+    play.mockClear()
+    files = { hsr: [track('b'), track('c')] }
+    await reread()
+    expect(src()).toBe(track('b').url)
+    expect(audio()).toBe(element)
+    expect(play).not.toHaveBeenCalled()
+    expect(pause).not.toHaveBeenCalled()
+    await click('Next track')
+    expect(src()).toBe(track('c').url)
+  })
+
+  it('when the current file is gone, its place in the list is kept', async () => {
+    files = { hsr: [track('a'), track('b'), track('c')] }
+    await mount({ enabled: true })
+    await click('Next track')
+    files = { hsr: [track('a'), track('c')] }
+    await reread()
+    expect(src()).toBe(track('c').url)
+    files = { hsr: [track('a')] }
+    await reread()
+    expect(src()).toBe(track('a').url)
+  })
+
+  it('a failed read keeps the music', async () => {
+    await mount({ enabled: true })
+    vi.mocked(window.hub.listTracks).mockRejectedValueOnce(new Error('x'))
+    await reread()
+    expect(src()).toBe(track('a').url)
+  })
+})
+
+describe('unreadable files', () => {
+  it('files that start and then fail end in the message', async () => {
+    await mount({ enabled: true })
+    for (let i = 0; i < 2; i++) {
+      await act(async () => void fireEvent.playing(audio()!))
+      await playFor(1)
+      expect(screen.queryByText('These files cannot be played')).toBeNull()
+      await audioError()
+    }
+    expect(screen.getByText('These files cannot be played')).toBeTruthy()
+  })
+
+  it('a few seconds of music clear an old failure', async () => {
+    await mount({ enabled: true })
+    await audioError() // a
+    await click('Previous track')
+    expect(src()).toBe(track('a').url)
+    await playFor(5)
+    await click('Next track')
+    await audioError() // b, while a has played since
+    expect(screen.queryByText('These files cannot be played')).toBeNull()
+    expect(src()).toBe(track('a').url)
+  })
+
+  it('a jump with the slider is not progress', async () => {
+    files = { hsr: [track('a')] }
+    await mount({ enabled: true })
+    await audioError()
+    await click('Play')
+    audio()!.currentTime = 50
+    await act(async () => void fireEvent.timeUpdate(audio()!))
+    await audioError()
+    expect(screen.getByText('These files cannot be played')).toBeTruthy()
+  })
+
+  it('browsing over a bad file while paused never gives up when a good one exists', async () => {
+    await mount()
+    for (let i = 0; i < 6; i++) {
+      await click('Next track')
+      expect(src()).toBe(track('b').url)
+      await audioError()
+      expect(src()).toBe(track('a').url)
+    }
+    expect(screen.queryByText('These files cannot be played')).toBeNull()
+  })
+
+  it('Previous onto a bad file goes on backwards', async () => {
+    files = { hsr: [track('a'), track('b'), track('c')] }
+    await mount()
+    await click('Previous track')
+    expect(src()).toBe(track('c').url)
+    await audioError()
+    expect(src()).toBe(track('b').url)
+  })
+
+  it('Next on a single bad file loads it again', async () => {
+    const load = vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {})
+    files = { hsr: [track('a')] }
+    await mount({ enabled: true })
+    await audioError()
+    await click('Next track')
+    expect(load).toHaveBeenCalledTimes(1)
+    await audioError()
+    expect(screen.getByText('These files cannot be played')).toBeTruthy()
+  })
+
+  it('the pause that follows a failure is not saved', async () => {
+    files = { hsr: [track('a')] }
+    await mount({ enabled: true })
+    await audioError()
+    setAudio({ paused: true, ended: false })
+    await act(async () => void fireEvent.pause(audio()!))
+    expect(saved).toEqual([])
+  })
+
+  it('nor the one that comes just before the error is handled', async () => {
+    await mount({ enabled: true })
+    setAudio({ paused: true, ended: false, error: { code: 3 } })
+    await act(async () => void fireEvent.pause(audio()!))
+    expect(saved).toEqual([])
+  })
+
+  it('the pause of a media key is saved', async () => {
+    await mount({ enabled: true })
+    setAudio({ paused: true, ended: false })
+    await act(async () => void fireEvent.pause(audio()!))
+    expect(saved).toEqual([{ enabled: false }])
+  })
+})
+
+it('time and duration reported together are both kept', async () => {
+  await mount()
+  const a = audio()!
+  Object.defineProperty(a, 'duration', { value: 100, configurable: true })
+  a.currentTime = 7
+  await act(async () => {
+    fireEvent.durationChange(a)
+    fireEvent.timeUpdate(a)
+  })
+  expect(slider('Seek').getAttribute('aria-valuetext')).toBe('0:07 of 1:40')
+})
+
+describe('focus', () => {
+  it('Play in a collapsed YouTube player keeps the focus on Play/Pause', async () => {
+    files = {}
+    await mount()
+    await click('Collapse player')
+    button('Play').focus()
+    await click('Play')
+    expect(document.activeElement).toBe(button('Pause'))
+  })
+})
+
+describe('YouTube playback, timing', () => {
+  beforeEach(() => {
+    files = {}
+  })
+  const playVideoFor = (seconds: number): void => {
+    for (let t = 0; t <= seconds; t++) say('infoDelivery', { currentTime: t })
+  }
+
+  it('Next and Previous wait for the player', async () => {
+    await mount()
+    expect(button('Next track').disabled).toBe(true)
+    expect(button('Previous track').disabled).toBe(true)
+    await startYoutube()
+    expect(button('Next track').disabled).toBe(false)
+    expect(button('Previous track').disabled).toBe(false)
+  })
+
+  it('videos that start and then fail end in the message', async () => {
+    await mount()
+    await startYoutube(3)
+    for (let i = 0; i < 3; i++) {
+      expect(frame()).not.toBeNull()
+      say('onStateChange', 1)
+      playVideoFor(1)
+      say('onError', 150)
+    }
+    expect(screen.getByText('YouTube does not allow this playlist here')).toBeTruthy()
+  })
+
+  it('a few seconds of video start the count again', async () => {
+    await mount()
+    await startYoutube(3)
+    for (let i = 0; i < 6; i++) {
+      say('onStateChange', 1)
+      playVideoFor(5)
+      say('onError', 150)
+    }
+    expect(frame()).not.toBeNull()
+  })
+
+  it('Previous onto a blocked video goes on backwards, also while paused', async () => {
+    await mount()
+    await startYoutube(5)
+    say('infoDelivery', { playlistIndex: 3 })
+    await click('Pause')
+    await click('Previous track')
+    say('infoDelivery', { playlistIndex: 2 })
+    sent = []
+    say('onError', 150)
+    expect(sent).toEqual([{ func: 'playVideoAt', args: [1] }])
+  })
+
+  it('a late "playing" right after Pause does not resume', async () => {
+    await mount()
+    await startYoutube()
+    say('onStateChange', 1)
+    await click('Pause')
+    say('onStateChange', 1)
+    expect(button('Play')).toBeTruthy()
+    expect(saved.at(-1)).toEqual({ enabled: false })
+    // once the pause has settled, play inside the video box counts again
+    vi.useFakeTimers()
+    say('onStateChange', 2)
+    act(() => void vi.advanceTimersByTime(1000))
+    say('onStateChange', 1)
+    expect(button('Pause')).toBeTruthy()
+  })
+
+  it('Play right after Pause works', async () => {
+    await mount()
+    await startYoutube()
+    say('onStateChange', 1)
+    await click('Pause')
+    await click('Play')
+    say('onStateChange', 1)
+    expect(button('Pause')).toBeTruthy()
+    expect(funcs().at(-1)).toBe('playVideo')
+  })
+
+  const connection = (up: boolean): void => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(up)
+    act(() => void window.dispatchEvent(new Event(up ? 'online' : 'offline')))
+  }
+  it('back online: the message goes away, playback waits for Play', async () => {
+    connection(false)
+    await mount({ enabled: true })
+    expect(screen.getByText(/You are offline/)).toBeTruthy()
+    connection(true)
+    expect(screen.queryByText(/You are offline/)).toBeNull()
+    expect(frame()).toBeNull()
+    await click('Play')
+    expect(frame()).not.toBeNull()
+  })
+
+  it('the same when the connection drops during a video', async () => {
+    await mount()
+    await startYoutube()
+    say('onStateChange', 1)
+    connection(false)
+    say('onError', 5)
+    expect(screen.getByText(/You are offline/)).toBeTruthy()
+    connection(true)
+    expect(screen.queryByText(/You are offline/)).toBeNull()
+    expect(frame()).toBeNull()
+    expect(button('Play')).toBeTruthy()
+  })
+})
+
 describe.each(Object.keys(THEMES) as Settings['theme'][])('%s skin', (theme) => {
   it('has every control, labelled', async () => {
     await mount({}, theme)

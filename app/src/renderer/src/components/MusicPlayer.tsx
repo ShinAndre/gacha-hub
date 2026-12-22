@@ -74,12 +74,14 @@ function Controls(): React.JSX.Element {
   const { player, skin } = useMusicContext()
   const root = useRef<HTMLElement>(null)
   const was = useRef(player.collapsed)
+  const pressed = useRef('.player-fold')
   const { collapsed } = player
-  // The button that was pressed is gone: focus moves to its counterpart.
+  // The button that was pressed (fold, or Play in a collapsed YouTube player) is gone: focus moves to its
+  // counterpart.
   useEffect(() => {
     if (was.current === collapsed) return
     was.current = collapsed
-    root.current?.querySelector<HTMLElement>('.player-fold')?.focus()
+    root.current?.querySelector<HTMLElement>(pressed.current)?.focus()
   }, [collapsed])
   return (
     <section
@@ -87,6 +89,10 @@ function Controls(): React.JSX.Element {
       className={`player player-${skin.place}`}
       data-collapsed={collapsed}
       aria-label="Music player"
+      onClickCapture={(e) => {
+        const play = (e.target as Element).closest('.player-play')
+        pressed.current = play ? '.player-play' : '.player-fold'
+      }}
     >
       {collapsed ? <MiniPlayer player={player} /> : <skin.Skin player={player} />}
     </section>

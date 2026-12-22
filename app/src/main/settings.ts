@@ -112,6 +112,17 @@ export function enqueueSettings<T>(task: () => Promise<T>): Promise<T> {
   return run
 }
 
+/** Resolves once nothing is queued any more, operations added meanwhile included. */
+export async function settingsSettled(): Promise<void> {
+  let seen: Promise<unknown>
+  do {
+    seen = writeQueue
+    await seen
+    // lets the callers of that operation queue the next one
+    await new Promise((r) => setImmediate(r))
+  } while (seen !== writeQueue)
+}
+
 export function saveSettings(file: string, s: Settings): Promise<void> {
   return enqueueSettings(async () => {
     await mkdir(dirname(file), { recursive: true })
