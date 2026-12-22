@@ -1,66 +1,20 @@
 import { useEffect, useRef } from 'react'
-import type { Build, SourceState } from '../../../../shared/types'
 import type { DetailProps } from '../types'
-import type { TeamMember } from '../../../../shared/builds'
-import { toImgUrl } from '../../../../shared/imgUrl'
 import { elementName, pathName } from '../../../../shared/elements'
-import { SourceBadge } from '../../components/SourceBadge'
 import { BuildGate } from '../../components/BuildGate'
-import { Switch } from '../../components/Switch'
-import { Teams } from '../../components/Teams'
-import { elementStyle, MISSING, useBuildVariant, usePortrait } from '../../components/themeHooks'
+import { RecommendedBuild } from '../../components/RecommendedBuild'
+import { MemberIcon, Teams } from '../../components/Teams'
+import { elementStyle, MISSING, useOpenedHeading, usePortrait } from '../../components/themeHooks'
 import { Loadout, Relics } from './Equipment'
 import { Unit } from './Unit'
 
-function Values({ items }: { items: string[] }): React.JSX.Element {
-  if (items.length === 0) return <span className="tact-missing">{MISSING}</span>
-  return (
-    <ul>
-      {items.map((s, i) => (
-        <li key={`${s}-${i}`}>{s}</li>
-      ))}
-    </ul>
-  )
-}
-
-function BuildContent({ build, buildState }: { build: Build; buildState: SourceState | null }): React.JSX.Element {
-  const { variants, variant: v, selected, select } = useBuildVariant(build)
-  const [cone, ...altCones] = v.weapons
-  const mains = Object.entries(v.mainStats)
-  const row = (label: string, value: React.ReactNode): React.JSX.Element => (
-    <div key={label}>
-      <dt>{label}</dt>
-      <dd>{value}</dd>
-    </div>
-  )
-  return (
-    <section className="tact-box" aria-label="Recommended build">
-      <h3>Recommended build</h3>
-      {buildState && <SourceBadge source={buildState} sourceUpdated={build.sourceUpdated} />}
-      <Switch
-        className="tact-switch"
-        label="Build variants"
-        items={variants.map((x) => x.name)}
-        selected={selected}
-        onSelect={select}
-      />
-      <dl className="tact-rows">
-        {row('Light cone', cone ? <b>{cone}</b> : <Values items={[]} />)}
-        {altCones.length > 0 && row('Alternatives', <Values items={altCones} />)}
-        {row('Relic sets', <Values items={v.sets} />)}
-        {row('Ornament sets', <Values items={v.planars} />)}
-        {mains.length === 0
-          ? row('Main stats', <Values items={[]} />)
-          : mains.map(([slot, stat]) => row(slot, <b>{stat}</b>))}
-        {row('Substats', v.subStats.length > 0 ? v.subStats.join(' › ') : <Values items={[]} />)}
-        {row('Trace priority', build.skillPriority ?? <Values items={[]} />)}
-      </dl>
-      {build.summary && <p className="tact-summary">{build.summary}</p>}
-      <button type="button" className="tact-button" onClick={() => void window.hub.openExternal(build.sourceUrl)}>
-        Open on {build.source}
-      </button>
-    </section>
-  )
+const buildClasses = {
+  section: 'tact-box',
+  switch: 'tact-switch',
+  rows: 'tact-rows',
+  missing: 'tact-missing',
+  summary: 'tact-summary',
+  button: 'tact-button'
 }
 
 /** Personnel file: portrait, name, element chip, "Owned". */
@@ -71,14 +25,7 @@ function File({
   onToggleOwned
 }: Pick<DetailProps, 'character' | 'showcase' | 'owned' | 'onToggleOwned'>): React.JSX.Element {
   const { src, onError } = usePortrait(c)
-  const heading = useRef<HTMLHeadingElement>(null)
-  // Runs once per character (keyed). Keyboard users land on the name instead of tabbing through the roster;
-  // the page starts from the top, also when the grid was scrolled down.
-  useEffect(() => {
-    heading.current?.focus({ preventScroll: true })
-    const main = heading.current?.closest('main')
-    if (main) main.scrollTop = 0
-  }, [])
+  const heading = useOpenedHeading()
   const facts = [c.path && pathName(c.path), showcase && `Level ${showcase.level}, Eidolon ${showcase.rank}`]
   return (
     <div className="tact-file">
@@ -122,11 +69,6 @@ const teamClasses = {
   warn: 'tact-warn'
 }
 
-function Member({ name, character: c }: TeamMember): React.JSX.Element {
-  if (!c) return <span>{name}</span>
-  return <img src={toImgUrl(c.icon)} alt={c.name} title={c.name} style={elementStyle(c.element)} />
-}
-
 /** Remount (key) per character: selections, portrait fallback and focus start over. */
 function Dossier({
   character,
@@ -144,13 +86,19 @@ function Dossier({
       <div className="tact-mid">
         {showcase && <Loadout worn={showcase} build={build} />}
         <BuildGate character={character} build={build} buildState={buildState} classes={gateClasses}>
-          {(b) => <BuildContent build={b} buildState={buildState} />}
+          {(b) => <RecommendedBuild build={b} buildState={buildState} classes={buildClasses} />}
         </BuildGate>
       </div>
       <div className="tact-side">
         {showcase && <Relics worn={showcase} />}
         {build && (
-          <Teams build={build} characters={characters} ownedSet={ownedSet} classes={teamClasses} renderMember={Member} />
+          <Teams
+            build={build}
+            characters={characters}
+            ownedSet={ownedSet}
+            classes={teamClasses}
+            renderMember={MemberIcon}
+          />
         )}
       </div>
     </div>

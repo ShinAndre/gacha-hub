@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import type { Build, BuildVariant, Character, SourceState, TierList } from '../../../shared/types'
 import { buildVariants } from '../../../shared/builds'
 import { portraitUrl } from '../../../shared/portrait'
@@ -25,6 +25,20 @@ export function characterTraits(c: Character): string[] {
 export function usePortrait(character: Character): { src: string; onError: () => void } {
   const [failed, setFailed] = useState(false)
   return { src: toImgUrl(failed ? character.art : portraitUrl(character)), onError: () => setFailed(true) }
+}
+
+/**
+ * Ref for the name (tabIndex -1) of the open character. It takes the focus and the page starts from the top,
+ * also when the grid was scrolled down. Remount (key) per character.
+ */
+export function useOpenedHeading(): RefObject<HTMLHeadingElement | null> {
+  const heading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    heading.current?.focus({ preventScroll: true })
+    const main = heading.current?.closest('main')
+    if (main) main.scrollTop = 0
+  }, [])
+  return heading
 }
 
 /** Selected build variant; the first by default. Old caches without variants give one variant. Remount (key) per character. */

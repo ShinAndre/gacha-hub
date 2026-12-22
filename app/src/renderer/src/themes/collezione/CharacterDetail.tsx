@@ -2,12 +2,11 @@ import { useEffect, useRef } from 'react'
 import type { Build, Character, SourceState } from '../../../../shared/types'
 import type { DetailProps } from '../types'
 import { toImgUrl } from '../../../../shared/imgUrl'
-import type { TeamMember } from '../../../../shared/builds'
 import { SourceBadge } from '../../components/SourceBadge'
 import { EquipPanel } from '../../components/EquipPanel'
 import { BuildGate } from '../../components/BuildGate'
 import { Switch } from '../../components/Switch'
-import { Teams } from '../../components/Teams'
+import { MemberIcon, Teams } from '../../components/Teams'
 import { characterTraits, elementStyle, MISSING, useBuildVariant, usePortrait } from '../../components/themeHooks'
 import { Card } from './Card'
 
@@ -110,11 +109,6 @@ const teamClasses = {
   warn: 'coll-warn'
 }
 
-function Member({ name, character: c }: TeamMember): React.JSX.Element {
-  if (!c) return <span>{name}</span>
-  return <img src={toImgUrl(c.icon)} alt={c.name} title={c.name} style={elementStyle(c.element)} />
-}
-
 /** Side panel of the open character. Remount (key) per character: selections, scroll and focus start over. */
 function Panel({
   character,
@@ -168,7 +162,13 @@ function Panel({
         {(b) => <BuildContent build={b} buildState={buildState} />}
       </BuildGate>
       {build && (
-        <Teams build={build} characters={characters} ownedSet={ownedSet} classes={teamClasses} renderMember={Member} />
+        <Teams
+          build={build}
+          characters={characters}
+          ownedSet={ownedSet}
+          classes={teamClasses}
+          renderMember={MemberIcon}
+        />
       )}
     </aside>
   )
