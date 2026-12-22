@@ -4,7 +4,7 @@ import { enkaUrl, fetchEnka, lookup, parseEnka, str } from '../enka'
 import type { Provider } from '../types'
 
 const IMAGES = 'https://endfield.wiki.gg/images/'
-const MIN_CHARACTERS = 25
+const MIN_CHARACTERS = 27
 
 // Internal names -> names shown in the game.
 const ELEMENTS: Record<string, string> = {
@@ -37,12 +37,15 @@ export function parseEfCharacters(avatars: unknown, locs: unknown): Character[] 
   return parseEnka(avatars, locs, {
     nameKey: 'NameHash',
     min: MIN_CHARACTERS,
-    toCharacter: (key, name, raw) => {
+    toCharacter: (_key, name, raw) => {
+      // never the key of the object instead: the characters owned are saved by id
+      const id = str(raw.StrId)
+      if (!id) return null
       const element = lookup(ELEMENTS, raw.Element)
       const path = lookup(CLASSES, raw.Profession)
       const banner = imageUrl(lookup(BANNER_NAMES, name) ?? name, 'Banner')
       return {
-        id: str(raw.StrId) ?? key,
+        id,
         game: 'ef',
         name,
         rarity: typeof raw.Rarity === 'number' && raw.Rarity >= 1 && raw.Rarity <= 6 ? raw.Rarity : 0,

@@ -41,12 +41,30 @@ describe('parseGame8Tier', () => {
     expect(tl.sourceUpdated).toBe('2026-12-07T05:45:05.000Z')
     expect(tl.version).toBe('4.7')
   })
+  it.each(['', 'Best', 'Tier 1'])('throws when the label over characters is "%s"', (label) => {
+    const page = html.replace(/(<th[^>]*>(?:\s*<img[^>]*alt="S\+ Tier"[^>]*>)?)\s*S\+ Tier/, `$1${label}`)
+    expect(page).not.toBe(html)
+    expect(() => parseGame8Tier(page)).toThrow(/Game8.*tier label/)
+  })
+  it('keeps one or two characters without a name in their tier and refuses more', () => {
+    const blank = (n: number): string => {
+      let left = n
+      return html.replace(/alt="Star Rail - [^"]*"/g, (alt) => (left-- > 0 ? 'alt=""' : alt))
+    }
+    const two = parseGame8Tier(blank(2)).modes[0].entries
+    expect(two).toHaveLength(entries.length)
+    expect(two.filter((e) => e.sourceName === 'Name missing at the source').map((e) => e.tier)).toEqual(['SS', 'SS'])
+    expect(() => parseGame8Tier(blank(3))).toThrow(/Game8.*3/)
+  })
   it('throws on empty html', () => {
     expect(() => parseGame8Tier('<html></html>')).toThrow()
   })
-  it('throws when fewer than 20 entries (plausibility)', () => {
+  it('throws when fewer than 70 entries (plausibility)', () => {
     const tiny = '<table><tr><th>Tier</th><th>Characters</th></tr><tr><th>S Tier</th><td><a class="a-link" href="x"><img alt="Star Rail - Kafka"></a></td></tr></table>'
     expect(() => parseGame8Tier(tiny)).toThrow()
+    const rows = html.split(/(?=<tr)/)
+    const lost = rows.findIndex((r) => /alt="S\+ Tier"/.test(r))
+    expect(() => parseGame8Tier(rows.filter((_, i) => i !== lost).join(''))).toThrow(/at least 70/)
   })
   it('every sourceName matches a character (with HSR_ALIASES)', () => {
     const missing = [...new Set(entries.map((e) => e.sourceName))].filter((n) => !matchCharacter(n, chars, HSR_ALIASES))

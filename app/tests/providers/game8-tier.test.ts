@@ -32,14 +32,38 @@ describe('readGame8Tables', () => {
     ])
   })
 
-  it('gives the modes in the order asked for and leaves out those that are missing or empty', () => {
-    const page = table('Stun', row('S Tier', ['A'])) + table('All', row('S Tier', ['B'])) + table('Empty', row('S Tier', []))
-    const specs = [spec(/^Tier All$/, 'Overall'), spec(/^Tier Empty$/, 'Empty'), spec(/^Tier Gone$/, 'Gone'), spec(/^Tier Stun$/, 'Stun')]
+  it('gives the modes in the order asked for', () => {
+    const page = table('Stun', row('S Tier', ['A'])) + table('All', row('S Tier', ['B']))
+    const specs = [spec(/^Tier All$/, 'Overall'), spec(/^Tier Stun$/, 'Stun')]
     expect(readGame8Tables(page, specs).map((m) => m.mode)).toEqual(['Overall', 'Stun'])
   })
 
-  it('skips rows without a tier and pictures without a name, and takes no picture address', () => {
-    const page = table('All', row('', ['A']) + row('S Tier', ['', 'Game - ', 'B']))
+  it('throws when a mode asked for is missing or empty', () => {
+    const page = table('All', row('S Tier', ['B'])) + table('Empty', row('S Tier', []))
+    const all = spec(/^Tier All$/, 'Overall')
+    expect(() => readGame8Tables(page, [all, spec(/^Tier Gone$/, 'Gone')])).toThrow(/Game8.*Gone/)
+    expect(() => readGame8Tables(page, [all, spec(/^Tier Empty$/, 'Empty')])).toThrow(/Game8.*Empty/)
+  })
+
+  it.each(['', '<img alt="">', '<img alt=""> Tier 1', '<img alt="Icon"> S Tier', 'Best', 'Tier'])(
+    'throws when the label over characters is "%s"',
+    (label) => {
+      const page = table('All', row('S Tier', ['A']) + row(label, ['B']))
+      expect(() => readGame8Tables(page, [spec(/^Tier All$/, 'Overall')])).toThrow(/Game8.*tier label/)
+    }
+  )
+
+  it('keeps one or two characters without a name in their tier and refuses more', () => {
+    const page = (n: number): string => table('All', row('S Tier', ['A']) + row('A Tier', Array(n).fill('Game - ')))
+    const specs = [spec(/^Tier All$/, 'Overall')]
+    expect(readGame8Tables(page(2), specs)[0].entries.slice(1)).toEqual(
+      Array(2).fill({ characterId: null, sourceName: 'Name missing at the source', tier: 'A' })
+    )
+    expect(() => readGame8Tables(page(3), specs)).toThrow(/Game8.*3/)
+  })
+
+  it('skips rows without characters, and takes no picture address', () => {
+    const page = table('All', row('Note', []) + row('S Tier', ['B']))
     expect(readGame8Tables(page, [spec(/^Tier All$/, 'Overall')])).toEqual([
       { mode: 'Overall', tiers: ['S'], entries: [{ characterId: null, sourceName: 'B', tier: 'S' }] }
     ])
