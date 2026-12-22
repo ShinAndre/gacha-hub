@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { isStale } from '../../src/shared/freshness'
 
 const now = '2026-12-17T12:00:00Z'
-const ago = (d: number) => new Date(Date.parse(now) - d * 24 * 3600 * 1000).toISOString()
+const ago = (d: number): string => new Date(Date.parse(now) - d * 24 * 3600 * 1000).toISOString()
 
 describe('isStale', () => {
   it('31 days old is stale', () => expect(isStale(ago(31), now)).toBe(true))

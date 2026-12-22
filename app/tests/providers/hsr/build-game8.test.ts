@@ -117,7 +117,7 @@ describe('getBuild', () => {
     const r = await h.getBuild('zzz' as never, '1005')
     expect(r.state.state).toBe('error')
     expect(r.state.error).toMatch(/not available/)
-    expect((await h.getBuild('arknights', '1005')).state.error).toMatch(/not available/)
+    expect((await h.getBuild('arknights' as never, '1005')).state.error).toMatch(/not available/)
     expect(f).not.toHaveBeenCalled()
   })
   it('unknown characterId: error, no network', async () => {

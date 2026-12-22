@@ -1,4 +1,5 @@
 import * as cheerio from 'cheerio'
+import type { AnyNode, Element } from 'domhandler'
 import { fetchText } from '../../http'
 import type { CodeReport } from '../../../shared/codes'
 import type { Provider } from '../types'
@@ -14,19 +15,19 @@ const SOURCE_NAME = 'PocketGamer'
  */
 export function parsePocketgamerCodes(html: string): CodeReport {
   const $ = cheerio.load(html)
-  const section = (re: RegExp): cheerio.Cheerio<any> | null => {
+  const section = (re: RegExp): cheerio.Cheerio<Element> | null => {
     const h = $('h2, h3').filter((_, e) => re.test($(e).text())).first()
     return h.length ? h : null
   }
-  const items = (h: cheerio.Cheerio<any>): { code: string; rewards: string }[] => {
+  const items = (h: cheerio.Cheerio<Element>): { code: string; rewards: string }[] => {
     const out: { code: string; rewards: string }[] = []
     let n = h.next()
     while (n.length && !/^h[1-6]$/i.test(n.prop('tagName') ?? '')) {
       n.find('li').each((_, li) => {
         const strong = $(li).children('strong').first()
-        const code = strong.text().replace(/[\s ]+/g, ' ').replace(/\s*[-–—]\s*$/, '').trim()
+        const code = strong.text().replace(/\s+/g, ' ').replace(/\s*[-–—]\s*$/, '').trim()
         if (!/^[A-Za-z0-9]+$/.test(code)) return
-        const rewards = $(li).text().replace(strong.text(), '').replace(/[\s ]+/g, ' ').trim()
+        const rewards = $(li).text().replace(strong.text(), '').replace(/\s+/g, ' ').trim()
         out.push({ code, rewards })
       })
       n = n.next()
@@ -34,12 +35,12 @@ export function parsePocketgamerCodes(html: string): CodeReport {
     return out
   }
   // Expired codes are a bare text node "A I B I C" between the heading and the next heading.
-  const expiredCodes = (h: cheerio.Cheerio<any>): string[] => {
+  const expiredCodes = (h: cheerio.Cheerio<Element>): string[] => {
     const out: string[] = []
-    let n = h[0].nextSibling
-    while (n && !(n.type === 'tag' && /^h[1-6]$/i.test((n as any).name))) {
-      const text = n.type === 'text' ? (n as any).data : $(n).text()
-      for (const part of String(text).split(/\sI\s/)) {
+    let n: AnyNode | null = h[0].nextSibling
+    while (n && !(n.type === 'tag' && /^h[1-6]$/i.test(n.name))) {
+      const text = n.type === 'text' ? n.data : $(n).text()
+      for (const part of text.split(/\sI\s/)) {
         const t = part.trim()
         if (/^[A-Za-z0-9]+$/.test(t)) out.push(t)
       }

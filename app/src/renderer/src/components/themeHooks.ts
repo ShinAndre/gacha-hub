@@ -55,6 +55,8 @@ export function useBuildVariant(build: Build): {
 }
 
 /** Source / mode switch, rows with "Other", disagreement notes and unrated characters. */
+// The return type is the list of what the tier view needs.
+// eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 export function useTierView(tiers: TierList[], sources: SourceState[] | undefined, characters: Character[]) {
   const [src, setSrc] = useState(0)
   const [mode, setMode] = useState(0)

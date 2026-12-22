@@ -63,7 +63,7 @@ describe('hsrTierGame8', () => {
 })
 
 describe('Trailblazer / March 7th aliases', () => {
-  const nm = (s: string) => matchCharacter(s, chars, HSR_ALIASES)?.name
+  const nm = (s: string): string | undefined => matchCharacter(s, chars, HSR_ALIASES)?.name
   it('Game8 element names and Beebom path names land on the same form', () => {
     expect(nm('Trailblazer (Ice)')).toBe('Trailblazer (Remembrance)')
     expect(nm('Remembrance Trailblazer')).toBe('Trailblazer (Remembrance)')
