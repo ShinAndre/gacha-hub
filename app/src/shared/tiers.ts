@@ -61,20 +61,30 @@ function ratings(tl: TierList): Ratings {
   })
 }
 
+/** Rating of a character in the list as a whole: its Overall mode or, when it only has roles, the best of them. */
+function overall(list: Ratings, id: string): Rating | undefined {
+  const main = list.find((m) => m.mode === 'Overall')
+  const rated = (main ? [main] : list).flatMap((m) => m.byId.get(id) ?? [])
+  return rated.reduce<Rating | undefined>((best, r) => (best && best.level >= r.level ? best : r), undefined)
+}
+
 /**
  * The two ratings of a character that can be compared: from the first mode with the same name where both
- * lists rate it, otherwise from the main (first) mode of each. Null when there are none.
+ * lists rate it. Lists without any mode in common are compared as a whole. Null when they share modes but
+ * rate the character in different ones: those opinions are about different roles.
  */
 function comparable(a: Ratings, b: Ratings, id: string): [Rating, Rating] | null {
-  const pair = (x?: Ratings[number], y?: Ratings[number]): [Rating, Rating] | null => {
-    const [p, q] = [x?.byId.get(id), y?.byId.get(id)]
-    return p && q ? [p, q] : null
-  }
+  let shared = false
   for (const m of a) {
-    const same = pair(m, b.find((n) => n.mode === m.mode))
-    if (same) return same
+    const other = b.find((n) => n.mode === m.mode)
+    if (!other) continue
+    shared = true
+    const [p, q] = [m.byId.get(id), other.byId.get(id)]
+    if (p && q) return [p, q]
   }
-  return pair(a[0], b[0])
+  if (shared) return null
+  const [p, q] = [overall(a, id), overall(b, id)]
+  return p && q ? [p, q] : null
 }
 
 /** Per disagreeing character, the compared tiers: `shown[i][j]` is the tier of list j when compared with list i. */

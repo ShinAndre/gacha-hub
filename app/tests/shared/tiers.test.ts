@@ -112,16 +112,21 @@ describe('disagreements between lists with several modes', () => {
     expect(disagreementNotes([a, c], 0)('1')).toBe('Beebom: C')
     expect(disagreementNotes([a, c], 1)('1')).toBe('Game8: A')
   })
-  it('without a shared mode compares the main one of each', () => {
-    const a = list('Game8', { Overall: [['Alpha', 'SS'], ['Beta', 'S']], DPS: [['Beta', 'C']] })
-    const b = list('Beebom', { All: [['Alpha', 'A'], ['Beta', 'S']], Tank: [['Alpha', 'SS']] })
-    expect(flagged(a, b)).toEqual(['1'])
+  it('without any shared mode, the best role stands for the whole list', () => {
+    const a = list('Game8', { DPS: [['Alpha', 'C']], Overall: [['Alpha', 'SS'], ['Beta', 'S'], ['Gamma', 'C']] })
+    const b = list('Beebom', { Tank: [['Alpha', 'B'], ['Beta', 'C']], Support: [['Alpha', 'A'], ['Beta', 'S'], ['Gamma', 'S']] })
+    const c = { ...a, modes: a.modes.slice(1) }
+    for (const [x, y] of [[a, b], [c, b], [b, c]]) expect(flagged(x, y).sort()).toEqual(['1', '3'])
     expect(disagreementNotes([a, b], 0)('1')).toBe('Beebom: A')
+    expect(disagreementNotes([a, b], 1)('1')).toBe('Game8: SS')
   })
-  it('a character rated only in modes that differ is not flagged', () => {
-    const a = list('Game8', { Overall: [['Beta', 'S']], DPS: [['Alpha', 'SS']] })
-    const b = list('Beebom', { All: [['Beta', 'S']], Support: [['Alpha', 'C']] })
+  it('lists that share modes but rate a character in different ones do not disagree', () => {
+    const a = list('Game8', { Overall: [['Beta', 'S']], Guard: [['Alpha', 'SS']], Medic: [['Gamma', 'S']] })
+    const b = list('Beebom', { Overall: [['Alpha', 'C']], Guard: [['Beta', 'C']], Medic: [['Gamma', 'S'], ['Alpha', 'C']] })
     expect(flagged(a, b)).toEqual([])
+    const guards = list('Game8', { Guard: [['Alpha', 'SS']], Medic: [['Gamma', 'S']] })
+    const medics = list('Beebom', { Guard: [['Beta', 'C']], Medic: [['Alpha', 'C']] })
+    expect(flagged(guards, medics)).toEqual([])
   })
   it('Honkai Star Rail keeps its 15', () => {
     const fx = (n: string): string => readFileSync(join(__dirname, '../../fixtures/hsr', n), 'utf8')
