@@ -146,6 +146,17 @@ h3 {
 .relics small {
   color: var(--dim);
 }
+/* shown before any theme is known, so it uses none of their variables */
+.startup-error {
+  display: grid;
+  gap: 12px;
+  max-width: 640px;
+  margin: 15vh auto 0;
+  padding: 0 24px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
 .code-uncertain,
 .equip-warning,
 .form-error {

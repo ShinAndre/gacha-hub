@@ -63,6 +63,11 @@ describe.each(ALL)('%s', (theme) => {
     expect(container.querySelector('[class*="rarity"], [class*="stars"]')).toBeNull()
   })
 
+  it('rarity 6 shows six stars', () => {
+    const { container } = render(page({ ...bare, rarity: 6 }))
+    expect(container.querySelector('[aria-label="6 stars"]')!.textContent).toMatch(/^[★✦◆]{6}$/)
+  })
+
   it('no element and no path shows no "undefined"', () => {
     const { container } = render(page(bare))
     expect(container.innerHTML).not.toMatch(/undefined|null|NaN/)
