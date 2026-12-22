@@ -1,6 +1,7 @@
 import * as cheerio from 'cheerio'
 import type { AnyNode, Element } from 'domhandler'
 import { fetchText } from '../../http'
+import { outsideArticle } from '../page-date'
 import type { CodeReport } from '../../../shared/codes'
 import type { Provider } from '../types'
 import { CodeReportSchema } from '../../../shared/schemas'
@@ -56,7 +57,12 @@ export function parsePocketgamerCodes(html: string): CodeReport {
   const expired = expiredH ? expiredCodes(expiredH) : []
   if (expiredH && expired.length === 0) throw new Error('PocketGamer: expired section is empty (layout changed?)')
   const report: CodeReport = { source: SOURCE_NAME, active, expired }
-  const upd = $('strong, p').map((_, e) => $(e).text()).get().join('\n').match(/Updated on ([A-Za-z]+) (\d{1,2})(?:st|nd|rd|th)?,? (\d{4})([^\n]*)/i)
+  // The date stands between the title and the first list of codes.
+  const flow = $('h1, h2, h3, strong, p').not(outsideArticle($).find('*').addBack()).toArray()
+  const title = flow.findIndex((e) => $(e).is('h1'))
+  const codes = flow.findIndex((e, i) => i > title && (e === activeH[0] || e === expiredH?.[0]))
+  const head = title < 0 || codes < 0 ? [] : flow.slice(title, codes)
+  const upd = head.map((e) => $(e).text()).join('\n').match(/Updated on ([A-Za-z]+) (\d{1,2})(?:st|nd|rd|th)?,? (\d{4})([^\n]*)/i)
   if (upd) {
     const d = new Date(`${upd[1]} ${upd[2]}, ${upd[3]} 00:00:00 UTC`)
     if (!Number.isNaN(d.getTime())) report.sourceUpdated = d.toISOString().slice(0, 10)

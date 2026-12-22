@@ -16,6 +16,13 @@ describe('readPageDate', () => {
     expect(day(readPageDate(page(ld({ '@graph': [{ '@type': 'WebPage', dateModified: '2026-12-08' }, own] }))))).toBe('2026-12-07')
   })
 
+  it('an anchor or a final slash does not make it another page', () => {
+    const canonical = '<link rel="canonical" href="https://a.test/x">'
+    for (const url of ['https://a.test/x/', 'https://a.test/x#article', 'https://a.test/x/#article'])
+      expect(day(readPageDate(page(canonical + ld({ '@type': 'Article', url, dateModified: '2026-12-07' }))))).toBe('2026-12-07')
+    expect(readPageDate(page(canonical + ld({ '@type': 'Article', url: 'https://a.test/x?p=2', dateModified: '2026-12-07' })))).toBeUndefined()
+  })
+
   it('then the meta tag, then the itemprop', () => {
     const time = '<h1>T</h1><time itemprop="dateModified" datetime="2026-12-02T00:00:00Z"></time>'
     const meta = '<meta property="article:modified_time" content="2026-12-03T00:00:00Z">'
