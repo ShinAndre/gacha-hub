@@ -163,7 +163,7 @@ function Teams({ build, characters, ownedSet }: { build: Build; characters: Char
   )
 }
 
-/** Side panel of the open character. Remount (key) per character: selections and scroll start over. */
+/** Side panel of the open character. Remount (key) per character: selections, scroll and focus start over. */
 function Panel({
   character,
   build,
@@ -174,14 +174,19 @@ function Panel({
   characters,
   ownedSet
 }: Omit<DetailProps, 'onOpen'>): React.JSX.Element {
-  const traits = characterTraits(character)
+  const chips = [...characterTraits(character), ...(showcase?.sets ?? []).map((s) => `${s.name} (${s.num})`)]
+  const heading = useRef<HTMLHeadingElement>(null)
+  // Runs once per character (keyed): keyboard users land here instead of tabbing through the shelf.
+  useEffect(() => heading.current?.focus(), [])
   return (
     <aside className="coll-panel" aria-label={character.name} style={elementStyle(character.element)}>
       <Portrait character={character} />
       <header className="coll-head">
         <img src={toImgUrl(character.icon)} alt="" />
         <div>
-          <h2>{character.name}</h2>
+          <h2 ref={heading} tabIndex={-1}>
+            {character.name}
+          </h2>
           <p className="coll-dim" role="img" aria-label={`${character.rarity} stars`}>
             {'★'.repeat(character.rarity)}
           </p>
@@ -190,25 +195,25 @@ function Panel({
           )}
         </div>
       </header>
-      {traits.length > 0 ? (
+      <button type="button" className="coll-button coll-own" aria-pressed={owned} onClick={onToggleOwned}>
+        Owned
+      </button>
+      {chips.length > 0 ? (
         <ul className="coll-chips">
-          {traits.map((t) => (
+          {chips.map((t) => (
             <li key={t}>{t}</li>
           ))}
         </ul>
       ) : (
         <p className="coll-missing">{MISSING}</p>
       )}
-      <button type="button" className="coll-button coll-own" aria-pressed={owned} onClick={onToggleOwned}>
-        Owned
-      </button>
-      <BuildBlock character={character} build={build} buildState={buildState} />
-      {build && <Teams build={build} characters={characters} ownedSet={ownedSet} />}
       {showcase && (
         <section className="coll-equip" aria-label="Your equipment">
-          <EquipPanel character={showcase} recommended={build} relicLayout="table" />
+          <EquipPanel character={showcase} recommended={build} relicLayout="table" embedded />
         </section>
       )}
+      <BuildBlock character={character} build={build} buildState={buildState} />
+      {build && <Teams build={build} characters={characters} ownedSet={ownedSet} />}
     </aside>
   )
 }

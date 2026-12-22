@@ -130,23 +130,64 @@ describe('collezione CharacterDetail', () => {
     expect(screen.getAllByText('not listed by the source')).toHaveLength(7)
   })
 
-  it('opening another character resets the variant, the portrait fallback and the equipment variant', () => {
+  it('with a showcase the own equipment comes right after the chips, before build and teams', () => {
+    const { container } = detail({ showcase: worn })
+    const regions = (): (string | null)[] =>
+      [...container.querySelectorAll('.coll-panel > section')].map((s) => s.getAttribute('aria-label'))
+    expect(regions()).toEqual(['Your equipment', 'Recommended build', 'Recommended teams'])
+    expect(container.querySelector('.coll-chips')!.nextElementSibling!.getAttribute('aria-label')).toBe('Your equipment')
+    const equip = within(screen.getByRole('region', { name: 'Your equipment' }))
+    expect(equip.getAllByRole('heading').map((h) => h.textContent)).toEqual(['Light cone', 'Final stats', 'Relics', 'Traces'])
+    cleanup()
+    const plain = detail().container
+    expect(plain.querySelector('.coll-chips')!.nextElementSibling!.getAttribute('aria-label')).toBe('Recommended build')
+  })
+
+  it('chips list the active sets with their counts', () => {
+    const { container } = detail({ showcase: worn })
+    const chips = [...container.querySelectorAll('.coll-chips li')].map((c) => c.textContent)
+    expect(worn.sets.length).toBeGreaterThan(0)
+    expect(chips).toEqual(['Nihility', 'Lightning', ...worn.sets.map((s) => `${s.name} (${s.num})`)])
+  })
+
+  it('shows name and recommended build once, and still warns about a different set', () => {
+    const text = 'Different set from the recommended build'
+    const withSets = (sets: string[]): Build => ({ ...kafkaBuild, variants: kafkaBuild.variants.map((v) => ({ ...v, sets })) })
+    detail({ showcase: worn, build: withSets(['Another Set']) })
+    expect(screen.getAllByRole('heading', { name: 'Kafka' })).toHaveLength(1)
+    expect(screen.getAllByRole('heading', { name: 'Recommended build' })).toHaveLength(1)
+    expect(screen.getAllByRole('button', { name: 'DoT DPS' })).toHaveLength(1)
+    expect(within(screen.getByRole('region', { name: 'Your equipment' })).getByText(text)).toBeTruthy()
+    cleanup()
+    detail({ showcase: worn, build: withSets([worn.sets[0].name]) })
+    expect(screen.queryByText(text)).toBeNull()
+  })
+
+  it('focuses the panel heading when a character opens, not when its data refreshes', () => {
+    const { rerender } = detail({ build: null, buildState: null })
+    const heading = screen.getByRole('heading', { level: 2, name: 'Kafka' })
+    expect(heading.getAttribute('tabindex')).toBe('-1')
+    expect(document.activeElement).toBe(heading)
+    const own = screen.getByRole('button', { name: 'Owned' })
+    own.focus()
+    rerender(element({ showcase: worn, owned: new Set([kafka.id]) }))
+    expect(document.activeElement).toBe(own)
+    rerender(element({ character: swan }))
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: 'Black Swan' }))
+  })
+
+  it('opening another character resets the variant and the portrait fallback', () => {
     const { rerender } = detail({ showcase: worn })
     const pressed = (name: string): string | null => {
       const group = screen.getByRole('group', { name: 'Build variants' })
       return within(group).getByRole('button', { name }).getAttribute('aria-pressed')
     }
-    const wornVariant = (): string | null | undefined =>
-      document.querySelector('.equip-panel .variant-select [aria-current]')?.textContent
     fireEvent.click(within(screen.getByRole('group', { name: 'Build variants' })).getByRole('button', { name: 'DoT DPS' }))
-    fireEvent.click(within(document.querySelector('.equip-panel') as HTMLElement).getByRole('button', { name: 'DoT DPS' }))
     fireEvent.error(screen.getByAltText('Portrait of Kafka'))
     expect(pressed('DoT DPS')).toBe('true')
-    expect(wornVariant()).toBe('DoT DPS')
     rerender(element({ character: swan, build: { ...kafkaBuild, characterId: swan.id }, showcase: { ...worn, id: swan.id, name: swan.name } }))
     expect(pressed('DoT Support')).toBe('true')
     expect(pressed('DoT DPS')).toBe('false')
-    expect(wornVariant()).toBe('DoT Support')
     expect(screen.getByAltText('Portrait of Black Swan').getAttribute('src')).toBe(toImgUrl(portraitUrl(swan)))
   })
 

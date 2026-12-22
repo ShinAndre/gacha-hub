@@ -204,6 +204,14 @@ describe('EquipPanel', () => {
     render(<EquipPanel character={kafka} recommended={b} />)
     expect(screen.queryByText('Different set from the recommended build')).toBeNull()
   })
+  it.each(['list', 'table'] as const)('a relic without substats says so (%s)', (relicLayout) => {
+    const bare = { ...kafka, relics: [{ ...kafka.relics[0], subs: [] }] }
+    const { container } = render(
+      <EquipPanel character={bare} recommended={build([variant('A', ['S'])])} relicLayout={relicLayout} />
+    )
+    const relics = container.querySelector(relicLayout === 'table' ? '.relic-table' : '.relics')!
+    expect(relics.textContent).toContain('not listed by the source')
+  })
   it('without build shows missing text', () => {
     render(<EquipPanel character={kafka} recommended={null} />)
     expect(screen.getByText('not listed by the source')).toBeTruthy()
