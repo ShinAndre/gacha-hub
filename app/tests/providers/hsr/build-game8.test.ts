@@ -9,6 +9,7 @@ import { providersFor } from '../../../src/main/providers/registry'
 import { createHandlers } from '../../../src/main/ipc'
 import { writeCache } from '../../../src/main/cache'
 import { HttpError } from '../../../src/main/http'
+import { buildVariants } from '../../../src/shared/builds'
 import { HSR_ALIASES, matchCharacter } from '../../../src/shared/names'
 import { BuildSchema } from '../../../src/shared/schemas'
 
@@ -96,7 +97,11 @@ describe('getBuild', () => {
   afterEach(async () => {
     if (dir) await rm(dir, { recursive: true, force: true })
   })
-  const make = async (fetchText: (u: string) => Promise<string>, seed = true) => {
+  const make = async (
+    fetchText: (u: string) => Promise<string>,
+    seed = true,
+    over: Partial<Parameters<typeof createHandlers>[0]> = {}
+  ): Promise<ReturnType<typeof createHandlers>> => {
     dir = await mkdtemp(join(tmpdir(), 'gh-build-'))
     const cacheDir = join(dir, 'cache')
     if (seed) {
@@ -104,7 +109,7 @@ describe('getBuild', () => {
       await writeCache(cacheDir, { providerId: 'hsr.characters', sourceUrl: 'x', fetchedAt: at, data: chars })
       await writeCache(cacheDir, { providerId: 'hsr.buildindex.game8', sourceUrl: 'x', fetchedAt: at, data: index })
     }
-    return createHandlers({ userData: dir, getWindow: () => null, providers: [], fetchText }, async () => {})
+    return createHandlers({ userData: dir, getWindow: () => null, providers: [], fetchText, ...over }, async () => {})
   }
   it('unknown game: error, no network', async () => {
     const f = vi.fn()
@@ -149,6 +154,29 @@ describe('getBuild', () => {
     expect(r.state.fetchedAt).toBe(ok.state.fetchedAt)
     expect(r.state.error).toBeTruthy()
     expect(r.data?.weapons).toContain('Patience Is All You Need')
+  })
+  it('a saved build is checked: one from before variants opens, a broken one is not used', async () => {
+    const h = await make(vi.fn().mockRejectedValue(new HttpError('HTTP 403', KAFKA_URL, 403)))
+    const { variants, ...old } = parseGame8Build(kafkaHtml, '1005', KAFKA_URL)
+    const save = (data: unknown): Promise<void> =>
+      writeCache(join(dir, 'cache'), {
+        providerId: 'hsr.build.1005',
+        sourceUrl: KAFKA_URL,
+        fetchedAt: '2026-12-01T00:00:00.000Z',
+        data
+      })
+    await save({ ...old, weapons: 'one' })
+    expect(await h.getBuild('hsr', '1005')).toMatchObject({ state: { state: 'error' }, data: null })
+    await save(old)
+    const r = await h.getBuild('hsr', '1005')
+    expect(r.state.state).toBe('saved')
+    expect(buildVariants(r.data!)[0].weapons).toEqual(variants[0].weapons)
+  })
+  it('a build that cannot be saved is shown, now and when it is opened again', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const h = await make(async () => kafkaHtml, true, { writeCache: async () => Promise.reject(new Error('disk full')) })
+    for (let i = 0; i < 2; i++) expect((await h.getBuild('hsr', '1005')).state.state).toBe('fresh')
+    vi.restoreAllMocks()
   })
   it('failed fetch with no cache: error', async () => {
     const f = vi.fn().mockRejectedValue(new HttpError('HTTP 403', KAFKA_URL, 403))

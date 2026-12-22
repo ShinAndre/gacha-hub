@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { normalizeName, matchCharacter } from '../../src/shared/names'
+import { HSR_ALIASES, normalizeName, matchCharacter } from '../../src/shared/names'
 import type { Character } from '../../src/shared/types'
 
 const mk = (id: string, name: string): Character => ({
@@ -20,11 +20,18 @@ describe('normalizeName', () => {
 describe('matchCharacter', () => {
   it('matches directly', () => {
     expect(matchCharacter('Kafka', chars)?.id).toBe('1005')
-    expect(matchCharacter('topaz and numby'.replace('and', '&'), chars)?.id).toBe('1112')
+    expect(matchCharacter('topaz & numby', chars)?.id).toBe('1112')
   })
   it('matches via alias', () => {
     const aliases = { imbibitorlunae: 'danhengimbibitorlunae' }
     expect(matchCharacter('Imbibitor Lunae', chars, aliases)?.id).toBe('1213')
+  })
+  it('Honkai Star Rail aliases never pick a character of another game', () => {
+    const zzz = ['Nova Scott', 'Topazia', 'Ellen'].map((name, i) => ({ ...mk(String(i), name), game: 'zzz' as const }))
+    for (const alias of Object.keys(HSR_ALIASES)) expect(matchCharacter(alias, zzz, HSR_ALIASES)).toBeNull()
+    // a character really called like that is found by its own name
+    const nova = { ...mk('9', 'Nova'), game: 'zzz' as const }
+    expect(matchCharacter('Nova', [...zzz, nova], HSR_ALIASES)).toBe(nova)
   })
   it('returns null for input that normalizes to empty', () => {
     const withSymbol = [...chars, mk('9', '★')]

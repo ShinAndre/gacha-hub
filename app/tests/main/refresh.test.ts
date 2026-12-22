@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { z } from 'zod'
@@ -47,7 +47,7 @@ describe('runProvider', () => {
     expect(r.state.kind).toBe('tier')
     expect(r.state.label).toBe('Fake')
     expect(r.data).toEqual({ entries: ['a'] })
-    const c = await readCache<D>(dir, 'fake')
+    const c = await readCache(dir, 'fake', schema)
     expect(c?.fetchedAt).toBe('2026-12-15T10:00:00.000Z')
     expect(c?.sourceUrl).toBe('https://fake.test')
     expect(c?.data).toEqual({ entries: ['a'] })
@@ -102,10 +102,27 @@ describe('runProvider', () => {
     expect((await readFile(file)).equals(before)).toBe(true)
   })
 
+  it('a saved copy that no longer fits the schema is not used', async () => {
+    const old = { providerId: 'fake', sourceUrl: 'x', fetchedAt: '2026-01-01T00:00:00.000Z', data: { entries: 'old' } }
+    await writeCache(dir, old)
+    const offline = mk(async () => Promise.reject(new Error('offline')))
+    expect(await runProvider(offline, dir, fixedNow)).toMatchObject({ state: { state: 'error' }, data: null })
+  })
+
+  it('fresh data is delivered also when it cannot be saved', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const notAFolder = join(dir, 'file')
+    await writeFile(notAFolder, 'x')
+    const r = await runProvider(mk(async () => ({ entries: ['a'] })), notAFolder, fixedNow)
+    expect(r).toMatchObject({ state: { state: 'fresh' }, data: { entries: ['a'] } })
+    expect(log).toHaveBeenCalled()
+    log.mockRestore()
+  })
+
   it('schema failure with no cache is error and writes nothing', async () => {
     const r = await runProvider(mk(async () => ({ entries: [] })), dir, fixedNow)
     expect(r.state.state).toBe('error')
-    expect(await readCache(dir, 'fake')).toBeNull()
+    expect(await readCache(dir, 'fake', schema)).toBeNull()
   })
 })
 
@@ -119,6 +136,18 @@ describe('refreshGame / refreshAll', () => {
     ] as Provider<unknown>[]
     await refreshGame('hsr', ps, dir, (s) => seen.push(s.providerId))
     expect(seen.sort()).toEqual(['a', 'b'])
+  })
+
+  it('one failing provider does not stop the others', async () => {
+    const seen: Record<string, string> = {}
+    const ps = [
+      mk(async () => Promise.reject(new Error('down')), { id: 'a' }),
+      mk(() => { throw new Error('bug') }, { id: 'b' }),
+      mk(async () => ({ entries: ['c'] }), { id: 'c' }),
+      mk(async () => ({ entries: ['z'] }), { id: 'z', game: 'zzz' })
+    ] as Provider<unknown>[]
+    await refreshAll(['hsr', 'zzz'], 'hsr', ps, dir, (s) => (seen[s.providerId] = s.state))
+    expect(seen).toEqual({ a: 'error', b: 'error', c: 'fresh', z: 'fresh' })
   })
 
   it('refreshAll orders current game first', async () => {

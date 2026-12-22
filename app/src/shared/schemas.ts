@@ -12,6 +12,8 @@ export const SourceStateSchema = z.object({
   error: z.string().optional()
 })
 
+// The type is what zod infers from `data`.
+// eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 export const CachedSchema = <T extends z.ZodType>(data: T) =>
   z.object({
     providerId: z.string(),
@@ -33,11 +35,13 @@ export const CharacterSchema = z.object({
 })
 export const CharacterListSchema = z.array(CharacterSchema).min(1)
 
+const TierLabelSchema = z.string().regex(/\S/, 'empty tier label')
+
 export const TierEntrySchema = z.object({
   characterId: z.string().nullable(),
   sourceName: z.string(),
   sourceIcon: z.string().optional(),
-  tier: z.string(),
+  tier: TierLabelSchema,
   role: z.string().optional()
 })
 
@@ -50,7 +54,7 @@ export const TierListSchema = z.object({
     .array(
       z.object({
         mode: z.string(),
-        tiers: z.array(z.string()),
+        tiers: z.array(TierLabelSchema),
         entries: z.array(TierEntrySchema).min(1)
       })
     )
@@ -81,6 +85,9 @@ export const BuildSchema = z.object({
   summary: z.string(),
   sourceUpdated: z.string().optional()
 })
+
+/** Builds cached before `variants` existed: buildVariants() makes one from the other fields. */
+export const CachedBuildSchema = BuildSchema.extend({ variants: z.array(BuildVariantSchema).default([]) })
 
 export const CodeSchema = z.object({
   code: z.string(),

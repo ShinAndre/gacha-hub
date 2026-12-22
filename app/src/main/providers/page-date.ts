@@ -1,15 +1,62 @@
+import * as cheerio from 'cheerio'
 import { parseSourceDate } from '../../shared/freshness'
 
+type Json = Record<string, unknown>
+const isRecord = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v)
+const text = (v: unknown): string | undefined => (typeof v === 'string' ? v : undefined)
+
+/** Top-level objects of a JSON-LD script; what is nested in them (comments, lists) describes other things. */
+function ldNodes(source: string): Json[] {
+  try {
+    const root = JSON.parse(source) as unknown
+    const list = Array.isArray(root) ? root : isRecord(root) && Array.isArray(root['@graph']) ? root['@graph'] : [root]
+    return list.filter(isRecord)
+  } catch {
+    return []
+  }
+}
+
+/** Address of the page a JSON-LD article is about, when it says so. */
+function ldAddress(node: Json): string | undefined {
+  const page = node.mainEntityOfPage
+  return text(node.url) ?? (isRecord(page) ? (text(page.url) ?? text(page['@id'])) : text(page))
+}
+
 /**
- * Date a page declares for its last update: JSON-LD/meta `dateModified` first,
- * then a visible label ("Last updated on: …", "Updated: …"). ISO UTC or undefined.
+ * Date the article itself declares for its last update, as ISO UTC, or undefined: its JSON-LD `dateModified`,
+ * its meta tag or `itemprop`, then the label under its title ("Last updated on: …", "Updated: …").
+ * Dates in comments, related articles or the body text do not count.
  */
 export function readPageDate(html: string): string | undefined {
-  const ld = /"dateModified"\s*:\s*"([^"]+)"/.exec(html)
-  const fromLd = parseSourceDate(ld?.[1])
-  if (fromLd) return fromLd
-  const label = /(?:Last updated on|Updated)\s*:\s*([A-Za-z]+\.? \d{1,2},? \d{4})/i.exec(html)
-  return parseSourceDate(label?.[1])
+  const $ = cheerio.load(html)
+  const canonical = $('link[rel="canonical"]').attr('href')
+  const nodes = $('script[type="application/ld+json"]')
+    .toArray()
+    .flatMap((s) => ldNodes($(s).text()))
+    .filter((n) => {
+      const address = ldAddress(n)
+      return !canonical || !address || address === canonical
+    })
+  for (const type of [/(Article|Posting)$/, /Page$/]) {
+    for (const n of nodes) {
+      const date = [n['@type']].flat().some((t) => type.test(String(t))) && parseSourceDate(text(n.dateModified))
+      if (date) return date
+    }
+  }
+  const title = $('h1').first()
+  $('aside, nav, footer, [id*="comment" i], [class*="comment" i], [class*="related" i]')
+    // some sites put such a class on the whole page
+    .filter((_, e) => $(e).find(title).length === 0 && !$(e).is('body'))
+    .remove()
+  const declared =
+    parseSourceDate($('meta[property="article:modified_time"]').attr('content')) ??
+    parseSourceDate($('time[itemprop="dateModified"]').first().attr('datetime'))
+  if (declared) return declared
+  const page = $.html()
+  const start = page.search(/<h1[\s>]/i)
+  if (start < 0) return undefined
+  const head = cheerio.load(page.slice(start).split(/<h2[\s>]/i)[0]).text()
+  return parseSourceDate(/(?:Last updated on|Updated)\s*:\s*([A-Za-z]+\.? \d{1,2},? \d{4})/i.exec(head)?.[1])
 }
 
 export const MIN_ENTRIES = 20

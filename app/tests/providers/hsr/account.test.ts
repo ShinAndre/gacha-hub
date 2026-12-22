@@ -31,6 +31,20 @@ describe('parseMihomo', () => {
     expect(k.icon).toMatch(/^https:\/\/raw\.githubusercontent\.com\/Mar-7th\/StarRailRes\/master\/icon\//)
     expect(k.skills.every((s) => s.max > 1)).toBe(true)
   })
+  it('rounds final stats the way Mihomo shows them', () => {
+    // Mihomo gives base and bonus apart, each with the text it shows: alone, each must come out the same.
+    let checked = 0
+    for (const part of ['attributes', 'additions'] as const) {
+      const other = part === 'attributes' ? 'additions' : 'attributes'
+      const alone = parseMihomo({ ...raw, characters: raw.characters.map((c) => ({ ...c, [other]: [] })) }, UID)
+      raw.characters.forEach((c, i) => {
+        const shown = c[part].map((s) => [s.field, s.display])
+        expect(alone.characters[i].finalStats.map((s) => [s.field, s.display])).toEqual(shown)
+        checked += shown.length
+      })
+    }
+    expect(checked).toBeGreaterThan(80)
+  })
   it('throws on bad shape', () => {
     expect(() => parseMihomo({}, UID)).toThrow()
   })
@@ -52,7 +66,10 @@ describe('linkAccount', () => {
     vi.restoreAllMocks()
     if (dir) await rm(dir, { recursive: true, force: true })
   })
-  const make = async (fetchJson: (u: string) => Promise<unknown>, writeCache?: unknown) => {
+  const make = async (
+    fetchJson: (u: string) => Promise<unknown>,
+    writeCache?: unknown
+  ): Promise<ReturnType<typeof createHandlers>> => {
     dir = await mkdtemp(join(tmpdir(), 'gh-acc-'))
     const h = createHandlers(
       { userData: dir, getWindow: () => null, providers: [], fetchJson: fetchJson as never, writeCache: writeCache as never },
@@ -91,6 +108,14 @@ describe('linkAccount', () => {
     expect(s.uid.hsr).toBe(UID)
     expect(s.owned.hsr).toContain('1102')
     expect(s.owned.hsr).toContain('1005')
+  })
+  it('a character marked by hand while linking is not lost', async () => {
+    const h = await make(async () => raw)
+    const [, s] = await Promise.all([h.linkAccount('hsr', UID), h.setOwned('hsr', '1102', true)])
+    expect(s.owned.hsr).toContain('1102')
+    const { owned } = await loadSettings(join(dir, 'settings.json'))
+    expect(owned.hsr).toEqual(expect.arrayContaining(['1102', '1005']))
+    expect(owned.hsr).toHaveLength(7)
   })
   it('404 -> saved with cache of same uid, settings untouched', async () => {
     const f = vi

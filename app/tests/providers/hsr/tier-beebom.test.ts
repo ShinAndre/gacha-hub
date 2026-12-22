@@ -37,6 +37,15 @@ describe('parseBeebomTier', () => {
     expect(tl.sourceUpdated).toBe('2026-12-07T04:55:20.000Z')
     expect(tl.version).toBe('4.7')
   })
+  it('skips rows that are not a tier and names listed twice', () => {
+    const names = Array.from({ length: 20 }, (_, i) => `Name ${i}`)
+    const row = (tier: string, list: string): string => `<tr><td>${tier}</td><td>${list}</td></tr>`
+    const page = `<table><tr><th>Tier</th><th>Characters</th></tr>${row('S', names.join(', '))}
+      ${row('Note', 'Ratings change, often')}${row('', 'x')}${row('B', ' , ')}${row('A+', 'New One, name  3, New One')}</table>`
+    const [mode] = parseBeebomTier(page).modes
+    expect(mode.tiers).toEqual(['S', 'A+'])
+    expect(mode.entries.map((e) => e.sourceName)).toEqual([...names, 'New One'])
+  })
   it('throws on empty html', () => {
     expect(() => parseBeebomTier('<html></html>')).toThrow()
   })
@@ -48,6 +57,15 @@ describe('parseBeebomTier', () => {
     const missing = [...new Set(entries.map((e) => e.sourceName))].filter((n) => !matchCharacter(n, chars, HSR_ALIASES))
     expect(missing.filter((n) => !NOT_IN_STARRAILRES.has(n))).toEqual([])
     for (const n of NOT_IN_STARRAILRES) expect(missing).toContain(n)
+  })
+  it('the schema refuses a mode without entries and an empty tier label', () => {
+    const [mode] = tl.modes
+    const valid = (m: object): boolean => TierListSchema.safeParse({ ...tl, modes: [mode, { ...mode, ...m }] }).success
+    expect(valid({})).toBe(true)
+    expect(valid({ entries: [] })).toBe(false)
+    expect(valid({ tiers: [...mode.tiers, ' '] })).toBe(false)
+    expect(valid({ entries: [{ ...mode.entries[0], tier: '' }] })).toBe(false)
+    expect(TierListSchema.safeParse({ ...tl, modes: [] }).success).toBe(false)
   })
 })
 

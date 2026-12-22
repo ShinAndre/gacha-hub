@@ -72,6 +72,51 @@ describe('settings hardening', () => {
     expect(s.uid).toEqual({ hsr: '1', zzz: '2' })
     expect(s.owned).toEqual({ hsr: ['a'], zzz: ['b'] })
   })
+  it('undefined in a patch changes nothing', async () => {
+    const f = join(dir, 's.json')
+    const before = await updateSettings(f, {
+      theme: 'jade',
+      uid: { hsr: '1' },
+      owned: { hsr: ['a'] },
+      music: { volume: 7, source: { hsr: 'local' } }
+    })
+    const patch = {
+      theme: undefined,
+      owned: undefined,
+      disabledProviders: undefined,
+      music: { volume: undefined, source: undefined }
+    }
+    expect(await updateSettings(f, patch)).toEqual(before)
+    expect(await updateSettings(f, { theme: undefined, music: undefined })).toEqual(before)
+    expect(await loadSettings(f)).toEqual(before)
+  })
+  it('a patch given as a function sees every earlier change', async () => {
+    const f = join(dir, 's.json')
+    const add = (id: string) => (cur: Settings) => ({ owned: { hsr: [...(cur.owned.hsr ?? []), id] } })
+    await Promise.all(['a', 'b', 'c'].map((id) => updateSettings(f, add(id))))
+    expect((await loadSettings(f)).owned.hsr).toEqual(['a', 'b', 'c'])
+  })
+  it('a queued task can queue another and wait for it', async () => {
+    const f = join(dir, 's.json')
+    const { enqueueSettings } = await import('../../src/main/settings')
+    const outer = enqueueSettings(async () => (await updateSettings(f, { theme: 'ruby' })).theme)
+    const later = updateSettings(f, { lastGame: 'zzz' })
+    expect(await outer).toBe('ruby')
+    expect(await later).toMatchObject({ theme: 'ruby', lastGame: 'zzz' })
+  })
+  it('work left running by a finished task takes its turn in the queue', async () => {
+    const f = join(dir, 's.json')
+    const { enqueueSettings } = await import('../../src/main/settings')
+    let left: Promise<Settings> | undefined
+    let go: () => void = () => {}
+    const gate = new Promise<void>((r) => (go = r))
+    await enqueueSettings(async () => {
+      left = gate.then(() => updateSettings(f, { uid: { hsr: '1' } }))
+    })
+    go()
+    await Promise.all([left, updateSettings(f, { uid: { zzz: '2' } })])
+    expect((await loadSettings(f)).uid).toEqual({ hsr: '1', zzz: '2' })
+  })
   it('concurrent updates all survive', async () => {
     const f = join(dir, 's.json')
     const games = ['hsr', 'zzz', 'ak', 'ef', 'bd2', 'sp', 'czn'] as const

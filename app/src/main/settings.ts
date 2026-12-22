@@ -1,8 +1,10 @@
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
-import { dirname, isAbsolute } from 'node:path'
+import { AsyncLocalStorage } from 'node:async_hooks'
+import { readFile } from 'node:fs/promises'
+import { isAbsolute } from 'node:path'
 import { z } from 'zod'
 import type { GameId } from '../shared/types'
 import type { MusicSource } from '../shared/music'
+import { writeFileAtomic } from './files'
 
 const THEME_IDS = ['cinematico', 'collezione', 'tattico', 'astral', 'jade', 'ruby'] as const
 
@@ -103,11 +105,25 @@ export async function loadSettings(file: string): Promise<Settings> {
 }
 
 let writeQueue: Promise<unknown> = Promise.resolve()
-let tmpCounter = 0
+/** Set while a queued task runs; `active` ends with it, for work the task left running. */
+const running = new AsyncLocalStorage<{ active: boolean }>()
 
-/** Serialize a task after previously queued settings operations. */
+/**
+ * Serialize a task after previously queued settings operations. Inside a queued task it runs at once:
+ * the queue is already held, and waiting for it would never end.
+ */
 export function enqueueSettings<T>(task: () => Promise<T>): Promise<T> {
-  const run = writeQueue.then(task, task)
+  if (running.getStore()?.active) return task()
+  const turn = { active: true }
+  const start = (): Promise<T> =>
+    running.run(turn, async () => {
+      try {
+        return await task()
+      } finally {
+        turn.active = false
+      }
+    })
+  const run = writeQueue.then(start, start)
   writeQueue = run.catch(() => undefined)
   return run
 }
@@ -124,34 +140,37 @@ export async function settingsSettled(): Promise<void> {
 }
 
 export function saveSettings(file: string, s: Settings): Promise<void> {
-  return enqueueSettings(async () => {
-    await mkdir(dirname(file), { recursive: true })
-    const tmp = `${file}.${process.pid}.${Date.now()}.${tmpCounter++}.tmp`
-    await writeFile(tmp, JSON.stringify(s, null, 2), 'utf8')
-    await rename(tmp, file)
-  })
+  return enqueueSettings(() => writeFileAtomic(file, JSON.stringify(s, null, 2)))
 }
 
-/** Validate patch, merge uid/owned/music per key, save. Atomic w.r.t. other updates. */
-export async function updateSettings(file: string, rawPatch: unknown): Promise<Settings> {
-  const patch = validatePatch(rawPatch)
+/** `over` on top of `base`; a key that is present but undefined changes nothing. */
+const merge = <T extends object>(base: T, over: Partial<T> = {}): T => ({
+  ...base,
+  ...Object.fromEntries(Object.entries(over).filter(([, v]) => v !== undefined))
+})
+
+/**
+ * Validate patch, merge uid/owned/music per key, save. Atomic w.r.t. other updates.
+ * A patch that depends on the current settings is a function of them, called inside the update.
+ */
+export async function updateSettings(
+  file: string,
+  rawPatch: object | ((cur: Settings) => SettingsPatch)
+): Promise<Settings> {
+  const given = typeof rawPatch === 'function' ? null : validatePatch(rawPatch)
   return enqueueSettings(async () => {
     const cur = await loadSettings(file)
+    const patch = given ?? validatePatch((rawPatch as (cur: Settings) => SettingsPatch)(cur))
     const next: Settings = {
-      ...cur,
-      ...patch,
-      uid: { ...cur.uid, ...(patch.uid ?? {}) },
-      owned: { ...cur.owned, ...(patch.owned ?? {}) },
+      ...merge(cur, patch as Partial<Settings>),
+      uid: merge(cur.uid, patch.uid),
+      owned: merge(cur.owned, patch.owned),
       music: {
-        ...cur.music,
-        ...patch.music,
-        source: { ...cur.music.source, ...patch.music?.source }
+        ...merge(cur.music, patch.music),
+        source: merge(cur.music.source, patch.music?.source)
       }
     }
-    await mkdir(dirname(file), { recursive: true })
-    const tmp = `${file}.${process.pid}.${Date.now()}.${tmpCounter++}.tmp`
-    await writeFile(tmp, JSON.stringify(next, null, 2), 'utf8')
-    await rename(tmp, file)
+    await saveSettings(file, next)
     return next
   })
 }

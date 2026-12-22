@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto'
-import { existsSync } from 'node:fs'
-import { mkdir, rename, writeFile } from 'node:fs/promises'
+import { open } from 'node:fs/promises'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { writeFileAtomic } from './files'
 import { fetchBuffer } from './http'
 
 export type FetchBuf = (url: string) => Promise<Buffer>
@@ -23,6 +23,41 @@ export function toImgUrl(remote: string): string {
   return `img://cache/${fileName(remote)}?src=${encodeURIComponent(remote)}`
 }
 
+const HEAD_BYTES = 1024
+
+/** Recognises an image by its first bytes: an error page sent with status 200 is not one. */
+export function isImage(data: Buffer): boolean {
+  const bytes = (from: number, to: number): string => data.toString('latin1', from, to)
+  if (bytes(0, 8) === '\x89PNG\r\n\x1a\n' || bytes(0, 3) === '\xff\xd8\xff') return true
+  if (/^GIF8[79]a$/.test(bytes(0, 6)) || /^ftypavi[fs]$/.test(bytes(4, 12))) return true
+  if (bytes(0, 4) === 'RIFF' && bytes(8, 12) === 'WEBP') return true
+  const text = data.toString('utf8', 0, HEAD_BYTES)
+  return /^\s*<(\?xml|!--|!doctype svg|svg)/i.test(text) && /<svg[\s>]/i.test(text)
+}
+
+async function isCached(path: string): Promise<boolean> {
+  try {
+    const file = await open(path)
+    try {
+      const { buffer, bytesRead } = await file.read(Buffer.alloc(HEAD_BYTES), 0, HEAD_BYTES, 0)
+      return isImage(buffer.subarray(0, bytesRead))
+    } finally {
+      await file.close()
+    }
+  } catch {
+    return false
+  }
+}
+
+const FAILURE_MEMORY = 5 * 60_000
+/** Failed downloads by path: a page asks for its images again at every render. */
+const failures = new Map<string, { at: number; error: unknown }>()
+
+/** A refresh tries the failed images again. */
+export function forgetImageFailures(): void {
+  failures.clear()
+}
+
 const inflight = new Map<string, Promise<{ path: string; fromCache: boolean }>>()
 
 export function resolveImage(
@@ -39,18 +74,24 @@ export function resolveImage(
   if (url.protocol !== 'https:') return Promise.reject(new Error(`only https is allowed: ${remote}`))
 
   const path = join(cacheDir, fileName(remote))
-  if (existsSync(path)) return Promise.resolve({ path, fromCache: true })
-
   const key = path
   const pending = inflight.get(key)
   if (pending) return pending.then((r) => ({ ...r, fromCache: true }))
 
   const p = (async () => {
-    const buf = await fetchBuf(remote)
-    await mkdir(cacheDir, { recursive: true })
-    const tmp = `${path}.${process.pid}.${Date.now()}.tmp`
-    await writeFile(tmp, buf)
-    await rename(tmp, path)
+    if (await isCached(path)) return { path, fromCache: true }
+    const failed = failures.get(path)
+    if (failed && Date.now() - failed.at < FAILURE_MEMORY) throw failed.error
+    let buf: Buffer
+    try {
+      buf = await fetchBuf(remote)
+      if (!isImage(buf)) throw new Error(`not an image: ${remote}`)
+    } catch (error) {
+      failures.set(path, { at: Date.now(), error })
+      throw error
+    }
+    failures.delete(path)
+    await writeFileAtomic(path, buf)
     return { path, fromCache: false }
   })()
   inflight.set(key, p)

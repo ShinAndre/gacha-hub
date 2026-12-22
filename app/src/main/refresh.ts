@@ -14,11 +14,14 @@ export async function runProvider<T>(
     const raw = await p.fetch()
     const data = p.schema.parse(raw)
     const fetchedAt = now().toISOString()
-    await writeCache(cacheDir, { providerId: p.id, sourceUrl: p.sourceUrl, fetchedAt, data })
+    // Without a copy on disk the data is still good for this session.
+    await writeCache(cacheDir, { providerId: p.id, sourceUrl: p.sourceUrl, fetchedAt, data }).catch((e) =>
+      console.error(`${p.id} not saved in the cache`, e)
+    )
     return { state: { ...base, state: 'fresh', fetchedAt }, data }
   } catch (e) {
     const error = msg(e)
-    const cached = await readCache<T>(cacheDir, p.id)
+    const cached = await readCache(cacheDir, p.id, p.schema)
     if (cached) {
       return { state: { ...base, state: 'saved', fetchedAt: cached.fetchedAt, error }, data: cached.data }
     }

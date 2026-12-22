@@ -38,11 +38,44 @@ function runSerialized<T>(url: string, task: () => Promise<T>): Promise<T> {
 
 type Body = 'text' | 'buffer'
 
+const MAX_REDIRECTS = 5
+const RETRY_DELAY = 500
+/** Longest wait a server may ask for: the other requests to that host are waiting too. */
+const MAX_RETRY_AFTER = 10_000
+
+const cancelBody = async (res: Response): Promise<void> => {
+  await res.body?.cancel().catch(() => undefined)
+}
+
+/** Follows redirects itself, so that an https address never ends up on plain http. */
+async function follow(url: string, signal: AbortSignal): Promise<Response> {
+  let at = url
+  for (let hops = 0; ; hops++) {
+    const res = await fetch(at, { headers: { 'User-Agent': USER_AGENT }, signal, redirect: 'manual' })
+    const location = [301, 302, 303, 307, 308].includes(res.status) && res.headers.get('location')
+    if (!location) return res
+    await cancelBody(res)
+    const next = new URL(location, at).toString()
+    if (at.startsWith('https:') && !next.startsWith('https:'))
+      throw new HttpError(`redirect to an insecure address refused for ${url}`, url, res.status)
+    if (hops === MAX_REDIRECTS) throw new HttpError(`too many redirects for ${url}`, url, res.status)
+    at = next
+  }
+}
+
+/** Milliseconds asked for by a Retry-After header (seconds or a date), if any. */
+function retryAfter(res: Response): number | undefined {
+  const raw = res.headers.get('retry-after')?.trim()
+  if (!raw) return undefined
+  const ms = /^\d+$/.test(raw) ? Number(raw) * 1000 : Date.parse(raw) - Date.now()
+  return Number.isNaN(ms) ? undefined : Math.max(0, ms)
+}
+
 async function attempt<T extends string | Buffer>(
   url: string,
   timeoutMs: number,
   kind: Body
-): Promise<{ value?: T; err?: HttpError; retry: boolean }> {
+): Promise<{ value?: T; err?: HttpError; retry: boolean; wait?: number }> {
   const controller = new AbortController()
   let timedOut = false
   const timer = setTimeout(() => {
@@ -50,17 +83,22 @@ async function attempt<T extends string | Buffer>(
     controller.abort()
   }, timeoutMs)
   try {
-    const res = await fetch(url, {
-      headers: { 'User-Agent': USER_AGENT },
-      signal: controller.signal
-    })
+    const res = await follow(url, controller.signal)
     if (res.ok) {
       const value = kind === 'text' ? await res.text() : Buffer.from(await res.arrayBuffer())
       return { value: value as T, retry: false }
     }
-    await res.body?.cancel().catch(() => undefined)
-    return { err: new HttpError(`HTTP ${res.status} for ${url}`, url, res.status), retry: res.status >= 500 }
+    await cancelBody(res)
+    const wait = retryAfter(res)
+    // "Too many requests" is only tried again when the server says when.
+    const retry = res.status >= 500 || (res.status === 429 && wait !== undefined)
+    return {
+      err: new HttpError(`HTTP ${res.status} for ${url}`, url, res.status),
+      retry: retry && (wait ?? 0) <= MAX_RETRY_AFTER,
+      wait
+    }
   } catch (e) {
+    if (e instanceof HttpError) return { err: e, retry: false }
     const msg = timedOut ? `timeout after ${timeoutMs} ms for ${url}` : `network error for ${url}: ${(e as Error).message}`
     return { err: new HttpError(msg, url), retry: true }
   } finally {
@@ -77,7 +115,9 @@ function fetchBody<T extends string | Buffer>(url: string, opts: FetchOpts, kind
       const r = await attempt<T>(url, timeoutMs, kind)
       if (r.value !== undefined) return r.value
       last = r.err
-      if (!r.retry) break
+      if (!r.retry || i === retries) break
+      const delay = Math.max(r.wait ?? 0, RETRY_DELAY * 2 ** i)
+      await new Promise((done) => setTimeout(done, delay))
     }
     throw last as HttpError
   })

@@ -1,6 +1,7 @@
 import { rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { BrowserWindow } from 'electron'
+import { z } from 'zod'
 import { GAMES } from '../shared/games'
 import type { Build, Character, GameId, Showcase, SourceState } from '../shared/types'
 import { enqueueSettings, loadSettings, updateSettings, type Settings, type SettingsPatch } from './settings'
@@ -12,11 +13,11 @@ import type { Provider } from './providers/types'
 import { characterImageUrls } from './providers/hsr/characters'
 import { fetchBuffer, fetchJson, fetchText } from './http'
 import { parseGame8Build } from './providers/hsr/build-game8'
-import { BuildSchema } from '../shared/schemas'
+import { BuildSchema, CachedBuildSchema, CharacterListSchema, ShowcaseSchema } from '../shared/schemas'
 import { HSR_ALIASES, matchCharacter } from '../shared/names'
 import { mihomoUrl, mergeOwned, parseMihomo } from './providers/hsr/account-mihomo'
 import { readCache, writeCache } from './cache'
-import { prefetchImages, type FetchBuf } from './images'
+import { forgetImageFailures, prefetchImages, type FetchBuf } from './images'
 
 export async function openExternalChecked(
   url: string,
@@ -141,8 +142,15 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
       if (patch?.music && 'dir' in patch.music) throw new Error('the music folder is chosen in the dialog')
       return updateSettings(settingsFile, patch)
     },
+    /** One character at a time, on the list as it is when saving: account linking may be adding others. */
+    setOwned: (game: GameId, characterId: string, owned: boolean): Promise<Settings> =>
+      updateSettings(settingsFile, (cur) => {
+        const others = (cur.owned[game] ?? []).filter((id) => id !== characterId)
+        return { owned: { [game]: owned ? [...others, characterId] : others } }
+      }),
     refreshAll: (): Promise<void> => {
       if (inflight) return inflight
+      forgetImageFailures()
       inflight = (async () => {
         const s = await enqueueSettings(() => loadSettings(settingsFile))
         const providers = deps.providers ?? GAMES.flatMap((g) => providersFor(g.id))
@@ -180,11 +188,11 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
       const pending = buildInflight.get(characterId)
       if (pending) return pending
       const run = (async (): Promise<Result<Build>> => {
-        const chars = (await readCache<Character[]>(cacheDir, 'hsr.characters'))?.data
-        if (!Array.isArray(chars)) return fail('The character list is not available yet. Try again shortly.')
+        const chars = (await readCache(cacheDir, 'hsr.characters', CharacterListSchema))?.data
+        if (!chars) return fail('The character list is not available yet. Try again shortly.')
         const char = chars.find((c) => c.id === characterId)
         if (!char) return fail('Unknown character.')
-        const cached = await readCache<Build>(cacheDir, providerId)
+        const cached = await readCache(cacheDir, providerId, CachedBuildSchema)
         const saved = (error?: string): Result<Build> | null =>
           cached
             ? {
@@ -193,7 +201,7 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
               }
             : null
         if (buildAttempted.has(characterId)) return saved() ?? fail('Build unavailable right now.')
-        const index = (await readCache<Record<string, string>>(cacheDir, 'hsr.buildindex.game8'))?.data ?? {}
+        const index = (await readCache(cacheDir, 'hsr.buildindex.game8', z.record(z.string(), z.string())))?.data ?? {}
         const name = Object.keys(index).find((n) => matchCharacter(n, [char], HSR_ALIASES))
         if (!name) return saved() ?? fail('Build not available on Game8')
         const url = index[name]
@@ -216,7 +224,10 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
             throw new Error('Game8 page has no complete build section (layout changed?)')
           BuildSchema.parse(build)
           const fetchedAt = new Date().toISOString()
-          await putCache(cacheDir, { providerId, sourceUrl: url, fetchedAt, data: build })
+          await putCache(cacheDir, { providerId, sourceUrl: url, fetchedAt, data: build }).catch((e) => {
+            console.error('build not saved in the cache', e)
+            buildAttempted.delete(characterId) // no copy to show next time: download again
+          })
           return { state: { providerId, kind: 'build', label: 'Game8', state: 'fresh', fetchedAt }, data: build }
         } catch (e) {
           console.error('invalid build', e)
@@ -254,11 +265,10 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
         const fetchedAt = new Date().toISOString()
         // Cache first, settings last: a failed write leaves uid and owned unchanged.
         await putCache(cacheDir, { providerId, sourceUrl: url, fetchedAt, data: showcase })
-        const cur = await loadSettings(settingsFile)
-        await updateSettings(settingsFile, {
+        await updateSettings(settingsFile, (cur) => ({
           uid: { [game]: uid },
           owned: { [game]: mergeOwned(cur.owned[game] ?? [], showcase) }
-        })
+        }))
         return {
           state: { providerId, kind: 'account', label: 'Mihomo', state: 'fresh', fetchedAt },
           data: showcase
@@ -266,7 +276,7 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
       } catch (e) {
         console.error('account linking failed', e)
         // Failed lookup: settings and cache stay untouched; hand back the cache for this uid if any.
-        const cached = await readCache<Showcase>(cacheDir, providerId)
+        const cached = await readCache(cacheDir, providerId, ShowcaseSchema)
         if (cached && cached.data.uid === uid)
           return {
             state: {
@@ -284,13 +294,17 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
     },
     openExternal: (url: string): Promise<void> => openExternalChecked(url, openExternal),
     clearCache: async (): Promise<void> => {
-      await rm(cacheDir, { recursive: true, force: true })
-      await rm(imagesDir, { recursive: true, force: true })
+      // Files may be arriving meanwhile (refresh, images): Windows then needs a few attempts.
+      const options = { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }
+      await rm(cacheDir, options)
+      await rm(imagesDir, options)
+      forgetImageFailures()
     }
   }
 }
 
 export function registerIpc(deps: IpcDeps): ReturnType<typeof createHandlers> {
+  // Loaded here and not at the top: the tests import this file in plain Node, without Electron.
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { app, dialog, ipcMain, shell } = require('electron') as typeof import('electron')
   const h = createHandlers(
@@ -313,6 +327,7 @@ export function registerIpc(deps: IpcDeps): ReturnType<typeof createHandlers> {
   )
   ipcMain.handle('hub:getSettings', () => h.getSettings())
   ipcMain.handle('hub:setSettings', (_e, patch: SettingsPatch) => h.setSettings(patch))
+  ipcMain.handle('hub:setOwned', (_e, g: GameId, id: string, owned: boolean) => h.setOwned(g, id, owned))
   ipcMain.handle('hub:getImageProgress', () => h.getImageProgress())
   ipcMain.handle('hub:getSources', () => h.getSources())
   ipcMain.handle('hub:refreshAll', () => h.refreshAll())
