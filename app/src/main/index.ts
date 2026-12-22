@@ -79,7 +79,7 @@ app.whenReady().then(() => {
 
   createWindow()
   // Startup refresh: current game (settings.lastGame) first; results go to the renderer.
-  void ipc.refreshAll().catch((e) => console.error('refreshAll failed', e))
+  void ipc.startupRefresh()
 
   app.on('activate', function () {
     // On macOS it's common to re-create a window in the app when the

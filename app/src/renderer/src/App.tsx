@@ -24,7 +24,7 @@ const TABS: { id: Tab; label: string; feature?: keyof GameInfo['features'] }[] =
 ]
 
 function App(): React.JSX.Element {
-  const { settings, previewTheme, saveFailed } = useStore()
+  const { settings, previewTheme, saveFailed, unreadableSettings } = useStore()
   const theme = previewTheme ?? settings?.theme
   const [picked, setPicked] = useState<GameId | null>(null)
   const game = picked ?? settings?.lastGame
@@ -38,6 +38,20 @@ function App(): React.JSX.Element {
     if (theme) document.documentElement.dataset.theme = theme
   }, [theme])
 
+  if (!settings && unreadableSettings)
+    return (
+      <div className="startup-error" role="alert">
+        <h1>Your settings cannot be read</h1>
+        <p>
+          File: <code>{unreadableSettings}</code>
+        </p>
+        <p>
+          Close any other program that is using it, check that you have permission to read it and, if a folder has that
+          name, move the folder elsewhere. Nothing has been changed.
+        </p>
+        <p>Gacha Hub keeps trying and opens as soon as the file can be read.</p>
+      </div>
+    )
   if (!settings || !game || !theme) return <p>Loading…</p>
 
   const select = (g: GameId): void => {

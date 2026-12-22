@@ -235,6 +235,40 @@ describe('a settings file that cannot be read is never replaced by defaults', ()
     expect(await readFile(join(dir, dated!), 'utf8')).toBe('[]')
   })
 
+  it.each([
+    ['a field', { theme: 'neon', uid: { hsr: '1' } }],
+    ['a list', { owned: { hsr: 'x' } }],
+    ['the music', { music: 5 }],
+    ['a music field', { music: { volume: 900 } }],
+    ['the music of a game', { music: { source: { hsr: 'spotify' } } }]
+  ])('%s that is not valid: a copy is kept before the save drops it', async (_name, content) => {
+    const f = join(dir, 's.json')
+    const text = JSON.stringify(content)
+    for (let i = 0; i < 2; i++) {
+      await writeFile(f, text)
+      await updateSettings(f, { lastGame: 'zzz' })
+      expect(await readFile(`${f}.bad`, 'utf8')).toBe(text)
+    }
+    await updateSettings(f, { lastGame: 'hsr' })
+    expect(await readdir(dir)).toHaveLength(2)
+  })
+
+  it('missing and unknown fields are not damage', async () => {
+    const f = join(dir, 's.json')
+    await writeFile(f, JSON.stringify({ later: 1, music: { later: 1, source: { later: 'x' } } }))
+    await updateSettings(f, { theme: 'jade' })
+    expect(await readdir(dir)).toEqual(['s.json'])
+  })
+
+  it('one copy per content, dated ones included', async () => {
+    const f = join(dir, 's.json')
+    for (const text of ['{a', '{b', '{a', '{b', '{b']) {
+      await writeFile(f, text)
+      await updateSettings(f, { theme: 'jade' })
+    }
+    expect(await readdir(dir)).toHaveLength(3)
+  })
+
   it('reading a damaged file changes nothing on disk', async () => {
     const f = join(dir, 's.json')
     await writeFile(f, '{"uid"')

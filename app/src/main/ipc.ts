@@ -1,4 +1,3 @@
-import { rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { BrowserWindow } from 'electron'
 import { z } from 'zod'
@@ -15,6 +14,7 @@ import { parseGame8Build } from './providers/hsr/build-game8'
 import { BuildSchema, CachedBuildSchema, CharacterListSchema, ShowcaseSchema } from '../shared/schemas'
 import { HSR_ALIASES, matchCharacter } from '../shared/names'
 import { mihomoUrl, mergeOwned, parseMihomo } from './providers/hsr/account-mihomo'
+import { removeFolder } from './files'
 import { moveOldCache, readCache, writeCache } from './cache'
 import { characterImageUrls, forgetImageFailures, prefetchImages, type FetchBuf } from './images'
 
@@ -71,6 +71,8 @@ export interface IpcDeps {
   pickFolder?: (current: string) => Promise<string | null>
   /** shows a folder in Explorer; resolves to an error message, '' when it worked */
   openPath?: (path: string) => Promise<string>
+  /** ms between two attempts of the startup refresh */
+  settingsRetry?: number
 }
 
 // The return type is the list of handlers itself.
@@ -85,10 +87,12 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
   let inflight: Promise<void> | null = null
   /** refresh due after "Clear cache" */
   let refill: Promise<void> | null = null
-  /** image downloads in progress, one per game */
-  let prefetches = 0
-  /** images of this round: every game adds its own, a round ends when a refresh finds no download in progress */
-  const announced = new Set<string>()
+  /**
+   * Image downloads with one progress count: every game adds a batch. It goes on until a refresh finds no
+   * batch running, or "Clear cache" starts another.
+   */
+  const newRound = (): { running: Set<Set<string>>; done: number; total: number } => ({ running: new Set(), done: 0, total: 0 })
+  let round = newRound()
   let imageProgress: { done: number; total: number } | null = null
   const fetchBuf = deps.fetchBuf ?? fetchBuffer
   const getJson = deps.fetchJson ?? fetchJson
@@ -103,26 +107,27 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
     })
   // Background prefetch after the characters of a game arrive; never blocks or throws. http.ts keeps to one
   // request at a time per host, also when games share one.
+  // Only what is being downloaded is left out: a finished game may have failed images to try again.
   const startPrefetch = (chars: Character[]): void => {
-    const urls = characterImageUrls(chars).filter((u) => !announced.has(u))
-    if (urls.length === 0) return
-    if (announced.size === 0) imageProgress = null
+    const mine = round
+    const batch = new Set(characterImageUrls(chars).filter((u) => ![...mine.running].some((b) => b.has(u))))
+    if (batch.size === 0) return
     const add = (done: number, total: number): void => {
-      imageProgress = { done: (imageProgress?.done ?? 0) + done, total: (imageProgress?.total ?? 0) + total }
+      mine.done += done
+      mine.total += total
+      if (mine !== round) return // replaced by "Clear cache"
+      imageProgress = { done: mine.done, total: mine.total }
       emitImages()
     }
-    urls.forEach((u) => announced.add(u))
-    add(0, urls.length)
+    mine.running.add(batch)
+    add(0, batch.size)
     let counted = 0
-    prefetches++
-    void prefetchImages(imagesDir, urls, fetchBuf, (done) => {
+    void prefetchImages(imagesDir, [...batch], fetchBuf, (done) => {
       add(done - counted, 0)
       counted = done
     })
       .catch((e) => console.error('image prefetch failed', e))
-      .finally(() => {
-        prefetches--
-      })
+      .finally(() => mine.running.delete(batch))
   }
   /** folder the user picked, '' for the default one */
   const getPickedDir = async (): Promise<string> =>
@@ -132,7 +137,7 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
   const refresh = (): Promise<void> => {
     if (inflight) return inflight
     forgetImageFailures()
-    if (prefetches === 0) announced.clear()
+    if (round.running.size === 0) round = newRound()
     inflight = (async () => {
       const s = await enqueueSettings(() => loadSettings(settingsFile))
       const providers = deps.providers ?? GAMES.flatMap((g) => providersFor(g.id))
@@ -156,6 +161,17 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
       inflight = null
     })
     return inflight
+  }
+  /** Goes on until the settings can be read: a refresh fails only for them. */
+  const startupRefresh = async (): Promise<void> => {
+    for (let first = true; ; first = false) {
+      try {
+        return await refresh()
+      } catch (e) {
+        if (first) console.error('refresh waiting for the settings', e)
+        await new Promise((done) => setTimeout(done, deps.settingsRetry ?? 2000))
+      }
+    }
   }
   /** Downloads again what was cleared; a refresh already running may have written part of it before. */
   const refillCache = (): void => {
@@ -199,6 +215,8 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
     getImageProgress: async (): Promise<{ done: number; total: number } | null> => imageProgress,
     getSources: async (): Promise<{ state: SourceState; data: unknown }[]> => [...snapshot.values()],
     getSettings: (): Promise<Settings> => loadSettings(settingsFile),
+    /** for the message shown when they cannot be read */
+    getSettingsFile: async (): Promise<string> => settingsFile,
     setSettings: async (patch: SettingsPatch): Promise<Settings> => {
       // music:// serves what is in this folder, so only the native dialog may change it
       if (patch?.music && 'dir' in patch.music) throw new Error('the music folder is chosen in the dialog')
@@ -217,6 +235,7 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
         return { disabledProviders: on ? others : [...others, providerId] }
       }),
     refreshAll: refresh,
+    startupRefresh,
     getBuild: async (game: GameId, characterId: string): Promise<Result<Build>> => {
       const providerId = `${game}.build.${characterId}`
       const fail = (error: string, errorCode?: SourceErrorCode): Result<Build> => ({
@@ -346,10 +365,12 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
     },
     openExternal: (url: string): Promise<void> => openExternalChecked(url, openExternal),
     clearCache: async (): Promise<void> => {
-      // Files may be arriving meanwhile (refresh, images): Windows then needs a few attempts.
-      const options = { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }
-      const removed = await Promise.allSettled([rm(cacheDir, options), rm(imagesDir, options)])
+      const removed = await Promise.allSettled([removeFolder(cacheDir), removeFolder(imagesDir)])
       forgetImageFailures()
+      // also the images a running batch had already saved are gone: the next refresh asks for all of them
+      round = newRound()
+      imageProgress = null
+      emitImages()
       buildAttempted.clear()
       refillCache()
       for (const r of removed) if (r.status === 'rejected') throw r.reason
@@ -380,6 +401,7 @@ export function registerIpc(deps: IpcDeps): ReturnType<typeof createHandlers> {
     (u) => shell.openExternal(u)
   )
   ipcMain.handle('hub:getSettings', () => h.getSettings())
+  ipcMain.handle('hub:getSettingsFile', () => h.getSettingsFile())
   ipcMain.handle('hub:setSettings', (_e, patch: SettingsPatch) => h.setSettings(patch))
   ipcMain.handle('hub:setOwned', (_e, g: GameId, id: string, owned: boolean) => h.setOwned(g, id, owned))
   ipcMain.handle('hub:setSource', (_e, id: string, on: boolean) => h.setSource(id, on))

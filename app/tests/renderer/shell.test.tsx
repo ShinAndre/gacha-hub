@@ -44,6 +44,7 @@ async function mount(o: Opts = {}) {
   const settings = { ...baseSettings, ...o.settings }
   const hub = {
     getSettings: vi.fn(async () => settings),
+    getSettingsFile: vi.fn(async () => 'C:\\x\\settings.json'),
     setSettings: vi.fn(async (p: Partial<Settings>) => ({ ...settings, ...p })),
     setSource: vi.fn(async (id: string, on: boolean) => ({ ...settings, disabledProviders: on ? [] : [id] })),
     setOwned: vi.fn(async (g: string, id: string, owned: boolean) => ({ ...settings, owned: { [g]: owned ? [id] : [] } })),
@@ -81,6 +82,33 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
+})
+
+describe('settings that cannot be read', () => {
+  it('names the file and what to do, saves nothing, and opens as soon as it can', async () => {
+    const hub = await mount()
+    const { act } = await import('@testing-library/react')
+    cleanup()
+    vi.resetModules()
+    vi.useFakeTimers()
+    hub.getSettings.mockRejectedValue(new Error('EISDIR'))
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { default: App } = await import('../../src/renderer/src/App')
+    render(<App />)
+    await act(() => vi.advanceTimersByTimeAsync(100))
+    expect(screen.queryByRole('alert')).toBeNull()
+    await act(() => vi.advanceTimersByTimeAsync(10_000))
+    const text = screen.getByRole('alert').textContent
+    expect(text).toContain('C:\\x\\settings.json')
+    expect(text).toMatch(/close.*permission.*folder/i)
+    expect(screen.queryByRole('navigation')).toBeNull()
+    expect(hub.setSettings).not.toHaveBeenCalled()
+    hub.getSettings.mockResolvedValue(baseSettings)
+    await act(() => vi.advanceTimersByTimeAsync(3000))
+    vi.useRealTimers()
+    expect(screen.getByRole('navigation', { name: 'Games' })).toBeTruthy()
+    vi.restoreAllMocks()
+  })
 })
 
 describe('shell', () => {

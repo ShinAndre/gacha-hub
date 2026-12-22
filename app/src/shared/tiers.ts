@@ -46,45 +46,80 @@ export function resolveTier(tl: TierList, chars: Character[], game: GameId): Tie
   }
 }
 
-function ordinals(tl: TierList): Map<string, number> {
-  const out = new Map<string, number>()
-  for (const m of tl.modes)
-    for (const e of m.entries) {
-      if (!e.characterId) continue
-      const o = tierOrdinal(tl.game ?? 'hsr', tl.source, e.tier)
-      if (o !== null && !out.has(e.characterId)) out.set(e.characterId, o)
+type Rating = { tier: string; level: number }
+/** For each mode, the characters whose tier is on the scale. */
+type Ratings = { mode: string; byId: Map<string, Rating> }[]
+
+function ratings(tl: TierList): Ratings {
+  return tl.modes.map(({ mode, entries }) => {
+    const byId = new Map<string, Rating>()
+    for (const { characterId, tier } of entries) {
+      const level = tierOrdinal(tl.game ?? 'hsr', tl.source, tier)
+      if (characterId && level !== null && !byId.has(characterId)) byId.set(characterId, { tier, level })
     }
-  return out
+    return { mode, byId }
+  })
 }
 
-/** Characters rated by two or more lists with a gap of at least 2 levels on the common scale. */
-export function disagreements(tiers: TierList[]): Set<string> {
-  const maps = tiers.map(ordinals)
-  const out = new Set<string>()
-  const ids = new Set(maps.flatMap((m) => [...m.keys()]))
-  for (const id of ids) {
-    const vals = maps.map((m) => m.get(id)).filter((v): v is number => v !== undefined)
-    if (vals.length >= 2 && Math.max(...vals) - Math.min(...vals) >= 2) out.add(id)
+/** Rating of a character in the list as a whole: its Overall mode or, when it only has roles, the best of them. */
+function overall(list: Ratings, id: string): Rating | undefined {
+  const main = list.find((m) => m.mode === 'Overall')
+  const rated = (main ? [main] : list).flatMap((m) => m.byId.get(id) ?? [])
+  return rated.reduce<Rating | undefined>((best, r) => (best && best.level >= r.level ? best : r), undefined)
+}
+
+/**
+ * The two ratings of a character that can be compared: from the first mode with the same name where both
+ * lists rate it. Lists without any mode in common are compared as a whole. Null when they share modes but
+ * rate the character in different ones: those opinions are about different roles.
+ */
+function comparable(a: Ratings, b: Ratings, id: string): [Rating, Rating] | null {
+  let shared = false
+  for (const m of a) {
+    const other = b.find((n) => n.mode === m.mode)
+    if (!other) continue
+    shared = true
+    const [p, q] = [m.byId.get(id), other.byId.get(id)]
+    if (p && q) return [p, q]
+  }
+  if (shared) return null
+  const [p, q] = [overall(a, id), overall(b, id)]
+  return p && q ? [p, q] : null
+}
+
+/** Per disagreeing character, the compared tiers: `shown[i][j]` is the tier of list j when compared with list i. */
+function gaps(tiers: TierList[]): Map<string, (string | undefined)[][]> {
+  const all = tiers.map(ratings)
+  const out = new Map<string, (string | undefined)[][]>()
+  for (const id of new Set(all.flatMap((r) => r.flatMap((m) => [...m.byId.keys()])))) {
+    const shown: (string | undefined)[][] = tiers.map(() => [])
+    let apart = false
+    for (let i = 0; i < all.length; i++)
+      for (let j = i + 1; j < all.length; j++) {
+        const pair = comparable(all[i], all[j], id)
+        if (!pair) continue
+        shown[i][j] = pair[1].tier
+        shown[j][i] = pair[0].tier
+        apart ||= Math.abs(pair[0].level - pair[1].level) >= 2
+      }
+    if (apart) out.set(id, shown)
   }
   return out
 }
 
-/** Characters with no entry in any tier list ("not rated yet"). */
+/** Characters that two lists rate at least 2 levels apart on the common scale. */
+export function disagreements(tiers: TierList[]): Set<string> {
+  return new Set(gaps(tiers).keys())
+}
+
+/** Characters with no entry in any tier list ("not rated yet"). An unknown tier label still counts as rated. */
 export function unratedCharacters(chars: Character[], tiers: TierList[]): Character[] {
-  const rated = new Set(tiers.flatMap((t) => [...ordinals(t).keys()]))
-  // entries with an unknown tier label still count as rated
-  for (const t of tiers) for (const m of t.modes) for (const e of m.entries) if (e.characterId) rated.add(e.characterId)
+  const rated = new Set(tiers.flatMap((t) => t.modes.flatMap((m) => m.entries.map((e) => e.characterId))))
   return chars.filter((c) => !rated.has(c.id))
 }
 
 /** Row for entries whose tier is not in the mode's declared list. */
 export const OTHER_TIER = 'Other'
-
-/** Tier of a character in a list (first mode that rates it), or null. */
-export function tierOf(tl: TierList, id: string): string | null {
-  for (const m of tl.modes) for (const e of m.entries) if (e.characterId === id) return e.tier
-  return null
-}
 
 /** Declared tiers in order, then "Other" for unknown labels; empty rows are left out. */
 export function tierRows(mode: TierList['modes'][number]): { tier: string; entries: TierEntry[] }[] {
@@ -96,13 +131,13 @@ export function tierRows(mode: TierList['modes'][number]): { tier: string; entri
     .filter((r) => r.entries.length > 0)
 }
 
-/** Note for disagreeing characters: the tier given by every other list ("Beebom: B"). */
+/** Note for disagreeing characters: the tier each other list was compared with ("Beebom: B"). */
 export function disagreementNotes(tiers: TierList[], current: number): (id: string) => string | undefined {
-  const gaps = disagreements(tiers)
-  const others = tiers.filter((_, i) => i !== current)
+  const apart = gaps(tiers)
   return (id) => {
-    if (!gaps.has(id)) return undefined
-    const parts = others.map((o) => [o.source, tierOf(o, id)] as const).filter(([, t]) => t !== null)
-    return parts.map(([s, t]) => `${s}: ${t}`).join(' · ') || undefined
+    const shown = apart.get(id)?.[current]
+    if (!shown) return undefined
+    const parts = tiers.flatMap((t, i) => (shown[i] === undefined ? [] : [`${t.source}: ${shown[i]}`]))
+    return parts.join(' · ') || undefined
   }
 }
