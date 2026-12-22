@@ -40,3 +40,26 @@ describe('store snapshot', () => {
     expect(getState().data.p).toBeUndefined()
   })
 })
+
+describe('settings that cannot be read at startup', () => {
+  it('are asked again, then the sources are refreshed', async () => {
+    vi.resetModules()
+    vi.useFakeTimers()
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const settings = { theme: 'jade' }
+    const getSettings = vi.fn().mockRejectedValueOnce(new Error('EBUSY')).mockResolvedValue(settings)
+    const refreshAll = vi.fn(async () => {})
+    vi.stubGlobal('window', { hub: { onSource: () => () => {}, getSources: async () => [], getSettings, refreshAll } })
+    const { initStore, getState } = await import('../../src/renderer/src/store')
+    const stop = initStore()
+    await vi.advanceTimersByTimeAsync(100)
+    expect(getState().settings).toBeNull()
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(getState().settings).toEqual(settings)
+    expect(getSettings).toHaveBeenCalledTimes(2)
+    expect(refreshAll).toHaveBeenCalledTimes(1)
+    stop()
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
+})

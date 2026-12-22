@@ -40,6 +40,7 @@ async function mount(o: Opts = {}) {
   const hub = {
     getSettings: vi.fn(async () => settings),
     setSettings: vi.fn(async (p: Partial<Settings>) => ({ ...settings, ...p })),
+    setSource: vi.fn(async (id: string, on: boolean) => ({ ...settings, disabledProviders: on ? [] : [id] })),
     setOwned: vi.fn(async (g: string, id: string, owned: boolean) => ({ ...settings, owned: { [g]: owned ? [id] : [] } })),
     refreshAll: vi.fn(async () => {}),
     getSources: vi.fn(async () => o.snapshot ?? [{ state: src({}), data: chars }]),
@@ -197,11 +198,11 @@ describe('tier tab', () => {
 })
 
 describe('settings', () => {
-  it('toggles a provider via disabledProviders', async () => {
+  it('switches one source', async () => {
     const hub = await mount()
     fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
     fireEvent.click(await screen.findByRole('checkbox', { name: /StarRailRes/ }))
-    await waitFor(() => expect(hub.setSettings).toHaveBeenCalledWith({ disabledProviders: ['hsr.characters'] }))
+    await waitFor(() => expect(hub.setSource).toHaveBeenCalledWith('hsr.characters', false))
   })
 
   it('Clear cache asks for confirmation', async () => {
@@ -278,6 +279,7 @@ describe('a change that cannot be saved', () => {
     const hub = await mount(o)
     vi.spyOn(console, 'error').mockImplementation(() => {})
     hub.setSettings.mockRejectedValue(new Error('disk full'))
+    hub.setSource.mockRejectedValue(new Error('disk full'))
     hub.setOwned.mockRejectedValue(new Error('disk full'))
     return hub
   }
@@ -294,7 +296,7 @@ describe('a change that cannot be saved', () => {
     expect(box.checked).toBe(false)
     expect(screen.queryByText(/it applies at the next update/)).toBeNull()
     expect(hub.refreshAll).not.toHaveBeenCalled()
-    hub.setSettings.mockResolvedValue({ ...baseSettings, disabledProviders: [] })
+    hub.setSource.mockResolvedValue({ ...baseSettings, disabledProviders: [] })
     fireEvent.click(box)
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
     expect(box.checked).toBe(true)
@@ -411,10 +413,10 @@ describe('re-enabling a source', () => {
     expect(hub.refreshAll).toHaveBeenCalled()
   })
 
-  it('calls refreshAll only after setSettings resolved', async () => {
+  it('calls refreshAll only after the switch is saved', async () => {
     const hub = await mount({ settings: { disabledProviders: ['hsr.tier.game8'] } })
     let release: (v: Settings) => void = () => {}
-    hub.setSettings.mockImplementationOnce(() => new Promise<Settings>((r) => (release = r)))
+    hub.setSource.mockImplementationOnce(() => new Promise<Settings>((r) => (release = r)))
     fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
     fireEvent.click(await screen.findByRole('checkbox', { name: /Game8$/ }))
     await new Promise((r) => setTimeout(r, 20))

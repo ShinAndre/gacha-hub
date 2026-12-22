@@ -1,3 +1,4 @@
+import { sourceErrorCode } from './http'
 import { readCache, writeCache } from './cache'
 import type { Provider } from './providers/types'
 import type { GameId, SourceState } from '../shared/types'
@@ -20,12 +21,12 @@ export async function runProvider<T>(
     )
     return { state: { ...base, state: 'fresh', fetchedAt }, data }
   } catch (e) {
-    const error = msg(e)
+    const failed = { error: msg(e), errorCode: sourceErrorCode(e) }
     const cached = await readCache(cacheDir, p.id, p.schema)
     if (cached) {
-      return { state: { ...base, state: 'saved', fetchedAt: cached.fetchedAt, error }, data: cached.data }
+      return { state: { ...base, state: 'saved', fetchedAt: cached.fetchedAt, ...failed }, data: cached.data }
     }
-    return { state: { ...base, state: 'error', error }, data: null }
+    return { state: { ...base, state: 'error', ...failed }, data: null }
   }
 }
 

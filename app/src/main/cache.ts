@@ -1,6 +1,8 @@
+import { mkdirSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { z } from 'zod'
+import { GAMES } from '../shared/games'
 import { CachedSchema } from '../shared/schemas'
 import type { Cached } from '../shared/types'
 import { writeFileAtomic } from './files'
@@ -13,6 +15,36 @@ export async function readCache<T>(dir: string, id: string, schema: z.ZodType<T>
     return CachedSchema(schema).parse(JSON.parse(await readFile(fileFor(dir, id), 'utf8'))) as Cached<T>
   } catch {
     return null
+  }
+}
+
+const OURS = new RegExp(`^(${GAMES.map((g) => g.id).join('|')})\\..+\\.json$`)
+
+/**
+ * Brings to `to` the files that earlier versions kept in `from`, which on Windows is also Chromium's own
+ * cache folder: only ours are touched. Runs at every start, before anything reads the cache, so it goes on
+ * after an interruption; where both folders have a file, the more recent one is kept.
+ */
+export function moveOldCache(from: string, to: string): void {
+  let names: string[]
+  try {
+    names = readdirSync(from, { withFileTypes: true }).flatMap((f) => (f.isFile() && OURS.test(f.name) ? [f.name] : []))
+  } catch {
+    return // no old folder
+  }
+  for (const name of names) {
+    const [old, moved] = [join(from, name), join(to, name)]
+    try {
+      const there = statSync(moved, { throwIfNoEntry: false })
+      if (there && there.mtimeMs >= statSync(old).mtimeMs) {
+        rmSync(old)
+        continue
+      }
+      mkdirSync(to, { recursive: true })
+      renameSync(old, moved)
+    } catch (e) {
+      console.error(`${name} not moved, trying again at the next start`, e)
+    }
   }
 }
 

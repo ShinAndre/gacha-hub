@@ -9,7 +9,8 @@ export const SourceStateSchema = z.object({
   label: z.string(),
   state: z.enum(['fresh', 'saved', 'error']),
   fetchedAt: z.string().optional(),
-  error: z.string().optional()
+  error: z.string().optional(),
+  errorCode: z.enum(['not-found', 'layout', 'disabled', 'unreachable']).optional()
 })
 
 // The type is what zod infers from `data`.

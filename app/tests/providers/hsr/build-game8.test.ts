@@ -3,9 +3,11 @@ import { readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { z } from 'zod'
 import { hsrBuildIndexGame8, parseGame8Build, parseGame8BuildIndex } from '../../../src/main/providers/hsr/build-game8'
 import { parseCharacters } from '../../../src/main/providers/hsr/characters'
 import { providersFor } from '../../../src/main/providers/registry'
+import type { Provider } from '../../../src/main/providers/types'
 import { createHandlers } from '../../../src/main/ipc'
 import { writeCache } from '../../../src/main/cache'
 import { HttpError } from '../../../src/main/http'
@@ -103,7 +105,7 @@ describe('getBuild', () => {
     over: Partial<Parameters<typeof createHandlers>[0]> = {}
   ): Promise<ReturnType<typeof createHandlers>> => {
     dir = await mkdtemp(join(tmpdir(), 'gh-build-'))
-    const cacheDir = join(dir, 'cache')
+    const cacheDir = join(dir, 'data')
     if (seed) {
       const at = '2026-12-01T00:00:00.000Z'
       await writeCache(cacheDir, { providerId: 'hsr.characters', sourceUrl: 'x', fetchedAt: at, data: chars })
@@ -142,6 +144,32 @@ describe('getBuild', () => {
     expect(r2.state.fetchedAt).toBe(r1.state.fetchedAt)
     expect(r2.data).toEqual(r1.data)
   })
+  it('after "Clear cache" the sources are read again and the build can be opened', async () => {
+    const f = vi.fn().mockResolvedValue(kafkaHtml)
+    const provider = (id: string, data: unknown): Provider<unknown> => ({
+      id,
+      game: 'hsr',
+      kind: 'characters',
+      label: 'X',
+      sourceUrl: 'https://x.test',
+      schema: z.any(),
+      fetch: async () => {
+        await new Promise((r) => setTimeout(r, 20))
+        return data
+      }
+    })
+    const providers = [provider('hsr.characters', chars), provider('hsr.buildindex.game8', index)]
+    const h = await make(f, false, { providers, fetchBuf: async () => Promise.reject(new Error('offline')) })
+    void h.refreshAll()
+    // opened while the sources are still arriving
+    expect((await h.getBuild('hsr', '1005')).state.state).toBe('fresh')
+    for (const running of [false, true]) {
+      if (running) void h.refreshAll()
+      await h.clearCache()
+      expect((await h.getBuild('hsr', '1005')).state.state).toBe('fresh')
+    }
+    expect(f).toHaveBeenCalledTimes(3)
+  })
   it('failed fetch keeps previous cache and returns it as saved', async () => {
     const f = vi.fn().mockResolvedValueOnce(kafkaHtml)
     const h = await make(f)
@@ -159,7 +187,7 @@ describe('getBuild', () => {
     const h = await make(vi.fn().mockRejectedValue(new HttpError('HTTP 403', KAFKA_URL, 403)))
     const { variants, ...old } = parseGame8Build(kafkaHtml, '1005', KAFKA_URL)
     const save = (data: unknown): Promise<void> =>
-      writeCache(join(dir, 'cache'), {
+      writeCache(join(dir, 'data'), {
         providerId: 'hsr.build.1005',
         sourceUrl: KAFKA_URL,
         fetchedAt: '2026-12-01T00:00:00.000Z',

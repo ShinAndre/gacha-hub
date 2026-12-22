@@ -12,7 +12,8 @@ export function SettingsView({
   settings,
   theme,
   sources,
-  onUpdate
+  onUpdate,
+  onSource
 }: {
   game: GameId
   settings: Settings
@@ -21,6 +22,8 @@ export function SettingsView({
   sources: SourceState[]
   /** resolves to false when the change could not be saved */
   onUpdate: (patch: Partial<Settings>) => Promise<boolean>
+  /** switches one source, same result */
+  onSource: (providerId: string, on: boolean) => Promise<boolean>
 }): React.JSX.Element {
   const [hint, setHint] = useState(false)
   const [clearFailed, setClearFailed] = useState(false)
@@ -32,9 +35,7 @@ export function SettingsView({
       .map((s) => ({ id: s.providerId, label: s.label, state: s as SourceState | null }))
   ]
   const toggle = async (id: string, on: boolean): Promise<void> => {
-    const cur = settings.disabledProviders
-    const patch = { disabledProviders: on ? cur.filter((x) => x !== id) : [...new Set([...cur, id])] }
-    if (!(await onUpdate(patch))) return
+    if (!(await onSource(id, on))) return
     setHint(on)
     if (on) void window.hub.refreshAll()
   }
