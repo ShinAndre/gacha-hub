@@ -4,7 +4,7 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  min-height: calc(100vh - 140px);
+  min-height: calc(100cqh - 108px);
   border-radius: var(--radius);
   padding: 34px 34px 28px;
 }

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import type { SourceState } from '../../shared/types'
-import type { Settings } from '../../main/settings'
+import type { Settings, SettingsPatch } from '../../main/settings'
 
 export interface StoreState {
   sources: Record<string, SourceState>
@@ -57,6 +57,6 @@ export function initStore(): () => void {
   return off
 }
 
-export async function updateSettings(patch: Partial<Settings>): Promise<void> {
+export async function updateSettings(patch: SettingsPatch): Promise<void> {
   setSettingsState(await window.hub.setSettings(patch))
 }

@@ -1,0 +1,66 @@
+/* Collection player: record card under the list of games. Colours: theme tokens only. */
+[data-theme='collezione'] .shell-side {
+  background: var(--surface);
+}
+.coll-record,
+[data-theme='collezione'] .player-mini {
+  padding: 10px;
+  border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
+  border-radius: 14px;
+}
+[data-theme='collezione'] .player {
+  --player-mark: var(--gold);
+}
+.coll-record {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+:is(.coll-record-head, .coll-record-seek, .coll-record-keys) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.coll-record-keys {
+  justify-content: space-between;
+}
+/* record: sleeve in the violet of the 4-star frame, grooves and a gold label */
+.coll-disc {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, var(--gold) 0 38%, transparent 39%),
+    repeating-radial-gradient(
+      circle,
+      var(--ink) 0 2px,
+      color-mix(in srgb, var(--ink) 80%, var(--surface)) 2px 3px
+    );
+  color: var(--on-gold);
+}
+.coll-disc .player-icon {
+  width: 12px;
+  height: 12px;
+}
+[data-theme='collezione'] .player-title {
+  font: 700 13px/1.4 var(--font-body);
+}
+[data-theme='collezione'] .player-play {
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--surface);
+}
+[data-theme='collezione'] .player-play:hover:where(:not(:disabled)) {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+[data-theme='collezione'] .player-volume {
+  width: 64px;
+}
+[data-theme='collezione'] .player-time {
+  font-size: 11px;
+}

@@ -4,6 +4,7 @@ import { KNOWN_SOURCES } from '../../../shared/sources'
 import type { GameId, SourceState } from '../../../shared/types'
 import type { Settings } from '../../../main/settings'
 import { THEMES } from '../themes'
+import { MusicSettings } from './MusicSettings'
 import { SourceBadge } from './SourceBadge'
 
 export function SettingsView({
@@ -78,6 +79,7 @@ export function SettingsView({
           )
         })}
       </ul>
+      <MusicSettings dir={settings.music.dir} />
       <h3>Cache</h3>
       <button type="button" className="shell-button" onClick={() => void clear()}>
         Clear cache

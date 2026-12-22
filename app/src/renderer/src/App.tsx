@@ -9,6 +9,7 @@ import { SourceBadge } from './components/SourceBadge'
 import { CodesView } from './components/CodesView'
 import { AccountView } from './components/AccountView'
 import { Tabs } from './components/Tabs'
+import { MusicPlayer, PlayerSlot, PlayerVideo } from './components/MusicPlayer'
 import { THEMES } from './themes'
 
 type Tab = 'characters' | 'tier' | 'codes' | 'account'
@@ -45,17 +46,27 @@ function App(): React.JSX.Element {
     void updateSettings({ lastGame: g })
   }
   return (
-    <div className="shell">
-      <Sidebar
-        current={game}
-        onSelect={select}
-        onSettings={() => setView('settings')}
-        progress={progress}
-      />
-      <main>
-        <GameArea game={game} tab={tab} setTab={setTab} view={view} openId={openId} setOpenId={setOpenId} />
-      </main>
-    </div>
+    <MusicPlayer
+      game={game}
+      settings={settings.music}
+      theme={settings.theme}
+      onSave={(music) => void updateSettings({ music }).catch((e) => console.error('music settings not saved', e))}
+    >
+      <div className="shell">
+        <div className="shell-side">
+          <Sidebar current={game} onSelect={select} onSettings={() => setView('settings')} progress={progress} />
+          <PlayerVideo />
+          <PlayerSlot slot="sidebar" />
+        </div>
+        <div className="shell-main">
+          <PlayerSlot slot="top" />
+          <main>
+            <GameArea game={game} tab={tab} setTab={setTab} view={view} openId={openId} setOpenId={setOpenId} />
+          </main>
+          <PlayerSlot slot="bottom" />
+        </div>
+      </div>
+    </MusicPlayer>
   )
 }
 

@@ -1,0 +1,82 @@
+/* Tactical player: radio module in the top bar, on ink. Colours: theme tokens only. */
+[data-theme='tattico'] .shell-side {
+  background: var(--ink);
+}
+[data-theme='tattico'] .player {
+  --player-ink: var(--surface);
+  --player-dim: var(--on-ink-dim);
+  --rail: 8px;
+  --thumb: 14px;
+  border-bottom: 2px solid var(--accent);
+  background: var(--ink);
+}
+.tact-radio {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.tact-channel {
+  flex: none;
+  color: var(--accent);
+  font: 600 12px/1.3 var(--font-display);
+}
+.tact-meter {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.tact-meter .player-name {
+  display: flex;
+  flex: none;
+  align-items: baseline;
+  gap: 10px;
+}
+.tact-meter .player-title {
+  flex: 0 1 auto;
+}
+.tact-meter .player-subtitle {
+  flex: 1 1 0;
+}
+.tact-meter .player-seek {
+  flex: none;
+  width: 100%;
+}
+/* notches, cut out of rail and fill alike */
+.tact-meter .player-seek::-webkit-slider-runnable-track {
+  border-radius: 0;
+  -webkit-mask-image: repeating-linear-gradient(to right, #000 0 8px, transparent 8px 10px);
+  mask-image: repeating-linear-gradient(to right, #000 0 8px, transparent 8px 10px);
+}
+[data-theme='tattico'] .player-range::-webkit-slider-thumb {
+  width: 8px;
+  border-radius: 0;
+}
+[data-theme='tattico'] .player-volume {
+  --rail: 4px;
+}
+.tact-clock {
+  flex: none;
+  color: var(--player-dim);
+  font: 600 12px/1.4 var(--font-display);
+}
+[data-theme='tattico'] .player-transport .player-button {
+  background: var(--surface);
+  color: var(--ink);
+}
+[data-theme='tattico'] .player-transport .player-button:hover:where(:not(:disabled)),
+[data-theme='tattico'] .player-button.player-play {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+[data-theme='tattico'] .player-play:hover:where(:not(:disabled)) {
+  background: var(--surface);
+}
+[data-theme='tattico'] .player-switch button {
+  font: 600 12px/1.5 var(--font-display);
+}
+/* --warn is for light backgrounds */
+[data-theme='tattico'] .player-message {
+  color: var(--accent);
+}

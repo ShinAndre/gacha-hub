@@ -1,5 +1,6 @@
 import type { FC } from 'react'
 import type { Settings } from '../../../main/settings'
+import type { Player } from '../components/useMusic'
 import type { DetailProps, GridProps, TierProps } from './types'
 import { CharacterGrid as CineGrid } from './cinematico/CharacterGrid'
 import { CharacterDetail as CineDetail } from './cinematico/CharacterDetail'
@@ -19,6 +20,12 @@ import { TierListView as JadeTier } from './jade/TierListView'
 import { CharacterGrid as RubyGrid } from './ruby/CharacterGrid'
 import { CharacterDetail as RubyDetail } from './ruby/CharacterDetail'
 import { TierListView as RubyTier } from './ruby/TierListView'
+import { PlayerSkin as CinePlayer } from './cinematico/PlayerSkin'
+import { PlayerSkin as CollPlayer } from './collezione/PlayerSkin'
+import { PlayerSkin as TactPlayer } from './tattico/PlayerSkin'
+import { PlayerSkin as AstralPlayer } from './astral/PlayerSkin'
+import { PlayerSkin as JadePlayer } from './jade/PlayerSkin'
+import { PlayerSkin as RubyPlayer } from './ruby/PlayerSkin'
 import './cinematico/tokens.css'
 import './cinematico/views.css'
 import './collezione/tokens.css'
@@ -26,12 +33,19 @@ import './collezione/views.css'
 import './tattico/tokens.css'
 import './tattico/views.css'
 import '../components/parts.css'
+import '../components/player.css'
 import './astral/tokens.css'
 import './astral/views.css'
 import './jade/tokens.css'
 import './jade/views.css'
 import './ruby/tokens.css'
 import './ruby/views.css'
+import './cinematico/player.css'
+import './collezione/player.css'
+import './tattico/player.css'
+import './astral/player.css'
+import './jade/player.css'
+import './ruby/player.css'
 
 export interface ThemeViews {
   CharacterGrid: FC<GridProps>
@@ -39,11 +53,44 @@ export interface ThemeViews {
   TierListView: FC<TierProps>
 }
 
-export const THEMES: Record<Settings['theme'], { label: string; views: ThemeViews }> = {
-  cinematico: { label: 'Cinematic', views: { CharacterGrid: CineGrid, CharacterDetail: CineDetail, TierListView: CineTier } },
-  collezione: { label: 'Collection', views: { CharacterGrid: CollGrid, CharacterDetail: CollDetail, TierListView: CollTier } },
-  tattico: { label: 'Tactical', views: { CharacterGrid: TactGrid, CharacterDetail: TactDetail, TierListView: TactTier } },
-  astral: { label: 'Astral', views: { CharacterGrid: AstralGrid, CharacterDetail: AstralDetail, TierListView: AstralTier } },
-  jade: { label: 'Jade', views: { CharacterGrid: JadeGrid, CharacterDetail: JadeDetail, TierListView: JadeTier } },
-  ruby: { label: 'Ruby', views: { CharacterGrid: RubyGrid, CharacterDetail: RubyDetail, TierListView: RubyTier } }
+/** Where the music player sits: above or below the page, or under the list of games. */
+export type PlayerPlace = 'top' | 'bottom' | 'sidebar'
+
+export interface Theme {
+  label: string
+  views: ThemeViews
+  player: { place: PlayerPlace; Skin: FC<{ player: Player }> }
+}
+
+export const THEMES: Record<Settings['theme'], Theme> = {
+  cinematico: {
+    label: 'Cinematic',
+    views: { CharacterGrid: CineGrid, CharacterDetail: CineDetail, TierListView: CineTier },
+    player: { place: 'bottom', Skin: CinePlayer }
+  },
+  collezione: {
+    label: 'Collection',
+    views: { CharacterGrid: CollGrid, CharacterDetail: CollDetail, TierListView: CollTier },
+    player: { place: 'sidebar', Skin: CollPlayer }
+  },
+  tattico: {
+    label: 'Tactical',
+    views: { CharacterGrid: TactGrid, CharacterDetail: TactDetail, TierListView: TactTier },
+    player: { place: 'top', Skin: TactPlayer }
+  },
+  astral: {
+    label: 'Astral',
+    views: { CharacterGrid: AstralGrid, CharacterDetail: AstralDetail, TierListView: AstralTier },
+    player: { place: 'bottom', Skin: AstralPlayer }
+  },
+  jade: {
+    label: 'Jade',
+    views: { CharacterGrid: JadeGrid, CharacterDetail: JadeDetail, TierListView: JadeTier },
+    player: { place: 'sidebar', Skin: JadePlayer }
+  },
+  ruby: {
+    label: 'Ruby',
+    views: { CharacterGrid: RubyGrid, CharacterDetail: RubyDetail, TierListView: RubyTier },
+    player: { place: 'bottom', Skin: RubyPlayer }
+  }
 }

@@ -124,3 +124,26 @@ describe('colours of the dark themes', () => {
       expect(contrast(rgb(onElementColor(e)), rgb(elementColor(e)))).toBeGreaterThanOrEqual(4.5)
   })
 })
+
+describe('music player', () => {
+  it.each(THEMES)('%s: tokens only (black in a mask is not a colour)', (theme) => {
+    const css = read(`themes/${theme}/player.css`).replaceAll('#000 ', '')
+    expect(css).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i)
+  })
+  it('structure: tokens only', () => {
+    expect(read('components/player.css')).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i)
+  })
+  it('text on the Tactical radio is readable', () => {
+    const t = tokensOf('tattico')
+    for (const text of ['surface', 'on-ink-dim', 'accent'])
+      expect(contrast(rgb(t[text]), rgb(t.ink))).toBeGreaterThanOrEqual(4.5)
+  })
+  it('text on the Ruby deck is readable', () => {
+    const t = tokensOf('ruby')
+    for (const text of ['ink', 'dim', 'warn']) expect(contrast(rgb(t[text]), rgb(t.side))).toBeGreaterThanOrEqual(4.5)
+  })
+  it('the video box is at least 200x200', () => {
+    const m = /\.player-video \{[^}]*width: (\d+)px;\s*height: (\d+)px;/.exec(read('components/player.css'))!
+    expect(Math.min(Number(m[1]), Number(m[2]))).toBeGreaterThanOrEqual(200)
+  })
+})

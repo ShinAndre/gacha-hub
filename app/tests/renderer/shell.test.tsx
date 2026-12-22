@@ -10,7 +10,8 @@ const baseSettings: Settings = {
   uid: {},
   owned: {},
   disabledProviders: [],
-  lastGame: 'hsr'
+  lastGame: 'hsr',
+  music: { enabled: false, volume: 50, dir: '', source: {} }
 }
 const ch = (id: string, name: string): Character => ({ id, game: 'hsr', name, rarity: 5, icon: 'https://x.test/i.png', art: 'https://x.test/a.png' })
 const chars = [ch('1', 'Alpha'), ch('2', 'Beta')]
@@ -45,7 +46,11 @@ async function mount(o: Opts = {}) {
     getBuild: vi.fn(async () => ({ state: src({ kind: 'build' }), data: null })),
     linkAccount: vi.fn(o.linkAccount ?? (async () => ({ state: src({ providerId: 'hsr.account', kind: 'account', label: 'Mihomo' }), data: null }))),
     openExternal: vi.fn(async () => {}),
-    clearCache: vi.fn(async () => {})
+    clearCache: vi.fn(async () => {}),
+    listTracks: vi.fn(async () => []),
+    getMusicDir: vi.fn(async () => 'C:\\Music\\GachaHub'),
+    chooseMusicDir: vi.fn(async () => ({ ...settings, music: { ...settings.music, dir: 'D:\\OST' } })),
+    openMusicDir: vi.fn(async () => {})
   }
   vi.stubGlobal('hub', hub)
   window.hub = hub as unknown as typeof window.hub
@@ -209,6 +214,41 @@ describe('settings', () => {
     confirm.mockReturnValue(true)
     fireEvent.click(screen.getByRole('button', { name: 'Clear cache' }))
     await waitFor(() => expect(hub.clearCache).toHaveBeenCalled())
+  })
+})
+
+describe('music in the shell', () => {
+  it('the player stays the same through tabs, settings and themes', async () => {
+    const hub = await mount({ settings: { music: { enabled: true, volume: 50, dir: '', source: {} } } })
+    const frame = (): Element | null => document.querySelector('iframe')
+    await waitFor(() => expect(frame()).not.toBeNull())
+    const before = frame()
+    fireEvent.click(screen.getByRole('button', { name: 'Codes' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    fireEvent.click(await screen.findByRole('radio', { name: 'Tactical' }))
+    await waitFor(() => expect(document.documentElement.dataset.theme).toBe('tattico'))
+    expect(frame()).toBe(before)
+    expect(hub.listTracks).toHaveBeenCalledTimes(1)
+  })
+
+  it('Settings shows, changes and opens the music folder', async () => {
+    const hub = await mount()
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    expect(await screen.findByText('C:\\Music\\GachaHub')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Open folder' }))
+    expect(hub.openMusicDir).toHaveBeenCalled()
+    hub.getMusicDir.mockResolvedValue('D:\\OST')
+    fireEvent.click(screen.getByRole('button', { name: 'Change folder' }))
+    expect(await screen.findByText('D:\\OST')).toBeTruthy()
+    await waitFor(() => expect(hub.listTracks).toHaveBeenCalledTimes(2))
+  })
+
+  it('says when the folder cannot be opened', async () => {
+    const hub = await mount()
+    hub.openMusicDir.mockRejectedValue(new Error('x'))
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Open folder' }))
+    expect(await screen.findByText('The music folder could not be opened.')).toBeTruthy()
   })
 })
 

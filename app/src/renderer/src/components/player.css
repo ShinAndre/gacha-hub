@@ -1,0 +1,241 @@
+/* Music player: structure and native controls. Looks per theme in themes/<theme>/player.css. Tokens only. */
+
+.player {
+  /* what the skins change */
+  --player-ink: var(--ink);
+  --player-dim: var(--dim);
+  --player-mark: var(--accent);
+  --player-rail: color-mix(in srgb, var(--player-ink) 28%, transparent);
+  --thumb: 12px;
+  --rail: 4px;
+  flex: none;
+  min-width: 0;
+  color: var(--player-ink);
+  font: 400 13px/1.4 var(--font-body);
+}
+
+/* YouTube asks for at least 200x200 and nothing over the player */
+.player-video {
+  flex: none;
+  width: 220px;
+  height: 200px;
+}
+.player-video[hidden] {
+  display: none;
+}
+.player-video iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* buttons */
+.player-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: min(var(--radius), 8px);
+  background: transparent;
+  color: var(--player-dim);
+  cursor: pointer;
+}
+.player-button:hover:where(:not(:disabled)) {
+  color: var(--player-ink);
+}
+.player-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.player :is(button, select, input):focus-visible {
+  outline: 2px solid var(--player-ink);
+  outline-offset: 2px;
+}
+.player-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.player-transport {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+
+/* name */
+.player-name {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.player-title,
+.player-subtitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.player-title {
+  font: 600 14px/1.35 var(--font-display);
+}
+.player-subtitle,
+.player-time {
+  color: var(--player-dim);
+  font-size: 12px;
+}
+.player-time {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+/* sliders: a rail filled up to --fill */
+.player-range {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1 1 0;
+  width: 0;
+  min-width: 0;
+  height: max(var(--thumb), 16px);
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.player-range:disabled {
+  cursor: default;
+}
+.player-range::-webkit-slider-runnable-track {
+  height: var(--rail);
+  border-radius: calc(var(--rail) / 2);
+  background: linear-gradient(
+    to right,
+    var(--player-mark) var(--fill),
+    var(--player-rail) var(--fill)
+  );
+}
+.player-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: var(--thumb);
+  height: var(--thumb);
+  margin-top: calc((var(--rail) - var(--thumb)) / 2);
+  border-radius: 50%;
+  background: var(--player-ink);
+}
+.player-range:disabled::-webkit-slider-thumb {
+  visibility: hidden;
+}
+.player-volume {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  width: 96px;
+  color: var(--player-dim);
+}
+
+/* source, playlist, messages */
+.player-sources {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  font-size: 12px;
+}
+.player-switch {
+  display: flex;
+  flex: none;
+}
+.player-switch button {
+  padding: 2px 10px;
+  border: 1px solid var(--player-rail);
+  background: transparent;
+  color: var(--player-dim);
+  font: 500 12px/1.5 var(--font-body);
+  cursor: pointer;
+}
+.player-switch button:first-child {
+  border-radius: min(var(--radius), 8px) 0 0 min(var(--radius), 8px);
+}
+.player-switch button:last-child {
+  margin-left: -1px;
+  border-radius: 0 min(var(--radius), 8px) min(var(--radius), 8px) 0;
+}
+.player-switch button:hover:where(:not(:disabled)) {
+  color: var(--player-ink);
+}
+.player-switch button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.player-switch button:disabled {
+  border-style: dashed;
+  cursor: not-allowed;
+}
+.player-select {
+  min-width: 0;
+  max-width: 240px;
+  padding: 2px 6px;
+  border: 1px solid var(--player-rail);
+  border-radius: min(var(--radius), 8px);
+  background: var(--surface);
+  color: var(--ink);
+  font: 400 12px/1.5 var(--font-body);
+}
+.player-reason {
+  color: var(--player-dim);
+}
+.player-message {
+  color: var(--warn);
+}
+.player-message:empty {
+  display: none;
+}
+
+/* top and bottom bars */
+:is(.player-top, .player-bottom) {
+  padding: 10px 24px;
+}
+:is(.player-top, .player-bottom) .player-sources {
+  margin-top: 6px;
+}
+
+/* under the list of games */
+.player-sidebar {
+  width: 220px;
+  padding: 12px;
+}
+.player-sidebar .player-switch button {
+  flex: 1;
+}
+.player-sidebar :is(.player-switch, .player-select, .player-message, .player-reason) {
+  flex: 1 1 100%;
+  max-width: 100%;
+}
+
+/* video and controls both under the list: tighter rows in low windows, so that more games stay in view */
+@media (max-height: 780px) {
+  .shell-side:has(> .player-video:not([hidden])):has(> .player-sidebar) .sidebar button {
+    padding-block: 4px;
+  }
+  .shell-side:has(> .player-video:not([hidden])):has(> .player-sidebar) .sidebar nav {
+    gap: 0;
+  }
+}
+
+/* collapsed */
+.player[data-collapsed='true'] {
+  padding-block: 6px;
+}
+.player-mini {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.player-mini .player-title {
+  flex: 1;
+  min-width: 0;
+}

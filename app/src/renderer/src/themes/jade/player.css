@@ -1,0 +1,69 @@
+/* Jade player: a note at the end of the scroll. Colours: theme tokens only. */
+[data-theme='jade'] .shell-side {
+  border-right: 1px solid var(--line);
+  background: var(--side);
+}
+[data-theme='jade'] .shell-side .sidebar {
+  width: 100%;
+  border-right: 0;
+}
+[data-theme='jade'] .player-video {
+  width: 219px;
+}
+[data-theme='jade'] .player {
+  --rail: 2px;
+  --thumb: 10px;
+  --player-rail: var(--line);
+  width: 100%;
+  border-top: 2px solid var(--accent);
+}
+:is(.jade-note-head, .jade-note-time, .jade-note-keys) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+[data-theme='jade'] .player-title {
+  font: 700 15px/1.4 var(--font-display);
+}
+[data-theme='jade'] .player-seek {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+}
+/* a brush mark instead of a knob */
+[data-theme='jade'] .player-seek::-webkit-slider-thumb {
+  width: 3px;
+  height: 12px;
+  margin-top: -5px;
+  border-radius: 1px;
+}
+[data-theme='jade'] .player-play {
+  color: var(--accent-text);
+}
+[data-theme='jade'] .jade-note-keys {
+  margin: 2px 0 6px;
+}
+[data-theme='jade'] .jade-note-keys .player-transport {
+  margin-left: -6px;
+}
+[data-theme='jade'] .player-volume {
+  width: 74px;
+}
+[data-theme='jade'] .player-switch {
+  gap: 16px;
+}
+[data-theme='jade'] .player-switch button {
+  flex: none;
+  margin: 0;
+  padding: 2px 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+}
+[data-theme='jade'] .player-switch button[aria-pressed='true'] {
+  border-bottom-color: var(--accent);
+  background: transparent;
+  color: var(--ink);
+  font-weight: 700;
+}
