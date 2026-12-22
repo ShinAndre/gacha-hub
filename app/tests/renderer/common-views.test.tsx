@@ -59,36 +59,36 @@ afterEach(() => {
 })
 
 describe('CodesView', () => {
-  it('empty list shows "Nessun codice attivo"', () => {
+  it('empty list shows "No active codes"', () => {
     render(<CodesView codes={[]} sources={[state()]} />)
-    expect(screen.getByText('Nessun codice attivo')).toBeTruthy()
+    expect(screen.getByText('No active codes')).toBeTruthy()
     expect(screen.getByText('Hoyo')).toBeTruthy()
   })
-  it('uncertain code shows "Incerto" and disagreeing sources', () => {
+  it('uncertain code shows "Uncertain" and disagreeing sources', () => {
     render(<CodesView codes={[code({ status: 'uncertain', seenExpiredIn: ['Beebom'] })]} sources={[]} />)
-    expect(screen.getByText('Incerto')).toBeTruthy()
+    expect(screen.getByText('Uncertain')).toBeTruthy()
     expect(screen.getByText(/Beebom/)).toBeTruthy()
   })
   it('shows sources, date and missing rewards text', () => {
     render(<CodesView codes={[code({ rewards: '' })]} sources={[]} />)
     expect(screen.getByText(/Hoyo, PocketGamer/)).toBeTruthy()
-    expect(screen.getByText(/controllato il 10\/12\/2026/)).toBeTruthy()
-    expect(screen.getByText('non indicato dalla fonte')).toBeTruthy()
+    expect(screen.getByText(/checked on 10\/12\/2026/)).toBeTruthy()
+    expect(screen.getByText('not listed by the source')).toBeTruthy()
   })
-  it('Riscatta opens the redeem link', () => {
+  it('Redeem opens the redeem link', () => {
     render(<CodesView codes={[code()]} sources={[]} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Riscatta' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Redeem' }))
     expect(hub.openExternal).toHaveBeenCalledWith('https://hsr.hoyoverse.com/gift?code=ABC')
   })
-  it('Copia: success then failure', async () => {
+  it('Copy: success then failure', async () => {
     const writeText = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('no'))
     vi.stubGlobal('navigator', { clipboard: { writeText } })
     render(<CodesView codes={[code()]} sources={[]} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Copia' }))
-    expect(await screen.findByText('Copiato')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Copy' }))
+    expect(await screen.findByText('Copied')).toBeTruthy()
     expect(writeText).toHaveBeenCalledWith('ABC')
-    fireEvent.click(screen.getByRole('button', { name: /Copi/ }))
-    expect(await screen.findByText('Copia non riuscita')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Copy/ }))
+    expect(await screen.findByText('Copy failed')).toBeTruthy()
   })
 })
 
@@ -96,13 +96,13 @@ describe('CodesView source dates', () => {
   it('old or retired source shows stale warning and source date', () => {
     const old = { ...state({ providerId: 'hsr.codes-pg', label: 'PocketGamer' }), sourceUpdated: '2020-01-01T00:00:00.000Z' }
     render(<CodesView codes={[]} sources={[old]} />)
-    expect(screen.getByText(/Fonte aggiornata il/)).toBeTruthy()
-    expect(screen.getByText('Possibile dato superato')).toBeTruthy()
+    expect(screen.getByText(/Source updated on/)).toBeTruthy()
+    expect(screen.getByText('Possibly outdated')).toBeTruthy()
   })
   it('retired source shows stale warning', () => {
     const r = { ...state({ label: 'PocketGamer' }), sourceUpdated: new Date().toISOString(), retired: true }
     render(<CodesView codes={[]} sources={[r]} />)
-    expect(screen.getByText('Possibile dato superato')).toBeTruthy()
+    expect(screen.getByText('Possibly outdated')).toBeTruthy()
   })
   it('no state update or warning after unmount with pending timer', async () => {
     vi.useFakeTimers()
@@ -111,9 +111,9 @@ describe('CodesView source dates', () => {
       const err = vi.spyOn(console, 'error').mockImplementation(() => {})
       const { unmount } = render(<CodesView codes={[code()]} sources={[]} />)
       await act(async () => {
-        fireEvent.click(screen.getByRole('button', { name: 'Copia' }))
+        fireEvent.click(screen.getByRole('button', { name: 'Copy' }))
       })
-      expect(screen.getByText('Copiato')).toBeTruthy()
+      expect(screen.getByText('Copied')).toBeTruthy()
       expect(vi.getTimerCount()).toBe(1)
       unmount()
       expect(vi.getTimerCount()).toBe(0)
@@ -141,14 +141,14 @@ describe('AccountView', () => {
   it('invalid UID shows error and does not link', () => {
     render(<AccountView game="hsr" showcase={null} state={null} />)
     fireEvent.change(screen.getByLabelText('UID'), { target: { value: '12' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Collega' }))
-    expect(screen.getByText('UID non valido')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Link' }))
+    expect(screen.getByText('Invalid UID')).toBeTruthy()
     expect(hub.linkAccount).not.toHaveBeenCalled()
   })
   it('valid UID links', async () => {
     render(<AccountView game="hsr" showcase={null} state={null} />)
     fireEvent.change(screen.getByLabelText('UID'), { target: { value: '700000000' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Collega' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Link' }))
     await waitFor(() => expect(hub.linkAccount).toHaveBeenCalledWith('hsr', '700000000'))
   })
   it('shows grid with badge and opens equip on click', async () => {
@@ -164,37 +164,37 @@ describe('EquipPanel set matching', () => {
   const worn = (names: string[]) => ({ ...kafka, sets: names.map((name) => ({ name, num: 2 })) })
   it('ignores casing, apostrophes and leading "The"', () => {
     render(<EquipPanel character={worn(["The Ashblazing Grand Duke"])} recommended={build([variant('A', ["ashblazing grand duke"])])} />)
-    expect(screen.queryByText('Set diverso dalla build consigliata')).toBeNull()
+    expect(screen.queryByText('Different set from the recommended build')).toBeNull()
     cleanup()
     render(<EquipPanel character={worn(["Musketeer of Wild Wheat"])} recommended={build([variant('A', ["MUSKETEER OF WILD WHEAT"])])} />)
-    expect(screen.queryByText('Set diverso dalla build consigliata')).toBeNull()
+    expect(screen.queryByText('Different set from the recommended build')).toBeNull()
     cleanup()
     render(<EquipPanel character={worn(["Duran, Dynasty of Running Wolves"])} recommended={build([variant('A', ["Duran Dynasty of Running Wolves"])])} />)
-    expect(screen.queryByText('Set diverso dalla build consigliata')).toBeNull()
+    expect(screen.queryByText('Different set from the recommended build')).toBeNull()
   })
   it('empty recommended sets: no warning, shows missing text', () => {
     render(<EquipPanel character={kafka} recommended={build([variant('A', [])])} />)
-    expect(screen.queryByText('Set diverso dalla build consigliata')).toBeNull()
-    expect(screen.getByText('Set consigliati: non indicato dalla fonte')).toBeTruthy()
+    expect(screen.queryByText('Different set from the recommended build')).toBeNull()
+    expect(screen.getByText('Recommended sets: not listed by the source')).toBeTruthy()
   })
 })
 
 describe('EquipPanel', () => {
   it('warns when no worn set is in the recommended build', () => {
     render(<EquipPanel character={kafka} recommended={build([variant('Main', ['Prisoner in Deep Confinement'])])} />)
-    expect(screen.getByText('Set diverso dalla build consigliata')).toBeTruthy()
-    expect(screen.getByText('Build consigliata')).toBeTruthy()
+    expect(screen.getByText('Different set from the recommended build')).toBeTruthy()
+    expect(screen.getByText('Recommended build')).toBeTruthy()
     expect(screen.getAllByTestId('relic')).toHaveLength(6)
     expect(screen.getByText('Band of Sizzling Thunder')).toBeTruthy()
     expect(screen.getByText('13.7%')).toBeTruthy()
   })
   it('no warning when a worn set matches', () => {
     render(<EquipPanel character={kafka} recommended={build([variant('Main', ['Band of Sizzling Thunder'])])} />)
-    expect(screen.queryByText('Set diverso dalla build consigliata')).toBeNull()
+    expect(screen.queryByText('Different set from the recommended build')).toBeNull()
   })
   it('variants: selector, no warning if another variant matches', () => {
     render(<EquipPanel character={kafka} recommended={build([variant('DoT', ['Prisoner in Deep Confinement']), variant('Alt', ['Band of Sizzling Thunder'])])} />)
-    expect(screen.queryByText('Set diverso dalla build consigliata')).toBeNull()
+    expect(screen.queryByText('Different set from the recommended build')).toBeNull()
     expect(screen.getByRole('button', { name: 'DoT' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Alt' }))
     expect(screen.getAllByText(/Band of Sizzling Thunder/).length).toBeGreaterThan(0)
@@ -202,10 +202,10 @@ describe('EquipPanel', () => {
   it('old build without variants uses top-level fields as "Build"', () => {
     const b = { ...build([variant('x', ['Band of Sizzling Thunder'])]), variants: undefined } as unknown as Build
     render(<EquipPanel character={kafka} recommended={b} />)
-    expect(screen.queryByText('Set diverso dalla build consigliata')).toBeNull()
+    expect(screen.queryByText('Different set from the recommended build')).toBeNull()
   })
   it('without build shows missing text', () => {
     render(<EquipPanel character={kafka} recommended={null} />)
-    expect(screen.getByText('non indicato dalla fonte')).toBeTruthy()
+    expect(screen.getByText('not listed by the source')).toBeTruthy()
   })
 })

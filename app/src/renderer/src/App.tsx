@@ -13,9 +13,9 @@ import { THEMES } from './themes'
 
 type Tab = 'characters' | 'tier' | 'codes' | 'account'
 const TABS: { id: Tab; label: string }[] = [
-  { id: 'characters', label: 'Personaggi' },
+  { id: 'characters', label: 'Characters' },
   { id: 'tier', label: 'Tier list' },
-  { id: 'codes', label: 'Codici' },
+  { id: 'codes', label: 'Codes' },
   { id: 'account', label: 'Account' }
 ]
 const PRYDWEN_TIER = 'https://www.prydwen.gg/star-rail/tier-list'
@@ -36,7 +36,7 @@ function App(): React.JSX.Element {
     if (settings && game === null) setGame(settings.lastGame)
   }, [settings, game])
 
-  if (!settings || !game) return <p>Caricamento…</p>
+  if (!settings || !game) return <p>Loading…</p>
 
   const select = (g: GameId): void => {
     setGame(g)
@@ -85,7 +85,7 @@ function GameArea({
 
   if (view === 'settings')
     return <SettingsView game={game} settings={settings} sources={data.sources} onUpdate={(p) => updateSettings(p)} />
-  if (!info.implemented) return <p className="coming-soon">In arrivo</p>
+  if (!info.implemented) return <p className="coming-soon">Coming soon</p>
 
   const toggleOwned = (id: string): void => {
     const cur = settings.owned[game] ?? []
@@ -102,7 +102,7 @@ function GameArea({
         (open ? (
           <>
             <button type="button" onClick={() => setOpenId(null)}>
-              Indietro
+              Back
             </button>
             <views.CharacterDetail
               character={open}
@@ -126,9 +126,9 @@ function GameArea({
       {tab === 'tier' && (
         <>
           <button type="button" onClick={() => void window.hub.openExternal(PRYDWEN_TIER)}>
-            Apri su Prydwen
+            Open on Prydwen
           </button>
-          {data.tiers.length === 0 && <p>Nessuna tier list disponibile.</p>}
+          {data.tiers.length === 0 && <p>No tier list available.</p>}
           <views.TierListView
             tiers={data.tiers}
             sources={data.tierSources.map((t) => t.state)}

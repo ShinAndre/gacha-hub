@@ -10,7 +10,7 @@ import { SourceBadge } from '../../components/SourceBadge'
 import { EquipPanel } from '../../components/EquipPanel'
 import { useBuildVariant, usePortrait } from '../../components/themeHooks'
 
-const MISSING = 'non indicato dalla fonte'
+const MISSING = 'not listed by the source'
 
 function Chips({ items }: { items: string[] }): React.JSX.Element {
   if (items.length === 0) return <p className="cine-missing">{MISSING}</p>
@@ -25,22 +25,22 @@ function Chips({ items }: { items: string[] }): React.JSX.Element {
 
 function Portrait({ character }: { character: Character }): React.JSX.Element {
   const { src, onError } = usePortrait(character)
-  return <img className="cine-art" src={src} alt={`Ritratto di ${character.name}`} onError={onError} />
+  return <img className="cine-art" src={src} alt={`Portrait of ${character.name}`} onError={onError} />
 }
 
 function BuildBlock({ character, build, buildState }: { character: Character; build: Build | null; buildState: SourceState | null }): React.JSX.Element {
   if (!build) {
-    if (!buildState) return <p className="cine-dim">Caricamento della build…</p>
+    if (!buildState) return <p className="cine-dim">Loading build…</p>
     const url = BUILD_INDEX_URL[character.game]
     return (
       <div className="cine-build-missing">
-        <p>Build non disponibile</p>
+        <p>Build unavailable</p>
         <p className="cine-dim" title={buildState.error}>
           {buildErrorMessage(buildState.error)}
         </p>
         {url && (
           <button type="button" className="cine-link" onClick={() => void window.hub.openExternal(url)}>
-            Apri la fonte ({buildState.label})
+            Open the source ({buildState.label})
           </button>
         )}
       </div>
@@ -54,13 +54,13 @@ function BuildContent({ build, buildState }: { build: Build; buildState: SourceS
   const [cone, ...altCones] = v.weapons
   const mains = Object.entries(v.mainStats)
   return (
-    <section className="cine-build" aria-label="Build consigliata">
+    <section className="cine-build" aria-label="Recommended build">
       <header className="cine-section-head">
-        <h3>Build consigliata</h3>
+        <h3>Recommended build</h3>
         {buildState && <SourceBadge source={buildState} sourceUpdated={build.sourceUpdated} />}
       </header>
       {variants.length > 1 && (
-        <div className="cine-switch" role="group" aria-label="Varianti della build">
+        <div className="cine-switch" role="group" aria-label="Build variants">
           {variants.map((x, i) => (
             <button key={`${x.name}-${i}`} type="button" aria-pressed={i === selected} onClick={() => select(i)}>
               {x.name}
@@ -69,13 +69,13 @@ function BuildContent({ build, buildState }: { build: Build; buildState: SourceS
         </div>
       )}
       <div className="cine-lc">
-        <span className="cine-label">Cono di luce</span>
+        <span className="cine-label">Light cone</span>
         {cone ? (
           <>
             <b>{cone}</b>
             {altCones.length > 0 && (
               <>
-                <span className="cine-label">Alternative</span>
+                <span className="cine-label">Alternatives</span>
                 <Chips items={altCones} />
               </>
             )}
@@ -84,11 +84,11 @@ function BuildContent({ build, buildState }: { build: Build; buildState: SourceS
           <p className="cine-missing">{MISSING}</p>
         )}
       </div>
-      <span className="cine-label">Set reliquie</span>
+      <span className="cine-label">Relic sets</span>
       <Chips items={v.sets} />
-      <span className="cine-label">Set ornamenti</span>
+      <span className="cine-label">Ornament sets</span>
       <Chips items={v.planars} />
-      <span className="cine-label">Statistiche principali</span>
+      <span className="cine-label">Main stats</span>
       {mains.length === 0 ? (
         <p className="cine-missing">{MISSING}</p>
       ) : (
@@ -102,14 +102,14 @@ function BuildContent({ build, buildState }: { build: Build; buildState: SourceS
         </dl>
       )}
       <p className="cine-rec">
-        <span className="cine-label">Sottostatistiche</span> {v.subStats.length ? v.subStats.join(' › ') : MISSING}
+        <span className="cine-label">Substats</span> {v.subStats.length ? v.subStats.join(' › ') : MISSING}
       </p>
       <p className="cine-rec">
-        <span className="cine-label">Priorità tracce</span> {build.skillPriority ?? MISSING}
+        <span className="cine-label">Trace priority</span> {build.skillPriority ?? MISSING}
       </p>
       {build.summary && <p className="cine-rec">{build.summary}</p>}
       <button type="button" className="cine-link" onClick={() => void window.hub.openExternal(build.sourceUrl)}>
-        Apri su {build.source}
+        Open on {build.source}
       </button>
     </section>
   )
@@ -117,8 +117,8 @@ function BuildContent({ build, buildState }: { build: Build; buildState: SourceS
 
 function Teams({ build, characters, ownedSet }: { build: Build; characters: Character[]; ownedSet: Set<string> }): React.JSX.Element {
   return (
-    <section className="cine-teams" aria-label="Team consigliati">
-      <h3>Team consigliati</h3>
+    <section className="cine-teams" aria-label="Recommended teams">
+      <h3>Recommended teams</h3>
       {build.teams.length === 0 ? (
         <p className="cine-missing">{MISSING}</p>
       ) : (
@@ -143,9 +143,9 @@ function Teams({ build, characters, ownedSet }: { build: Build; characters: Char
                   ))}
                 </ul>
                 {missing.length === 0 ? (
-                  <p className="cine-ok">Puoi formarlo</p>
+                  <p className="cine-ok">You can build it</p>
                 ) : (
-                  <p className="cine-warn">{`Ti mancano: ${missing.join(', ')}`}</p>
+                  <p className="cine-warn">{`Missing: ${missing.join(', ')}`}</p>
                 )}
               </li>
             )
@@ -173,19 +173,19 @@ export function CharacterDetail({
       <div className="cine-stage" aria-hidden="true" />
       <Portrait key={character.id} character={character} />
       <div className="cine-info">
-        <p className="cine-stars" aria-label={`${character.rarity} stelle`}>
+        <p className="cine-stars" aria-label={`${character.rarity} stars`}>
           {'★'.repeat(character.rarity)}
         </p>
         <h2 className="cine-name">{character.name}</h2>
         <p className="cine-sub">{sub.length ? sub.join(', ') : MISSING}</p>
         <button type="button" className="cine-own" aria-pressed={owned} onClick={onToggleOwned}>
-          Posseduto
+          Owned
         </button>
         <BuildBlock key={character.id} character={character} build={build} buildState={buildState} />
         {build && <Teams build={build} characters={characters} ownedSet={ownedSet} />}
       </div>
       {showcase && (
-        <section className="cine-equip cine-glass" aria-label="Il tuo equipaggiamento">
+        <section className="cine-equip cine-glass" aria-label="Your equipment">
           <EquipPanel character={showcase} recommended={build} />
         </section>
       )}

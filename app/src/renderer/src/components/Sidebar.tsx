@@ -15,7 +15,7 @@ export function Sidebar({
   const showProgress = progress && progress.total > 0 && progress.done < progress.total
   return (
     <aside className="sidebar">
-      <nav aria-label="Giochi">
+      <nav aria-label="Games">
         {GAMES.map((g) => (
           <button
             key={g.id}
@@ -30,9 +30,9 @@ export function Sidebar({
         ))}
       </nav>
       <div className="sidebar-foot">
-        {showProgress && <p className="image-progress">Immagini: {progress.done}/{progress.total}</p>}
+        {showProgress && <p className="image-progress">Images: {progress.done}/{progress.total}</p>}
         <button type="button" onClick={onSettings}>
-          Impostazioni
+          Settings
         </button>
       </div>
     </aside>

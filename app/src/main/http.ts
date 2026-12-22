@@ -1,4 +1,4 @@
-export const USER_AGENT = 'GachaHub/0.1 (uso personale)'
+export const USER_AGENT = 'GachaHub/0.1 (personal use)'
 
 export interface FetchOpts {
   timeoutMs?: number
@@ -59,9 +59,9 @@ async function attempt<T extends string | Buffer>(
       return { value: value as T, retry: false }
     }
     await res.body?.cancel().catch(() => undefined)
-    return { err: new HttpError(`HTTP ${res.status} per ${url}`, url, res.status), retry: res.status >= 500 }
+    return { err: new HttpError(`HTTP ${res.status} for ${url}`, url, res.status), retry: res.status >= 500 }
   } catch (e) {
-    const msg = timedOut ? `timeout dopo ${timeoutMs} ms per ${url}` : `errore di rete per ${url}: ${(e as Error).message}`
+    const msg = timedOut ? `timeout after ${timeoutMs} ms for ${url}` : `network error for ${url}: ${(e as Error).message}`
     return { err: new HttpError(msg, url), retry: true }
   } finally {
     clearTimeout(timer)
@@ -96,6 +96,6 @@ export async function fetchJson<T>(url: string, opts?: FetchOpts): Promise<T> {
   try {
     return JSON.parse(text) as T
   } catch {
-    throw new HttpError(`JSON non valido da ${url}`, url)
+    throw new HttpError(`invalid JSON from ${url}`, url)
   }
 }

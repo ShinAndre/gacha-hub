@@ -8,7 +8,7 @@ export function normalizeName(s: string): string {
     .replace(/[^a-z0-9]/g, '')
 }
 
-// alias normalizzato -> nome canonico normalizzato (nome in StarRailRes).
+// normalised alias -> normalised canonical name (the StarRailRes name).
 // Prydwen "March 7th • The Hunt" needs no alias: parseCharacters names id 1224 "March 7th (The Hunt)".
 export const HSR_ALIASES: Record<string, string> = {
   // Prydwen "Aha" = StarRailRes "Aeon ★ Aha"

@@ -1,6 +1,6 @@
 const DAY_MS = 24 * 3600 * 1000
 
-/** True when sourceUpdated is more than `days` older than `now`. No/unparseable date -> false (UI shows "data non indicata dalla fonte"). */
+/** True when sourceUpdated is more than `days` older than `now`. No/unparseable date -> false (the UI then shows no source date). */
 export function isStale(sourceUpdated: string | undefined, now: string, days = 30): boolean {
   if (!sourceUpdated) return false
   const t = Date.parse(sourceUpdated)

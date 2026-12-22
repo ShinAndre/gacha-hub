@@ -1,10 +1,10 @@
 import type { SourceState } from '../../../shared/types'
 import { isStale } from '../../../shared/freshness'
 
-const fmtDate = (iso: string): string => new Date(iso).toLocaleDateString('it-IT', { timeZone: 'UTC' })
-const fmtLocalDate = (iso: string): string => new Date(iso).toLocaleDateString('it-IT')
+const fmtDate = (iso: string): string => new Date(iso).toLocaleDateString('en-GB', { timeZone: 'UTC' })
+const fmtLocalDate = (iso: string): string => new Date(iso).toLocaleDateString('en-GB')
 const fmtTime = (iso: string): string =>
-  new Date(iso).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })
+  new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
 
 export function SourceBadge({
   source,
@@ -17,10 +17,10 @@ export function SourceBadge({
   now?: string
 }): React.JSX.Element {
   let text: string
-  if (source.state === 'fresh') text = source.fetchedAt ? `Aggiornato alle ${fmtTime(source.fetchedAt)}` : 'Aggiornato'
+  if (source.state === 'fresh') text = source.fetchedAt ? `Updated at ${fmtTime(source.fetchedAt)}` : 'Updated'
   else if (source.state === 'saved')
-    text = `Copia del ${source.fetchedAt ? fmtLocalDate(source.fetchedAt) : 'data non indicata'}. ${source.label} non risponde`
-  else text = `${source.label} non disponibile`
+    text = `Copy from ${source.fetchedAt ? fmtLocalDate(source.fetchedAt) : 'an unknown date'}. ${source.label} is not responding`
+  else text = `${source.label} unavailable`
   return (
     <span className={`source-badge source-${source.state}`} title={source.error}>
       <span className="source-label">{source.label}</span>{' '}
@@ -28,13 +28,13 @@ export function SourceBadge({
       {sourceUpdated && (
         <>
           {' '}
-          <span className="source-date">Fonte aggiornata il {fmtDate(sourceUpdated)}</span>
+          <span className="source-date">Source updated on {fmtDate(sourceUpdated)}</span>
         </>
       )}
       {isStale(sourceUpdated, now) && (
         <>
           {' '}
-          <strong className="source-stale">Possibile dato superato</strong>
+          <strong className="source-stale">Possibly outdated</strong>
         </>
       )}
     </span>

@@ -3,7 +3,7 @@ import type { Code, SourceState } from '../../../shared/types'
 import { isStale } from '../../../shared/freshness'
 import { SourceBadge } from './SourceBadge'
 
-const fmtDate = (iso: string): string => new Date(iso).toLocaleDateString('it-IT')
+const fmtDate = (iso: string): string => new Date(iso).toLocaleDateString('en-GB')
 const redeemUrl = (code: string): string => `https://hsr.hoyoverse.com/gift?code=${encodeURIComponent(code)}`
 
 function CopyButton({ code }: { code: string }): React.JSX.Element {
@@ -23,11 +23,11 @@ function CopyButton({ code }: { code: string }): React.JSX.Element {
   return (
     <>
       <button type="button" onClick={() => void copy()}>
-        Copia
+        Copy
       </button>
       {res && (
         <span className="copy-result" role="status">
-          {res === 'ok' ? 'Copiato' : 'Copia non riuscita'}
+          {res === 'ok' ? 'Copied' : 'Copy failed'}
         </span>
       )}
     </>
@@ -45,13 +45,13 @@ export function CodesView({ codes, sources }: { codes: Code[]; sources: CodeSour
           {s.retired && !isStale(s.sourceUpdated, new Date().toISOString()) && (
             <>
               {' '}
-              <strong className="source-stale">Possibile dato superato</strong>
+              <strong className="source-stale">Possibly outdated</strong>
             </>
           )}
         </span>
       ))}
       {codes.length === 0 ? (
-        <p>Nessun codice attivo</p>
+        <p>No active codes</p>
       ) : (
         <ul className="codes-list">
           {codes.map((c) => (
@@ -59,16 +59,16 @@ export function CodesView({ codes, sources }: { codes: Code[]; sources: CodeSour
               <strong className="code-value">{c.code}</strong>
               {c.status === 'uncertain' && (
                 <span className="code-uncertain">
-                  <b>Incerto</b> (scaduto per: {c.seenExpiredIn.join(', ')})
+                  <b>Uncertain</b> (expired according to: {c.seenExpiredIn.join(', ')})
                 </span>
               )}
-              <span className="code-rewards">{c.rewards || 'non indicato dalla fonte'}</span>
+              <span className="code-rewards">{c.rewards || 'not listed by the source'}</span>
               <small className="code-meta">
-                Fonti: {c.seenActiveIn.join(', ')} · controllato il {fmtDate(c.lastSeen)}
+                Sources: {c.seenActiveIn.join(', ')} · checked on {fmtDate(c.lastSeen)}
               </small>
               <CopyButton code={c.code} />
               <button type="button" onClick={() => void window.hub.openExternal(redeemUrl(c.code))}>
-                Riscatta
+                Redeem
               </button>
             </li>
           ))}

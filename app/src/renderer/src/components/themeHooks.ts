@@ -26,7 +26,7 @@ export function useBuildVariant(build: Build): {
   return { variants, variant: variants[selected], selected, select: setSel }
 }
 
-/** Source / mode switch, rows with "Altro", disagreement notes and unrated characters. */
+/** Source / mode switch, rows with "Other", disagreement notes and unrated characters. */
 export function useTierView(tiers: TierList[], sources: SourceState[] | undefined, characters: Character[]) {
   const [src, setSrc] = useState(0)
   const [mode, setMode] = useState(0)

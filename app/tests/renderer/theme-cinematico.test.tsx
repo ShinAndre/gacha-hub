@@ -61,24 +61,24 @@ describe('cinematico CharacterDetail', () => {
     expect(screen.getAllByText('Patience Is All You Need').length).toBeGreaterThan(0)
   })
 
-  it('build null with error: "Build non disponibile" and a link to the source', () => {
+  it('build null with error: "Build unavailable" and a link to the source', () => {
     detail({ build: null, buildState: st({ state: 'error', error: 'boom' }) })
-    expect(screen.getByText('Build non disponibile')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: /Apri la fonte/ }))
+    expect(screen.getByText('Build unavailable')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Open the source/ }))
     expect(hub.openExternal).toHaveBeenCalledWith('https://game8.co/games/Honkai-Star-Rail/archives/633162')
   })
 
-  it('a team with every member owned says "Puoi formarlo"', () => {
+  it('a team with every member owned says "You can build it"', () => {
     const team = { name: 'DoT', members: ['Kafka', 'Black Swan'] }
     const owned = new Set([kafka.id, byName('Black Swan').id])
     detail({ build: { ...kafkaBuild, teams: [team] }, owned })
-    expect(screen.getByText('Puoi formarlo')).toBeTruthy()
+    expect(screen.getByText('You can build it')).toBeTruthy()
   })
 
-  it('a team with missing members lists them after "Ti mancano"', () => {
+  it('a team with missing members lists them after "Missing:"', () => {
     const team = { name: 'DoT', members: ['Kafka', 'Black Swan', 'Nobody Real'] }
     detail({ build: { ...kafkaBuild, teams: [team] }, owned: new Set([kafka.id]) })
-    expect(screen.getByText('Ti mancano: Black Swan, Nobody Real')).toBeTruthy()
+    expect(screen.getByText('Missing: Black Swan, Nobody Real')).toBeTruthy()
   })
 
   it('variant switcher defaults to the first and switches', () => {
@@ -96,15 +96,15 @@ describe('cinematico CharacterDetail', () => {
     expect(screen.getByText('Only Cone')).toBeTruthy()
   })
 
-  it('missing fields say "non indicato dalla fonte"', () => {
+  it('missing fields say "not listed by the source"', () => {
     const empty: Build = { ...kafkaBuild, variants: [], weapons: [], sets: [], planars: [], mainStats: {}, subStats: [], skillPriority: null, teams: [] }
     detail({ build: empty })
-    expect(screen.getAllByText('non indicato dalla fonte').length).toBeGreaterThanOrEqual(3)
+    expect(screen.getAllByText('not listed by the source').length).toBeGreaterThanOrEqual(3)
   })
 
   it('full-height portrait falls back to art on error and sets --el', () => {
     const { container } = detail()
-    const img = screen.getByAltText('Ritratto di Kafka') as HTMLImageElement
+    const img = screen.getByAltText('Portrait of Kafka') as HTMLImageElement
     expect(img.getAttribute('src')).toBe(toImgUrl(portraitUrl(kafka)))
     fireEvent.error(img)
     expect(img.getAttribute('src')).toBe(toImgUrl(kafka.art))
@@ -152,17 +152,17 @@ describe('element colours and names', () => {
 })
 
 describe('build error messages', () => {
-  it('maps raw errors to short Italian messages', () => {
-    expect(buildErrorMessage('Impossibile aggiornare la build da Game8: timeout dopo 15000 ms per https://x')).toBe('Fonte non raggiungibile')
-    expect(buildErrorMessage('Impossibile aggiornare la build da Game8: errore di rete per https://x: boom')).toBe('Fonte non raggiungibile')
-    expect(buildErrorMessage('Impossibile aggiornare la build da Game8: HTTP 404 per https://x')).toBe('Pagina non trovata su Game8')
-    expect(buildErrorMessage('Build non disponibile su Game8')).toBe('Pagina non trovata su Game8')
-    expect(buildErrorMessage('pagina Game8 senza sezione build completa (layout cambiato?)')).toBe('Formato della pagina cambiato')
+  it('maps raw errors to short messages', () => {
+    expect(buildErrorMessage('Could not update the build from Game8: timeout after 15000 ms for https://x')).toBe('Source unreachable')
+    expect(buildErrorMessage('Could not update the build from Game8: network error for https://x: boom')).toBe('Source unreachable')
+    expect(buildErrorMessage('Could not update the build from Game8: HTTP 404 for https://x')).toBe('Page not found on Game8')
+    expect(buildErrorMessage('Build not available on Game8')).toBe('Page not found on Game8')
+    expect(buildErrorMessage('Game8 page has no complete build section (layout changed?)')).toBe('Page format changed')
   })
   it('the box shows the short message, raw error only as tooltip', () => {
-    const raw = 'Impossibile aggiornare la build da Game8: HTTP 404 per https://game8.co/x'
+    const raw = 'Could not update the build from Game8: HTTP 404 for https://game8.co/x'
     detail({ build: null, buildState: st({ state: 'error', error: raw }) })
-    const msg = screen.getByText('Pagina non trovata su Game8')
+    const msg = screen.getByText('Page not found on Game8')
     expect(msg.getAttribute('title')).toBe(raw)
     expect(screen.queryByText(raw)).toBeNull()
   })
@@ -171,10 +171,10 @@ describe('build error messages', () => {
 describe('own button', () => {
   it('has a fixed label and reports state with aria-pressed', () => {
     detail()
-    expect(screen.getByRole('button', { name: 'Posseduto' }).getAttribute('aria-pressed')).toBe('false')
+    expect(screen.getByRole('button', { name: 'Owned' }).getAttribute('aria-pressed')).toBe('false')
     cleanup()
     detail({ owned: new Set([kafka.id]) })
-    expect(screen.getByRole('button', { name: 'Posseduto' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Owned' }).getAttribute('aria-pressed')).toBe('true')
   })
 })
 
@@ -253,15 +253,15 @@ describe('cinematico TierListView', () => {
     expect(screen.queryByText('Beebom: S')).toBeNull()
   })
 
-  it('entries with a tier outside the declared list go in "Altro"', () => {
+  it('entries with a tier outside the declared list go in "Other"', () => {
     const odd: TierList = { ...g8, modes: [{ ...g8.modes[0], entries: [...g8.modes[0].entries, { characterId: seele.id, sourceName: 'Seele', tier: 'T0' }] }] }
     render(<TierListView tiers={[odd]} characters={[kafka, swan, seele]} owned={new Set()} onOpen={vi.fn()} />)
-    expect(within(screen.getByRole('region', { name: 'Tier Altro' })).getByText('Seele')).toBeTruthy()
+    expect(within(screen.getByRole('region', { name: 'Tier Other' })).getByText('Seele')).toBeTruthy()
   })
 
   it('lists unrated characters and unmatched names', () => {
     view()
-    const group = screen.getByRole('region', { name: 'Non ancora valutati' })
+    const group = screen.getByRole('region', { name: 'Not rated yet' })
     expect(within(group).getByText('Seele')).toBeTruthy()
     expect(screen.getByText('Mystery')).toBeTruthy()
   })
@@ -269,7 +269,7 @@ describe('cinematico TierListView', () => {
   it('shows the source badge with the source date and opens characters', () => {
     const onOpen = vi.fn()
     view(onOpen)
-    expect(screen.getByText(/Fonte aggiornata il 01\/12\/2026/)).toBeTruthy()
+    expect(screen.getByText(/Source updated on 01\/12\/2026/)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /Black Swan/ }))
     expect(onOpen).toHaveBeenCalledWith(swan.id)
   })

@@ -48,12 +48,12 @@ export function parsePocketgamerCodes(html: string): CodeReport {
     return out
   }
   const activeH = section(/working|active/i)
-  if (!activeH) throw new Error('PocketGamer: sezione codici attivi non trovata (layout cambiato?)')
+  if (!activeH) throw new Error('PocketGamer: active codes section not found (layout changed?)')
   const active = items(activeH)
-  if (active.length === 0) throw new Error('PocketGamer: nessun codice attivo trovato (layout cambiato?)')
+  if (active.length === 0) throw new Error('PocketGamer: no active code found (layout changed?)')
   const expiredH = section(/expired/i)
   const expired = expiredH ? expiredCodes(expiredH) : []
-  if (expiredH && expired.length === 0) throw new Error('PocketGamer: sezione scaduti vuota (layout cambiato?)')
+  if (expiredH && expired.length === 0) throw new Error('PocketGamer: expired section is empty (layout changed?)')
   const report: CodeReport = { source: SOURCE_NAME, active, expired }
   const upd = $('strong, p').map((_, e) => $(e).text()).get().join('\n').match(/Updated on ([A-Za-z]+) (\d{1,2})(?:st|nd|rd|th)?,? (\d{4})([^\n]*)/i)
   if (upd) {

@@ -194,13 +194,13 @@ export const hsrBuildIndexGame8: Provider<Record<string, string>> = {
   id: 'hsr.buildindex.game8',
   game: 'hsr',
   kind: 'build',
-  label: 'Game8 (indice build)',
+  label: 'Game8 (build index)',
   sourceUrl: GAME8_BUILDS_INDEX_URL,
   schema: z.record(z.string(), z.string()),
   fetch: async () => {
     const idx = parseGame8BuildIndex(await fetchText(GAME8_BUILDS_INDEX_URL))
     const n = Object.keys(idx).length
-    if (n < MIN_ENTRIES) throw new Error(`Game8: ${n} pagine build nell'indice, attese almeno ${MIN_ENTRIES} (layout cambiato?)`)
+    if (n < MIN_ENTRIES) throw new Error(`Game8: ${n} build pages in the index, expected at least ${MIN_ENTRIES} (layout changed?)`)
     return idx
   }
 }

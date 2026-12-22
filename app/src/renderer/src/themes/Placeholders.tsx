@@ -2,7 +2,7 @@ import type { DetailProps, GridProps, TierProps } from './types'
 import { disagreements, unratedCharacters } from '../../../shared/tiers'
 import { SourceBadge } from '../components/SourceBadge'
 
-// Segnaposto finché le Task 12-14 non portano le viste dei temi.
+// Placeholders until Tasks 12-14 add the theme views.
 export function PlaceholderGrid({ characters, owned, onOpen }: GridProps): React.JSX.Element {
   return (
     <ul className="placeholder-grid">
@@ -10,7 +10,7 @@ export function PlaceholderGrid({ characters, owned, onOpen }: GridProps): React
         <li key={c.id}>
           <button type="button" onClick={() => onOpen(c.id)}>
             {c.name}
-            {owned.has(c.id) ? ' (posseduto)' : ''}
+            {owned.has(c.id) ? ' (owned)' : ''}
           </button>
         </li>
       ))}
@@ -23,7 +23,7 @@ export function PlaceholderDetail({ character, owned, onToggleOwned }: DetailPro
     <div>
       <h2>{character.name}</h2>
       <button type="button" onClick={onToggleOwned}>
-        {owned ? 'Posseduto' : 'Non posseduto'}
+        {owned ? 'Owned' : 'Not owned'}
       </button>
     </div>
   )
@@ -42,10 +42,10 @@ export function PlaceholderTier({ tiers, sources, characters }: TierProps): Reac
       ))}
       {gaps.size > 0 && (
         <p>
-          Fonti in disaccordo: {characters.filter((c) => gaps.has(c.id)).map((c) => c.name).join(', ')}
+          Sources disagree: {characters.filter((c) => gaps.has(c.id)).map((c) => c.name).join(', ')}
         </p>
       )}
-      {unrated.length > 0 && <p>Non ancora valutati: {unrated.map((c) => c.name).join(', ')}</p>}
+      {unrated.length > 0 && <p>Not rated yet: {unrated.map((c) => c.name).join(', ')}</p>}
     </>
   )
 }

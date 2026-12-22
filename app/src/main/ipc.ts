@@ -24,9 +24,9 @@ export async function openExternalChecked(
   try {
     u = new URL(url)
   } catch {
-    throw new Error(`URL non valido: ${url}`)
+    throw new Error(`invalid URL: ${url}`)
   }
-  if (u.protocol !== 'https:') throw new Error('solo https consentito')
+  if (u.protocol !== 'https:') throw new Error('only https is allowed')
   await open(url)
 }
 
@@ -47,9 +47,9 @@ export function stubResult<T>(game: GameId, suffix: 'account'): Result<T> {
     state: {
       providerId: `${game}.${suffix}`,
       kind: suffix,
-      label: 'Non disponibile',
+      label: 'Unavailable',
       state: 'error',
-      error: 'non implementato'
+      error: 'not implemented'
     },
     data: null
   }
@@ -95,7 +95,7 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
       imageProgress = { done, total }
       emitImages()
     })
-      .catch((e) => console.error('prefetch immagini fallito', e))
+      .catch((e) => console.error('image prefetch failed', e))
       .finally(() => {
         prefetching = false
       })
@@ -138,17 +138,17 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
         state: { providerId, kind: 'build', label: 'Game8', state: 'error', error },
         data
       })
-      if (!GAMES.some((g) => g.id === game) || game !== 'hsr') return fail('Build non disponibile per questo gioco.')
-      if (typeof characterId !== 'string' || !characterId) return fail('Personaggio non valido.')
+      if (!GAMES.some((g) => g.id === game) || game !== 'hsr') return fail('Builds are not available for this game.')
+      if (typeof characterId !== 'string' || !characterId) return fail('Invalid character.')
       if ((await enqueueSettings(() => loadSettings(settingsFile))).disabledProviders.includes('hsr.buildindex.game8'))
-        return fail('Fonte disattivata nelle Impostazioni')
+        return fail('Source disabled in Settings')
       const pending = buildInflight.get(characterId)
       if (pending) return pending
       const run = (async (): Promise<Result<Build>> => {
         const chars = (await readCache<Character[]>(cacheDir, 'hsr.characters'))?.data
-        if (!Array.isArray(chars)) return fail('Elenco personaggi non ancora disponibile: riprova tra poco.')
+        if (!Array.isArray(chars)) return fail('The character list is not available yet. Try again shortly.')
         const char = chars.find((c) => c.id === characterId)
-        if (!char) return fail('Personaggio sconosciuto.')
+        if (!char) return fail('Unknown character.')
         const cached = await readCache<Build>(cacheDir, providerId)
         const saved = (error?: string): Result<Build> | null =>
           cached
@@ -157,20 +157,20 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
                 data: cached.data
               }
             : null
-        if (buildAttempted.has(characterId)) return saved() ?? fail('Build non disponibile al momento.')
+        if (buildAttempted.has(characterId)) return saved() ?? fail('Build unavailable right now.')
         const index = (await readCache<Record<string, string>>(cacheDir, 'hsr.buildindex.game8'))?.data ?? {}
         const name = Object.keys(index).find((n) => matchCharacter(n, [char], HSR_ALIASES))
-        if (!name) return saved() ?? fail('Build non disponibile su Game8')
+        if (!name) return saved() ?? fail('Build not available on Game8')
         const url = index[name]
         let html: string
         try {
           html = await getText(url)
         } catch (e) {
-          console.error('build non scaricata', e)
+          console.error('build download failed', e)
           // Network error or 5xx: a later call may retry. Other HTTP errors (403, 404) count as attempted.
           const status = (e as { status?: number }).status
           if (status !== undefined && status < 500) buildAttempted.add(characterId)
-          const msg = `Impossibile aggiornare la build da Game8: ${e instanceof Error ? e.message : String(e)}`
+          const msg = `Could not update the build from Game8: ${e instanceof Error ? e.message : String(e)}`
           return saved(msg) ?? fail(msg)
         }
         buildAttempted.add(characterId)
@@ -178,14 +178,14 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
           const build = parseGame8Build(html, characterId, url)
           // Partial layout drift must not overwrite a full cache.
           if (!build.variants.length || build.variants.some((v) => !v.sets.length || !Object.keys(v.mainStats).length))
-            throw new Error('pagina Game8 senza sezione build completa (layout cambiato?)')
+            throw new Error('Game8 page has no complete build section (layout changed?)')
           BuildSchema.parse(build)
           const fetchedAt = new Date().toISOString()
           await putCache(cacheDir, { providerId, sourceUrl: url, fetchedAt, data: build })
           return { state: { providerId, kind: 'build', label: 'Game8', state: 'fresh', fetchedAt }, data: build }
         } catch (e) {
-          console.error('build non valida', e)
-          const msg = `Impossibile aggiornare la build da Game8: ${e instanceof Error ? e.message : String(e)}`
+          console.error('invalid build', e)
+          const msg = `Could not update the build from Game8: ${e instanceof Error ? e.message : String(e)}`
           return saved(msg) ?? fail(msg)
         }
       })().finally(() => {
@@ -200,21 +200,21 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
         state: { providerId, kind: 'account', label: 'Mihomo', state: 'error', error },
         data
       })
-      if (!GAMES.some((g) => g.id === game)) return fail('Gioco non riconosciuto.')
-      if (game !== 'hsr') return fail('Collegamento account non disponibile per questo gioco.')
+      if (!GAMES.some((g) => g.id === game)) return fail('Unknown game.')
+      if (game !== 'hsr') return fail('Account linking is not available for this game.')
       if ((await enqueueSettings(() => loadSettings(settingsFile))).disabledProviders.includes(providerId))
-        return fail('Fonte disattivata nelle Impostazioni')
+        return fail('Source disabled in Settings')
       if (typeof uid !== 'string' || !/^\d{9,10}$/.test(uid))
-        return fail('UID non valido: servono 9 o 10 cifre.')
+        return fail('Invalid UID: it must have 9 or 10 digits.')
       const url = mihomoUrl(uid)
       let message =
-        "Impossibile leggere la vetrina: controlla l'UID, che la vetrina sia pubblica nel gioco e che Mihomo sia raggiungibile."
+        'Could not read the showcase: check the UID, that the showcase is public in the game and that Mihomo is reachable.'
       try {
         const showcase = parseMihomo(await getJson<unknown>(url), uid)
         if (showcase.characters.length === 0) {
           message =
-            'Vetrina vuota o privata: mostra i personaggi nella vetrina del profilo in gioco e riprova'
-          throw new Error('vetrina senza personaggi')
+            'Empty or private showcase: add characters to the in-game profile showcase and try again'
+          throw new Error('showcase has no characters')
         }
         const fetchedAt = new Date().toISOString()
         // Cache first, settings last: a failed write leaves uid and owned unchanged.
@@ -229,7 +229,7 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
           data: showcase
         }
       } catch (e) {
-        console.error('collegamento account fallito', e)
+        console.error('account linking failed', e)
         // Failed lookup: settings and cache stay untouched; hand back the cache for this uid if any.
         const cached = await readCache<Showcase>(cacheDir, providerId)
         if (cached && cached.data.uid === uid)

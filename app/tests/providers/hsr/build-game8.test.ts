@@ -76,7 +76,7 @@ describe('parseGame8Build (Kafka)', () => {
     expect(b.weapons).toEqual(b.variants[0].weapons)
   })
   it('html without build section gives empty fields, no throw', () => {
-    const e = parseGame8Build('<html><body><p>nada</p></body></html>', '1005', KAFKA_URL)
+    const e = parseGame8Build('<html><body><p>nothing</p></body></html>', '1005', KAFKA_URL)
     expect(e).toMatchObject({ weapons: [], sets: [], planars: [], mainStats: {}, subStats: [], skillPriority: null, teams: [], summary: '', variants: [] })
     expect(e.sourceUpdated).toBeUndefined()
     expect(BuildSchema.safeParse(e).success).toBe(true)
@@ -111,8 +111,8 @@ describe('getBuild', () => {
     const h = await make(f)
     const r = await h.getBuild('zzz' as never, '1005')
     expect(r.state.state).toBe('error')
-    expect(r.state.error).toMatch(/non disponibile/)
-    expect((await h.getBuild('arknights', '1005')).state.error).toMatch(/non disponibile/)
+    expect(r.state.error).toMatch(/not available/)
+    expect((await h.getBuild('arknights', '1005')).state.error).toMatch(/not available/)
     expect(f).not.toHaveBeenCalled()
   })
   it('unknown characterId: error, no network', async () => {
@@ -157,14 +157,14 @@ describe('getBuild', () => {
     expect(r.state.state).toBe('error')
     expect(r.data).toBeNull()
   })
-  it('character without Game8 page: error "Build non disponibile su Game8"', async () => {
+  it('character without Game8 page: error "Build not available on Game8"', async () => {
     const f = vi.fn()
     const h = await make(f)
     const other = chars.find((c) => !Object.keys(index).some((n) => matchCharacter(n, [c], HSR_ALIASES)))
     expect(other).toBeDefined()
     const r = await h.getBuild('hsr', other!.id)
     expect(r.state.state).toBe('error')
-    expect(r.state.error).toBe('Build non disponibile su Game8')
+    expect(r.state.error).toBe('Build not available on Game8')
     expect(f).not.toHaveBeenCalled()
   })
   it('concurrent calls share one download', async () => {
@@ -197,7 +197,7 @@ describe('getBuild', () => {
     const f = vi.fn().mockResolvedValueOnce(kafkaHtml)
     const h = await make(f)
     const ok = await h.getBuild('hsr', '1005')
-    f.mockResolvedValueOnce('<html><body><p>layout nuovo</p></body></html>')
+    f.mockResolvedValueOnce('<html><body><p>new layout</p></body></html>')
     const h2 = createHandlers({ userData: dir, getWindow: () => null, providers: [], fetchText: f }, async () => {})
     const r = await h2.getBuild('hsr', '1005')
     expect(r.state.state).toBe('saved')

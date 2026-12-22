@@ -8,7 +8,7 @@ describe('isStale', () => {
   it('31 days old is stale', () => expect(isStale(ago(31), now)).toBe(true))
   it('29 days old is fresh', () => expect(isStale(ago(29), now)).toBe(false))
   it('undefined date is not stale', () => expect(isStale(undefined, now)).toBe(false))
-  it('unparseable date is not stale', () => expect(isStale('boh', now)).toBe(false))
+  it('unparseable date is not stale', () => expect(isStale('garbage', now)).toBe(false))
   it('honors custom days', () => {
     expect(isStale(ago(8), now, 7)).toBe(true)
     expect(isStale(ago(6), now, 7)).toBe(false)
@@ -22,7 +22,7 @@ describe('parseSourceDate', () => {
   it('English long date as UTC midnight', () => expect(parseSourceDate('December 7, 2026')).toBe('2026-12-07T00:00:00.000Z'))
   it('zone-less datetime is UTC', () => expect(parseSourceDate('2026-12-07T10:00:00')).toBe('2026-12-07T10:00:00.000Z'))
   it('garbage and impossible dates -> undefined', () => {
-    expect(parseSourceDate('boh')).toBeUndefined()
+    expect(parseSourceDate('garbage')).toBeUndefined()
     expect(parseSourceDate('February 31, 2026')).toBeUndefined()
     expect(parseSourceDate(undefined)).toBeUndefined()
   })

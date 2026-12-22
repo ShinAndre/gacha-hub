@@ -31,7 +31,7 @@ export function AccountView({
     e.preventDefault()
     const v = uid.trim()
     if (!/^\d{9,10}$/.test(v)) {
-      setError('UID non valido')
+      setError('Invalid UID')
       return
     }
     setError(null)
@@ -42,7 +42,7 @@ export function AccountView({
       if (r.state.state === 'fresh') dirty.current = false
       if (r.state.state !== 'fresh' && r.state.error) setError(r.state.error)
     } catch {
-      setError('Collegamento non riuscito')
+      setError('Linking failed')
     } finally {
       setBusy(false)
     }
@@ -59,7 +59,7 @@ export function AccountView({
           }} inputMode="numeric" />
         </label>{' '}
         <button type="submit" disabled={busy}>
-          Collega
+          Link
         </button>
         {error && (
           <p className="form-error" role="alert">
@@ -68,11 +68,11 @@ export function AccountView({
         )}
       </form>
       {!showcase ? (
-        <p>Nessun account collegato.</p>
+        <p>No account linked.</p>
       ) : (
         <>
           <p>
-            {showcase.nickname}, livello {showcase.level}
+            {showcase.nickname}, level {showcase.level}
           </p>
           <ul className="showcase-grid">
             {showcase.characters.map((c) => (

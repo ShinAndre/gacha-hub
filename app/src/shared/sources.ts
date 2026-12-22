@@ -6,7 +6,7 @@ export const KNOWN_SOURCES: Partial<Record<GameId, { id: string; kind: SourceKin
     { id: 'hsr.characters', kind: 'characters', label: 'StarRailRes' },
     { id: 'hsr.tier.game8', kind: 'tier', label: 'Game8' },
     { id: 'hsr.tier.beebom', kind: 'tier', label: 'Beebom' },
-    { id: 'hsr.buildindex.game8', kind: 'build', label: 'Game8 (indice build)' },
+    { id: 'hsr.buildindex.game8', kind: 'build', label: 'Game8 (build index)' },
     { id: 'hsr.codes.hoyo', kind: 'codes', label: 'hoyo-codes' },
     { id: 'hsr.codes.pocketgamer', kind: 'codes', label: 'PocketGamer' },
     { id: 'hsr.account', kind: 'account', label: 'Mihomo' }

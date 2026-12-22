@@ -49,7 +49,7 @@ export function disagreements(tiers: TierList[]): Set<string> {
   return out
 }
 
-/** Characters with no entry in any tier list ("non ancora valutato"). */
+/** Characters with no entry in any tier list ("not rated yet"). */
 export function unratedCharacters(chars: Character[], tiers: TierList[]): Character[] {
   const rated = new Set(tiers.flatMap((t) => [...ordinals(t).keys()]))
   // entries with an unknown tier label still count as rated
@@ -58,7 +58,7 @@ export function unratedCharacters(chars: Character[], tiers: TierList[]): Charac
 }
 
 /** Row for entries whose tier is not in the mode's declared list. */
-export const OTHER_TIER = 'Altro'
+export const OTHER_TIER = 'Other'
 
 /** Tier of a character in a list (first mode that rates it), or null. */
 export function tierOf(tl: TierList, id: string): string | null {
@@ -66,7 +66,7 @@ export function tierOf(tl: TierList, id: string): string | null {
   return null
 }
 
-/** Declared tiers in order, then "Altro" for unknown labels; empty rows are left out. */
+/** Declared tiers in order, then "Other" for unknown labels; empty rows are left out. */
 export function tierRows(mode: TierList['modes'][number]): { tier: string; entries: TierEntry[] }[] {
   return [...mode.tiers, OTHER_TIER]
     .map((tier) => ({

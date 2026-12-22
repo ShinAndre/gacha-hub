@@ -35,6 +35,6 @@ describe('matchCharacter', () => {
     expect(matchCharacter('constructor', chars, {})).toBeNull()
   })
   it('returns null when unknown', () => {
-    expect(matchCharacter('Personaggio Inesistente', chars)).toBeNull()
+    expect(matchCharacter('Nonexistent Character', chars)).toBeNull()
   })
 })

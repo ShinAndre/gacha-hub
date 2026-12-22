@@ -37,7 +37,7 @@ export function parseBeebomTier(html: string): TierList {
   })
 
   if (entries.length < MIN_ENTRIES) {
-    throw new Error(`Beebom: ${entries.length} voci nella tier list, attese almeno ${MIN_ENTRIES} (layout cambiato?)`)
+    throw new Error(`Beebom: ${entries.length} entries in the tier list, expected at least ${MIN_ENTRIES} (layout changed?)`)
   }
   const out: TierList = { source: 'Beebom', sourceUrl: SOURCE_URL, modes: [{ mode: 'Overall', tiers, entries }] }
   const sourceUpdated = readPageDate(html)

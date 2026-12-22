@@ -23,7 +23,7 @@ const placeholder: ThemeViews = {
 }
 
 export const THEMES: Record<Settings['theme'], { label: string; views: ThemeViews }> = {
-  cinematico: { label: 'Cinematico', views: { CharacterGrid: CineGrid, CharacterDetail: CineDetail, TierListView: CineTier } },
-  collezione: { label: 'Collezione', views: placeholder },
-  tattico: { label: 'Tattico', views: placeholder }
+  cinematico: { label: 'Cinematic', views: { CharacterGrid: CineGrid, CharacterDetail: CineDetail, TierListView: CineTier } },
+  collezione: { label: 'Collection', views: placeholder },
+  tattico: { label: 'Tactical', views: placeholder }
 }

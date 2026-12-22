@@ -9,7 +9,7 @@ const SOURCE_NAME = 'hoyo-codes'
 /** hoyo-codes JSON -> CodeReport. status "OK" = active, anything else = expired. */
 export function parseHoyoCodes(json: unknown): CodeReport {
   const list = (json as { codes?: unknown } | null)?.codes
-  if (!Array.isArray(list)) throw new Error('hoyo-codes: risposta senza elenco "codes" (formato cambiato?)')
+  if (!Array.isArray(list)) throw new Error('hoyo-codes: response without a "codes" list (format changed?)')
   const report: CodeReport = { source: SOURCE_NAME, active: [], expired: [] }
   for (const item of list) {
     const o = item as { code?: unknown; status?: unknown; rewards?: unknown }
@@ -19,7 +19,7 @@ export function parseHoyoCodes(json: unknown): CodeReport {
     else report.expired.push(code)
   }
   if (list.length > 0 && report.active.length + report.expired.length === 0)
-    throw new Error('hoyo-codes: nessun codice valido nella risposta (formato cambiato?)')
+    throw new Error('hoyo-codes: no valid code in the response (format changed?)')
   return report
 }
 

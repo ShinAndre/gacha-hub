@@ -131,7 +131,7 @@ describe('linkAccount', () => {
     const r = await h.linkAccount('hsr', UID)
     expect(r.state.state).toBe('error')
     expect(r.state.error).toBe(
-      'Vetrina vuota o privata: mostra i personaggi nella vetrina del profilo in gioco e riprova'
+      'Empty or private showcase: add characters to the in-game profile showcase and try again'
     )
     expect(r.data).toBeNull()
     await expect(readFile(join(dir, 'settings.json'))).rejects.toThrow()
@@ -149,7 +149,7 @@ describe('linkAccount', () => {
     const r = await h.linkAccount('hsr', UID)
     expect(r.state.state).toBe('saved')
     expect(r.state.fetchedAt).toBe(first.state.fetchedAt)
-    expect(r.state.error).toMatch(/Vetrina vuota o privata/)
+    expect(r.state.error).toMatch(/Empty or private showcase/)
     expect(r.data?.characters).toHaveLength(6)
     expect(await loadSettings(file)).toEqual(before)
   })

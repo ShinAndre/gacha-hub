@@ -14,7 +14,7 @@ describe('http', () => {
     vi.stubGlobal('fetch', fetchMock)
     expect(await fetchText('https://a.test/x')).toBe('hi')
     const init = fetchMock.mock.calls[0][1] as RequestInit
-    expect(new Headers(init.headers).get('User-Agent')).toBe('GachaHub/0.1 (uso personale)')
+    expect(new Headers(init.headers).get('User-Agent')).toBe('GachaHub/0.1 (personal use)')
   })
 
   it('retries twice then throws HttpError', async () => {

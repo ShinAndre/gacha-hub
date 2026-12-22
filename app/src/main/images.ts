@@ -34,9 +34,9 @@ export function resolveImage(
   try {
     url = new URL(remote)
   } catch {
-    return Promise.reject(new Error(`URL immagine non valido: ${remote}`))
+    return Promise.reject(new Error(`invalid image URL: ${remote}`))
   }
-  if (url.protocol !== 'https:') return Promise.reject(new Error(`solo https consentito: ${remote}`))
+  if (url.protocol !== 'https:') return Promise.reject(new Error(`only https is allowed: ${remote}`))
 
   const path = join(cacheDir, fileName(remote))
   if (existsSync(path)) return Promise.resolve({ path, fromCache: true })

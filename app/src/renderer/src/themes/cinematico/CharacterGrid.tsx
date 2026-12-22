@@ -14,7 +14,7 @@ export function CharacterGrid({ characters, owned, onOpen }: GridProps): React.J
               type="button"
               className={`cine-card${has ? '' : ' not-owned'}`}
               style={{ '--el': elementColor(c.element), '--on-el': onElementColor(c.element) } as CSSProperties}
-              aria-label={has ? c.name : `${c.name}, non posseduto`}
+              aria-label={has ? c.name : `${c.name}, not owned`}
               onClick={() => onOpen(c.id)}
             >
               <img src={toImgUrl(c.icon)} alt="" loading="lazy" />

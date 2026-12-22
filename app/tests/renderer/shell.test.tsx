@@ -51,7 +51,7 @@ async function mount(o: Opts = {}) {
   window.hub = hub as unknown as typeof window.hub
   const { default: App } = await import('../../src/renderer/src/App')
   render(o.strict ? <StrictMode><App /></StrictMode> : <App />)
-  await screen.findByRole('navigation', { name: 'Giochi' })
+  await screen.findByRole('navigation', { name: 'Games' })
   return hub
 }
 
@@ -64,10 +64,10 @@ afterEach(() => {
 })
 
 describe('shell', () => {
-  it('changing theme in Impostazioni sets data-theme and persists it', async () => {
+  it('changing theme in Settings sets data-theme and persists it', async () => {
     const hub = await mount()
-    fireEvent.click(screen.getByRole('button', { name: 'Impostazioni' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Tattico' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Tactical' }))
     await waitFor(() => expect(document.documentElement.dataset.theme).toBe('tattico'))
     expect(hub.setSettings).toHaveBeenCalledWith({ theme: 'tattico' })
   })
@@ -77,37 +77,37 @@ describe('shell', () => {
     expect(document.documentElement.dataset.theme).toBe('collezione')
   })
 
-  it('saved source shows "non risponde" and the date', async () => {
+  it('saved source shows "is not responding" and the date', async () => {
     await mount({ snapshot: [{ state: src({ state: 'saved', error: 'timeout' }), data: chars }] })
-    const el = await screen.findByText(/non risponde/)
-    expect(el.textContent).toContain('Copia del')
+    const el = await screen.findByText(/is not responding/)
+    expect(el.textContent).toContain('Copy from')
     expect(el.textContent).toContain('10/12/2026')
     expect(el.textContent).toContain('StarRailRes')
   })
 
-  it('error source shows "non disponibile"', async () => {
+  it('error source shows "unavailable"', async () => {
     await mount({ snapshot: [{ state: src({ state: 'error', fetchedAt: undefined, error: 'x' }), data: null }] })
-    expect(await screen.findByText('StarRailRes non disponibile')).toBeTruthy()
+    expect(await screen.findByText('StarRailRes unavailable')).toBeTruthy()
   })
 
-  it('fresh source shows "Aggiornato alle HH:MM"', async () => {
+  it('fresh source shows "Updated at HH:MM"', async () => {
     await mount()
-    expect(await screen.findByText(/^Aggiornato alle \d{2}:\d{2}$/)).toBeTruthy()
+    expect(await screen.findByText(/^Updated at \d{2}:\d{2}$/)).toBeTruthy()
   })
 
-  it('unimplemented game shows "In arrivo"', async () => {
+  it('unimplemented game shows "Coming soon"', async () => {
     await mount()
     fireEvent.click(screen.getByRole('button', { name: /Endfield/ }))
-    expect(await screen.findByText('In arrivo')).toBeTruthy()
+    expect(await screen.findByText('Coming soon')).toBeTruthy()
   })
 
   it('shows image progress in sidebar only while running', async () => {
     await mount({ progress: { done: 3, total: 10 } })
-    expect(await screen.findByText('Immagini: 3/10')).toBeTruthy()
+    expect(await screen.findByText('Images: 3/10')).toBeTruthy()
     cleanup()
     await mount({ progress: { done: 10, total: 10 } })
     await new Promise((r) => setTimeout(r, 10))
-    expect(screen.queryByText(/Immagini:/)).toBeNull()
+    expect(screen.queryByText(/Images:/)).toBeNull()
   })
 })
 
@@ -126,7 +126,7 @@ describe('tier tab', () => {
   it('opens Prydwen through openExternal', async () => {
     const hub = await mount()
     fireEvent.click(screen.getByRole('button', { name: 'Tier list' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Apri su Prydwen' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Open on Prydwen' }))
     expect(hub.openExternal).toHaveBeenCalledWith('https://www.prydwen.gg/star-rail/tier-list')
   })
 
@@ -136,8 +136,8 @@ describe('tier tab', () => {
       snapshot: [{ state: src({}), data: chars }, snap(old, 'hsr.tier.game8', 'Game8')]
     })
     fireEvent.click(screen.getByRole('button', { name: 'Tier list' }))
-    expect(await screen.findByText(/Fonte aggiornata il 01\/01\/2020/)).toBeTruthy()
-    expect(screen.getByText('Possibile dato superato')).toBeTruthy()
+    expect(await screen.findByText(/Source updated on 01\/01\/2020/)).toBeTruthy()
+    expect(screen.getByText('Possibly outdated')).toBeTruthy()
   })
 
   it('no stale warning for a recent source', async () => {
@@ -146,14 +146,14 @@ describe('tier tab', () => {
       snapshot: [{ state: src({}), data: chars }, snap(recent, 'hsr.tier.game8', 'Game8')]
     })
     fireEvent.click(screen.getByRole('button', { name: 'Tier list' }))
-    await screen.findByText(/Fonte aggiornata il/)
-    expect(screen.queryByText('Possibile dato superato')).toBeNull()
+    await screen.findByText(/Source updated on/)
+    expect(screen.queryByText('Possibly outdated')).toBeNull()
   })
 
   it('lists unrated characters', async () => {
     await mount({ snapshot: [{ state: src({}), data: chars }, snap(tier({}), 'hsr.tier.game8', 'Game8')] })
     fireEvent.click(screen.getByRole('button', { name: 'Tier list' }))
-    const group = await screen.findByRole('region', { name: 'Non ancora valutati' })
+    const group = await screen.findByRole('region', { name: 'Not rated yet' })
     expect(within(group).getByText('Beta')).toBeTruthy()
   })
 })
@@ -161,21 +161,21 @@ describe('tier tab', () => {
 describe('settings', () => {
   it('toggles a provider via disabledProviders', async () => {
     const hub = await mount()
-    fireEvent.click(screen.getByRole('button', { name: 'Impostazioni' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
     fireEvent.click(await screen.findByRole('checkbox', { name: /StarRailRes/ }))
     await waitFor(() => expect(hub.setSettings).toHaveBeenCalledWith({ disabledProviders: ['hsr.characters'] }))
   })
 
-  it('Svuota cache asks for confirmation', async () => {
+  it('Clear cache asks for confirmation', async () => {
     const hub = await mount()
-    fireEvent.click(screen.getByRole('button', { name: 'Impostazioni' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
     const confirm = vi.fn(() => false)
     vi.stubGlobal('confirm', confirm)
-    fireEvent.click(await screen.findByRole('button', { name: 'Svuota cache' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Clear cache' }))
     expect(confirm).toHaveBeenCalled()
     expect(hub.clearCache).not.toHaveBeenCalled()
     confirm.mockReturnValue(true)
-    fireEvent.click(screen.getByRole('button', { name: 'Svuota cache' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Clear cache' }))
     await waitFor(() => expect(hub.clearCache).toHaveBeenCalled())
   })
 })
@@ -191,7 +191,7 @@ describe('account source', () => {
 
   it('disabled hsr.account: no owned from showcase, no auto-link', async () => {
     const hub = await mount({ snapshot, settings: { uid: { hsr: '800000000' }, disabledProviders: ['hsr.account'] } })
-    await screen.findByRole('button', { name: 'Alpha, non posseduto' })
+    await screen.findByRole('button', { name: 'Alpha, not owned' })
     await new Promise((r) => setTimeout(r, 10))
     expect(screen.queryByRole('button', { name: 'Alpha' })).toBeNull()
     expect(hub.linkAccount).not.toHaveBeenCalled()
@@ -206,7 +206,7 @@ describe('account source', () => {
 
   it('Mihomo is listed in settings', async () => {
     await mount()
-    fireEvent.click(screen.getByRole('button', { name: 'Impostazioni' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
     expect(await screen.findByRole('checkbox', { name: /Mihomo/ })).toBeTruthy()
   })
 })
@@ -214,9 +214,9 @@ describe('account source', () => {
 describe('re-enabling a source', () => {
   it('shows the hint and triggers refreshAll', async () => {
     const hub = await mount({ settings: { disabledProviders: ['hsr.tier.game8'] } })
-    fireEvent.click(screen.getByRole('button', { name: 'Impostazioni' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
     fireEvent.click(await screen.findByRole('checkbox', { name: /Game8$/ }))
-    expect(await screen.findByText(/si applica al prossimo aggiornamento/)).toBeTruthy()
+    expect(await screen.findByText(/it applies at the next update/)).toBeTruthy()
     expect(hub.refreshAll).toHaveBeenCalled()
   })
 
@@ -224,7 +224,7 @@ describe('re-enabling a source', () => {
     const hub = await mount({ settings: { disabledProviders: ['hsr.tier.game8'] } })
     let release: (v: Settings) => void = () => {}
     hub.setSettings.mockImplementationOnce(() => new Promise<Settings>((r) => (release = r)))
-    fireEvent.click(screen.getByRole('button', { name: 'Impostazioni' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
     fireEvent.click(await screen.findByRole('checkbox', { name: /Game8$/ }))
     await new Promise((r) => setTimeout(r, 20))
     expect(hub.refreshAll).not.toHaveBeenCalled()

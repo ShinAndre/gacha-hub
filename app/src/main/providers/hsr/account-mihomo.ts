@@ -14,7 +14,7 @@ interface RawStat {
 const res = (p: unknown): string => (typeof p === 'string' && p ? `${SRH}${p}` : '')
 const num = (v: unknown): number => (typeof v === 'number' ? v : 0)
 const str = (v: unknown, what: string): string => {
-  if (typeof v !== 'string') throw new Error(`Mihomo: campo "${what}" mancante (formato cambiato?)`)
+  if (typeof v !== 'string') throw new Error(`Mihomo: missing field "${what}" (format changed?)`)
   return v
 }
 const arr = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? (v as Record<string, unknown>[]) : [])
@@ -83,7 +83,7 @@ function parseCharacter(c: Record<string, unknown>): ShowcaseCharacter {
 export function parseMihomo(json: unknown, uid: string): Showcase {
   const o = json as { player?: Record<string, unknown>; characters?: unknown } | null
   if (!o?.player || !Array.isArray(o.characters))
-    throw new Error('Mihomo: risposta senza "player" o "characters" (formato cambiato?)')
+    throw new Error('Mihomo: response without "player" or "characters" (format changed?)')
   return {
     game: 'hsr',
     uid,

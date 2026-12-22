@@ -4,7 +4,7 @@ import { buildVariants } from '../../../shared/builds'
 import { toImgUrl } from '../../../shared/imgUrl'
 import { normalizeName } from '../../../shared/names'
 
-const MISSING = 'non indicato dalla fonte'
+const MISSING = 'not listed by the source'
 const norm = (s: string): string => normalizeName(s.replace(/^the\s+/i, ''))
 
 
@@ -26,7 +26,7 @@ export function EquipPanel({
     <div className="equip-panel">
       <h3>{character.name}</h3>
       <section>
-        <h4>Cono di luce</h4>
+        <h4>Light cone</h4>
         {character.lightCone ? (
           <p>
             <img src={toImgUrl(character.lightCone.icon)} alt="" width={48} height={48} />{' '}
@@ -51,7 +51,7 @@ export function EquipPanel({
         )}
       </section>
       <section>
-        <h4>Build consigliata</h4>
+        <h4>Recommended build</h4>
         {!v ? (
           <p>{MISSING}</p>
         ) : (
@@ -65,19 +65,19 @@ export function EquipPanel({
                 ))}
               </div>
             )}
-            <p>Coni di luce: {list(v.weapons)}</p>
-            <p>{v.sets.length ? `Set reliquie: ${v.sets.join(', ')}` : `Set consigliati: ${MISSING}`}</p>
-            <p>Set ornamenti: {list(v.planars)}</p>
+            <p>Light cones: {list(v.weapons)}</p>
+            <p>{v.sets.length ? `Relic sets: ${v.sets.join(', ')}` : `Recommended sets: ${MISSING}`}</p>
+            <p>Ornament sets: {list(v.planars)}</p>
             {mismatch && (
               <p className="equip-warning" role="alert">
-                Set diverso dalla build consigliata
+                Different set from the recommended build
               </p>
             )}
           </>
         )}
       </section>
       <section>
-        <h4>Statistiche finali</h4>
+        <h4>Final stats</h4>
         <ul className="final-stats">
           {character.finalStats.map((s) => (
             <li key={s.field}>
@@ -87,7 +87,7 @@ export function EquipPanel({
         </ul>
       </section>
       <section>
-        <h4>Tracce</h4>
+        <h4>Traces</h4>
         {character.skills.length === 0 ? (
           <p>{MISSING}</p>
         ) : (
@@ -101,7 +101,7 @@ export function EquipPanel({
         )}
       </section>
       <section>
-        <h4>Reliquie</h4>
+        <h4>Relics</h4>
         <ul className="relics">
           {character.relics.map((r, i) => (
             <li key={`${r.name}-${i}`} data-testid="relic">

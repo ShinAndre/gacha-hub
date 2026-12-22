@@ -17,7 +17,7 @@ function Avatar({ c, owned, onOpen, note }: { c: Character; owned: boolean; onOp
       <img src={toImgUrl(c.icon)} alt="" loading="lazy" />
       <span className="cine-tier-name">{c.name}</span>
       {note && (
-        <span className="cine-gap" title="Le fonti non concordano">
+        <span className="cine-gap" title="The sources disagree">
           {note}
         </span>
       )}
@@ -33,7 +33,7 @@ export function TierListView({ tiers, sources, characters, owned, onOpen }: Tier
     <div className="cine-tier">
       <div className="cine-tier-head">
         {tiers.length > 1 && (
-          <div className="cine-switch" role="group" aria-label="Fonte">
+          <div className="cine-switch" role="group" aria-label="Source">
             {tiers.map((t, i) => (
               <button key={t.source} type="button" aria-pressed={i === sourceIndex} onClick={() => selectSource(i)}>
                 {t.source}
@@ -42,7 +42,7 @@ export function TierListView({ tiers, sources, characters, owned, onOpen }: Tier
           </div>
         )}
         {list.modes.length > 1 && (
-          <div className="cine-switch" role="group" aria-label="Modalità">
+          <div className="cine-switch" role="group" aria-label="Mode">
             {list.modes.map((x, i) => (
               <button key={x.mode} type="button" aria-pressed={i === modeIndex} onClick={() => selectMode(i)}>
                 {x.mode}
@@ -51,7 +51,7 @@ export function TierListView({ tiers, sources, characters, owned, onOpen }: Tier
           </div>
         )}
         {state && <SourceBadge source={state} sourceUpdated={list.sourceUpdated} />}
-        {list.version && <span className="cine-dim">Versione {list.version}</span>}
+        {list.version && <span className="cine-dim">Version {list.version}</span>}
       </div>
       {rows.map(({ tier, entries }) => (
         <section key={tier} className="cine-tier-row" aria-label={`Tier ${tier}`}>
@@ -76,8 +76,8 @@ export function TierListView({ tiers, sources, characters, owned, onOpen }: Tier
         </section>
       ))}
       {unrated.length > 0 && (
-        <section className="cine-tier-row cine-unrated" aria-label="Non ancora valutati">
-          <h3 className="cine-tier-label">Non ancora valutati</h3>
+        <section className="cine-tier-row cine-unrated" aria-label="Not rated yet">
+          <h3 className="cine-tier-label">Not rated yet</h3>
           <ul>
             {unrated.map((c) => (
               <li key={c.id}>
