@@ -35,15 +35,17 @@ export function Identity({
   const heading = useOpenedHeading()
   return (
     <div className="part-id">
-      <p className="part-rarity" role="img" aria-label={`${c.rarity} stars`}>
-        {mark.repeat(c.rarity)}
-      </p>
+      {c.rarity > 0 && (
+        <p className="part-rarity" role="img" aria-label={`${c.rarity} stars`}>
+          {mark.repeat(c.rarity)}
+        </p>
+      )}
       <h2 ref={heading} tabIndex={-1}>
         {c.name}
       </h2>
       <p className="part-facts">
-        {c.element && <span className="part-element">{elementName(c.element)}</span>}
-        {c.path && <span>{pathName(c.path)}</span>}
+        {c.element && <span className="part-element">{elementName(c.element, c.game)}</span>}
+        {c.path && <span>{pathName(c.path, c.game)}</span>}
         {!c.element && !c.path && <span className="part-missing">{MISSING}</span>}
         {showcase && <span>{`Level ${showcase.level}, Eidolon ${showcase.rank}`}</span>}
       </p>

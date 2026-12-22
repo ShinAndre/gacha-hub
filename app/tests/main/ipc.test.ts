@@ -172,6 +172,68 @@ describe('image prefetch', () => {
     await rm(dir, { recursive: true, force: true })
   })
 
+  it('prefetches every game that refreshes', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'gh-ipc-'))
+    const zzz = ['a', 'b'].map((n) => ({ id: n, game: 'zzz', name: n, rarity: 0, icon: `https://z.test/${n}.png`, art: `https://z.test/${n}-art.png`, portrait: 'https://x.test/shared.png' }))
+    let release: () => void = () => {}
+    const gate = new Promise<void>((r) => (release = r))
+    const fetched: string[] = []
+    const seen: { done: number; total: number }[] = []
+    const send = (channel: string, value: { done: number; total: number }): void => {
+      if (channel === 'hub:images') seen.push(value)
+    }
+    const h = createHandlers(
+      {
+        userData: dir,
+        getWindow: () => ({ isDestroyed: () => false, webContents: { send } }) as never,
+        providers: [
+          mk('hsr.characters', chars),
+          { ...mk('zzz.characters', zzz), game: 'zzz' },
+          { ...mk('ak.characters', null, true), game: 'ak' }
+        ],
+        fetchBuf: async (u) => {
+          fetched.push(u)
+          await gate
+          return png
+        }
+      },
+      async () => {}
+    )
+    await h.refreshAll()
+    expect(await h.getImageProgress()).toEqual({ done: 0, total: 8 })
+    await h.refreshAll()
+    expect(await h.getImageProgress()).toEqual({ done: 0, total: 8 })
+    release()
+    await vi.waitFor(async () => expect(await h.getImageProgress()).toEqual({ done: 8, total: 8 }))
+    expect(new Set(fetched).size).toBe(8)
+    expect(fetched).toHaveLength(8)
+    expect(seen.every((p, i) => i === 0 || (p.done >= seen[i - 1].done && p.total >= seen[i - 1].total))).toBe(true)
+    await rm(dir, { recursive: true, force: true })
+  })
+
+  it('a game that arrives when the images of another are done adds to them', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'gh-ipc-'))
+    const zzz = { ...mk('zzz.characters', [{ ...chars[0], game: 'zzz', icon: 'https://z.test/i.png', art: 'https://z.test/a.png' }]), game: 'zzz' as const }
+    let arrive: () => void = () => {}
+    const gate = new Promise<void>((r) => (arrive = r))
+    const h = createHandlers(
+      {
+        userData: dir,
+        getWindow: () => null,
+        providers: [mk('hsr.characters', chars), { ...zzz, fetch: () => gate.then(() => zzz.fetch()) }],
+        fetchBuf: async () => png
+      },
+      async () => {}
+    )
+    const refresh = h.refreshAll()
+    await finished(h)
+    arrive()
+    await refresh
+    expect(await h.getImageProgress()).toMatchObject({ total: 5 })
+    await vi.waitFor(async () => expect(await h.getImageProgress()).toEqual({ done: 5, total: 5 }))
+    await rm(dir, { recursive: true, force: true })
+  })
+
   it('a refresh tries the failed images again', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'gh-ipc-'))
     const fetchBuf = vi.fn(async (): Promise<Buffer> => Promise.reject(new Error('offline')))

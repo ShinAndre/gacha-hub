@@ -25,12 +25,17 @@ export interface Character {
   id: string
   game: GameId
   name: string
+  /** 0 when the source does not list it */
   rarity: number
   element?: string
   path?: string
   icon: string
   art: string
   card?: string
+  /** remote URL of the large image */
+  portrait?: string
+  /** other names of the same character, e.g. its costumes */
+  aliases?: string[]
 }
 
 export interface TierEntry {
@@ -39,9 +44,13 @@ export interface TierEntry {
   sourceIcon?: string
   tier: string
   role?: string
+  /** what the source ranks, when it is one of the character's `aliases` */
+  note?: string
 }
 
 export interface TierList {
+  /** set by resolveTier; missing = hsr */
+  game?: GameId
   source: string
   sourceUrl: string
   modes: { mode: string; tiers: string[]; entries: TierEntry[] }[]

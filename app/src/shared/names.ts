@@ -3,6 +3,7 @@ import type { Character } from './types'
 export function normalizeName(s: string): string {
   return s
     .toLowerCase()
+    .replace(/ł/g, 'l') // a letter of its own: NFD does not split it
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .replace(/[^a-z0-9]/g, '')
@@ -46,16 +47,31 @@ export const HSR_ALIASES: Record<string, string> = {
   elationtrailblazer: 'trailblazerelation'
 }
 
+/**
+ * Finds characters by the name a source gives them: their own name first, then their other names, then the
+ * alias table. `other`: found through one of their other names. Build it once for a whole list.
+ */
+export function characterFinder(
+  chars: Character[],
+  aliases: Record<string, string> = {}
+): (name: string) => { character: Character; other: boolean } | null {
+  const byName = new Map<string, { character: Character; other: boolean }>()
+  const add = (name: string, character: Character, other: boolean): void => {
+    const key = normalizeName(name)
+    if (key && !byName.has(key)) byName.set(key, { character, other })
+  }
+  for (const c of chars) add(c.name, c, false)
+  for (const c of chars) for (const a of c.aliases ?? []) add(a, c, true)
+  return (name) => {
+    const key = normalizeName(name)
+    return byName.get(key) ?? (Object.hasOwn(aliases, key) ? byName.get(aliases[key]) : undefined) ?? null
+  }
+}
+
 export function matchCharacter(
   name: string,
   chars: Character[],
   aliases: Record<string, string> = {}
 ): Character | null {
-  const key = normalizeName(name)
-  if (!key) return null
-  const direct = chars.find((c) => normalizeName(c.name) === key)
-  if (direct) return direct
-  if (!Object.hasOwn(aliases, key)) return null
-  const canonical = aliases[key]
-  return chars.find((c) => normalizeName(c.name) === canonical) ?? null
+  return characterFinder(chars, aliases)(name)?.character ?? null
 }

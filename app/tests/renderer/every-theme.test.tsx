@@ -34,7 +34,57 @@ function fadingSelectors(theme: string): string[] {
 }
 
 describe.each(ALL)('%s', (theme) => {
-  const { TierListView, CharacterDetail } = THEMES[theme].views
+  const { CharacterGrid, TierListView, CharacterDetail } = THEMES[theme].views
+  /** what a source with little data gives */
+  const bare: Character = { ...alpha, game: 'zzz', rarity: 0 }
+  const page = (c: Character): React.JSX.Element => (
+    <>
+      <CharacterGrid characters={[c]} owned={new Set()} onOpen={() => {}} />
+      <CharacterDetail
+        character={c}
+        build={null}
+        buildState={null}
+        owned={false}
+        onToggleOwned={() => {}}
+        characters={[c]}
+        ownedSet={new Set()}
+        onOpen={() => {}}
+      />
+    </>
+  )
+
+  it('rarity 0 shows no stars and no "0 stars" label', () => {
+    const { container, rerender } = render(page({ ...bare, rarity: 4 }))
+    expect(container.textContent).toMatch(/[★✦◆]{4}/)
+    expect(container.querySelector('[aria-label="4 stars"]')).toBeTruthy()
+    rerender(page(bare))
+    expect(container.textContent).not.toMatch(/[★✦◆]/)
+    expect(container.querySelector('[aria-label$="stars"]')).toBeNull()
+    expect(container.querySelector('[class*="rarity"], [class*="stars"]')).toBeNull()
+  })
+
+  it('no element and no path shows no "undefined"', () => {
+    const { container } = render(page(bare))
+    expect(container.innerHTML).not.toMatch(/undefined|null|NaN/)
+    expect(screen.getAllByText('not listed by the source').length).toBeGreaterThan(0)
+  })
+
+  it('a game without builds says so', () => {
+    render(page(bare))
+    expect(screen.getByText('Builds are not available for this game yet.')).toBeTruthy()
+    expect(screen.queryByText('Loading build…')).toBeNull()
+  })
+
+  it('the tier list shows the name the source ranks, with the whole text as tooltip', () => {
+    const list: TierList = {
+      source: 'PocketGamer',
+      sourceUrl: 'https://x.test',
+      modes: [{ mode: 'Overall', tiers: ['S'], entries: [{ characterId: '1', sourceName: 'Splash Queen', tier: 'S', note: 'Splash Queen' }] }]
+    }
+    render(<TierListView tiers={[list]} characters={[bare]} owned={new Set()} onOpen={() => {}} />)
+    expect(screen.getByText('Splash Queen').getAttribute('title')).toBe('Splash Queen')
+    expect(screen.getByRole('button', { name: /Alpha.*Splash Queen/ })).toBeTruthy()
+  })
 
   it('the tier of the other source is not faded on a character not owned', () => {
     document.documentElement.dataset.theme = theme

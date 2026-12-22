@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { Build, Character, Code, GameId, Showcase, SourceState, TierList } from '../../shared/types'
 import { mergeCodes, type CodeReport } from '../../shared/codes'
+import { GAME_DATA } from '../../shared/game-data'
+import { KNOWN_SOURCES } from '../../shared/sources'
 import { resolveTier } from '../../shared/tiers'
 import { applySource, useStore } from './store'
 
 export interface GameData {
   characters: Character[]
-  /** Game8 first, then Beebom; only sources with data */
+  /** in the order of KNOWN_SOURCES; only sources with data */
   tiers: TierList[]
   /** tier lists paired with the state of their source */
   tierSources: { state: SourceState; tier: TierList }[]
@@ -15,7 +17,6 @@ export interface GameData {
   sources: SourceState[]
 }
 
-const TIER_ORDER = ['Game8', 'Beebom']
 const EMPTY: string[] = []
 
 export function useGameData(game: GameId): GameData {
@@ -33,10 +34,12 @@ export function useGameData(game: GameId): GameData {
     const chars = states.find((s) => s.kind === 'characters')
     const characters = (chars ? (data[chars.providerId] as Character[] | null) : null) ?? []
 
+    const known = (KNOWN_SOURCES[game] ?? []).map((k) => k.id)
+    const order = (s: SourceState): number => (known.includes(s.providerId) ? known.indexOf(s.providerId) : known.length)
     const tierSources = states
       .filter((s) => s.kind === 'tier' && data[s.providerId])
-      .map((s) => ({ state: s, tier: resolveTier(data[s.providerId] as TierList, characters) }))
-      .sort((a, b) => TIER_ORDER.indexOf(a.tier.source) - TIER_ORDER.indexOf(b.tier.source))
+      .map((s) => ({ state: s, tier: resolveTier(data[s.providerId] as TierList, characters, game) }))
+      .sort((a, b) => order(a.state) - order(b.state))
 
     const reports = states
       .filter((s) => s.kind === 'codes' && data[s.providerId])
@@ -60,10 +63,10 @@ export function useShowcase(game: GameId): { showcase: Showcase | null; state: S
   return { showcase: (data[id] as Showcase | undefined) ?? null, state: sources[id] ?? null }
 }
 
-/** Fetches (or reads from cache) the build when the character sheet opens. */
+/** Fetches (or reads from cache) the build when the character sheet opens, for the games that have builds. */
 export function useBuild(game: GameId, id: string | null): { build: Build | null; state: SourceState | null } {
   const [res, setRes] = useState<{ key: string; build: Build | null; state: SourceState | null } | null>(null)
-  const key = id ? `${game}:${id}` : null
+  const key = id && GAME_DATA[game].features.builds ? `${game}:${id}` : null
   useEffect(() => {
     if (!id || !key) return
     let alive = true
@@ -100,7 +103,7 @@ export function useAutoLink(game: GameId): void {
   const { settings, data } = useStore()
   const uid = settings?.uid[game]
   const has = Boolean(data[`${game}.account`])
-  const off = settings?.disabledProviders.includes(`${game}.account`) ?? false
+  const off = !GAME_DATA[game].features.account || (settings?.disabledProviders.includes(`${game}.account`) ?? false)
   useEffect(() => {
     if (!uid || has || off) return
     const key = `${game}:${uid}`

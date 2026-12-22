@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { readPageDate } from '../../src/main/providers/page-date'
+import { readPageDate, requireEntries } from '../../src/main/providers/page-date'
 
 const ld = (data: unknown): string => `<script type="application/ld+json">${JSON.stringify(data)}</script>`
 const page = (head: string, body = ''): string => `<html><head>${head}</head><body>${body}</body></html>`
@@ -40,8 +40,35 @@ describe('readPageDate', () => {
     expect(readPageDate(page('', label))).toBeUndefined()
   })
 
+  it('reads "Updated on" with an ordinal day, as PocketGamer writes it', () => {
+    const at = (label: string): string | undefined => readPageDate(page('', `<h1>T</h1><p>${label}</p><h2>S</h2>`))
+    expect(at('Updated on December 15th, 2026 - checked')).toBe('2026-12-15T00:00:00.000Z')
+    expect(at('Updated on June 1st, 2026')).toBe('2026-06-01T00:00:00.000Z')
+    expect(readPageDate(page('', '<h1>T</h1><h2>S</h2><p>Updated on June 1st, 2026</p>'))).toBeUndefined()
+  })
+
+  it('datePublished counts only without dateModified and without a label', () => {
+    const article = { '@type': 'NewsArticle', datePublished: '2026-12-16T10:00:00Z' }
+    const label = '<h1>T</h1><p>Updated on December 18th, 2026</p>'
+    expect(readPageDate(page(ld(article)))).toBe('2026-12-16T10:00:00.000Z')
+    expect(day(readPageDate(page(ld(article), label)))).toBe('2026-12-18')
+    expect(day(readPageDate(page(ld({ ...article, dateModified: '2026-12-17' }), label)))).toBe('2026-12-17')
+    expect(readPageDate(page(ld([{ ...article, '@type': 'Comment' }])))).toBeUndefined()
+    const canonical = '<link rel="canonical" href="https://a.test/x">'
+    expect(readPageDate(page(canonical + ld({ ...article, url: 'https://a.test/other' })))).toBeUndefined()
+  })
+
   it('a page whose body has a comment class is still read', () => {
     const html = '<body class="comments-open"><h1>T</h1><p>Updated: December 7, 2026</p></body>'
     expect(day(readPageDate(html))).toBe('2026-12-07')
+  })
+})
+
+describe('requireEntries', () => {
+  it('throws below the minimum, naming the source', () => {
+    expect(() => requireEntries('Game8', 40, 40)).not.toThrow()
+    expect(() => requireEntries('Game8', 39, 40)).toThrow(
+      'Game8: 39 entries in the tier list, expected at least 40 (layout changed?)'
+    )
   })
 })

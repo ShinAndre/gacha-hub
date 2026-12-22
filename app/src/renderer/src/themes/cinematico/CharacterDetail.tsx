@@ -124,9 +124,11 @@ export function CharacterDetail({
       <div className="cine-stage" aria-hidden="true" />
       <Portrait key={character.id} character={character} />
       <div className="cine-info">
-        <p className="cine-stars" aria-label={`${character.rarity} stars`}>
-          {'★'.repeat(character.rarity)}
-        </p>
+        {character.rarity > 0 && (
+          <p className="cine-stars" aria-label={`${character.rarity} stars`}>
+            {'★'.repeat(character.rarity)}
+          </p>
+        )}
         <h2 className="cine-name">{character.name}</h2>
         <p className="cine-sub">{sub.length ? sub.join(', ') : MISSING}</p>
         <button type="button" className="cine-own" aria-pressed={owned} onClick={onToggleOwned}>

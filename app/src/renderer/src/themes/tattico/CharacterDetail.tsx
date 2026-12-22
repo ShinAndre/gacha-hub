@@ -26,7 +26,7 @@ function File({
 }: Pick<DetailProps, 'character' | 'showcase' | 'owned' | 'onToggleOwned'>): React.JSX.Element {
   const { src, onError } = usePortrait(c)
   const heading = useOpenedHeading()
-  const facts = [c.path && pathName(c.path), showcase && `Level ${showcase.level}, Eidolon ${showcase.rank}`]
+  const facts = [c.path && pathName(c.path, c.game), showcase && `Level ${showcase.level}, Eidolon ${showcase.rank}`]
   return (
     <div className="tact-file">
       <img src={src} alt={`Portrait of ${c.name}`} onError={onError} />
@@ -35,16 +35,18 @@ function File({
           {c.name}
         </h2>
         <p className="tact-facts">
-          {c.element && <span className="tact-el">{elementName(c.element)}</span>}
+          {c.element && <span className="tact-el">{elementName(c.element, c.game)}</span>}
           {facts.filter(Boolean).map((f) => (
             <span key={f} className="tact-dim">
               {f}
             </span>
           ))}
           {!c.element && !c.path && <span className="tact-missing">{MISSING}</span>}
-          <span className="tact-dim" role="img" aria-label={`${c.rarity} stars`}>
-            {'★'.repeat(c.rarity)}
-          </span>
+          {c.rarity > 0 && (
+            <span className="tact-dim" role="img" aria-label={`${c.rarity} stars`}>
+              {'★'.repeat(c.rarity)}
+            </span>
+          )}
         </p>
         <button type="button" className="tact-button" aria-pressed={owned} onClick={onToggleOwned}>
           Owned

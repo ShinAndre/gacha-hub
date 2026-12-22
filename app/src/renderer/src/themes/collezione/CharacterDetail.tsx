@@ -133,9 +133,11 @@ function Panel({
           <h2 ref={heading} tabIndex={-1}>
             {character.name}
           </h2>
-          <p className="coll-dim" role="img" aria-label={`${character.rarity} stars`}>
-            {'★'.repeat(character.rarity)}
-          </p>
+          {character.rarity > 0 && (
+            <p className="coll-dim" role="img" aria-label={`${character.rarity} stars`}>
+              {'★'.repeat(character.rarity)}
+            </p>
+          )}
           {showcase && (
             <p className="coll-dim">{`Level ${showcase.level}, Eidolon ${showcase.rank}`}</p>
           )}

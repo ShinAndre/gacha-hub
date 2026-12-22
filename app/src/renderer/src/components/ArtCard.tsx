@@ -2,7 +2,7 @@ import type { FC } from 'react'
 import type { Character } from '../../../shared/types'
 import type { GridProps } from '../themes/types'
 import { toImgUrl } from '../../../shared/imgUrl'
-import { DisagreementNote } from './TierView'
+import { DisagreementNote, RankedAs } from './TierView'
 import { elementStyle } from './themeHooks'
 
 /** What a theme's card receives; `size` is `tier` in the tier list. */
@@ -13,6 +13,8 @@ export interface CardProps {
   size?: 'grid' | 'tier'
   /** tier given by the other source when they disagree */
   note?: string
+  /** what the source ranks, when it is not the character's own name */
+  rankedAs?: string
 }
 
 /** Character card of the dark themes: picture, name and, with `mark`, one mark per rarity level. */
@@ -22,6 +24,7 @@ export function ArtCard({
   onOpen,
   size = 'grid',
   note,
+  rankedAs,
   className,
   picture = 'art',
   mark
@@ -37,17 +40,20 @@ export function ArtCard({
         .filter(Boolean)
         .join(' ')}
       style={elementStyle(c.element)}
-      aria-label={[c.name, owned ? '' : 'not owned', note].filter(Boolean).join(', ')}
+      aria-label={[c.name, rankedAs, owned ? '' : 'not owned', note].filter(Boolean).join(', ')}
       onClick={() => onOpen(c.id)}
     >
       <span className="art-card-in">
         <img src={toImgUrl(c[picture])} alt="" loading="lazy" />
-        {mark && (
+        {mark && c.rarity > 0 && (
           <span className="art-card-rarity" aria-hidden="true">
             {mark.repeat(c.rarity)}
           </span>
         )}
-        <span className="art-card-name">{c.name}</span>
+        <span className="art-card-name">
+          {c.name}
+          <RankedAs name={rankedAs} />
+        </span>
       </span>
       <DisagreementNote note={note} className="art-card-note" />
     </button>

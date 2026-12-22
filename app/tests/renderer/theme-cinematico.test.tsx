@@ -138,12 +138,12 @@ describe('element colours and names', () => {
     expect(root.style.getPropertyValue('--on-el')).toBe(onElementColor(kafka.element))
   })
   it('English in-game names, unknown values and prototype keys pass through', () => {
-    expect(ELEMENTS.map(elementName)).toEqual(['Fire', 'Ice', 'Lightning', 'Wind', 'Quantum', 'Imaginary', 'Physical'])
-    expect(['Warrior', 'Rogue', 'Mage', 'Shaman', 'Warlock', 'Knight', 'Priest', 'Memory', 'Elation'].map(pathName)).toEqual([
+    expect(ELEMENTS.map((e) => elementName(e, 'hsr'))).toEqual(['Fire', 'Ice', 'Lightning', 'Wind', 'Quantum', 'Imaginary', 'Physical'])
+    expect(['Warrior', 'Rogue', 'Mage', 'Shaman', 'Warlock', 'Knight', 'Priest', 'Memory', 'Elation'].map((p) => pathName(p, 'hsr'))).toEqual([
       'Destruction', 'The Hunt', 'Erudition', 'Harmony', 'Nihility', 'Preservation', 'Abundance', 'Remembrance', 'Elation'
     ])
-    expect(elementName('constructor')).toBe('constructor')
-    expect(pathName('constructor')).toBe('constructor')
+    expect(elementName('constructor', 'hsr')).toBe('constructor')
+    expect(pathName('constructor', 'hsr')).toBe('constructor')
     expect(elementColor('constructor')).toBe(elementColor(undefined))
     expect(onElementColor('constructor')).toBe(onElementColor(undefined))
   })
