@@ -17,3 +17,8 @@ export const KNOWN_SOURCES: Partial<Record<GameId, { id: string; kind: SourceKin
 export const BUILD_INDEX_URL: Partial<Record<GameId, string>> = {
   hsr: 'https://game8.co/games/Honkai-Star-Rail/archives/633162'
 }
+
+/** Tier list the app only links to. */
+export const LINKED_TIER_LIST: Partial<Record<GameId, { label: string; url: string }>> = {
+  hsr: { label: 'Prydwen', url: 'https://www.prydwen.gg/star-rail/tier-list' }
+}

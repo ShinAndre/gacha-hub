@@ -18,7 +18,7 @@ export function elementStyle(element: string | undefined): CSSProperties {
 
 /** In-game path and element names, leaving out what the source does not give. */
 export function characterTraits(c: Character): string[] {
-  return [c.path ? pathName(c.path) : '', c.element ? elementName(c.element) : ''].filter(Boolean)
+  return [c.path ? pathName(c.path, c.game) : '', c.element ? elementName(c.element, c.game) : ''].filter(Boolean)
 }
 
 /** Big portrait URL that falls back to `art` once the portrait fails to load. Remount (key) per character. */

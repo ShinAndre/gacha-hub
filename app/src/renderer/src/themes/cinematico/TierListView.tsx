@@ -1,10 +1,22 @@
 import type { Character } from '../../../../shared/types'
 import type { TierProps } from '../types'
 import { toImgUrl } from '../../../../shared/imgUrl'
-import { DisagreementNote, TierView, type TierClasses } from '../../components/TierView'
+import { DisagreementNote, RankedAs, TierView, type TierClasses } from '../../components/TierView'
 import { elementStyle } from '../../components/themeHooks'
 
-function Avatar({ c, owned, onOpen, note }: { c: Character; owned: boolean; onOpen: (id: string) => void; note?: string }): React.JSX.Element {
+function Avatar({
+  c,
+  owned,
+  onOpen,
+  note,
+  rankedAs
+}: {
+  c: Character
+  owned: boolean
+  onOpen: (id: string) => void
+  note?: string
+  rankedAs?: string
+}): React.JSX.Element {
   return (
     <button
       type="button"
@@ -14,6 +26,7 @@ function Avatar({ c, owned, onOpen, note }: { c: Character; owned: boolean; onOp
     >
       <img src={toImgUrl(c.icon)} alt="" loading="lazy" />
       <span className="cine-tier-name">{c.name}</span>
+      <RankedAs name={rankedAs} />
       <DisagreementNote note={note} className="cine-gap" />
     </button>
   )
@@ -36,7 +49,9 @@ export function TierListView({ owned, onOpen, ...lists }: TierProps): React.JSX.
     <TierView
       {...lists}
       classes={classes}
-      renderCharacter={(c, note) => <Avatar c={c} owned={owned.has(c.id)} onOpen={onOpen} note={note} />}
+      renderCharacter={(c, note, rankedAs) => (
+        <Avatar c={c} owned={owned.has(c.id)} onOpen={onOpen} note={note} rankedAs={rankedAs} />
+      )}
     />
   )
 }

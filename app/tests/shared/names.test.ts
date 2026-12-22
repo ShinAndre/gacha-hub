@@ -14,6 +14,7 @@ describe('normalizeName', () => {
   })
   it('strips diacritics', () => {
     expect(normalizeName('Jiaoqiù Éé')).toBe('jiaoqiuee')
+    expect(normalizeName('Młynar')).toBe('mlynar')
   })
 })
 
@@ -25,6 +26,13 @@ describe('matchCharacter', () => {
   it('matches via alias', () => {
     const aliases = { imbibitorlunae: 'danhengimbibitorlunae' }
     expect(matchCharacter('Imbibitor Lunae', chars, aliases)?.id).toBe('1213')
+  })
+  it('matches the other names of a character, after the real ones', () => {
+    const base = mk('1', 'Wilhelmina')
+    const roster = [{ ...base, aliases: ['Splash Queen', 'Kafka'] }, mk('2', 'Kafka')]
+    expect(matchCharacter('Splash Queen', roster)?.name).toBe('Wilhelmina')
+    expect(matchCharacter('Kafka', roster)?.id).toBe('2')
+    expect(matchCharacter('Splsh Queen', roster, { splshqueen: 'splashqueen' })?.id).toBe('1')
   })
   it('Honkai Star Rail aliases never pick a character of another game', () => {
     const zzz = ['Nova Scott', 'Topazia', 'Ellen'].map((name, i) => ({ ...mk(String(i), name), game: 'zzz' as const }))

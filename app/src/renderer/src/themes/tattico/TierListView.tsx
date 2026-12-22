@@ -19,7 +19,9 @@ export function TierListView({ owned, onOpen, ...lists }: TierProps): React.JSX.
     <TierView
       {...lists}
       classes={classes}
-      renderCharacter={(c, note) => <Unit character={c} size="tier" owned={owned.has(c.id)} onOpen={onOpen} note={note} />}
+      renderCharacter={(c, note, rankedAs) => (
+        <Unit character={c} size="tier" owned={owned.has(c.id)} onOpen={onOpen} note={note} rankedAs={rankedAs} />
+      )}
     />
   )
 }

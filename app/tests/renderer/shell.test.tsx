@@ -2,8 +2,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { StrictMode } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import type { Character, SourceState, TierList } from '../../src/shared/types'
+import type { Character, GameId, SourceState, TierList } from '../../src/shared/types'
 import type { Settings } from '../../src/main/settings'
+import { CharacterListSchema, TierListSchema } from '../../src/shared/schemas'
 
 const baseSettings: Settings = {
   theme: 'cinematico',
@@ -30,12 +31,16 @@ interface Opts {
   settings?: Partial<Settings>
   snapshot?: { state: SourceState; data: unknown }[]
   progress?: { done: number; total: number } | null
+  /** games shown as if their sources were already there */
+  implemented?: GameId[]
 }
 
 // The type of the hub is the set of mocks itself.
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 async function mount(o: Opts = {}) {
   vi.resetModules()
+  const { GAMES } = await import('../../src/shared/games')
+  for (const g of GAMES) if (o.implemented?.includes(g.id)) g.implemented = true
   const settings = { ...baseSettings, ...o.settings }
   const hub = {
     getSettings: vi.fn(async () => settings),
@@ -64,6 +69,12 @@ async function mount(o: Opts = {}) {
   await screen.findByRole('navigation', { name: 'Games' })
   return hub
 }
+
+const tierList = (source: string, names: string[]): TierList => ({
+  source,
+  sourceUrl: 'https://x.test',
+  modes: [{ mode: 'Overall', tiers: ['S'], entries: names.map((sourceName) => ({ characterId: null, sourceName, tier: 'S' })) }]
+})
 
 beforeEach(() => {
   document.documentElement.removeAttribute('data-theme')
@@ -222,6 +233,63 @@ describe('tier tab', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Tier list' }))
     const group = await screen.findByRole('region', { name: 'Not rated yet' })
     expect(within(group).getByText('Beta')).toBeTruthy()
+  })
+})
+
+describe('a game without builds, codes or account', () => {
+  const zed: Character = { ...ch('z1', 'Zed'), game: 'zzz', rarity: 0 }
+  const snapshot = [
+    { state: src({}), data: chars },
+    { state: src({ providerId: 'zzz.characters', label: 'Enka' }), data: [zed] },
+    { state: src({ providerId: 'zzz.tier.other', kind: 'tier', label: 'Other' }), data: tierList('Other', ['Zed']) }
+  ]
+  const tabs = (): (string | null)[] => [...document.querySelectorAll('.tabs button')].map((b) => b.textContent)
+  const zzz = (): void => void fireEvent.click(screen.getByRole('button', { name: /Zenless/ }))
+
+  it('has only Characters and Tier list, and never asks for a build', async () => {
+    const hub = await mount({ snapshot, implemented: ['zzz'] })
+    expect(tabs()).toEqual(['Characters', 'Tier list', 'Codes', 'Account'])
+    zzz()
+    expect(tabs()).toEqual(['Characters', 'Tier list'])
+    fireEvent.click(await screen.findByRole('button', { name: 'Zed, not owned' }))
+    expect(screen.getByText('Builds are not available for this game yet.')).toBeTruthy()
+    expect(hub.getBuild).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Tier list' }))
+    expect(await screen.findByRole('region', { name: 'Tier S' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Open on Prydwen' })).toBeNull()
+  })
+
+  it('switching to it from Codes lands on Characters', async () => {
+    await mount({ snapshot, implemented: ['zzz'] })
+    fireEvent.click(screen.getByRole('button', { name: 'Codes' }))
+    zzz()
+    expect(await screen.findByRole('button', { name: 'Zed, not owned' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Characters' }).getAttribute('aria-current')).toBe('true')
+  })
+})
+
+describe('data of earlier versions', () => {
+  it('old Honkai Star Rail cache without the new fields still renders', async () => {
+    const old = tierList('Game8', ['Alpha', 'New One'])
+    old.modes[0].entries[1].sourceIcon = 'https://img.game8.co/1/a.png/show'
+    expect(CharacterListSchema.parse(chars)).toEqual(chars)
+    expect(TierListSchema.parse(old)).toEqual(old)
+    // Beebom answers first
+    await mount({
+      snapshot: [
+        { state: src({}), data: chars },
+        { state: src({ providerId: 'hsr.tier.beebom', kind: 'tier', label: 'Beebom' }), data: tierList('Beebom', ['Alpha']) },
+        { state: src({ providerId: 'hsr.tier.game8', kind: 'tier', label: 'Game8' }), data: old }
+      ]
+    })
+    expect(await screen.findByRole('button', { name: 'Alpha, not owned' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Tier list' }))
+    const sources = within(await screen.findByRole('group', { name: 'Source' })).getAllByRole('button')
+    expect(sources.map((b) => b.textContent)).toEqual(['Game8', 'Beebom'])
+    const row = screen.getByRole('region', { name: 'Tier S' })
+    expect(within(row).getByText('Alpha')).toBeTruthy()
+    expect(within(row).getByText('New One')).toBeTruthy()
+    expect(document.body.innerHTML).not.toContain('img.game8.co')
   })
 })
 

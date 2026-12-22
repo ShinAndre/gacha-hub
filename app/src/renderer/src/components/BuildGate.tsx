@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { Build, Character, SourceState } from '../../../shared/types'
+import { GAME_DATA } from '../../../shared/game-data'
 import { buildErrorMessage } from '../../../shared/sourceErrors'
 import { BUILD_INDEX_URL } from '../../../shared/sources'
 
@@ -20,6 +21,8 @@ export function BuildGate({
   classes: { loading: string; missing: string; reason?: string; button: string }
   children: (build: Build) => ReactNode
 }): React.JSX.Element {
+  if (!GAME_DATA[character.game].features.builds)
+    return <p className={classes.loading}>Builds are not available for this game yet.</p>
   if (build) return <>{children(build)}</>
   if (!buildState) return <p className={classes.loading}>Loading build…</p>
   const url = BUILD_INDEX_URL[character.game]

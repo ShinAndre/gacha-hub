@@ -312,6 +312,17 @@
 }
 
 /* tier list */
+/* under the name, in every theme */
+.ranked-as {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  font-weight: 400;
+  font-size: 11px;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .part-tier-head {
   display: flex;
   flex-wrap: wrap;

@@ -4,7 +4,7 @@ import { normalizeName } from '../../../shared/names'
 import { TierListSchema } from '../../../shared/schemas'
 import type { TierEntry, TierList } from '../../../shared/types'
 import type { Provider } from '../types'
-import { MIN_ENTRIES, readPageDate } from '../page-date'
+import { MIN_ENTRIES, readPageDate, requireEntries } from '../page-date'
 
 const SOURCE_URL = 'https://beebom.com/honkai-star-rail-character-tier-list/'
 
@@ -45,9 +45,7 @@ export function parseBeebomTier(html: string): TierList {
       })
   })
 
-  if (entries.length < MIN_ENTRIES) {
-    throw new Error(`Beebom: ${entries.length} entries in the tier list, expected at least ${MIN_ENTRIES} (layout changed?)`)
-  }
+  requireEntries('Beebom', entries.length, MIN_ENTRIES)
   const out: TierList = { source: 'Beebom', sourceUrl: SOURCE_URL, modes: [{ mode: 'Overall', tiers, entries }] }
   const sourceUpdated = readPageDate(html)
   if (sourceUpdated) out.sourceUpdated = sourceUpdated

@@ -9,7 +9,6 @@ import type { LocalTrack } from '../shared/music'
 import { refreshAll } from './refresh'
 import { providersFor } from './providers/registry'
 import type { Provider } from './providers/types'
-import { characterImageUrls } from './providers/hsr/characters'
 import { fetchBuffer, fetchJson, fetchText, sourceErrorCode } from './http'
 import { parseGame8Build } from './providers/hsr/build-game8'
 import { BuildSchema, CachedBuildSchema, CharacterListSchema, ShowcaseSchema } from '../shared/schemas'
@@ -17,7 +16,7 @@ import { HSR_ALIASES, matchCharacter } from '../shared/names'
 import { mihomoUrl, mergeOwned, parseMihomo } from './providers/hsr/account-mihomo'
 import { removeFolder } from './files'
 import { moveOldCache, readCache, writeCache } from './cache'
-import { forgetImageFailures, prefetchImages, type FetchBuf } from './images'
+import { characterImageUrls, forgetImageFailures, prefetchImages, type FetchBuf } from './images'
 
 export async function openExternalChecked(
   url: string,
@@ -88,7 +87,10 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
   let inflight: Promise<void> | null = null
   /** refresh due after "Clear cache" */
   let refill: Promise<void> | null = null
-  let prefetching = false
+  /** image downloads in progress, one per game */
+  let prefetches = 0
+  /** images of this round: every game adds its own, a round ends when a refresh finds no download in progress */
+  const announced = new Set<string>()
   let imageProgress: { done: number; total: number } | null = null
   const fetchBuf = deps.fetchBuf ?? fetchBuffer
   const getJson = deps.fetchJson ?? fetchJson
@@ -101,20 +103,27 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
       const w = deps.getWindow()
       if (w && !w.isDestroyed()) w.webContents.send('hub:images', imageProgress)
     })
-  // Background prefetch after a successful hsr.characters refresh; never blocks or throws.
+  // Background prefetch after the characters of a game arrive; never blocks or throws. http.ts keeps to one
+  // request at a time per host, also when games share one.
   const startPrefetch = (chars: Character[]): void => {
-    if (prefetching) return
-    prefetching = true
-    const urls = characterImageUrls(chars)
-    imageProgress = { done: 0, total: new Set(urls).size }
-    emitImages()
-    void prefetchImages(imagesDir, urls, fetchBuf, (done, total) => {
-      imageProgress = { done, total }
+    const urls = characterImageUrls(chars).filter((u) => !announced.has(u))
+    if (urls.length === 0) return
+    if (announced.size === 0) imageProgress = null
+    const add = (done: number, total: number): void => {
+      imageProgress = { done: (imageProgress?.done ?? 0) + done, total: (imageProgress?.total ?? 0) + total }
       emitImages()
+    }
+    urls.forEach((u) => announced.add(u))
+    add(0, urls.length)
+    let counted = 0
+    prefetches++
+    void prefetchImages(imagesDir, urls, fetchBuf, (done) => {
+      add(done - counted, 0)
+      counted = done
     })
       .catch((e) => console.error('image prefetch failed', e))
       .finally(() => {
-        prefetching = false
+        prefetches--
       })
   }
   /** folder the user picked, '' for the default one */
@@ -125,6 +134,7 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
   const refresh = (): Promise<void> => {
     if (inflight) return inflight
     forgetImageFailures()
+    if (prefetches === 0) announced.clear()
     inflight = (async () => {
       const s = await enqueueSettings(() => loadSettings(settingsFile))
       const providers = deps.providers ?? GAMES.flatMap((g) => providersFor(g.id))
@@ -135,7 +145,7 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
         cacheDir,
         (state, data) => {
           snapshot.set(state.providerId, { state, data })
-          if (state.providerId === 'hsr.characters' && state.state !== 'error' && Array.isArray(data))
+          if (state.kind === 'characters' && state.state !== 'error' && Array.isArray(data))
             startPrefetch(data as Character[])
           safeEmit(() => {
             const w = deps.getWindow()
