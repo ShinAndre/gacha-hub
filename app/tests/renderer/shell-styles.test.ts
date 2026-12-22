@@ -23,6 +23,18 @@ describe('shared shell styles', () => {
       expect(read(`themes/${theme}/views.css`)).not.toContain('aria-label')
   })
 
+  it('warnings have the warn colour and nothing of the startup error', () => {
+    const rules = [...main.replace(/\/\*[^]*?\*\//g, '').matchAll(/([^{}]+)\{([^}]*)\}/g)].map((m) => ({
+      selectors: m[1].split(',').map((s) => s.trim()),
+      body: m[2]
+    }))
+    for (const name of ['.code-uncertain', '.equip-warning', '.form-error']) {
+      const mine = rules.filter((r) => r.selectors.includes(name))
+      expect(mine.some((r) => r.body.includes('color: var(--warn)'))).toBe(true)
+      expect(mine.filter((r) => r.selectors.includes('.startup-error') || /display: grid|15vh/.test(r.body))).toEqual([])
+    }
+  })
+
   it('shell buttons have hover and focus-visible states', () => {
     expect(main).toContain('.shell-button:hover')
     expect(main).toContain('.shell-button:focus-visible')

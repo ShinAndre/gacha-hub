@@ -87,10 +87,12 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
   let inflight: Promise<void> | null = null
   /** refresh due after "Clear cache" */
   let refill: Promise<void> | null = null
-  /** image downloads in progress, one per game */
-  let prefetches = 0
-  /** images of this round: every game adds its own, a round ends when a refresh finds no download in progress */
-  const announced = new Set<string>()
+  /**
+   * Image downloads with one progress count: every game adds a batch. It goes on until a refresh finds no
+   * batch running, or "Clear cache" starts another.
+   */
+  const newRound = (): { running: Set<Set<string>>; done: number; total: number } => ({ running: new Set(), done: 0, total: 0 })
+  let round = newRound()
   let imageProgress: { done: number; total: number } | null = null
   const fetchBuf = deps.fetchBuf ?? fetchBuffer
   const getJson = deps.fetchJson ?? fetchJson
@@ -105,26 +107,27 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
     })
   // Background prefetch after the characters of a game arrive; never blocks or throws. http.ts keeps to one
   // request at a time per host, also when games share one.
+  // Only what is being downloaded is left out: a finished game may have failed images to try again.
   const startPrefetch = (chars: Character[]): void => {
-    const urls = characterImageUrls(chars).filter((u) => !announced.has(u))
-    if (urls.length === 0) return
-    if (announced.size === 0) imageProgress = null
+    const mine = round
+    const batch = new Set(characterImageUrls(chars).filter((u) => ![...mine.running].some((b) => b.has(u))))
+    if (batch.size === 0) return
     const add = (done: number, total: number): void => {
-      imageProgress = { done: (imageProgress?.done ?? 0) + done, total: (imageProgress?.total ?? 0) + total }
+      mine.done += done
+      mine.total += total
+      if (mine !== round) return // replaced by "Clear cache"
+      imageProgress = { done: mine.done, total: mine.total }
       emitImages()
     }
-    urls.forEach((u) => announced.add(u))
-    add(0, urls.length)
+    mine.running.add(batch)
+    add(0, batch.size)
     let counted = 0
-    prefetches++
-    void prefetchImages(imagesDir, urls, fetchBuf, (done) => {
+    void prefetchImages(imagesDir, [...batch], fetchBuf, (done) => {
       add(done - counted, 0)
       counted = done
     })
       .catch((e) => console.error('image prefetch failed', e))
-      .finally(() => {
-        prefetches--
-      })
+      .finally(() => mine.running.delete(batch))
   }
   /** folder the user picked, '' for the default one */
   const getPickedDir = async (): Promise<string> =>
@@ -134,7 +137,7 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
   const refresh = (): Promise<void> => {
     if (inflight) return inflight
     forgetImageFailures()
-    if (prefetches === 0) announced.clear()
+    if (round.running.size === 0) round = newRound()
     inflight = (async () => {
       const s = await enqueueSettings(() => loadSettings(settingsFile))
       const providers = deps.providers ?? GAMES.flatMap((g) => providersFor(g.id))
@@ -364,6 +367,10 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
     clearCache: async (): Promise<void> => {
       const removed = await Promise.allSettled([removeFolder(cacheDir), removeFolder(imagesDir)])
       forgetImageFailures()
+      // also the images a running batch had already saved are gone: the next refresh asks for all of them
+      round = newRound()
+      imageProgress = null
+      emitImages()
       buildAttempted.clear()
       refillCache()
       for (const r of removed) if (r.status === 'rejected') throw r.reason

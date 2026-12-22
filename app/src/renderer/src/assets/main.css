@@ -146,8 +146,6 @@ h3 {
 .relics small {
   color: var(--dim);
 }
-.code-uncertain,
-.equip-warning,
 /* shown before any theme is known, so it uses none of their variables */
 .startup-error {
   display: grid;
@@ -159,6 +157,8 @@ h3 {
   overflow-wrap: anywhere;
 }
 
+.code-uncertain,
+.equip-warning,
 .form-error {
   color: var(--warn);
 }

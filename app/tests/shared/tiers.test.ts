@@ -1,4 +1,9 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { parseCharacters } from '../../src/main/providers/hsr/characters'
+import { parseBeebomTier } from '../../src/main/providers/hsr/tier-beebom'
+import { parseGame8Tier } from '../../src/main/providers/hsr/tier-game8'
 import {
   disagreementNotes,
   disagreements,
@@ -56,6 +61,10 @@ describe('resolveTier', () => {
     ])
     expect(dps.entries).toEqual([{ characterId: '1', sourceName: 'Alpha', tier: 'A' }])
   })
+  it('the scale wins over the order of the tiers on the page', () => {
+    const r = resolveTier(tl('Game8', ['A', 'SS'], [['Alpha', 'A'], ['Alpha', 'SS']]), chars, 'hsr')
+    expect(r.modes[0].entries.map((e) => e.tier)).toEqual(['SS'])
+  })
   it('without a scale the order of the tiers on the page decides', () => {
     const r = resolveTier(tl('New', ['X', 'Y'], [['Alpha', '?'], ['Alpha', 'Y'], ['Alpha', 'X'], ['Alpha', 'Y']]), chars, 'zzz')
     expect(r.modes[0].entries.map((e) => e.tier)).toEqual(['X'])
@@ -82,6 +91,43 @@ describe('disagreements', () => {
   })
   it('needs two lists', () => {
     expect(disagreements([g8]).size).toBe(0)
+  })
+})
+
+describe('disagreements between lists with several modes', () => {
+  const list = (source: string, modes: Record<string, [string, string][]>): TierList =>
+    resolveTier(
+      { source, sourceUrl: '', modes: Object.entries(modes).map(([mode, e]) => ({ ...tl(source, ['SS', 'S', 'A', 'B', 'C'], e).modes[0], mode })) },
+      chars,
+      'hsr'
+    )
+  const flagged = (...lists: TierList[]): string[] => [...disagreements(lists)]
+
+  it('compares the mode of the same name, and the note shows that tier', () => {
+    const a = list('Game8', { Overall: [['Alpha', 'SS']], DPS: [['Alpha', 'A']] })
+    const b = list('Beebom', { DPS: [['Alpha', 'A']], Support: [['Alpha', 'C']] })
+    expect(flagged(a, b)).toEqual([])
+    const c = list('Beebom', { Support: [['Alpha', 'A']], DPS: [['Alpha', 'C']] })
+    expect(flagged(a, c)).toEqual(['1'])
+    expect(disagreementNotes([a, c], 0)('1')).toBe('Beebom: C')
+    expect(disagreementNotes([a, c], 1)('1')).toBe('Game8: A')
+  })
+  it('without a shared mode compares the main one of each', () => {
+    const a = list('Game8', { Overall: [['Alpha', 'SS'], ['Beta', 'S']], DPS: [['Beta', 'C']] })
+    const b = list('Beebom', { All: [['Alpha', 'A'], ['Beta', 'S']], Tank: [['Alpha', 'SS']] })
+    expect(flagged(a, b)).toEqual(['1'])
+    expect(disagreementNotes([a, b], 0)('1')).toBe('Beebom: A')
+  })
+  it('a character rated only in modes that differ is not flagged', () => {
+    const a = list('Game8', { Overall: [['Beta', 'S']], DPS: [['Alpha', 'SS']] })
+    const b = list('Beebom', { All: [['Beta', 'S']], Support: [['Alpha', 'C']] })
+    expect(flagged(a, b)).toEqual([])
+  })
+  it('Honkai Star Rail keeps its 15', () => {
+    const fx = (n: string): string => readFileSync(join(__dirname, '../../fixtures/hsr', n), 'utf8')
+    const roster = parseCharacters(JSON.parse(fx('characters.json')))
+    const lists = [parseGame8Tier(fx('game8-tier.html')), parseBeebomTier(fx('beebom-tier.html'))]
+    expect(disagreements(lists.map((l) => resolveTier(l, roster, 'hsr'))).size).toBe(15)
   })
 })
 
