@@ -1,0 +1,102 @@
+import type { ReactNode } from 'react'
+import type { Character } from '../../../shared/types'
+import type { TierProps } from '../themes/types'
+import { toImgUrl } from '../../../shared/imgUrl'
+import { SourceBadge } from './SourceBadge'
+import { Switch } from './Switch'
+import { useTierView } from './themeHooks'
+
+export interface TierClasses {
+  root: string
+  head: string
+  switch: string
+  version: string
+  row: string
+  /** added to `row` for "Not rated yet" */
+  unrated: string
+  label: string
+  /** entry the app could not match to a character */
+  unmatched: string
+  unmatchedName?: string
+}
+
+/** Tier list: source and mode switches, one row per tier, "Not rated yet". The theme draws each character. */
+export function TierView({
+  tiers,
+  sources,
+  characters,
+  classes,
+  renderCharacter
+}: Pick<TierProps, 'tiers' | 'sources' | 'characters'> & {
+  classes: TierClasses
+  /** `note`: tier given by the other source when they disagree */
+  renderCharacter: (c: Character, note?: string) => ReactNode
+}): React.JSX.Element | null {
+  const view = useTierView(tiers, sources, characters)
+  if (!view) return null
+  const { list, sourceIndex, modeIndex, rows, byId, noteFor, unrated, state, selectSource, selectMode } = view
+  return (
+    <div className={classes.root}>
+      <div className={classes.head}>
+        <Switch
+          className={classes.switch}
+          label="Source"
+          items={tiers.map((t) => t.source)}
+          selected={sourceIndex}
+          onSelect={selectSource}
+        />
+        <Switch
+          className={classes.switch}
+          label="Mode"
+          items={list.modes.map((m) => m.mode)}
+          selected={modeIndex}
+          onSelect={selectMode}
+        />
+        {state && <SourceBadge source={state} sourceUpdated={list.sourceUpdated} />}
+        {list.version && <span className={classes.version}>Version {list.version}</span>}
+      </div>
+      {rows.map(({ tier, entries }) => (
+        <section key={tier} className={classes.row} aria-label={`Tier ${tier}`}>
+          <h3 className={classes.label}>{tier}</h3>
+          <ul>
+            {entries.map((e, i) => {
+              const c = e.characterId ? byId.get(e.characterId) : undefined
+              return (
+                <li key={`${e.sourceName}-${i}`}>
+                  {c ? (
+                    renderCharacter(c, noteFor(c.id))
+                  ) : (
+                    <span className={classes.unmatched}>
+                      {e.sourceIcon && <img src={toImgUrl(e.sourceIcon)} alt="" loading="lazy" />}
+                      <span className={classes.unmatchedName}>{e.sourceName}</span>
+                    </span>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      ))}
+      {unrated.length > 0 && (
+        <section className={`${classes.row} ${classes.unrated}`} aria-label="Not rated yet">
+          <h3 className={classes.label}>Not rated yet</h3>
+          <ul>
+            {unrated.map((c) => (
+              <li key={c.id}>{renderCharacter(c)}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  )
+}
+
+/** Marker on a character the sources rate very differently. */
+export function DisagreementNote({ note, className }: { note?: string; className: string }): React.JSX.Element | null {
+  if (!note) return null
+  return (
+    <span className={className} title="The sources disagree">
+      {note}
+    </span>
+  )
+}

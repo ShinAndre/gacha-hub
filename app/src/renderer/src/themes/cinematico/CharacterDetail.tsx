@@ -1,11 +1,12 @@
 import type { Build, Character, SourceState } from '../../../../shared/types'
 import type { DetailProps } from '../types'
 import { toImgUrl } from '../../../../shared/imgUrl'
-import { buildErrorMessage } from '../../../../shared/sourceErrors'
-import { missingMembers, teamMembers } from '../../../../shared/builds'
-import { BUILD_INDEX_URL } from '../../../../shared/sources'
+import type { TeamMember } from '../../../../shared/builds'
 import { SourceBadge } from '../../components/SourceBadge'
 import { EquipPanel } from '../../components/EquipPanel'
+import { BuildGate } from '../../components/BuildGate'
+import { Switch } from '../../components/Switch'
+import { Teams } from '../../components/Teams'
 import { characterTraits, elementStyle, MISSING, useBuildVariant, usePortrait } from '../../components/themeHooks'
 
 function Chips({ items }: { items: string[] }): React.JSX.Element {
@@ -24,27 +25,6 @@ function Portrait({ character }: { character: Character }): React.JSX.Element {
   return <img className="cine-art" src={src} alt={`Portrait of ${character.name}`} onError={onError} />
 }
 
-function BuildBlock({ character, build, buildState }: { character: Character; build: Build | null; buildState: SourceState | null }): React.JSX.Element {
-  if (!build) {
-    if (!buildState) return <p className="cine-dim">Loading build…</p>
-    const url = BUILD_INDEX_URL[character.game]
-    return (
-      <div className="cine-build-missing">
-        <p>Build unavailable</p>
-        <p className="cine-dim" title={buildState.error}>
-          {buildErrorMessage(buildState.error)}
-        </p>
-        {url && (
-          <button type="button" className="cine-link" onClick={() => void window.hub.openExternal(url)}>
-            Open the source ({buildState.label})
-          </button>
-        )}
-      </div>
-    )
-  }
-  return <BuildContent build={build} buildState={buildState} />
-}
-
 function BuildContent({ build, buildState }: { build: Build; buildState: SourceState | null }): React.JSX.Element {
   const { variants, variant: v, selected, select } = useBuildVariant(build)
   const [cone, ...altCones] = v.weapons
@@ -55,15 +35,13 @@ function BuildContent({ build, buildState }: { build: Build; buildState: SourceS
         <h3>Recommended build</h3>
         {buildState && <SourceBadge source={buildState} sourceUpdated={build.sourceUpdated} />}
       </header>
-      {variants.length > 1 && (
-        <div className="cine-switch" role="group" aria-label="Build variants">
-          {variants.map((x, i) => (
-            <button key={`${x.name}-${i}`} type="button" aria-pressed={i === selected} onClick={() => select(i)}>
-              {x.name}
-            </button>
-          ))}
-        </div>
-      )}
+      <Switch
+        className="cine-switch"
+        label="Build variants"
+        items={variants.map((x) => x.name)}
+        selected={selected}
+        onSelect={select}
+      />
       <div className="cine-lc">
         <span className="cine-label">Light cone</span>
         {cone ? (
@@ -111,44 +89,22 @@ function BuildContent({ build, buildState }: { build: Build; buildState: SourceS
   )
 }
 
-function Teams({ build, characters, ownedSet }: { build: Build; characters: Character[]; ownedSet: Set<string> }): React.JSX.Element {
+const gateClasses = { loading: 'cine-dim', missing: 'cine-build-missing', reason: 'cine-dim', button: 'cine-link' }
+const teamClasses = {
+  section: 'cine-teams',
+  missing: 'cine-missing',
+  team: 'cine-team cine-glass',
+  roster: 'cine-roster',
+  ok: 'cine-ok',
+  warn: 'cine-warn'
+}
+
+function Member({ name, character: c }: TeamMember): React.JSX.Element {
+  if (c) return <img src={toImgUrl(c.icon)} alt={c.name} title={c.name} />
   return (
-    <section className="cine-teams" aria-label="Recommended teams">
-      <h3>Recommended teams</h3>
-      {build.teams.length === 0 ? (
-        <p className="cine-missing">{MISSING}</p>
-      ) : (
-        <ul>
-          {build.teams.map((t, ti) => {
-            const members = teamMembers(t.members, characters, ownedSet)
-            const missing = missingMembers(members)
-            return (
-              <li key={`${t.name}-${ti}`} className="cine-team cine-glass">
-                <b>{t.name}</b>
-                <ul className="cine-roster">
-                  {members.map((m, i) => (
-                    <li key={`${m.name}-${i}`} className={m.owned ? '' : 'not-owned'}>
-                      {m.character ? (
-                        <img src={toImgUrl(m.character.icon)} alt={m.character.name} title={m.character.name} />
-                      ) : (
-                        <span className="cine-unmatched" title={m.name}>
-                          {m.name}
-                        </span>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-                {missing.length === 0 ? (
-                  <p className="cine-ok">You can build it</p>
-                ) : (
-                  <p className="cine-warn">{`Missing: ${missing.join(', ')}`}</p>
-                )}
-              </li>
-            )
-          })}
-        </ul>
-      )}
-    </section>
+    <span className="cine-unmatched" title={name}>
+      {name}
+    </span>
   )
 }
 
@@ -176,8 +132,12 @@ export function CharacterDetail({
         <button type="button" className="cine-own" aria-pressed={owned} onClick={onToggleOwned}>
           Owned
         </button>
-        <BuildBlock key={character.id} character={character} build={build} buildState={buildState} />
-        {build && <Teams build={build} characters={characters} ownedSet={ownedSet} />}
+        <BuildGate character={character} build={build} buildState={buildState} titleTag="p" classes={gateClasses}>
+          {(b) => <BuildContent key={character.id} build={b} buildState={buildState} />}
+        </BuildGate>
+        {build && (
+          <Teams build={build} characters={characters} ownedSet={ownedSet} classes={teamClasses} renderMember={Member} />
+        )}
       </div>
       {showcase && (
         <section className="cine-equip cine-glass" aria-label="Your equipment">

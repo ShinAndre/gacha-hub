@@ -1,5 +1,6 @@
 import type { Character } from '../../../../shared/types'
 import { toImgUrl } from '../../../../shared/imgUrl'
+import { DisagreementNote } from '../../components/TierView'
 import { characterTraits, elementStyle } from '../../components/themeHooks'
 
 /** Collectible 3:4 card: gold frame for rarity 5 (r5), purple below (r4). */
@@ -46,11 +47,7 @@ export function Card({
           {!small && traits.length > 0 && <small>{traits.join(', ')}</small>}
         </span>
       </span>
-      {note && (
-        <span className="coll-gap" title="The sources disagree">
-          {note}
-        </span>
-      )}
+      <DisagreementNote note={note} className="coll-gap" />
     </button>
   )
 }
