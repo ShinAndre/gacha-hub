@@ -1,0 +1,67 @@
+import type { GameId } from './types'
+import { HSR_ALIASES } from './names'
+
+export interface GameInfo {
+  /** normalised name as a source writes it -> normalised name of the character */
+  aliases: Record<string, string>
+  /** source -> tier -> level on the scale shared by the sources of the game; higher = better */
+  scales: Record<string, Record<string, number>>
+  features: { builds: boolean; codes: boolean; account: boolean }
+}
+
+// Game8 and Pocket Tactics shorten some names or write them in full.
+const ZZZ_ALIASES: Record<string, string> = {
+  astra: 'astrayao',
+  orphieandmagus: 'orphiemagus',
+  soldier0: 'soldier0anby',
+  janedoe: 'jane',
+  komanomanato: 'manato'
+}
+
+// PocketGamer names the operators only in the file names of its pictures, some of them misspelled.
+const EF_ALIASES: Record<string, string> = {
+  flow: 'argentflow',
+  zhuang: 'zhuangfangyi',
+  pogra: 'pogranichnik',
+  liinho: 'liino',
+  camile: 'camille',
+  etella: 'estella',
+  purrche: 'purrchena',
+  endmin: 'endministrator'
+}
+
+const TIERS_ONLY = { builds: false, codes: false, account: false }
+
+/** What differs from game to game, apart from its sources (providers/registry.ts). */
+export const GAME_DATA: Record<GameId, GameInfo> = {
+  hsr: {
+    aliases: HSR_ALIASES,
+    // Game8 and Beebom share SS/S/A/B/C; Game8 adds S+, Beebom adds D.
+    scales: {
+      Game8: { SS: 6, 'S+': 5, S: 4, A: 3, B: 2, C: 1 },
+      Beebom: { SS: 6, S: 4, A: 3, B: 2, C: 1, D: 0 }
+    },
+    features: { builds: true, codes: true, account: true }
+  },
+  zzz: {
+    aliases: ZZZ_ALIASES,
+    scales: {
+      Game8: { T0: 5, 'T1+': 4, T1: 3, T2: 2, T3: 1, T4: 0 },
+      'Pocket Tactics': { SS: 5, S: 4, A: 3, B: 2, C: 1 }
+    },
+    features: TIERS_ONLY
+  },
+  ak: { aliases: {}, scales: {}, features: TIERS_ONLY },
+  ef: {
+    aliases: EF_ALIASES,
+    // PocketGamer has no SS: its S stands for both S+ and S of Game8.
+    scales: {
+      Game8: { SS: 5, 'S+': 4, S: 3, A: 2, B: 1, C: 0 },
+      PocketGamer: { 'S+': 5, S: 3.5, A: 2, B: 1, C: 0 }
+    },
+    features: TIERS_ONLY
+  },
+  bd2: { aliases: {}, scales: {}, features: TIERS_ONLY },
+  sp: { aliases: {}, scales: {}, features: TIERS_ONLY },
+  czn: { aliases: {}, scales: {}, features: TIERS_ONLY }
+}

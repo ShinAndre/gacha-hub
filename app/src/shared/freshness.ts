@@ -12,7 +12,7 @@ const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 
 
 /**
  * Parses a date as printed by a source page into an ISO UTC string, or undefined.
- * Accepts ISO 8601, "YYYY-MM-DD HH:MM:SS +/-HHMM" and "December 7, 2026" (read as UTC midnight).
+ * Accepts ISO 8601, "YYYY-MM-DD HH:MM:SS +/-HHMM", "December 7, 2026" and "December 7th, 2026" (read as UTC midnight).
  */
 export function parseSourceDate(raw: string | undefined): string | undefined {
   if (!raw) return undefined
@@ -25,7 +25,7 @@ export function parseSourceDate(raw: string | undefined): string | undefined {
     const t = Date.parse(iso.includes('T') && !hasZone ? `${iso}Z` : iso)
     return Number.isNaN(t) ? undefined : new Date(t).toISOString()
   }
-  const m = /^([A-Za-z]+)\.? (\d{1,2}),? (\d{4})/.exec(s)
+  const m = /^([A-Za-z]+)\.? (\d{1,2})(?:st|nd|rd|th)?,? (\d{4})/.exec(s)
   if (!m) return undefined
   const mo = MONTHS.findIndex((x) => x.startsWith(m[1].toLowerCase().slice(0, 3)))
   if (mo < 0) return undefined

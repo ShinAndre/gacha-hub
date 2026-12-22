@@ -172,6 +172,136 @@ describe('image prefetch', () => {
     await rm(dir, { recursive: true, force: true })
   })
 
+  it('prefetches every game that refreshes', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'gh-ipc-'))
+    const zzz = ['a', 'b'].map((n) => ({ id: n, game: 'zzz', name: n, rarity: 0, icon: `https://z.test/${n}.png`, art: `https://z.test/${n}-art.png`, portrait: 'https://x.test/shared.png' }))
+    let release: () => void = () => {}
+    const gate = new Promise<void>((r) => (release = r))
+    const fetched: string[] = []
+    const seen: { done: number; total: number }[] = []
+    const send = (channel: string, value: { done: number; total: number }): void => {
+      if (channel === 'hub:images') seen.push(value)
+    }
+    const h = createHandlers(
+      {
+        userData: dir,
+        getWindow: () => ({ isDestroyed: () => false, webContents: { send } }) as never,
+        providers: [
+          mk('hsr.characters', chars),
+          { ...mk('zzz.characters', zzz), game: 'zzz' },
+          { ...mk('ak.characters', null, true), game: 'ak' }
+        ],
+        fetchBuf: async (u) => {
+          fetched.push(u)
+          await gate
+          return png
+        }
+      },
+      async () => {}
+    )
+    await h.refreshAll()
+    expect(await h.getImageProgress()).toEqual({ done: 0, total: 8 })
+    await h.refreshAll()
+    expect(await h.getImageProgress()).toEqual({ done: 0, total: 8 })
+    release()
+    await vi.waitFor(async () => expect(await h.getImageProgress()).toEqual({ done: 8, total: 8 }))
+    expect(new Set(fetched).size).toBe(8)
+    expect(fetched).toHaveLength(8)
+    expect(seen.every((p, i) => i === 0 || (p.done >= seen[i - 1].done && p.total >= seen[i - 1].total))).toBe(true)
+    await rm(dir, { recursive: true, force: true })
+  })
+
+  it('a game that arrives when the images of another are done adds to them', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'gh-ipc-'))
+    const zzz = { ...mk('zzz.characters', [{ ...chars[0], game: 'zzz', icon: 'https://z.test/i.png', art: 'https://z.test/a.png' }]), game: 'zzz' as const }
+    let arrive: () => void = () => {}
+    const gate = new Promise<void>((r) => (arrive = r))
+    const h = createHandlers(
+      {
+        userData: dir,
+        getWindow: () => null,
+        providers: [mk('hsr.characters', chars), { ...zzz, fetch: () => gate.then(() => zzz.fetch()) }],
+        fetchBuf: async () => png
+      },
+      async () => {}
+    )
+    const refresh = h.refreshAll()
+    await finished(h)
+    arrive()
+    await refresh
+    expect(await h.getImageProgress()).toMatchObject({ total: 5 })
+    await vi.waitFor(async () => expect(await h.getImageProgress()).toEqual({ done: 5, total: 5 }))
+    await rm(dir, { recursive: true, force: true })
+  })
+
+  describe('one game finished, another still downloading', () => {
+    const roster = (host: string): unknown[] =>
+      [1, 2, 3].map((n) => ({ ...chars[0], id: String(n), game: 'zzz', icon: `https://${host}/i${n}.png`, art: `https://${host}/a${n}.png` }))
+    const setup = async (
+      fetchBuf: (u: string) => Promise<Buffer>
+    ): Promise<{ dir: string; h: ReturnType<typeof createHandlers>; seen: ({ done: number; total: number } | null)[]; release: () => void }> => {
+      const dir = await mkdtemp(join(tmpdir(), 'gh-ipc-'))
+      let release: () => void = () => {}
+      const gate = new Promise<void>((r) => (release = r))
+      const seen: ({ done: number; total: number } | null)[] = []
+      const send = (channel: string, value: { done: number; total: number } | null): void => {
+        if (channel === 'hub:images') seen.push(value)
+      }
+      const h = createHandlers(
+        {
+          userData: dir,
+          getWindow: () => ({ isDestroyed: () => false, webContents: { send } }) as never,
+          providers: [
+            { ...mk('zzz.characters', roster('fast.test')), game: 'zzz' },
+            { ...mk('ef.characters', roster('slow.test')), game: 'ef' }
+          ],
+          fetchBuf: async (u) => {
+            // the first image of the slow game arrives, the others wait
+            if (u.includes('slow') && !u.endsWith('i1.png')) await gate
+            return fetchBuf(u)
+          }
+        },
+        async () => {}
+      )
+      await h.refreshAll()
+      await vi.waitFor(async () => expect(await h.getImageProgress()).toEqual({ done: 7, total: 12 }))
+      return { dir, h, seen, release }
+    }
+    const complete = async (dir: string, h: ReturnType<typeof createHandlers>): Promise<void> => {
+      await vi.waitFor(async () => {
+        const p = await h.getImageProgress()
+        expect(p && p.done === p.total).toBe(true)
+        expect(await readdir(join(dir, 'images'))).toHaveLength(12)
+      })
+    }
+
+    it('"Clear cache" downloads the images of both again', async () => {
+      const { dir, h, seen, release } = await setup(async () => png)
+      await h.clearCache()
+      await vi.waitFor(async () => expect(await h.getImageProgress()).toMatchObject({ total: 12 }))
+      release()
+      await complete(dir, h)
+      expect(await h.getImageProgress()).toEqual({ done: 12, total: 12 })
+      expect(seen.every((p) => !p || p.done <= p.total)).toBe(true)
+      await rm(dir, { recursive: true, force: true })
+    })
+
+    it('a refresh tries the failed images of the finished game again', async () => {
+      let offline = true
+      const { dir, h, seen, release } = await setup(async (u) => {
+        if (offline && u.includes('fast')) throw new Error('offline')
+        return png
+      })
+      offline = false
+      await h.refreshAll()
+      await vi.waitFor(async () => expect((await readdir(join(dir, 'images'))).length).toBeGreaterThanOrEqual(7))
+      release()
+      await complete(dir, h)
+      expect(seen.every((p, i) => p && p.done <= p.total && (i === 0 || p.done >= seen[i - 1]!.done))).toBe(true)
+      await rm(dir, { recursive: true, force: true })
+    })
+  })
+
   it('a refresh tries the failed images again', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'gh-ipc-'))
     const fetchBuf = vi.fn(async (): Promise<Buffer> => Promise.reject(new Error('offline')))
@@ -211,7 +341,7 @@ describe('image prefetch', () => {
     // the images of that refresh
     await vi.waitFor(async () => expect(await h.getImageProgress()).toEqual({ done: 90, total: 90 }), 5000)
     await rm(dir, { recursive: true, force: true })
-  })
+  }, 20_000)
 
   it('does not prefetch when refresh fails', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'gh-ipc-'))
@@ -428,6 +558,27 @@ describe('music', () => {
   it('listTracks accepts only known games', async () => {
     const { dir, h } = await setup()
     expect(await h.listTracks('../x' as never)).toEqual([])
+    await rm(dir, { recursive: true, force: true })
+  })
+})
+
+describe('startup refresh', () => {
+  it('goes on trying until the settings can be read', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'gh-ipc-'))
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    await mkdir(join(dir, 'settings.json'))
+    const fetch = vi.fn(async () => 1)
+    const p: Provider<unknown> = { id: 'x', game: 'hsr', kind: 'tier', label: 'X', sourceUrl: 'https://x.test', schema: z.any(), fetch }
+    const h = createHandlers({ userData: dir, getWindow: () => null, providers: [p], settingsRetry: 20 }, async () => {})
+    const done = h.startupRefresh()
+    await new Promise((r) => setTimeout(r, 100))
+    expect(fetch).not.toHaveBeenCalled()
+    expect(console.error).toHaveBeenCalledTimes(1)
+    await rm(join(dir, 'settings.json'), { recursive: true })
+    await done
+    expect(fetch).toHaveBeenCalledTimes(1)
+    expect(await h.getSettingsFile()).toBe(join(dir, 'settings.json'))
+    vi.restoreAllMocks()
     await rm(dir, { recursive: true, force: true })
   })
 })

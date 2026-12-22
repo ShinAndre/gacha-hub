@@ -32,7 +32,9 @@ export const CharacterSchema = z.object({
   path: z.string().optional(),
   icon: z.string(),
   art: z.string(),
-  card: z.string().optional()
+  card: z.string().optional(),
+  portrait: z.string().optional(),
+  aliases: z.array(z.string()).optional()
 })
 export const CharacterListSchema = z.array(CharacterSchema).min(1)
 
@@ -43,10 +45,12 @@ export const TierEntrySchema = z.object({
   sourceName: z.string(),
   sourceIcon: z.string().optional(),
   tier: TierLabelSchema,
-  role: z.string().optional()
+  role: z.string().optional(),
+  note: z.string().optional()
 })
 
 export const TierListSchema = z.object({
+  game: GameIdSchema.optional(),
   source: z.string(),
   sourceUrl: z.string(),
   sourceUpdated: z.string().optional(),

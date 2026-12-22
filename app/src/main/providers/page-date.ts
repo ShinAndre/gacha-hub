@@ -45,7 +45,8 @@ function ldAddress(node: Json): string | undefined {
 
 /**
  * Date the article itself declares for its last update, as ISO UTC, or undefined: its JSON-LD `dateModified`,
- * its meta tag or `itemprop`, then the label under its title ("Last updated on: …", "Updated: …").
+ * its meta tag or `itemprop`, then the label under its title ("Last updated on: …", "Updated: …", "Updated on …").
+ * Without any of these, its JSON-LD `datePublished`.
  * Dates in comments, related articles or the body text do not count.
  */
 export function readPageDate(html: string): string | undefined {
@@ -58,22 +59,38 @@ export function readPageDate(html: string): string | undefined {
       const address = ldAddress(n)
       return !canonical || !address || pageOf(address, canonical) === pageOf(canonical)
     })
-  for (const type of [/(Article|Posting)$/, /Page$/]) {
-    for (const n of nodes) {
-      const date = [n['@type']].flat().some((t) => type.test(String(t))) && parseSourceDate(text(n.dateModified))
-      if (date) return date
+  const ldDate = (field: 'dateModified' | 'datePublished'): string | undefined => {
+    for (const type of [/(Article|Posting)$/, /Page$/]) {
+      for (const n of nodes) {
+        const date = [n['@type']].flat().some((t) => type.test(String(t))) && parseSourceDate(text(n[field]))
+        if (date) return date
+      }
     }
+    return undefined
   }
+  const modified = ldDate('dateModified')
+  if (modified) return modified
   outsideArticle($).remove()
   const declared =
     parseSourceDate($('meta[property="article:modified_time"]').attr('content')) ??
     parseSourceDate($('time[itemprop="dateModified"]').first().attr('datetime'))
   if (declared) return declared
-  const page = $.html()
+  return labelDate($.html()) ?? ldDate('datePublished')
+}
+
+/** Date of the label between the title and the first section. */
+function labelDate(page: string): string | undefined {
   const start = page.search(/<h1[\s>]/i)
   if (start < 0) return undefined
   const head = cheerio.load(page.slice(start).split(/<h2[\s>]/i)[0]).text()
-  return parseSourceDate(/(?:Last updated on|Updated)\s*:\s*([A-Za-z]+\.? \d{1,2},? \d{4})/i.exec(head)?.[1])
+  const label = /Updated(?:\s+on\s*:?|\s*:)\s*([A-Za-z]+\.? \d{1,2}(?:st|nd|rd|th)?,? \d{4})/i
+  return parseSourceDate(label.exec(head)?.[1])
 }
 
 export const MIN_ENTRIES = 20
+
+/** Throws when a tier list has too few entries, so that the old cache is kept. */
+export function requireEntries(source: string, count: number, min: number): void {
+  if (count < min)
+    throw new Error(`${source}: ${count} entries in the tier list, expected at least ${min} (layout changed?)`)
+}

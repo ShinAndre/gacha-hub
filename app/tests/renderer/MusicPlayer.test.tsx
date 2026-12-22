@@ -10,7 +10,13 @@ import { THEMES } from '../../src/renderer/src/themes'
 
 const YT = 'https://www.youtube-nocookie.com'
 const track = (title: string): LocalTrack => ({ title, url: `music://track?path=${title}.mp3` })
-const defaults: MusicSettings = { enabled: false, volume: 50, dir: '', source: {}, customPlaylists: {} }
+const defaults: MusicSettings = {
+  enabled: false,
+  volume: 50,
+  dir: '',
+  source: {},
+  customPlaylists: {}
+}
 
 let files: Partial<Record<GameId, LocalTrack[]>>
 /** answers of main about single videos; the others are official music */
@@ -43,7 +49,12 @@ function Host({
   const [look, setTheme] = useState(theme)
   const [settings, setSettings] = useState({ ...defaults, ...music })
   useEffect(() => {
-    controls = { setGame, setTheme, settings: () => settings, save: (m) => setSettings((s) => ({ ...s, ...m })) }
+    controls = {
+      setGame,
+      setTheme,
+      settings: () => settings,
+      save: (m) => setSettings((s) => ({ ...s, ...m }))
+    }
   }, [settings])
   return (
     <MusicPlayer
@@ -931,7 +942,10 @@ describe('Shorts and videos of others in a shipped playlist', () => {
     await click('Play')
     listenTo()
     say('onReady')
-    say('infoDelivery', { playlist: ['xSXDPwGMGu0', 'GxT66LIBcE8', 'rx3yS0tJUrw'], playlistIndex: 0 })
+    say('infoDelivery', {
+      playlist: ['xSXDPwGMGu0', 'GxT66LIBcE8', 'rx3yS0tJUrw'],
+      playlistIndex: 0
+    })
     await act(async () => {})
     say('onStateChange', 1)
     sent = []
@@ -1025,15 +1039,20 @@ describe('Shorts and videos of others in a shipped playlist', () => {
       wait(60_000)
       expect(sent).toEqual([])
     })
-    it.each([true, false])('is kept during a pause (next song announced: %s)', async (announced) => {
-      if (announced) at(2)
-      await click('Pause')
-      wait(60_000)
-      expect(funcs()).not.toContain('playVideoAt')
-      await click('Play')
-      wait(13_000)
-      expect(sent.filter((c) => c.func === 'playVideoAt')).toEqual([{ func: 'playVideoAt', args: [3] }])
-    })
+    it.each([true, false])(
+      'is kept during a pause (next song announced: %s)',
+      async (announced) => {
+        if (announced) at(2)
+        await click('Pause')
+        wait(60_000)
+        expect(funcs()).not.toContain('playVideoAt')
+        await click('Play')
+        wait(13_000)
+        expect(sent.filter((c) => c.func === 'playVideoAt')).toEqual([
+          { func: 'playVideoAt', args: [3] }
+        ])
+      }
+    )
     it('late reports of the passed video do not bring the blocked song back', () => {
       wait(3000)
       at(1)
@@ -1333,17 +1352,20 @@ describe('personal playlist', () => {
     expect(screen.queryByRole('button', { name: 'Use the official playlist' })).toBeNull()
   })
 
-  it.each(['collapsed', 'expanded'])('%s: the way back leaves focus on the play button', async (state) => {
-    await mount(mine)
-    if (state === 'collapsed') await click('Collapse player')
-    await click('Play')
-    listenTo()
-    say('onReady')
-    say('onError', 150)
-    button('Use the official playlist').focus()
-    await click('Use the official playlist')
-    expect(document.activeElement).toBe(button('Pause'))
-  })
+  it.each(['collapsed', 'expanded'])(
+    '%s: the way back leaves focus on the play button',
+    async (state) => {
+      await mount(mine)
+      if (state === 'collapsed') await click('Collapse player')
+      await click('Play')
+      listenTo()
+      say('onReady')
+      say('onError', 150)
+      button('Use the official playlist').focus()
+      await click('Use the official playlist')
+      expect(document.activeElement).toBe(button('Pause'))
+    }
+  )
 
   it('no official playlist to go back to: no button', async () => {
     await mount({ customPlaylists: { sp: MINE } })

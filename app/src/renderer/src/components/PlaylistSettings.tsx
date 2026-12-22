@@ -18,8 +18,8 @@ export function PlaylistSettings({
     <>
       <p>
         Your YouTube playlist: paste a link or an id to listen to it instead of the official one. It
-        must be public or unlisted, and everything in it is played. Saving one also switches that game to
-        YouTube.
+        must be public or unlisted, and everything in it is played. Saving one also switches that
+        game to YouTube.
       </p>
       {games.map((g) => (
         <PlaylistField key={g.id} id={g.id} name={g.name} saved={saved[g.id] ?? ''} />
@@ -99,7 +99,13 @@ function PlaylistField({
         </button>
       )}
       <span className="playlist-state" role="status">
-        {text !== saved ? '' : saved ? 'Saved' : official ? 'Official playlist' : 'No official playlist'}
+        {text !== saved
+          ? ''
+          : saved
+            ? 'Saved'
+            : official
+              ? 'Official playlist'
+              : 'No official playlist'}
       </span>
       {error && (
         <p id={errorId} className="form-error" role="alert">

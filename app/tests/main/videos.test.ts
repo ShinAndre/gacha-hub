@@ -157,7 +157,14 @@ describe('no answer', () => {
 })
 
 describe('known from the start', () => {
-  const KNOWN = ['GxT66LIBcE8', 'EFjtExknOME', 'm_4RupO40C4', 'kU0vYwnSh_k', 'sQ_OZnqGSo4', '6PzKXR62aZw']
+  const KNOWN = [
+    'GxT66LIBcE8',
+    'EFjtExknOME',
+    'm_4RupO40C4',
+    'kU0vYwnSh_k',
+    'sQ_OZnqGSo4',
+    '6PzKXR62aZw'
+  ]
   it('the excluded videos of the shipped playlists need no request', async () => {
     const get = failing()
     const c = create(get)

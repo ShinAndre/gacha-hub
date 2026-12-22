@@ -473,7 +473,8 @@ export function useMusic(
     if (!cleared) {
       const first = isOut(r.index) ? nextPlayable(r.index, 1) : r.index
       const id = first === null ? null : r.ids[first]
-      if (id === null || asked.has(id) || facts.current.has(id)) setVideo((v) => ({ ...v, cleared: true }))
+      if (id === null || asked.has(id) || facts.current.has(id))
+        setVideo((v) => ({ ...v, cleared: true }))
     } else if (isOut(r.index) && r.passed === null && (playing || r.moving)) passOver()
   })
   const checked = playlist && !personalId ? playlist.playlistId : null
@@ -598,7 +599,16 @@ export function useMusic(
     setFailed(null)
     if (source === 'local') return moveTrack(step)
     const r = run.current
-    Object.assign(r, { step, moving: true, failures: 0, pausedAt: null, last: 0, played: 0, buffering: false, blocked: null })
+    Object.assign(r, {
+      step,
+      moving: true,
+      failures: 0,
+      pausedAt: null,
+      last: 0,
+      played: 0,
+      buffering: false,
+      blocked: null
+    })
     dropDoubt()
     expectSound()
     const beside = r.index + step

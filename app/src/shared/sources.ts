@@ -10,10 +10,25 @@ export const KNOWN_SOURCES: Partial<Record<GameId, { id: string; kind: SourceKin
     { id: 'hsr.codes.hoyo', kind: 'codes', label: 'hoyo-codes' },
     { id: 'hsr.codes.pocketgamer', kind: 'codes', label: 'PocketGamer' },
     { id: 'hsr.account', kind: 'account', label: 'Mihomo' }
+  ],
+  zzz: [
+    { id: 'zzz.characters', kind: 'characters', label: 'Enka.Network' },
+    { id: 'zzz.tier.game8', kind: 'tier', label: 'Game8' },
+    { id: 'zzz.tier.pockettactics', kind: 'tier', label: 'Pocket Tactics' }
+  ],
+  ef: [
+    { id: 'ef.characters', kind: 'characters', label: 'Enka.Network' },
+    { id: 'ef.tier.game8', kind: 'tier', label: 'Game8' },
+    { id: 'ef.tier.pocketgamer', kind: 'tier', label: 'PocketGamer' }
   ]
 }
 
 /** Page that lists every build of a game (also the fallback link when a character build is unavailable). */
 export const BUILD_INDEX_URL: Partial<Record<GameId, string>> = {
   hsr: 'https://game8.co/games/Honkai-Star-Rail/archives/633162'
+}
+
+/** Tier list the app only links to. */
+export const LINKED_TIER_LIST: Partial<Record<GameId, { label: string; url: string }>> = {
+  hsr: { label: 'Prydwen', url: 'https://www.prydwen.gg/star-rail/tier-list' }
 }

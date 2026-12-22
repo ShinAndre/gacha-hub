@@ -32,8 +32,8 @@ export function TierView({
   renderCharacter
 }: Pick<TierProps, 'tiers' | 'sources' | 'characters'> & {
   classes: TierClasses
-  /** `note`: tier given by the other source when they disagree */
-  renderCharacter: (c: Character, note?: string) => ReactNode
+  /** `note`: tier given by the other source when they disagree; `rankedAs`: see RankedAs */
+  renderCharacter: (c: Character, note?: string, rankedAs?: string) => ReactNode
 }): React.JSX.Element | null {
   const view = useTierView(tiers, sources, characters)
   if (!view) return null
@@ -71,7 +71,7 @@ export function TierView({
               return (
                 <li key={`${e.sourceName}-${i}`}>
                   {c ? (
-                    renderCharacter(c, noteFor(c.id))
+                    renderCharacter(c, noteFor(c.id), e.note)
                   ) : (
                     <span className={classes.unmatched}>
                       {e.sourceIcon && <img src={toImgUrl(e.sourceIcon)} alt="" loading="lazy" />}
@@ -95,6 +95,16 @@ export function TierView({
         </section>
       )}
     </div>
+  )
+}
+
+/** What the source ranks (a costume, for example), on one line under the name of the character. */
+export function RankedAs({ name }: { name?: string }): React.JSX.Element | null {
+  if (!name) return null
+  return (
+    <small className="ranked-as" title={name}>
+      {name}
+    </small>
   )
 }
 

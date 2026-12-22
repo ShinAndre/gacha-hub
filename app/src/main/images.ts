@@ -2,6 +2,9 @@ import { createHash } from 'node:crypto'
 import { open } from 'node:fs/promises'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { isBlockedImage } from '../shared/imgUrl'
+import { portraitUrl } from '../shared/portrait'
+import type { Character } from '../shared/types'
 import { writeFileAtomic } from './files'
 import { fetchBuffer, HttpError, isNetworkError } from './http'
 
@@ -80,6 +83,7 @@ export function resolveImage(
     return Promise.reject(new Error(`invalid image URL: ${remote}`))
   }
   if (url.protocol !== 'https:') return Promise.reject(new Error(`only https is allowed: ${remote}`))
+  if (isBlockedImage(remote)) return Promise.reject(new Error(`image host not allowed: ${remote}`))
 
   const path = join(cacheDir, fileName(remote))
   const key = path
@@ -110,6 +114,11 @@ export function resolveImage(
   }
   p.then(clear, clear)
   return p
+}
+
+/** Images to download in advance: icon, art and large portrait of every character. */
+export function characterImageUrls(chars: Character[]): string[] {
+  return [...new Set(chars.flatMap((c) => [c.icon, c.art, portraitUrl(c)]))].filter(Boolean)
 }
 
 /** Network errors in a row after which a host is left alone until the next prefetch. */

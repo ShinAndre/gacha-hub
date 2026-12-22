@@ -37,6 +37,12 @@ describe('images', () => {
     expect(fetchBuf).not.toHaveBeenCalled()
   })
 
+  it('never asks img.game8.co, whose robots.txt answers 403', async () => {
+    const fetchBuf = vi.fn(async () => png)
+    await expect(resolveImage(dir, 'https://img.game8.co/1/a.png/show', fetchBuf)).rejects.toThrow('not allowed')
+    expect(fetchBuf).not.toHaveBeenCalled()
+  })
+
   it('prefetch skips cached and survives failures', async () => {
     const ok = 'https://example.com/ok.png'
     const cached = 'https://example.com/cached.png'

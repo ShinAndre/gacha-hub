@@ -92,7 +92,8 @@ function Controls({ place }: { place: PlayerPlace }): React.JSX.Element {
       aria-label="Music player"
       onClickCapture={(e) => {
         const button = (e.target as Element).closest('.player-play, .player-fold, .player-official')
-        pressedRef.current = button && (button.matches('.player-fold') ? '.player-fold' : '.player-play')
+        pressedRef.current =
+          button && (button.matches('.player-fold') ? '.player-fold' : '.player-play')
       }}
     >
       {collapsed ? <MiniPlayer player={player} /> : <skin.Skin player={player} />}

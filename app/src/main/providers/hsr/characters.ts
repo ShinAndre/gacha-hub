@@ -63,11 +63,6 @@ export function parseCharacters(json: unknown): Character[] {
   return out
 }
 
-/** Remote URLs to prefetch: icon, art and big portrait for every character. */
-export function characterImageUrls(chars: Character[]): string[] {
-  return chars.flatMap((c) => [c.icon, c.art, `${SRH}image/character_portrait/${c.id}.png`])
-}
-
 export const hsrCharacters: Provider<Character[]> = {
   id: 'hsr.characters',
   game: 'hsr',

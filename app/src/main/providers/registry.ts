@@ -6,14 +6,19 @@ import { hsrTierBeebom } from './hsr/tier-beebom'
 import { hsrBuildIndexGame8 } from './hsr/build-game8'
 import { hsrCodesHoyo } from './hsr/codes-hoyo'
 import { hsrCodesPocketgamer } from './hsr/codes-pocketgamer'
+import { zzzCharacters } from './zzz/characters'
+import { zzzTierGame8 } from './zzz/tier-game8'
+import { zzzTierPocketTactics } from './zzz/tier-pockettactics'
+import { efCharacters } from './ef/characters'
+import { efTierGame8 } from './ef/tier-game8'
+import { efTierPocketgamer } from './ef/tier-pocketgamer'
+
+const PROVIDERS: Partial<Record<GameId, unknown[]>> = {
+  hsr: [hsrCharacters, hsrTierGame8, hsrTierBeebom, hsrBuildIndexGame8, hsrCodesHoyo, hsrCodesPocketgamer],
+  zzz: [zzzCharacters, zzzTierGame8, zzzTierPocketTactics],
+  ef: [efCharacters, efTierGame8, efTierPocketgamer]
+}
 
 export function providersFor(game: GameId): Provider<unknown>[] {
-  return game === 'hsr' ? [
-        hsrCharacters as Provider<unknown>,
-        hsrTierGame8 as Provider<unknown>,
-        hsrTierBeebom as Provider<unknown>,
-        hsrBuildIndexGame8 as Provider<unknown>,
-        hsrCodesHoyo as Provider<unknown>,
-        hsrCodesPocketgamer as Provider<unknown>
-      ] : []
+  return (PROVIDERS[game] ?? []) as Provider<unknown>[]
 }

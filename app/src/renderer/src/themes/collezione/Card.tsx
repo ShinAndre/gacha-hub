@@ -1,16 +1,17 @@
 import type { Character } from '../../../../shared/types'
 import { toImgUrl } from '../../../../shared/imgUrl'
-import { DisagreementNote } from '../../components/TierView'
+import { DisagreementNote, RankedAs } from '../../components/TierView'
 import { characterTraits, elementStyle } from '../../components/themeHooks'
 
-/** Collectible 3:4 card: gold frame for rarity 5 (r5), purple below (r4). */
+/** Collectible 3:4 card: gold frame from rarity 5 up (r5), purple below (r4). */
 export function Card({
   character: c,
   owned,
   onOpen,
   current = false,
   small = false,
-  note
+  note,
+  rankedAs
 }: {
   character: Character
   owned: boolean
@@ -21,6 +22,8 @@ export function Card({
   small?: boolean
   /** tier given by the other source when they disagree */
   note?: string
+  /** what the source ranks, when it is not the character's own name */
+  rankedAs?: string
 }): React.JSX.Element {
   const traits = characterTraits(c)
   const className = [
@@ -36,7 +39,7 @@ export function Card({
       type="button"
       className={className}
       style={elementStyle(c.element)}
-      aria-label={[c.name, owned ? '' : 'not owned', note].filter(Boolean).join(', ')}
+      aria-label={[c.name, rankedAs, owned ? '' : 'not owned', note].filter(Boolean).join(', ')}
       aria-current={current ? 'true' : undefined}
       onClick={() => onOpen(c.id)}
     >
@@ -44,6 +47,7 @@ export function Card({
         <img src={toImgUrl(c.art)} alt="" loading="lazy" />
         <span className="coll-card-name">
           <span>{c.name}</span>
+          <RankedAs name={rankedAs} />
           {!small && traits.length > 0 && <small>{traits.join(', ')}</small>}
         </span>
       </span>

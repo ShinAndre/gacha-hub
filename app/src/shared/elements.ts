@@ -1,3 +1,5 @@
+import type { GameId } from './types'
+
 // Element colours (StarRailRes / Mihomo palette) and the dark on-colour. The only hard-coded colours outside the theme token files.
 const ELEMENT_COLORS: Record<string, string> = {
   Fire: '#F84F36',
@@ -7,7 +9,14 @@ const ELEMENT_COLORS: Record<string, string> = {
   Wind: '#00FF9C',
   Quantum: '#1C29BA',
   Imaginary: '#F4D258',
-  Physical: '#FFFFFF'
+  Physical: '#FFFFFF',
+  // Zenless Zone Zero, Endfield (names not used by Honkai Star Rail)
+  Electric: '#2EB6FF',
+  Ether: '#FE437E',
+  Lumiflux: '#FFE9A8',
+  Heat: '#FF623D',
+  Cryo: '#21CDCB',
+  Nature: '#AAC94A'
 }
 const FALLBACK = '#8872F1'
 const LIGHT_TEXT = '#FFFFFF'
@@ -47,5 +56,8 @@ const PATH_NAMES: Record<string, string> = {
   Memory: 'Remembrance'
 }
 
-export const elementName = (e: string): string => lookup(ELEMENT_NAMES, e) ?? e
-export const pathName = (p: string): string => lookup(PATH_NAMES, p) ?? p
+/** Other games give the names shown in the game: a class called "Knight" there must stay "Knight". */
+export const elementName = (e: string, game: GameId): string =>
+  (game === 'hsr' ? lookup(ELEMENT_NAMES, e) : undefined) ?? e
+export const pathName = (p: string, game: GameId): string =>
+  (game === 'hsr' ? lookup(PATH_NAMES, p) : undefined) ?? p

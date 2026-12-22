@@ -18,9 +18,11 @@ export function CharacterGrid({ characters, owned, onOpen }: GridProps): React.J
             >
               <img src={toImgUrl(c.icon)} alt="" loading="lazy" />
               <span className="cine-card-name">{c.name}</span>
-              <span className="cine-card-stars" aria-hidden="true">
-                {'★'.repeat(c.rarity)}
-              </span>
+              {c.rarity > 0 && (
+                <span className="cine-card-stars" aria-hidden="true">
+                  {'★'.repeat(c.rarity)}
+                </span>
+              )}
             </button>
           </li>
         )

@@ -1,7 +1,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { constants } from 'node:fs'
-import { copyFile, readFile } from 'node:fs/promises'
-import { isAbsolute } from 'node:path'
+import { copyFile, readFile, readdir } from 'node:fs/promises'
+import { basename, dirname, isAbsolute, join } from 'node:path'
 import { z } from 'zod'
 import type { GameId } from '../shared/types'
 import { isPlaylistId, type MusicSource } from '../shared/music'
@@ -105,19 +105,37 @@ async function readSettings(file: string): Promise<{ raw: unknown; damaged: bool
   }
   try {
     const raw: unknown = JSON.parse(text)
-    return { raw, damaged: !isRecord(raw) }
+    return { raw, damaged: !isRecord(raw) || hasInvalid(raw) }
   } catch {
     return { raw: null, damaged: true }
   }
 }
 
-/** Copy of a damaged file, made before it is replaced. An earlier copy that differs is kept as well. */
+/** Some field is there with a value that falls back to its default. Missing and unknown ones do not count. */
+function hasInvalid(raw: Record<string, unknown>): boolean {
+  const invalid = (schema: z.ZodType, v: unknown): boolean => v !== undefined && !schema.safeParse(v).success
+  const { music } = raw
+  if (Object.entries(fields).some(([k, schema]) => k !== 'music' && invalid(schema, raw[k]))) return true
+  if (music === undefined) return false
+  if (!isRecord(music)) return true
+  // these recover game by game, and unknown games do not count
+  const perGame: Record<string, z.ZodType> = { source: musicSource, customPlaylists: playlistId.or(z.literal('')) }
+  return Object.entries(musicFields).some(([k, schema]) => {
+    const values = music[k]
+    if (!(k in perGame) || values === undefined) return invalid(schema, values)
+    if (!isRecord(values)) return true
+    return Object.entries(values).some(([g, v]) => game.safeParse(g).success && invalid(perGame[k], v))
+  })
+}
+
+/** Copy of a damaged file, made before it is replaced: one for each different content. */
 async function keepDamaged(file: string): Promise<void> {
   const copy = `${file}.bad`
-  const earlier = await readFile(copy).catch(() => null)
-  if (earlier?.equals(await readFile(file))) return
+  const content = await readFile(file)
+  const copies = (await readdir(dirname(file))).filter((n) => n.startsWith(basename(copy)))
+  for (const n of copies) if ((await readFile(join(dirname(file), n))).equals(content)) return
   const date = new Date().toISOString().replace(/:/g, '-')
-  await copyFile(file, earlier ? `${copy}.${date}` : copy, constants.COPYFILE_EXCL)
+  await copyFile(file, copies.length ? `${copy}.${date}` : copy, constants.COPYFILE_EXCL)
 }
 
 /**

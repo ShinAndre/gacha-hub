@@ -3,7 +3,7 @@ import { fetchText } from '../../http'
 import { TierListSchema } from '../../../shared/schemas'
 import type { TierEntry, TierList } from '../../../shared/types'
 import type { Provider } from '../types'
-import { MIN_ENTRIES, readPageDate } from '../page-date'
+import { MIN_ENTRIES, readPageDate, requireEntries } from '../page-date'
 
 const SOURCE_URL = 'https://game8.co/games/Honkai-Star-Rail/archives/409604'
 
@@ -33,17 +33,13 @@ export function parseGame8Tier(html: string): TierList {
           .each((___, img) => {
             const sourceName = ($(img).attr('alt') ?? '').replace(/^Star Rail\s*-\s*/i, '').trim()
             if (!sourceName) return
-            const entry: TierEntry = { characterId: null, sourceName, tier }
-            const icon = $(img).attr('data-src')
-            if (icon?.startsWith('https://')) entry.sourceIcon = icon
-            entries.push(entry)
+            // no sourceIcon: the pictures are on img.game8.co (see isBlockedImage)
+            entries.push({ characterId: null, sourceName, tier })
           })
       })
   })
 
-  if (entries.length < MIN_ENTRIES) {
-    throw new Error(`Game8: ${entries.length} entries in the tier list, expected at least ${MIN_ENTRIES} (layout changed?)`)
-  }
+  requireEntries('Game8', entries.length, MIN_ENTRIES)
   const out: TierList = { source: 'Game8', sourceUrl: SOURCE_URL, modes: [{ mode: 'Overall', tiers, entries }] }
   const sourceUpdated = readPageDate(html)
   if (sourceUpdated) out.sourceUpdated = sourceUpdated

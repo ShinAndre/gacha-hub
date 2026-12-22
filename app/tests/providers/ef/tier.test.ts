@@ -1,0 +1,90 @@
+import { describe, expect, it } from 'vitest'
+import { parseEfCharacters } from '../../../src/main/providers/ef/characters'
+import { parseEfGame8Tier } from '../../../src/main/providers/ef/tier-game8'
+import { nameFromFile, parseEfPocketgamerTier } from '../../../src/main/providers/ef/tier-pocketgamer'
+import { providersFor } from '../../../src/main/providers/registry'
+import { TierListSchema } from '../../../src/shared/schemas'
+import { KNOWN_SOURCES } from '../../../src/shared/sources'
+import { disagreements, resolveTier, tierOrdinal } from '../../../src/shared/tiers'
+import { tierCounts } from '../tier-counts'
+import { fixture, json } from './ef'
+
+const chars = parseEfCharacters(json('avatars.json'), json('locs.json'))
+const game8 = parseEfGame8Tier(fixture('game8-tier.html'))
+const pgPage = fixture('pocketgamer-tier.html')
+const pg = parseEfPocketgamerTier(pgPage)
+const lists = [game8, pg].map((l) => resolveTier(l, chars, 'ef'))
+const nameOf = (id: string | null): string | undefined => chars.find((c) => c.id === id)?.name
+
+describe('Game8', () => {
+  it('reads the table of the characters', () => {
+    expect(game8.modes.map((m) => m.mode)).toEqual(['Overall'])
+    expect(tierCounts(game8.modes[0])).toEqual({ SS: 10, 'S+': 9, S: 7, A: 5, B: 4, C: 1 })
+    expect(game8.modes[0].entries[0].sourceName).toBe('Arcane')
+    expect(TierListSchema.safeParse(game8).success).toBe(true)
+  })
+  it('has the date and version of the page', () => {
+    expect(game8.sourceUpdated).toMatch(/^2026-12-18T/)
+    expect(game8.version).toBe('1.7')
+  })
+  it('throws without the table', () => expect(() => parseEfGame8Tier('<html></html>')).toThrow(/Game8/))
+})
+
+describe('PocketGamer', () => {
+  it('has one mode per column', () => {
+    expect(pg.modes.map((m) => m.mode)).toEqual(['DPS', 'Sub-DPS', 'Support', 'Tank'])
+    expect(pg.modes.map((m) => m.entries.length)).toEqual([12, 10, 8, 7])
+    expect(pg.modes.map((m) => m.tiers)).toEqual([
+      ['S+', 'S', 'A'],
+      ['S+', 'S', 'A', 'B', 'C'],
+      ['S+', 'S', 'A'],
+      ['S+', 'S', 'A', 'B', 'C']
+    ])
+    expect(TierListSchema.safeParse(pg).success).toBe(true)
+  })
+  it('names 35 characters: Arcane is in two columns, Pogranichnik in two under different file names', () => {
+    const entries = lists[1].modes.flatMap((m) => m.entries)
+    expect(new Set(pg.modes.flatMap((m) => m.entries.map((e) => e.sourceName))).size).toBe(36)
+    expect(new Set(entries.map((e) => e.characterId)).size).toBe(35)
+    const twice = entries.map((e) => nameOf(e.characterId)).filter((n, i, all) => all.indexOf(n) !== i)
+    expect(twice.sort()).toEqual(['Arcane', 'Pogranichnik'])
+  })
+  it('has the date and version of the page', () => {
+    expect(pg.sourceUpdated).toBe('2026-12-04T00:00:00.000Z')
+    expect(pg.version).toBe('1.7.2')
+  })
+  it.each([
+    ['https://x.test/na-1-2/pg-arknights-endfield-ch-flow.jpg', 'Flow'],
+    ['https://x.test/na-1-2/pg-arkights-enfield-arcane_jpg_160.jpg', 'Arcane'],
+    ['https://x.test/rossi-arknights-endfield-tier-list-image.jpg?v=2', 'Rossi'],
+    ['https://x.test/last-rite-tier-list.jpg', 'Last Rite'],
+    ['https://x.test/tier-list-image.jpg', 'tier-list-image']
+  ])('%s is %s', (src, name) => expect(nameFromFile(src)).toBe(name))
+  it('keeps a file name that is no known character, without a character', () => {
+    const page = pgPage.replace('pg-arknights-endfield-ch-si.jpg', 'pg-arknights-endfield-ch-newcomer.jpg')
+    const entries = resolveTier(parseEfPocketgamerTier(page), chars, 'ef').modes[0].entries
+    expect(entries.filter((e) => !e.characterId).map((e) => [e.sourceName, e.tier])).toEqual([['Newcomer', 'S+']])
+  })
+  it('throws below 20 entries or without the table', () => {
+    const rows = pgPage.split(/(?=<tr)/)
+    expect(() => parseEfPocketgamerTier(`${rows.slice(0, 3).join('')}</table>`)).toThrow(/15 entries/)
+    expect(() => parseEfPocketgamerTier('<table><tr><td>Codes</td></tr></table>')).toThrow(/PocketGamer/)
+  })
+})
+
+describe('both lists', () => {
+  it('every name is an operator and every tier is on the scale', () => {
+    const entries = lists.flatMap((l) => l.modes.flatMap((m) => m.entries.map((e) => ({ ...e, source: l.source }))))
+    expect(entries.filter((e) => !e.characterId).map((e) => e.sourceName)).toEqual([])
+    expect(entries.filter((e) => tierOrdinal('ef', e.source, e.tier) === null)).toEqual([])
+  })
+  it('disagree on three operators', () => {
+    expect([...disagreements(lists)].map(nameOf).sort()).toEqual(['Ardelia', 'Avywenna', 'Chen Qianyu'])
+  })
+  it('the providers are registered in the order of the known sources', () => {
+    const ids = ['ef.characters', 'ef.tier.game8', 'ef.tier.pocketgamer']
+    expect(providersFor('ef').map((p) => p.id)).toEqual(ids)
+    expect(KNOWN_SOURCES.ef?.map((s) => s.id)).toEqual(ids)
+    expect(KNOWN_SOURCES.ef?.map((s) => s.label)).toEqual(providersFor('ef').map((p) => p.label))
+  })
+})

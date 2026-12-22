@@ -34,6 +34,9 @@ describe('parseGame8Tier', () => {
     expect(entries.find((e) => e.sourceName === 'Kafka')?.tier).toBe('S+')
     for (const e of entries) expect(e.sourceName.trim()).not.toBe('')
   })
+  it('takes no picture from img.game8.co, which does not allow it', () => {
+    expect(entries.filter((e) => e.sourceIcon)).toEqual([])
+  })
   it('reads sourceUpdated as ISO (UTC) and version from the title', () => {
     expect(tl.sourceUpdated).toBe('2026-12-07T05:45:05.000Z')
     expect(tl.version).toBe('4.7')

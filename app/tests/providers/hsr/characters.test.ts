@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { characterImageUrls, hsrCharacters, parseCharacters } from '../../../src/main/providers/hsr/characters'
+import { characterImageUrls } from '../../../src/main/images'
+import { hsrCharacters, parseCharacters } from '../../../src/main/providers/hsr/characters'
 import { providersFor } from '../../../src/main/providers/registry'
 
 const json = JSON.parse(readFileSync(join(__dirname, '../../../fixtures/hsr/characters.json'), 'utf8'))
@@ -45,11 +46,19 @@ describe('characterImageUrls', () => {
     expect(urls).toHaveLength(3)
     expect(urls[2]).toMatch(/image\/character_portrait\/1005\.png$/)
   })
+  it('uses the portrait of the roster, without repeated or empty addresses', () => {
+    const c = { id: '1', game: 'zzz' as const, name: 'A', rarity: 0, icon: 'https://x.test/i.png', art: 'https://x.test/a.png' }
+    expect(characterImageUrls([{ ...c, portrait: 'https://x.test/p.png' }, { ...c, icon: '' }])).toEqual([
+      'https://x.test/i.png',
+      'https://x.test/a.png',
+      'https://x.test/p.png'
+    ])
+  })
 })
 
 describe('registry', () => {
-  it('hsr has characters, tier and codes providers, others none', () => {
+  it('hsr has characters, tier and codes providers, games without sources none', () => {
     expect(providersFor('hsr').map((p) => p.id)).toEqual(['hsr.characters', 'hsr.tier.game8', 'hsr.tier.beebom', 'hsr.buildindex.game8', 'hsr.codes.hoyo', 'hsr.codes.pocketgamer'])
-    expect(providersFor('zzz')).toEqual([])
+    expect(providersFor('ak')).toEqual([])
   })
 })

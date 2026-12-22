@@ -5,6 +5,7 @@ import type { Settings, SettingsPatch } from '../main/settings'
 
 const hub = {
   getSettings: (): Promise<Settings> => ipcRenderer.invoke('hub:getSettings'),
+  getSettingsFile: (): Promise<string> => ipcRenderer.invoke('hub:getSettingsFile'),
   setSettings: (patch: SettingsPatch): Promise<Settings> =>
     ipcRenderer.invoke('hub:setSettings', patch),
   setOwned: (game: GameId, characterId: string, owned: boolean): Promise<Settings> =>

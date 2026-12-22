@@ -347,9 +347,18 @@ describe('collezione colours', () => {
     expect(contrast(rgb(tokens[text]), rgb(tokens[surface]))).toBeGreaterThanOrEqual(4.5)
   })
 
+  it('gold frame from rarity 5 up, never when the source gives no rarity', () => {
+    const frame = (rarity: number): boolean => {
+      cleanup()
+      render(<CharacterGrid characters={[{ ...kafka, rarity }]} owned={new Set()} onOpen={() => {}} />)
+      return screen.getByRole('button', { name: /Kafka/ }).classList.contains('r5')
+    }
+    expect([0, 4, 5, 6].map(frame)).toEqual([false, false, true, true])
+  })
+
   it('element-tinted text is readable on the panel for every element', () => {
     const pct = Number(/--el-text:\s*color-mix\(in srgb, var\(--el\) (\d+)%, var\(--ink\)\)/.exec(css)![1]) / 100
-    for (const e of ['Fire', 'Ice', 'Thunder', 'Wind', 'Quantum', 'Imaginary', 'Physical']) {
+    for (const e of ['Fire', 'Ice', 'Thunder', 'Wind', 'Quantum', 'Imaginary', 'Physical', 'Electric', 'Ether', 'Lumiflux', 'Heat', 'Cryo', 'Nature']) {
       const ink = rgb(tokens.ink)
       const mixed = rgb(elementColor(e)).map((v, i) => v * pct + ink[i] * (1 - pct))
       expect(contrast(mixed, rgb(tokens.surface))).toBeGreaterThanOrEqual(4.5)

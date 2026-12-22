@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
+import { GAME_DATA, type GameInfo } from '../../shared/game-data'
 import { GAMES } from '../../shared/games'
+import { LINKED_TIER_LIST } from '../../shared/sources'
 import type { GameId, SourceState } from '../../shared/types'
 import type { Settings } from '../../main/settings'
 import { useAutoLink, useBuild, useGameData, useImageProgress, useShowcase } from './hooks'
@@ -14,16 +16,15 @@ import { MusicPlayer, PlayerSlot, PlayerVideo } from './components/MusicPlayer'
 import { THEMES } from './themes'
 
 type Tab = 'characters' | 'tier' | 'codes' | 'account'
-const TABS: { id: Tab; label: string }[] = [
+const TABS: { id: Tab; label: string; feature?: keyof GameInfo['features'] }[] = [
   { id: 'characters', label: 'Characters' },
   { id: 'tier', label: 'Tier list' },
-  { id: 'codes', label: 'Codes' },
-  { id: 'account', label: 'Account' }
+  { id: 'codes', label: 'Codes', feature: 'codes' },
+  { id: 'account', label: 'Account', feature: 'account' }
 ]
-const PRYDWEN_TIER = 'https://www.prydwen.gg/star-rail/tier-list'
 
 function App(): React.JSX.Element {
-  const { settings, previewTheme, saveFailed } = useStore()
+  const { settings, previewTheme, saveFailed, unreadableSettings } = useStore()
   const theme = previewTheme ?? settings?.theme
   const [picked, setPicked] = useState<GameId | null>(null)
   const game = picked ?? settings?.lastGame
@@ -37,6 +38,20 @@ function App(): React.JSX.Element {
     if (theme) document.documentElement.dataset.theme = theme
   }, [theme])
 
+  if (!settings && unreadableSettings)
+    return (
+      <div className="startup-error" role="alert">
+        <h1>Your settings cannot be read</h1>
+        <p>
+          File: <code>{unreadableSettings}</code>
+        </p>
+        <p>
+          Close any other program that is using it, check that you have permission to read it and, if a folder has that
+          name, move the folder elsewhere. Nothing has been changed.
+        </p>
+        <p>Gacha Hub keeps trying and opens as soon as the file can be read.</p>
+      </div>
+    )
   if (!settings || !game || !theme) return <p>Loading…</p>
 
   const select = (g: GameId): void => {
@@ -78,7 +93,7 @@ function App(): React.JSX.Element {
 function GameArea({
   game,
   theme,
-  tab,
+  tab: picked,
   setTab,
   view,
   openId,
@@ -107,11 +122,15 @@ function GameArea({
 
   const kindStates = (kind: string): SourceState[] => data.sources.filter((s) => s.kind === kind)
   const open = data.characters.find((c) => c.id === openId)
+  const tabs = TABS.filter((t) => !t.feature || GAME_DATA[game].features[t.feature])
+  // the tab left open in another game may not exist here
+  const tab = tabs.some((t) => t.id === picked) ? picked : 'characters'
+  const linkedList = LINKED_TIER_LIST[game]
 
   return (
     <>
       <h1>{info.name}</h1>
-      <Tabs tabs={TABS} current={tab} onSelect={(t) => { setTab(t); setOpenId(null) }} />
+      <Tabs tabs={tabs} current={tab} onSelect={(t) => { setTab(t); setOpenId(null) }} />
       {tab === 'characters' &&
         (open ? (
           <>
@@ -140,15 +159,18 @@ function GameArea({
         ))}
       {tab === 'tier' && (
         <>
-          <button
-            type="button"
-            className="shell-button"
-            onClick={() => void window.hub.openExternal(PRYDWEN_TIER)}
-          >
-            Open on Prydwen
-          </button>
+          {linkedList && (
+            <button
+              type="button"
+              className="shell-button"
+              onClick={() => void window.hub.openExternal(linkedList.url)}
+            >
+              Open on {linkedList.label}
+            </button>
+          )}
           {data.tiers.length === 0 && <p>No tier list available.</p>}
           <views.TierListView
+            key={game}
             tiers={data.tiers}
             sources={data.tierSources.map((t) => t.state)}
             characters={data.characters}

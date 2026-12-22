@@ -43,14 +43,20 @@ describe('parsePlaylist', () => {
     expect('error' in r && r.error).toContain(error)
   })
 
-  it.each(['WL', 'LL', 'LM', 'LLUCJ4yjqc1XuGgiE35NsSSkYA'])('refuses %s, which only its owner can open', (id) => {
-    for (const text of [id, `https://www.youtube.com/playlist?list=${id}`])
-      expect(parsePlaylist(text)).toEqual({
-        error: 'Only you can open this list. Choose a public or unlisted playlist.'
-      })
-  })
+  it.each(['WL', 'LL', 'LM', 'LLUCJ4yjqc1XuGgiE35NsSSkYA'])(
+    'refuses %s, which only its owner can open',
+    (id) => {
+      for (const text of [id, `https://www.youtube.com/playlist?list=${id}`])
+        expect(parsePlaylist(text)).toEqual({
+          error: 'Only you can open this list. Choose a public or unlisted playlist.'
+        })
+    }
+  )
   it('refuses automatic mixes', () => {
-    for (const text of ['RDGxT66LIBcE8', 'https://www.youtube.com/watch?v=GxT66LIBcE8&list=RDGxT66LIBcE8'])
+    for (const text of [
+      'RDGxT66LIBcE8',
+      'https://www.youtube.com/watch?v=GxT66LIBcE8&list=RDGxT66LIBcE8'
+    ])
       expect(parsePlaylist(text)).toEqual({
         error: 'YouTube mixes change all the time. Choose a playlist instead.'
       })
@@ -59,29 +65,50 @@ describe('parsePlaylist', () => {
 
 it('isPlaylistId', () => {
   expect(isPlaylistId(ID)).toBe(true)
-  for (const bad of ['', 'WL', 'RDGxT66LIBcE8', 'LLUCJ4yjqc1XuGgiE35NsSSkYA', 'x'.repeat(12), 'x'.repeat(65), `${ID}&a=b`, `${ID}\n`])
+  for (const bad of [
+    '',
+    'WL',
+    'RDGxT66LIBcE8',
+    'LLUCJ4yjqc1XuGgiE35NsSSkYA',
+    'x'.repeat(12),
+    'x'.repeat(65),
+    `${ID}&a=b`,
+    `${ID}\n`
+  ])
     expect(isPlaylistId(bad)).toBe(false)
 })
 
 it('every shipped playlist has a valid id', () => {
-  for (const p of Object.values(OFFICIAL_PLAYLISTS).flat()) expect(isPlaylistId(p.playlistId)).toBe(true)
+  for (const p of Object.values(OFFICIAL_PLAYLISTS).flat())
+    expect(isPlaylistId(p.playlistId)).toBe(true)
 })
 
 describe('isOfficialMusic', () => {
   const czn = OFFICIAL_PLAYLISTS.czn![0]
   const album = OFFICIAL_PLAYLISTS.zzz![0]
-  const by = (author: string, authorUrl = 'https://www.youtube.com/@x', short = false): Parameters<typeof isOfficialMusic>[0] => ({
+  const by = (
+    author: string,
+    authorUrl = 'https://www.youtube.com/@x',
+    short = false
+  ): Parameters<typeof isOfficialMusic>[0] => ({
     author,
     authorUrl,
     short
   })
   it.each<[string, Playlist, ReturnType<typeof by>, boolean]>([
     ['the studio', czn, by('Chaos Zero Nightmare'), true],
-    ['the studio under a new name', czn, by('CZN', 'https://www.youtube.com/@chaoszeronightmare_en'), true],
+    [
+      'the studio under a new name',
+      czn,
+      by('CZN', 'https://www.youtube.com/@chaoszeronightmare_en'),
+      true
+    ],
     ['a Short of the studio', czn, by('Chaos Zero Nightmare', undefined, true), false],
     ['a fan in a studio playlist', czn, by("Sophie's Magic Diary"), false],
     ['a topic channel in a studio playlist', czn, by('Somebody - Topic'), false],
     ['a topic channel in an album', album, by('Sān-Z - Topic'), true],
     ['a copy in an album', album, by('NARUMI'), false]
-  ])('%s', (_n, playlist, facts, expected) => expect(isOfficialMusic(facts, playlist)).toBe(expected))
+  ])('%s', (_n, playlist, facts, expected) =>
+    expect(isOfficialMusic(facts, playlist)).toBe(expected)
+  )
 })
