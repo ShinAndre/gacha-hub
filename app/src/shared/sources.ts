@@ -16,6 +16,11 @@ export const KNOWN_SOURCES: Partial<Record<GameId, { id: string; kind: SourceKin
     { id: 'zzz.tier.game8', kind: 'tier', label: 'Game8' },
     { id: 'zzz.tier.pockettactics', kind: 'tier', label: 'Pocket Tactics' }
   ],
+  ak: [
+    { id: 'ak.characters', kind: 'characters', label: 'ArknightsGamedata' },
+    { id: 'ak.tier.pocketgamer', kind: 'tier', label: 'PocketGamer' },
+    { id: 'ak.tier.pockettactics', kind: 'tier', label: 'Pocket Tactics' }
+  ],
   ef: [
     { id: 'ef.characters', kind: 'characters', label: 'Enka.Network' },
     { id: 'ef.tier.game8', kind: 'tier', label: 'Game8' },
