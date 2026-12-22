@@ -30,7 +30,7 @@ describe('safeEmit', () => {
   })
 })
 
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { z } from 'zod'
@@ -206,6 +206,57 @@ describe('disabled sources', () => {
     expect(a.state.error).toBe('Source disabled in Settings')
     expect(fetchText).not.toHaveBeenCalled()
     expect(fetchJson).not.toHaveBeenCalled()
+    await rm(dir, { recursive: true, force: true })
+  })
+})
+
+describe('music', () => {
+  const setup = async (over: Partial<Parameters<typeof createHandlers>[0]> = {}) => {
+    const dir = await mkdtemp(join(tmpdir(), 'gh-ipc-'))
+    const h = createHandlers(
+      { userData: dir, getWindow: () => null, providers: [], defaultMusicDir: join(dir, 'default'), ...over },
+      async () => {}
+    )
+    return { dir, h }
+  }
+
+  it('uses the default folder until another one is chosen in the dialog', async () => {
+    const picked = await mkdtemp(join(tmpdir(), 'gh-pick-'))
+    const pickFolder = vi.fn(async (): Promise<string | null> => null)
+    const { dir, h } = await setup({ pickFolder })
+    expect(await h.getMusicDir()).toBe(join(dir, 'default'))
+    await h.chooseMusicDir()
+    expect(await h.getMusicDir()).toBe(join(dir, 'default'))
+    pickFolder.mockResolvedValue(picked)
+    expect((await h.chooseMusicDir()).music.dir).toBe(picked)
+    expect(pickFolder).toHaveBeenLastCalledWith(join(dir, 'default'))
+    expect(await h.getMusicDir()).toBe(picked)
+    await rm(dir, { recursive: true, force: true })
+    await rm(picked, { recursive: true, force: true })
+  })
+
+  it('the renderer cannot set the folder through setSettings', async () => {
+    const { dir, h } = await setup()
+    await expect(h.setSettings({ music: { dir: 'C:\\' } } as never)).rejects.toThrow()
+    expect((await h.setSettings({ music: { volume: 5 } })).music.volume).toBe(5)
+    await rm(dir, { recursive: true, force: true })
+  })
+
+  it('openMusicDir creates the game folders, then opens the folder', async () => {
+    const openPath = vi.fn(async () => '')
+    const { dir, h } = await setup({ openPath })
+    await h.openMusicDir()
+    expect(openPath).toHaveBeenCalledWith(join(dir, 'default'))
+    await writeFile(join(dir, 'default', 'zzz', 'a.wav'), 'x')
+    expect((await h.listTracks('zzz')).map((t) => t.title)).toEqual(['a'])
+    openPath.mockResolvedValue('cannot open')
+    await expect(h.openMusicDir()).rejects.toThrow('cannot open')
+    await rm(dir, { recursive: true, force: true })
+  })
+
+  it('listTracks accepts only known games', async () => {
+    const { dir, h } = await setup()
+    expect(await h.listTracks('../x' as never)).toEqual([])
     await rm(dir, { recursive: true, force: true })
   })
 })

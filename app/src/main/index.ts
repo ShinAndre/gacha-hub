@@ -1,13 +1,18 @@
-import { app, shell, BrowserWindow, protocol } from 'electron'
+import { app, shell, BrowserWindow, protocol, session } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { registerImageProtocol } from './images'
 import { registerIpc } from './ipc'
+import { registerMusicProtocol } from './music'
+import { APP_ID, guardSession, guardWindow } from './youtube'
 
 // Must run before app ready.
 protocol.registerSchemesAsPrivileged([
-  { scheme: 'img', privileges: { secure: true, supportFetchAPI: true } }
+  { scheme: 'img', privileges: { secure: true, supportFetchAPI: true } },
+  // stream: media elements need it to play and seek. standard: without it an <audio> on this scheme
+  // crashes the renderer (Electron 44).
+  { scheme: 'music', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }
 ])
 
 let mainWin: BrowserWindow | null = null
@@ -24,7 +29,9 @@ function createWindow(): void {
       preload: join(__dirname, '../preload/index.js'),
       sandbox: false,
       contextIsolation: true,
-      nodeIntegration: false
+      nodeIntegration: false,
+      // the YouTube frame must never get the preload
+      nodeIntegrationInSubFrames: false
     }
   })
 
@@ -37,10 +44,7 @@ function createWindow(): void {
     mainWindow.show()
   })
 
-  mainWindow.webContents.setWindowOpenHandler((details) => {
-    if (details.url.startsWith('https://')) shell.openExternal(details.url)
-    return { action: 'deny' }
-  })
+  guardWindow(mainWindow, (url) => void shell.openExternal(url))
 
   // HMR for renderer base on electron-vite cli.
   // Load the remote URL for development or the local html file for production.
@@ -56,7 +60,7 @@ function createWindow(): void {
 // Some APIs can only be used after this event occurs.
 app.whenReady().then(() => {
   // Set app user model id for windows
-  electronApp.setAppUserModelId('com.electron')
+  electronApp.setAppUserModelId(APP_ID)
 
   // Default open or close DevTools by F12 in development
   // and ignore CommandOrControl + R in production.
@@ -68,6 +72,8 @@ app.whenReady().then(() => {
   const userData = app.getPath('userData')
   registerImageProtocol(join(userData, 'images'))
   const ipc = registerIpc({ userData, getWindow: () => mainWin })
+  registerMusicProtocol(ipc.getMusicDir)
+  guardSession(session.defaultSession, () => mainWin)
 
   createWindow()
   // Startup refresh: current game (settings.lastGame) first; results go to the renderer.

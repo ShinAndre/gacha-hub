@@ -1,10 +1,11 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type { Build, GameId, Showcase, SourceState } from '../shared/types'
-import type { Settings } from '../main/settings'
+import type { LocalTrack } from '../shared/music'
+import type { Settings, SettingsPatch } from '../main/settings'
 
 const hub = {
   getSettings: (): Promise<Settings> => ipcRenderer.invoke('hub:getSettings'),
-  setSettings: (patch: Partial<Settings>): Promise<Settings> =>
+  setSettings: (patch: SettingsPatch): Promise<Settings> =>
     ipcRenderer.invoke('hub:setSettings', patch),
   onSource: (cb: (s: SourceState, data: unknown) => void): (() => void) => {
     const listener = (_e: unknown, s: SourceState, data: unknown): void => cb(s, data)
@@ -36,7 +37,13 @@ const hub = {
   ): Promise<{ state: SourceState; data: Showcase | null }> =>
     ipcRenderer.invoke('hub:linkAccount', game, uid),
   openExternal: (url: string): Promise<void> => ipcRenderer.invoke('hub:openExternal', url),
-  clearCache: (): Promise<void> => ipcRenderer.invoke('hub:clearCache')
+  clearCache: (): Promise<void> => ipcRenderer.invoke('hub:clearCache'),
+  listTracks: (game: GameId): Promise<LocalTrack[]> => ipcRenderer.invoke('hub:listTracks', game),
+  getMusicDir: (): Promise<string> => ipcRenderer.invoke('hub:getMusicDir'),
+  /** native folder dialog; resolves to the settings, unchanged when cancelled */
+  chooseMusicDir: (): Promise<Settings> => ipcRenderer.invoke('hub:chooseMusicDir'),
+  /** creates the missing game subfolders and shows the folder in Explorer */
+  openMusicDir: (): Promise<void> => ipcRenderer.invoke('hub:openMusicDir')
 }
 
 export type Hub = typeof hub

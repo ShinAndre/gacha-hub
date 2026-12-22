@@ -37,7 +37,8 @@ describe('settings', () => {
       uid: { hsr: '800000000' },
       owned: { hsr: ['1001', '1002'] },
       disabledProviders: ['hsr.codes.x'],
-      lastGame: 'zzz'
+      lastGame: 'zzz',
+      music: { enabled: true, volume: 20, dir: 'D:\\Music', source: { hsr: 'youtube' } }
     }
     await saveSettings(f, s)
     expect(await loadSettings(f)).toEqual(s)
@@ -89,5 +90,34 @@ describe('queued reads', () => {
     await w
     expect((await r).disabledProviders).toEqual(['x'])
     await rm(d, { recursive: true, force: true })
+  })
+})
+
+describe('music settings', () => {
+  it('a file from before the player loads with the music defaults', async () => {
+    const f = join(dir, 's.json')
+    await writeFile(f, JSON.stringify({ theme: 'jade', uid: {}, owned: {}, disabledProviders: [], lastGame: 'zzz' }))
+    const s = await loadSettings(f)
+    expect(s.theme).toBe('jade')
+    expect(s.music).toEqual({ enabled: false, volume: 50, dir: '', source: {} })
+  })
+  it('one bad music field does not touch the others', async () => {
+    const f = join(dir, 's.json')
+    await writeFile(
+      f,
+      JSON.stringify({ music: { enabled: true, volume: 900, dir: 'relative', source: { hsr: 'local', zzz: 'spotify', foo: 'local' } } })
+    )
+    expect((await loadSettings(f)).music).toEqual({ enabled: true, volume: 50, dir: '', source: { hsr: 'local' } })
+  })
+  it('merges per key and per game', async () => {
+    const f = join(dir, 's.json')
+    await updateSettings(f, { music: { volume: 10, source: { hsr: 'youtube' } } })
+    const s = await updateSettings(f, { music: { enabled: true, source: { zzz: 'local' } } })
+    expect(s.music).toEqual({ enabled: true, volume: 10, dir: '', source: { hsr: 'youtube', zzz: 'local' } })
+  })
+  it('rejects invalid music patches', async () => {
+    const f = join(dir, 's.json')
+    for (const music of [{ volume: 101 }, { volume: -1 }, { source: { hsr: 'x' } }, { evil: 1 }, { dir: 'relative' }])
+      await expect(updateSettings(f, { music })).rejects.toThrow()
   })
 })

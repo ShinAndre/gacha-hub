@@ -3,7 +3,9 @@ import { join } from 'node:path'
 import type { BrowserWindow } from 'electron'
 import { GAMES } from '../shared/games'
 import type { Build, Character, GameId, Showcase, SourceState } from '../shared/types'
-import { enqueueSettings, loadSettings, updateSettings, type Settings } from './settings'
+import { enqueueSettings, loadSettings, updateSettings, type Settings, type SettingsPatch } from './settings'
+import { ensureGameFolders, listLocalTracks } from './music'
+import type { LocalTrack } from '../shared/music'
 import { refreshAll } from './refresh'
 import { providersFor } from './providers/registry'
 import type { Provider } from './providers/types'
@@ -63,6 +65,12 @@ export interface IpcDeps {
   fetchJson?: <T>(url: string) => Promise<T>
   fetchText?: (url: string) => Promise<string>
   writeCache?: typeof writeCache
+  /** music folder until the user picks one */
+  defaultMusicDir?: string
+  /** native folder dialog; null when cancelled */
+  pickFolder?: (current: string) => Promise<string | null>
+  /** shows a folder in Explorer; resolves to an error message, '' when it worked */
+  openPath?: (path: string) => Promise<string>
 }
 
 export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promise<void>) {
@@ -100,12 +108,31 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
         prefetching = false
       })
   }
+  const getMusicDir = async (): Promise<string> =>
+    (await enqueueSettings(() => loadSettings(settingsFile))).music.dir ||
+    (deps.defaultMusicDir ?? join(deps.userData, 'music'))
   return {
+    getMusicDir,
+    listTracks: async (game: GameId): Promise<LocalTrack[]> =>
+      GAMES.some((g) => g.id === game) ? listLocalTracks(await getMusicDir(), game) : [],
+    chooseMusicDir: async (): Promise<Settings> => {
+      const dir = await deps.pickFolder?.(await getMusicDir())
+      return dir ? updateSettings(settingsFile, { music: { dir } }) : loadSettings(settingsFile)
+    },
+    openMusicDir: async (): Promise<void> => {
+      const dir = await getMusicDir()
+      await ensureGameFolders(dir)
+      const error = await deps.openPath?.(dir)
+      if (error) throw new Error(error)
+    },
     getImageProgress: async (): Promise<{ done: number; total: number } | null> => imageProgress,
     getSources: async (): Promise<{ state: SourceState; data: unknown }[]> => [...snapshot.values()],
     getSettings: (): Promise<Settings> => loadSettings(settingsFile),
-    setSettings: (patch: Partial<Settings>): Promise<Settings> =>
-      updateSettings(settingsFile, patch),
+    setSettings: async (patch: SettingsPatch): Promise<Settings> => {
+      // music:// serves what is in this folder, so only the native dialog may change it
+      if (patch?.music && 'dir' in patch.music) throw new Error('the music folder is chosen in the dialog')
+      return updateSettings(settingsFile, patch)
+    },
     refreshAll: (): Promise<void> => {
       if (inflight) return inflight
       inflight = (async () => {
@@ -257,10 +284,27 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
 
 export function registerIpc(deps: IpcDeps): ReturnType<typeof createHandlers> {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { ipcMain, shell } = require('electron') as typeof import('electron')
-  const h = createHandlers(deps, (u) => shell.openExternal(u))
+  const { app, dialog, ipcMain, shell } = require('electron') as typeof import('electron')
+  const h = createHandlers(
+    {
+      defaultMusicDir: join(app.getPath('music'), 'GachaHub'),
+      openPath: (p) => shell.openPath(p),
+      pickFolder: async (current) => {
+        const options: Electron.OpenDialogOptions = {
+          title: 'Music folder',
+          defaultPath: current,
+          properties: ['openDirectory', 'createDirectory']
+        }
+        const win = deps.getWindow()
+        const r = await (win ? dialog.showOpenDialog(win, options) : dialog.showOpenDialog(options))
+        return r.canceled ? null : (r.filePaths[0] ?? null)
+      },
+      ...deps
+    },
+    (u) => shell.openExternal(u)
+  )
   ipcMain.handle('hub:getSettings', () => h.getSettings())
-  ipcMain.handle('hub:setSettings', (_e, patch: Partial<Settings>) => h.setSettings(patch))
+  ipcMain.handle('hub:setSettings', (_e, patch: SettingsPatch) => h.setSettings(patch))
   ipcMain.handle('hub:getImageProgress', () => h.getImageProgress())
   ipcMain.handle('hub:getSources', () => h.getSources())
   ipcMain.handle('hub:refreshAll', () => h.refreshAll())
@@ -268,5 +312,9 @@ export function registerIpc(deps: IpcDeps): ReturnType<typeof createHandlers> {
   ipcMain.handle('hub:linkAccount', (_e, g: GameId, uid: string) => h.linkAccount(g, uid))
   ipcMain.handle('hub:openExternal', (_e, url: string) => h.openExternal(url))
   ipcMain.handle('hub:clearCache', () => h.clearCache())
+  ipcMain.handle('hub:listTracks', (_e, g: GameId) => h.listTracks(g))
+  ipcMain.handle('hub:getMusicDir', () => h.getMusicDir())
+  ipcMain.handle('hub:chooseMusicDir', () => h.chooseMusicDir())
+  ipcMain.handle('hub:openMusicDir', () => h.openMusicDir())
   return h
 }
