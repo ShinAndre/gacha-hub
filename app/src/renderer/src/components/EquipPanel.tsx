@@ -84,6 +84,7 @@ export function EquipPanel({
         <RelicTable relics={character.relics} />
       ) : (
         <ul className="relics">
+          {character.relics.length === 0 && <li>{MISSING}</li>}
           {character.relics.map((r, i) => (
             <li key={`${r.name}-${i}`} data-testid="relic">
               <img src={toImgUrl(r.icon)} alt="" width={40} height={40} /> <strong>{r.name}</strong> +{r.level} ·{' '}
@@ -154,6 +155,7 @@ export function EquipPanel({
       <section>
         <H>Final stats</H>
         <ul className="final-stats">
+          {character.finalStats.length === 0 && <li>{MISSING}</li>}
           {character.finalStats.map((s) => (
             <li key={s.field}>
               {s.name}: <span>{s.display}</span>

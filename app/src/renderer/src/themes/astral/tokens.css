@@ -1,0 +1,30 @@
+@import '@fontsource/marcellus/latin-400.css';
+@import '@fontsource/nunito-sans/latin-400.css';
+@import '@fontsource/nunito-sans/latin-700.css';
+
+[data-theme='astral'] {
+  color-scheme: dark;
+  --bg: #0b1022;
+  --surface: #121a33;
+  --ink: #e8e4d8;
+  --dim: #8b93ad;
+  --accent: #d9b46a;
+  --on-accent: #0b1022;
+  --accent-text: #d9b46a;
+  --warn: #f0a27a;
+  --ok: #8fd3a8;
+  --radius: 6px;
+  --font-display: 'Marcellus', serif;
+  --font-body: 'Nunito Sans', sans-serif;
+  /* element colour and text on it; views override both per character */
+  --el: var(--accent);
+  --on-el: var(--on-accent);
+  /* sidebar, its divider and its active item (outline only) */
+  --side: #0b1022;
+  --active: #0b1022;
+  --divider: #24304f;
+  /* card borders and chart lines */
+  --line: #2d3a5e;
+  /* behind names on the card art */
+  --scrim: color-mix(in srgb, var(--bg) 92%, transparent);
+}

@@ -15,6 +15,10 @@ export function Sidebar({
   const showProgress = progress && progress.total > 0 && progress.done < progress.total
   return (
     <aside className="sidebar">
+      {/* shown by the themes that have a place for it */}
+      <p className="brand">
+        Gacha <span>Hub</span>
+      </p>
       <nav aria-label="Games">
         {GAMES.map((g) => (
           <button

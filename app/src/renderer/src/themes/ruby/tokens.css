@@ -1,0 +1,35 @@
+@import '@fontsource/syne/latin-600.css';
+@import '@fontsource/syne/latin-700.css';
+@import '@fontsource/karla/latin-400.css';
+@import '@fontsource/karla/latin-700.css';
+
+[data-theme='ruby'] {
+  color-scheme: dark;
+  --bg: #140b0f;
+  --surface: #22121a;
+  --ink: #f2e9ea;
+  --dim: #a8949a;
+  --accent: #d2344c;
+  --on-accent: #ffffff;
+  /* ruby is under 4.5:1 as text on every wine background: text uses this tint, lines and shapes keep --accent */
+  --accent-text: #f0687c;
+  --warn: #f2b66d;
+  --ok: #8fcfa6;
+  --radius: 8px;
+  --font-display: 'Syne', sans-serif;
+  --font-body: 'Karla', sans-serif;
+  /* element colour and text on it; views override both per character */
+  --el: var(--accent);
+  --on-el: var(--on-accent);
+  /* sidebar and its active item */
+  --side: #1c1015;
+  --active: #2a141c;
+  /* card borders */
+  --line: #4a1f2b;
+  /* cards not owned: dashed line, background, diamonds (light, because the card is at 55% opacity) */
+  --line-off: #3a2229;
+  --surface-off: #1a1014;
+  --mark-off: #d8ccd0;
+  /* behind names and diamonds on the card art */
+  --scrim: color-mix(in srgb, var(--bg) 94%, transparent);
+}

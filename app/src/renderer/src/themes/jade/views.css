@@ -1,0 +1,233 @@
+/* Jade theme: ink green, sober. Shared basics in components/parts.css. Colours: theme tokens and --el only. */
+
+/* shell */
+[data-theme='jade'] h1 {
+  font-weight: 700;
+}
+[data-theme='jade'] .sidebar .brand {
+  display: block;
+  margin: 4px 10px 16px;
+  color: var(--accent-text);
+  font: 700 23px/1.3 var(--font-display);
+}
+[data-theme='jade'] .sidebar {
+  border-right: 1px solid var(--line);
+  background: var(--side);
+}
+[data-theme='jade'] .sidebar nav {
+  margin-bottom: auto;
+}
+[data-theme='jade'] .sidebar button {
+  border-left: 2px solid transparent;
+  color: var(--dim);
+}
+[data-theme='jade'] .sidebar button:hover {
+  color: var(--ink);
+}
+[data-theme='jade'] .sidebar button.active {
+  border-left-color: var(--accent);
+  background: var(--active);
+  color: var(--ink);
+}
+[data-theme='jade'] .tabs {
+  gap: 24px;
+}
+[data-theme='jade'] .tabs button {
+  padding: 6px 0;
+  border: 0;
+}
+[data-theme='jade'] .tabs button:hover {
+  color: var(--ink);
+}
+[data-theme='jade'] .tabs [aria-current] {
+  background: transparent;
+  color: var(--ink);
+  font-weight: 700;
+}
+[data-theme='jade'] :is(.sidebar, .tabs) button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* cards: name under the picture, line at the bottom */
+[data-theme='jade'] .art-card {
+  height: 100%;
+  text-align: left;
+}
+[data-theme='jade'] .art-card-in {
+  border-bottom: 2px solid var(--line);
+  border-radius: 2px;
+}
+[data-theme='jade'] .jade-line .art-card-in {
+  border-bottom-color: var(--accent);
+}
+[data-theme='jade'] .art-card:hover .art-card-in {
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+}
+[data-theme='jade'] .art-card.not-owned :is(.art-card-name, .art-card-rarity) {
+  color: var(--dim);
+}
+[data-theme='jade'] .art-card-grid .art-card-in {
+  display: flex;
+  flex-direction: column;
+}
+[data-theme='jade'] .art-card-grid img {
+  aspect-ratio: 5 / 6;
+}
+[data-theme='jade'] .art-card-grid .art-card-rarity {
+  order: 1;
+  margin-top: auto;
+  padding: 0 10px 9px;
+  color: var(--accent-text);
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+[data-theme='jade'] .art-card-grid .art-card-name {
+  padding: 8px 10px 0;
+  font: 700 15px/1.3 var(--font-display);
+}
+
+/* detail: hanging scroll | text */
+.jade-page {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  align-items: start;
+  gap: 44px;
+}
+.jade-scroll {
+  padding-bottom: 18px;
+  border-block: 2px solid var(--accent);
+  background: var(--surface);
+}
+@media (min-height: 780px) {
+  .jade-scroll {
+    position: sticky;
+    top: 0;
+  }
+}
+.jade-scroll .part-portrait {
+  height: clamp(260px, 46vh, 480px);
+  background: linear-gradient(var(--surface), color-mix(in srgb, var(--el) 26%, var(--surface)));
+}
+.jade-scroll .part-id {
+  padding: 16px 18px 0;
+}
+.jade-scroll h2 {
+  font: 700 32px/1.15 var(--font-display);
+}
+/* titles in the margin of the text */
+.jade-detail h3 {
+  margin: 0;
+  color: var(--accent-text);
+  font: 700 17px/1.4 var(--font-display);
+}
+.jade-text :is(.part-box, .equip-panel > section) {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr);
+  column-gap: 24px;
+  margin: 0;
+  padding: 20px 0;
+  border-top: 1px solid var(--line);
+}
+.jade-text > :first-child:is(.part-box),
+.jade-text > :first-child .equip-panel > section:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.jade-text :is(.part-box, .equip-panel > section) > * {
+  grid-column: 2;
+  justify-self: start;
+}
+.jade-text :is(.part-box, .equip-panel > section) > h3 {
+  grid-area: 1 / 1 / span 2;
+}
+.jade-text
+  :is(.part-rows, .part-team-list, .final-stats, .relic-table, .equip-panel > section > ul) {
+  justify-self: stretch;
+}
+.jade-text .part-build-missing > *,
+.jade-text > .part-dim {
+  grid-column: 1 / -1;
+}
+.jade-text .equip-warning {
+  margin-bottom: 20px;
+}
+.jade-text .final-stats {
+  columns: 2;
+  column-gap: 32px;
+}
+.jade-text .part-team-list {
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+}
+@container (max-width: 900px) {
+  .jade-page {
+    grid-template-columns: 250px minmax(0, 1fr);
+    gap: 30px;
+  }
+  .jade-text :is(.part-box, .equip-panel > section) {
+    display: block;
+  }
+  .jade-text h3 {
+    margin-bottom: 8px;
+  }
+}
+@container (max-width: 600px) {
+  .jade-page {
+    display: block;
+  }
+  .jade-scroll {
+    position: static;
+    margin-bottom: 24px;
+  }
+}
+
+/* tier list: a ledger, icon and name on each line */
+[data-theme='jade'] .part-tier-row {
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+[data-theme='jade'] .part-tier-label {
+  font: 700 34px/1.2 var(--font-display);
+}
+[data-theme='jade'] .part-tier-minor .part-tier-label {
+  font-size: 16px;
+}
+[data-theme='jade'] .part-tier-row ul {
+  grid-template-columns: repeat(auto-fill, minmax(178px, 1fr));
+  gap: 8px 14px;
+}
+[data-theme='jade'] .art-card-tier .art-card-in {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-right: 8px;
+}
+[data-theme='jade'] .art-card-tier img {
+  flex: none;
+  width: 48px;
+  height: 48px;
+}
+[data-theme='jade'] .art-card-tier .art-card-name {
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.25;
+}
+/* second line of the entry */
+[data-theme='jade'] .art-card-tier .art-card-note {
+  top: auto;
+  bottom: 6px;
+  left: 58px;
+  max-width: calc(100% - 62px);
+  transform: none;
+}
+[data-theme='jade'] .art-card-tier:has(.art-card-note) .art-card-name {
+  padding: 4px 0 24px;
+}
+[data-theme='jade'] .part-tier-unmatched {
+  flex-direction: row;
+  justify-content: start;
+  min-height: 50px;
+  padding: 0 8px 0 0;
+  font-size: 14px;
+  text-align: left;
+}

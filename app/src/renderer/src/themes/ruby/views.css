@@ -1,0 +1,234 @@
+/* Ruby theme: wine black and diamonds. Shared basics in components/parts.css. Colours: theme tokens and --el only. */
+
+/* shell */
+[data-theme='ruby'] h1 {
+  font-weight: 700;
+}
+[data-theme='ruby'] .sidebar .brand {
+  display: block;
+  margin: 4px 10px 16px;
+  font: 700 23px/1.3 var(--font-display);
+}
+[data-theme='ruby'] .brand span {
+  color: var(--accent-text);
+  font-weight: 700;
+}
+[data-theme='ruby'] .sidebar {
+  background: var(--side);
+}
+[data-theme='ruby'] .sidebar nav {
+  margin-bottom: auto;
+}
+[data-theme='ruby'] .sidebar button {
+  color: var(--dim);
+}
+[data-theme='ruby'] .sidebar button:hover {
+  color: var(--ink);
+}
+[data-theme='ruby'] .sidebar button.active {
+  background: var(--active);
+  box-shadow: inset 2px 0 var(--accent);
+  color: var(--ink);
+}
+[data-theme='ruby'] .tabs button {
+  font: 600 14px/1.6 var(--font-display);
+}
+[data-theme='ruby'] .tabs button:hover {
+  color: var(--ink);
+}
+[data-theme='ruby'] :is(.sidebar, .tabs) button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* cards */
+[data-theme='ruby'] .art-card {
+  height: 100%;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+[data-theme='ruby'] .art-card-in {
+  border-radius: 7px;
+}
+[data-theme='ruby'] .art-card img {
+  aspect-ratio: 3 / 4;
+}
+[data-theme='ruby'] .art-card-rarity {
+  position: absolute;
+  inset: 0 0 auto;
+  padding: 5px 0 16px;
+  background: linear-gradient(var(--scrim) 24px, transparent);
+  color: var(--accent);
+  font-size: 13px;
+  line-height: 1.3;
+  letter-spacing: 2px;
+}
+[data-theme='ruby'] .art-card-name {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 26px 8px 9px;
+  background: linear-gradient(transparent, var(--scrim) 24px);
+  font: 600 14px/1.25 var(--font-display);
+}
+/* the dashed line stays at full strength, only the content fades */
+[data-theme='ruby'] .art-card.ruby-dashed {
+  border: 1px dashed var(--line-off);
+}
+[data-theme='ruby'] .ruby-dashed .art-card-in {
+  background: var(--surface-off);
+  opacity: 0.55;
+}
+[data-theme='ruby'] .art-card:hover {
+  border-color: var(--accent);
+}
+/* the card is already faded: grey the art without fading it twice */
+[data-theme='ruby'] .ruby-dashed img {
+  opacity: 1;
+}
+[data-theme='ruby'] .ruby-dashed .art-card-rarity {
+  color: var(--mark-off);
+}
+
+/* detail: banner, then cards in columns */
+.ruby-banner {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
+  align-items: end;
+  overflow: hidden;
+  min-height: 340px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: linear-gradient(
+    100deg,
+    var(--surface) 45%,
+    color-mix(in srgb, var(--el) 28%, var(--surface))
+  );
+}
+.ruby-banner .part-id {
+  padding: 28px;
+}
+.ruby-banner h2 {
+  font: 700 clamp(34px, 5.4cqi, 60px) / 1 var(--font-display);
+}
+.ruby-banner .part-rarity {
+  margin-bottom: 6px;
+  color: var(--accent);
+  font-size: 20px;
+  line-height: 1.3;
+}
+/* out of the flow: the text alone sets the banner's height */
+.ruby-figure {
+  position: relative;
+  align-self: stretch;
+}
+.ruby-figure::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 250px;
+  aspect-ratio: 1;
+  border: 2px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+.ruby-figure .part-portrait {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  object-position: 50% 12%;
+}
+.ruby-cards {
+  columns: 330px;
+  column-gap: 16px;
+  margin-top: 16px;
+}
+.ruby-cards.no-showcase {
+  columns: 2;
+}
+.ruby-cards :is(.part-box, .equip-panel > section, .equip-warning) {
+  break-inside: avoid;
+  margin: 0 0 16px;
+}
+.ruby-cards :is(.part-box, .equip-panel > section) {
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.ruby-detail h3 {
+  margin: 0 0 10px;
+  font: 700 17px/1.3 var(--font-display);
+}
+.ruby-detail h3::before {
+  content: '◆' / '';
+  margin-right: 8px;
+  color: var(--accent);
+  font-size: 12px;
+}
+@container (max-width: 600px) {
+  .ruby-banner {
+    display: block;
+  }
+  .ruby-figure {
+    height: 260px;
+  }
+  .ruby-cards.no-showcase {
+    columns: 1;
+  }
+}
+
+/* tier list: rounded rows, the tier in a diamond */
+[data-theme='ruby'] .part-tier-row {
+  margin-bottom: 14px;
+  padding: 16px;
+  border-radius: 8px;
+  background: var(--side);
+}
+[data-theme='ruby'] .part-tier-label {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  align-self: start;
+  height: 84px;
+  color: var(--ink);
+  font: 700 26px/1 var(--font-display);
+  text-align: center;
+}
+[data-theme='ruby'] .part-tier-label::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 13px;
+  border: 2px solid var(--accent);
+  background: var(--active);
+  transform: rotate(45deg);
+}
+[data-theme='ruby'] .part-tier-minor .part-tier-label {
+  height: auto;
+  color: var(--dim);
+  font-size: 15px;
+  line-height: 1.3;
+}
+[data-theme='ruby'] .part-tier-minor .part-tier-label::before {
+  content: none;
+}
+[data-theme='ruby'] .art-card-tier .art-card-rarity {
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+[data-theme='ruby'] .part-tier-row ul {
+  grid-template-columns: repeat(auto-fill, minmax(114px, 1fr));
+  gap: 18px 10px;
+}
+[data-theme='ruby'] .art-card-tier .art-card-name {
+  padding: 26px 4px 11px;
+  font-size: 12px;
+}
+/* on the bottom edge, clear of the face */
+[data-theme='ruby'] .art-card-tier .art-card-note {
+  top: auto;
+  bottom: -9px;
+}

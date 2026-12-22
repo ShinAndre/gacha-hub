@@ -3,8 +3,10 @@ import { dirname } from 'node:path'
 import { z } from 'zod'
 import type { GameId } from '../shared/types'
 
+const THEME_IDS = ['cinematico', 'collezione', 'tattico', 'astral', 'jade', 'ruby'] as const
+
 export interface Settings {
-  theme: 'cinematico' | 'collezione' | 'tattico'
+  theme: (typeof THEME_IDS)[number]
   uid: Partial<Record<GameId, string>>
   owned: Partial<Record<GameId, string[]>>
   disabledProviders: string[]
@@ -23,7 +25,7 @@ const game = z.enum(['hsr', 'zzz', 'ak', 'ef', 'bd2', 'sp', 'czn'])
 const defaults = (): Settings => structuredClone(DEFAULT_SETTINGS)
 
 const fields = {
-  theme: z.enum(['cinematico', 'collezione', 'tattico']),
+  theme: z.enum(THEME_IDS),
   uid: z.partialRecord(game, z.string()),
   owned: z.partialRecord(game, z.array(z.string())),
   disabledProviders: z.array(z.string()),

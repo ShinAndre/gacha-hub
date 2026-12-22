@@ -1,0 +1,273 @@
+/* Astral theme: a star chart. Shared basics in components/parts.css. Colours: theme tokens and --el only. */
+
+/* shell */
+[data-theme='astral'] .sidebar .brand {
+  display: block;
+  margin: 4px 10px 16px;
+  color: var(--accent-text);
+  font: 400 24px/1.3 var(--font-display);
+}
+[data-theme='astral'] .sidebar {
+  border-right: 1px solid var(--divider);
+  background: var(--side);
+}
+[data-theme='astral'] .sidebar nav {
+  margin-bottom: auto;
+}
+[data-theme='astral'] .sidebar button {
+  border: 1px solid transparent;
+  color: var(--dim);
+}
+[data-theme='astral'] .sidebar button:hover {
+  color: var(--ink);
+}
+[data-theme='astral'] .sidebar button.active {
+  border-color: var(--accent);
+  background: var(--active);
+  color: var(--accent-text);
+}
+[data-theme='astral'] .tabs {
+  gap: 4px;
+  border-bottom: 1px solid var(--line);
+}
+[data-theme='astral'] .tabs button {
+  margin-bottom: -1px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+}
+[data-theme='astral'] .tabs button:hover {
+  color: var(--ink);
+}
+[data-theme='astral'] .tabs [aria-current] {
+  border-bottom-color: var(--accent);
+  background: transparent;
+  color: var(--accent-text);
+  font-weight: 700;
+}
+[data-theme='astral'] :is(.sidebar, .tabs) button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+
+/* cards */
+[data-theme='astral'] .art-card-grid .art-card-in {
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+[data-theme='astral'] .art-card-grid:hover .art-card-in {
+  border-color: var(--accent);
+}
+[data-theme='astral'] .art-card-grid img {
+  aspect-ratio: 3 / 4;
+}
+[data-theme='astral'] .art-card-grid .art-card-name {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 30px 8px 16px;
+  background: linear-gradient(transparent, var(--scrim) 28px);
+  font: 400 16px/1.2 var(--font-display);
+}
+/* short gold line under the name, only on owned characters */
+[data-theme='astral'] .art-card-grid.astral-line .art-card-name::after {
+  content: '';
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  width: 28px;
+  height: 1px;
+  background: var(--accent);
+  transform: translateX(-50%);
+}
+[data-theme='astral'] .art-card-rarity {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: var(--scrim);
+  color: var(--accent-text);
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+[data-theme='astral'] .art-card.not-owned :is(.art-card-name, .art-card-rarity) {
+  color: var(--dim);
+}
+
+/* detail: equipment | portrait and teams | build */
+.astral-chart {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  align-items: start;
+  gap: 28px;
+}
+.astral-centre {
+  grid-area: 1 / 2;
+  text-align: center;
+}
+.astral-chart .part-equip {
+  grid-area: 1 / 1 / span 2;
+}
+.astral-chart > .part-box {
+  grid-area: 1 / 3 / span 2;
+}
+.astral-chart > .part-teams {
+  grid-area: 2 / 2;
+}
+.no-showcase .astral-chart > .part-teams {
+  grid-area: 1 / 1 / span 2;
+}
+/* the orbit: portrait, gold ring, scale of ticks, outer ring */
+.astral-orbit {
+  position: relative;
+  width: min(100%, 320px);
+  margin: 0 auto 18px;
+  padding: 26px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+}
+.astral-orbit::before {
+  content: '';
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(var(--dim) 0 0.5deg, transparent 0.5deg 6deg);
+  mask: radial-gradient(closest-side, transparent calc(100% - 8px), var(--bg) calc(100% - 7px));
+}
+.astral-orbit .part-portrait {
+  position: relative;
+  aspect-ratio: 1;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  background: radial-gradient(
+    color-mix(in srgb, var(--el) 40%, var(--surface)),
+    var(--surface) 70%
+  );
+}
+.astral-centre h2 {
+  font: 400 38px/1.1 var(--font-display);
+}
+.astral-centre :is(.part-facts, .part-sets) {
+  justify-content: center;
+}
+.astral-detail h3 {
+  margin: 0 0 10px;
+  color: var(--accent-text);
+  font: 400 20px/1.3 var(--font-display);
+}
+.astral-detail :is(.part-box, .equip-panel) {
+  padding-top: 14px;
+  border-top: 1px solid var(--accent);
+}
+.astral-detail .equip-panel {
+  display: grid;
+  gap: 22px;
+}
+.astral-detail .part-roster img {
+  border: 1px solid var(--line);
+  border-radius: 50%;
+}
+
+/* two columns, with the portrait beside the name */
+@container (max-width: 1040px) {
+  .astral-chart {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+  .astral-centre {
+    grid-area: 1 / 1 / auto / span 2;
+    display: grid;
+    grid-template-columns: 280px minmax(0, 1fr);
+    align-items: center;
+    gap: 28px;
+    text-align: left;
+  }
+  .astral-orbit {
+    margin: 0;
+  }
+  .astral-centre :is(.part-facts, .part-sets) {
+    justify-content: start;
+  }
+  .astral-chart .part-equip,
+  .no-showcase .astral-chart > .part-teams {
+    grid-area: 2 / 1;
+  }
+  .astral-chart > .part-box {
+    grid-area: 2 / 2;
+  }
+  .astral-chart > .part-teams {
+    grid-area: 3 / 1 / auto / span 2;
+  }
+  /* loading or no build: nothing else on the row */
+  .no-showcase .astral-chart > .part-box:last-child:not(.part-teams) {
+    grid-area: 2 / 1 / auto / span 2;
+  }
+  .astral-detail:not(.no-showcase) .part-team-list {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@container (max-width: 600px) {
+  .astral-chart,
+  .astral-centre {
+    display: block;
+  }
+  .astral-chart > * + * {
+    margin-top: 24px;
+  }
+}
+
+/* tier list: one axis through the tiers, characters as round bodies */
+[data-theme='astral'] .part-tier-row {
+  position: relative;
+  padding-bottom: 26px;
+}
+[data-theme='astral'] .part-tier-row::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 32px;
+  width: 1px;
+  background: var(--line);
+}
+[data-theme='astral'] .part-tier-label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  align-self: start;
+  width: 65px;
+  height: 65px;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  background: var(--bg);
+  font: 400 26px/1 var(--font-display);
+  text-align: center;
+}
+[data-theme='astral'] .part-tier-minor .part-tier-label {
+  border-color: var(--line);
+  font-size: 14px;
+}
+[data-theme='astral'] .art-card-tier .art-card-in {
+  overflow: visible;
+  background: transparent;
+}
+[data-theme='astral'] .art-card-tier img {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 6px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--el) 28%, var(--surface));
+}
+[data-theme='astral'] .art-card-tier.astral-line img,
+[data-theme='astral'] .art-card-tier:hover img {
+  border-color: var(--accent);
+}
+[data-theme='astral'] .art-card-tier .art-card-name {
+  font-size: 13px;
+  line-height: 1.3;
+}
+[data-theme='astral'] .art-card-tier .art-card-note {
+  top: 48px;
+}
