@@ -5,17 +5,15 @@ import { TierListSchema } from '../../../shared/schemas'
 import type { TierEntry, TierList } from '../../../shared/types'
 import type { Provider } from '../types'
 import { MIN_ENTRIES, readPageDate, requireEntries } from '../page-date'
+import { requireTier } from '../tier-label'
 
 const SOURCE_URL = 'https://beebom.com/honkai-star-rail-character-tier-list/'
-
-/** "SS", "S+", "A", "T0.5"; the first cell of a row with a note or an advert is none of these. */
-const TIER_LABEL = /^(?:S{1,3}|[A-F])[+-]?$|^T\d(?:\.\d)?$/
 
 /**
  * Beebom HSR tier list page -> TierList.
  * The overall table has header "Tier | Characters": one row per tier, names comma-separated.
- * Rows that are not a tier are skipped, and a name listed again keeps its first (highest) tier.
- * Throws when the layout is unrecognised or there are < 20 entries, so the old cache is kept.
+ * Rows without names (a note or an advert across the table) are skipped, and a name listed again keeps its first (highest) tier.
+ * Throws when the layout is unrecognised, a row with names has no readable tier or there are < 20 entries, so the old cache is kept.
  */
 export function parseBeebomTier(html: string): TierList {
   const $ = cheerio.load(html)
@@ -32,12 +30,17 @@ export function parseBeebomTier(html: string): TierList {
       .slice(1)
       .each((__, row) => {
         const cells = $(row).children('td')
-        const tier = cells.first().text().replace(/\s+/g, ' ').trim()
-        if (!TIER_LABEL.test(tier)) return
-        for (const raw of cells.eq(1).text().split(',')) {
-          const sourceName = raw.replace(/\s+/g, ' ').trim()
+        const names = cells
+          .eq(1)
+          .text()
+          .split(',')
+          .map((n) => n.replace(/\s+/g, ' ').trim())
+          .filter((n) => normalizeName(n))
+        if (names.length === 0) return
+        const tier = requireTier('Beebom', cells.first().text().replace(/\s+/g, ' ').trim())
+        for (const sourceName of names) {
           const key = normalizeName(sourceName)
-          if (!key || seen.has(key)) continue
+          if (seen.has(key)) continue
           seen.add(key)
           if (!tiers.includes(tier)) tiers.push(tier)
           entries.push({ characterId: null, sourceName, tier })

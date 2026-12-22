@@ -49,9 +49,15 @@ describe('parseZzzCharacters', () => {
     const ellen = c.find((x) => x.id === '1191')!
     expect([ellen.element, ellen.path, ellen.rarity]).toEqual([undefined, undefined, 0])
   })
-  it('throws when fewer than 40 agents are left or the data has another shape', () => {
-    const few = Object.fromEntries(Object.entries(avatars).slice(0, 39))
-    expect(() => parseZzzCharacters(few, locs)).toThrow(/39 characters/)
+  it.each(['ElementTypes', 'ProfessionType', 'Rarity', 'Name', 'Image'])('throws when %s is renamed', (field) => {
+    const renamed = Object.fromEntries(
+      Object.entries(avatars).map(([id, { [field]: value, ...rest }]) => [id, { ...rest, [`${field}2`]: value }])
+    )
+    expect(() => parseZzzCharacters(renamed, locs)).toThrow(/Enka/)
+  })
+  it('throws when fewer than 49 agents are left or the data has another shape', () => {
+    const few = Object.fromEntries(Object.entries(avatars).slice(0, 48))
+    expect(() => parseZzzCharacters(few, locs)).toThrow(/48 characters/)
     expect(() => parseZzzCharacters(avatars, { en: {} })).toThrow()
     expect(() => parseZzzCharacters(null, null)).toThrow()
   })

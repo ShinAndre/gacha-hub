@@ -1,11 +1,13 @@
 import * as cheerio from 'cheerio'
 import { fetchText } from '../../http'
 import { TierListSchema } from '../../../shared/schemas'
-import type { TierEntry, TierList } from '../../../shared/types'
-import { MIN_ENTRIES, readPageDate, requireEntries } from '../page-date'
+import type { TierList } from '../../../shared/types'
+import { readPageDate, requireEntries } from '../page-date'
+import { requireTier } from '../tier-label'
 import type { Provider } from '../types'
 
 const SOURCE_URL = 'https://www.pocketgamer.com/arknights-endfield/tier-list/'
+const MIN_ENTRIES = 28
 
 const clean = (s: string): string => s.replace(/\s+/g, ' ').trim()
 
@@ -23,7 +25,8 @@ export function nameFromFile(src: string): string {
 /**
  * PocketGamer Endfield tier list page -> TierList: the table "Tier | DPS | Sub-DPS | Support | Tank", one mode per
  * column. The characters are pictures, mostly without alt text, so the names come from the file names; one that is
- * no known character stays in the list under that name. Throws with fewer than 20 entries, so the old cache is kept.
+ * no known character stays in the list under that name. Throws with fewer than 28 entries, or when a tier
+ * or a column cannot be read, so the old cache is kept.
  */
 export function parseEfPocketgamerTier(html: string): TierList {
   const $ = cheerio.load(html)
@@ -38,24 +41,29 @@ export function parseEfPocketgamerTier(html: string): TierList {
     .map((c) => ({ mode: clean($(c).text()), tiers: [], entries: [] }))
   for (const row of rows) {
     const cells = $(row).children()
-    const tier = clean(cells.first().text())
-    if (!tier) continue
-    for (const [i, { tiers, entries }] of modes.entries()) {
-      for (const img of cells.eq(i + 1).find('img').toArray()) {
-        const sourceName = nameFromFile($(img).attr('data-src') ?? $(img).attr('src') ?? '')
-        if (!sourceName) continue
-        if (!tiers.includes(tier)) tiers.push(tier)
-        entries.push({ characterId: null, sourceName, tier } satisfies TierEntry)
-      }
+    for (const [i, cell] of cells.toArray().slice(1).entries()) {
+      const names = $(cell)
+        .find('img')
+        .toArray()
+        .map((img) => nameFromFile($(img).attr('data-src') ?? $(img).attr('src') ?? ''))
+        .filter(Boolean)
+      if (names.length === 0) continue
+      const tier = requireTier('PocketGamer', clean(cells.first().text()))
+      const mode = modes[i]
+      if (!mode?.mode) throw new Error(`PocketGamer: column ${i + 2} has characters but no header (layout changed?)`)
+      if (!mode.tiers.includes(tier)) mode.tiers.push(tier)
+      mode.entries.push(...names.map((sourceName) => ({ characterId: null, sourceName, tier })))
     }
   }
   requireEntries('PocketGamer', modes.reduce((n, m) => n + m.entries.length, 0), MIN_ENTRIES)
+  const empty = modes.find((m) => m.entries.length === 0)
+  if (empty) throw new Error(`PocketGamer: no characters in the column "${empty.mode}" (layout changed?)`)
   const sourceUpdated = readPageDate(html)
   const version = /Updated on[^.]{0,60}?Version:\s*(\d+(?:\.\d+)+)/i.exec(clean($('body').text()))?.[1]
   return {
     source: 'PocketGamer',
     sourceUrl: SOURCE_URL,
-    modes: modes.filter((m) => m.entries.length > 0),
+    modes,
     ...(sourceUpdated ? { sourceUpdated } : {}),
     ...(version ? { version } : {})
   }

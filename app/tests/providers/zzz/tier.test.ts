@@ -25,10 +25,19 @@ describe('Game8', () => {
     expect(game8.sourceUpdated).toMatch(/^2026-12-21T/)
     expect(game8.version).toBe('3.4')
   })
-  it('throws below 40 characters in Overall, whatever the other modes have', () => {
+  it('throws when one label or one table cannot be read', () => {
     const page = fixture('game8-tier.html')
     expect(() => parseZzzGame8Tier(page.replace('>Agents<', '>Units<'))).toThrow(/Game8/)
+    expect(() => parseZzzGame8Tier(page.replace('>Stun Agents<', '>Stunners<'))).toThrow(/Game8.*Stun/)
+    expect(() => parseZzzGame8Tier(page.replace('alt="Tier 0"', 'alt=""'))).toThrow(/Game8.*tier label/)
     expect(() => parseZzzGame8Tier('<html></html>')).toThrow()
+  })
+  it('throws when a mode has lost over a quarter of its characters', () => {
+    const page = fixture('game8-tier.html')
+    // the first rows of the tables are Overall T0, T1+, ...: without the T1+ one, 43 of 64 are left
+    const rows = page.split(/(?=<tr)/)
+    const lost = rows.findIndex((r) => r.includes('alt="Tier 1+"'))
+    expect(() => parseZzzGame8Tier(rows.filter((_, i) => i !== lost).join(''))).toThrow(/43 entries/)
   })
 })
 
@@ -44,11 +53,17 @@ describe('Pocket Tactics', () => {
     expect(pt.sourceUpdated).toBe('2026-12-02T11:42:18.000Z')
     expect(pt.version).toBeUndefined()
   })
-  it('throws below 40 characters', () => {
-    const row = `<tr><td>S</td><td>${Array.from({ length: 39 }, (_, i) => `Name ${i}`).join(', ')}</td></tr>`
+  it('throws when a row with names has no readable tier', () => {
+    const page = fixture('pockettactics-tier.html')
+    expect(page).toMatch(/>SS</)
+    expect(() => parseZzzPocketTacticsTier(page.replace('>SS<', '><'))).toThrow(/Pocket Tactics.*tier label/)
+    expect(() => parseZzzPocketTacticsTier(page.replace('>SS<', '>Best<'))).toThrow(/Pocket Tactics.*tier label/)
+  })
+  it('throws below 47 characters', () => {
+    const row = `<tr><td>S</td><td>${Array.from({ length: 46 }, (_, i) => `Name ${i}`).join(', ')}</td></tr>`
     const page = (rows: string): string => `<table><tr><td>Rank</td><td>Character</td></tr>${rows}</table>`
-    expect(() => parseZzzPocketTacticsTier(page(row))).toThrow(/39 entries/)
-    expect(parseZzzPocketTacticsTier(page(`${row}<tr><td>A</td><td>One more, -</td></tr>`)).modes[0].entries).toHaveLength(40)
+    expect(() => parseZzzPocketTacticsTier(page(row))).toThrow(/46 entries/)
+    expect(parseZzzPocketTacticsTier(page(`${row}<tr><td>A</td><td>One more, -</td></tr>`)).modes[0].entries).toHaveLength(47)
   })
 })
 

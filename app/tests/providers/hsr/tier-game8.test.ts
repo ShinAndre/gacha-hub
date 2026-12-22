@@ -41,6 +41,11 @@ describe('parseGame8Tier', () => {
     expect(tl.sourceUpdated).toBe('2026-12-07T05:45:05.000Z')
     expect(tl.version).toBe('4.7')
   })
+  it.each(['', 'Best', 'Tier 1'])('throws when the label over characters is "%s"', (label) => {
+    const page = html.replace(/(<th[^>]*>(?:\s*<img[^>]*alt="S\+ Tier"[^>]*>)?)\s*S\+ Tier/, `$1${label}`)
+    expect(page).not.toBe(html)
+    expect(() => parseGame8Tier(page)).toThrow(/Game8.*tier label/)
+  })
   it('throws on empty html', () => {
     expect(() => parseGame8Tier('<html></html>')).toThrow()
   })

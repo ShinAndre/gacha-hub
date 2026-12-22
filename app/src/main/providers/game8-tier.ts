@@ -1,5 +1,6 @@
 import * as cheerio from 'cheerio'
 import type { TierEntry, TierList } from '../../shared/types'
+import { requireTier } from './tier-label'
 
 export interface Game8Table {
   /** matches the text of the first row, e.g. "Tier Agents" */
@@ -15,8 +16,9 @@ const tierLabel = (s: string): string => s.replace(/\s*(Tier|Rank)$/i, '').repla
 
 /**
  * Tier tables of a Game8 page, one mode per table: a row per tier, its label in the `th` (a picture whose alt says
- * the tier, or text), the characters as linked pictures. The first table with that header and with characters counts;
- * a mode without one is left out. No sourceIcon: the pictures are on img.game8.co (see isBlockedImage).
+ * the tier, or text), the characters as linked pictures. The first table with that header and with characters counts.
+ * Throws when a mode has none, or when a row with characters has no readable tier.
+ * No sourceIcon: the pictures are on img.game8.co (see isBlockedImage).
  */
 export function readGame8Tables(html: string, tables: Game8Table[]): TierList['modes'] {
   const $ = cheerio.load(html)
@@ -33,20 +35,27 @@ export function readGame8Tables(html: string, tables: Game8Table[]): TierList['m
     const entries: TierEntry[] = []
     for (const row of rows.slice(1)) {
       const th = $(row).children('th').first()
-      const tier = tierLabel(clean(th.find('img').attr('alt')) || clean(th.text()))
-      if (!tier) continue
-      for (const img of $(row).find('td a img').toArray()) {
-        const sourceName = clean(nameFromAlt(clean($(img).attr('alt'))))
-        if (!sourceName) continue
-        if (!tiers.includes(tier)) tiers.push(tier)
-        entries.push({ characterId: null, sourceName, tier })
-      }
+      const names = $(row)
+        .find('td a img')
+        .toArray()
+        .map((img) => clean(nameFromAlt(clean($(img).attr('alt')))))
+        .filter(Boolean)
+      if (names.length === 0) continue
+      // Next to a picture the text can be something else: Endfield has "SS Tier" as picture and "Tier 1" as text.
+      const picture = th.find('img')
+      const tier = requireTier('Game8', tierLabel(clean(picture.length > 0 ? picture.attr('alt') : th.text())))
+      if (!tiers.includes(tier)) tiers.push(tier)
+      entries.push(...names.map((sourceName) => ({ characterId: null, sourceName, tier })))
     }
     return { mode, tiers, entries }
   }
 
-  return tables.flatMap((spec) => {
-    const modes = found.filter((t) => spec.header.test(t.head)).map((t) => read(t.rows, spec))
-    return modes.find((m) => m.entries.length > 0) ?? []
+  return tables.map((spec) => {
+    for (const { head, rows } of found) {
+      if (!spec.header.test(head)) continue
+      const mode = read(rows, spec)
+      if (mode.entries.length > 0) return mode
+    }
+    throw new Error(`Game8: no characters for "${spec.mode}" in the tier list (layout changed?)`)
   })
 }

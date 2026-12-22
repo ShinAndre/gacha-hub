@@ -27,6 +27,10 @@ describe('Game8', () => {
     expect(game8.sourceUpdated).toMatch(/^2026-12-18T/)
     expect(game8.version).toBe('1.7')
   })
+  it('throws when a label is lost, instead of reading the number next to it', () => {
+    const page = fixture('game8-tier.html')
+    expect(() => parseEfGame8Tier(page.replace('alt="SS Tier"', 'alt=""'))).toThrow(/Game8.*tier label/)
+  })
   it('throws without the table', () => expect(() => parseEfGame8Tier('<html></html>')).toThrow(/Game8/))
 })
 
@@ -65,7 +69,20 @@ describe('PocketGamer', () => {
     const entries = resolveTier(parseEfPocketgamerTier(page), chars, 'ef').modes[0].entries
     expect(entries.filter((e) => !e.characterId).map((e) => [e.sourceName, e.tier])).toEqual([['Newcomer', 'S+']])
   })
-  it('throws below 20 entries or without the table', () => {
+  it('throws when a label or the header of a column with characters is lost', () => {
+    const blank = (text: string): string => pgPage.replace(`<strong>${text}</strong>`, '<strong></strong>')
+    expect(blank('S+')).not.toBe(pgPage)
+    expect(() => parseEfPocketgamerTier(blank('S+'))).toThrow(/PocketGamer.*tier label/)
+    expect(blank('Tank')).not.toBe(pgPage)
+    expect(() => parseEfPocketgamerTier(blank('Tank'))).toThrow(/PocketGamer.*column/)
+    expect(() => parseEfPocketgamerTier(pgPage.replace(/<td>\s*<strong>Tank<\/strong>\s*<\/td>/, ''))).toThrow(/PocketGamer.*column/)
+  })
+  it('throws when a column has no characters', () => {
+    const page = pgPage.replace('<strong>Tank</strong></td>', '<strong>Tank</strong></td><td>Healer</td>')
+    expect(page).not.toBe(pgPage)
+    expect(() => parseEfPocketgamerTier(page)).toThrow(/PocketGamer.*Healer/)
+  })
+  it('throws below 28 entries or without the table', () => {
     const rows = pgPage.split(/(?=<tr)/)
     expect(() => parseEfPocketgamerTier(`${rows.slice(0, 3).join('')}</table>`)).toThrow(/15 entries/)
     expect(() => parseEfPocketgamerTier('<table><tr><td>Codes</td></tr></table>')).toThrow(/PocketGamer/)
