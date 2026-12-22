@@ -1,10 +1,11 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
-import { readFile } from 'node:fs/promises'
+import { constants } from 'node:fs'
+import { copyFile, readFile } from 'node:fs/promises'
 import { isAbsolute } from 'node:path'
 import { z } from 'zod'
 import type { GameId } from '../shared/types'
 import { isPlaylistId, type MusicSource } from '../shared/music'
-import { writeFileAtomic } from './files'
+import { whileInUse, writeFileAtomic } from './files'
 
 const THEME_IDS = ['cinematico', 'collezione', 'tattico', 'astral', 'jade', 'ruby'] as const
 
@@ -93,15 +94,42 @@ function loadMusic(raw: unknown): MusicSettings {
   return out
 }
 
-/** Per-field recovery: an invalid field falls back to its default, valid ones are kept. */
-export async function loadSettings(file: string): Promise<Settings> {
-  const out = defaults()
-  let raw: unknown
+/** Null when the file does not exist. Any other failure is thrown: it must never pass for an empty file. */
+async function readSettings(file: string): Promise<{ raw: unknown; damaged: boolean } | null> {
+  let text: string
   try {
-    raw = JSON.parse(await readFile(file, 'utf8'))
-  } catch {
-    return out
+    text = await whileInUse(() => readFile(file, 'utf8'))
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'ENOENT') return null
+    throw e
   }
+  try {
+    const raw: unknown = JSON.parse(text)
+    return { raw, damaged: !isRecord(raw) }
+  } catch {
+    return { raw: null, damaged: true }
+  }
+}
+
+/** Copy of a damaged file, made before it is replaced. An earlier copy that differs is kept as well. */
+async function keepDamaged(file: string): Promise<void> {
+  const copy = `${file}.bad`
+  const earlier = await readFile(copy).catch(() => null)
+  if (earlier?.equals(await readFile(file))) return
+  const date = new Date().toISOString().replace(/:/g, '-')
+  await copyFile(file, earlier ? `${copy}.${date}` : copy, constants.COPYFILE_EXCL)
+}
+
+/**
+ * Per-field recovery: an invalid field falls back to its default, valid ones are kept.
+ * Defaults for a missing or damaged file; throws when the file is there but cannot be read.
+ */
+export async function loadSettings(file: string): Promise<Settings> {
+  return fromRaw((await readSettings(file))?.raw)
+}
+
+function fromRaw(raw: unknown): Settings {
+  const out = defaults()
   if (!isRecord(raw)) return out
   out.music = loadMusic(raw.music)
   for (const k of Object.keys(fields) as (keyof Settings)[]) {
@@ -112,27 +140,35 @@ export async function loadSettings(file: string): Promise<Settings> {
   return out
 }
 
-let writeQueue: Promise<unknown> = Promise.resolve()
-/** Set while a queued task runs; `active` ends with it, for work the task left running. */
-const running = new AsyncLocalStorage<{ active: boolean }>()
+/** A queue of operations; `last` is the latest one. */
+interface Queue {
+  active: boolean
+  last: Promise<unknown>
+}
+const mainQueue: Queue = { active: true, last: Promise.resolve() }
+/** Queue of the running task, for the operations it starts; `active` ends with the task. */
+const running = new AsyncLocalStorage<Queue>()
 
 /**
- * Serialize a task after previously queued settings operations. Inside a queued task it runs at once:
- * the queue is already held, and waiting for it would never end.
+ * Serialize a task after previously queued settings operations. Those started inside a queued task go in
+ * a queue of its own, one at a time: the main one is held by the task, and waiting for it would never end.
  */
 export function enqueueSettings<T>(task: () => Promise<T>): Promise<T> {
-  if (running.getStore()?.active) return task()
-  const turn = { active: true }
+  const current = running.getStore()
+  const queue = current?.active ? current : mainQueue
+  const turn: Queue = { active: true, last: Promise.resolve() }
   const start = (): Promise<T> =>
     running.run(turn, async () => {
       try {
         return await task()
       } finally {
+        // operations the task did not wait for
+        for (let seen; seen !== turn.last; ) await (seen = turn.last)
         turn.active = false
       }
     })
-  const run = writeQueue.then(start, start)
-  writeQueue = run.catch(() => undefined)
+  const run = queue.last.then(start, start)
+  queue.last = run.catch(() => undefined)
   return run
 }
 
@@ -140,11 +176,11 @@ export function enqueueSettings<T>(task: () => Promise<T>): Promise<T> {
 export async function settingsSettled(): Promise<void> {
   let seen: Promise<unknown>
   do {
-    seen = writeQueue
+    seen = mainQueue.last
     await seen
     // lets the callers of that operation queue the next one
     await new Promise((r) => setImmediate(r))
-  } while (seen !== writeQueue)
+  } while (seen !== mainQueue.last)
 }
 
 export function saveSettings(file: string, s: Settings): Promise<void> {
@@ -167,7 +203,8 @@ export async function updateSettings(
 ): Promise<Settings> {
   const given = typeof rawPatch === 'function' ? null : validatePatch(rawPatch)
   return enqueueSettings(async () => {
-    const cur = await loadSettings(file)
+    const read = await readSettings(file)
+    const cur = fromRaw(read?.raw)
     const patch = given ?? validatePatch((rawPatch as (cur: Settings) => SettingsPatch)(cur))
     const next: Settings = {
       ...merge(cur, patch as Partial<Settings>),
@@ -181,6 +218,7 @@ export async function updateSettings(
     }
     for (const g of Object.keys(next.music.customPlaylists) as GameId[])
       if (!next.music.customPlaylists[g]) delete next.music.customPlaylists[g]
+    if (read?.damaged) await keepDamaged(file)
     await saveSettings(file, next)
     return next
   })

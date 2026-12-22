@@ -3,7 +3,7 @@ import { GAMES } from '../../shared/games'
 import type { GameId, SourceState } from '../../shared/types'
 import type { Settings } from '../../main/settings'
 import { useAutoLink, useBuild, useGameData, useImageProgress, useShowcase } from './hooks'
-import { initStore, saveOwned, updateSettings, useStore } from './store'
+import { initStore, saveOwned, saveSource, updateSettings, useStore } from './store'
 import { Sidebar } from './components/Sidebar'
 import { SettingsView } from './components/SettingsView'
 import { SourceBadge } from './components/SourceBadge'
@@ -102,7 +102,7 @@ function GameArea({
   const views = THEMES[theme].views
 
   if (view === 'settings')
-    return <SettingsView game={game} settings={settings} theme={theme} sources={data.sources} onUpdate={updateSettings} />
+    return <SettingsView game={game} settings={settings} theme={theme} sources={data.sources} onUpdate={updateSettings} onSource={saveSource} />
   if (!info.implemented) return <p className="coming-soon">Coming soon</p>
 
   const kindStates = (kind: string): SourceState[] => data.sources.filter((s) => s.kind === kind)

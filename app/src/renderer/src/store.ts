@@ -47,6 +47,9 @@ export function useStore(): StoreState {
   return useSyncExternalStore(subscribe, getState)
 }
 
+/** The settings file may be in use by another program for a while. */
+const SETTINGS_RETRY = 2000
+
 /** Wire the store to the preload API; returns an unsubscribe function. */
 export function initStore(): () => void {
   const live = new Set<string>()
@@ -60,7 +63,18 @@ export function initStore(): () => void {
     if (stopped) return
     for (const { state: st, data } of snap) if (!live.has(st.providerId)) applySource(st, data)
   })
-  void window.hub.getSettings().then(setSettingsState)
+  const readSettings = async (failed = false): Promise<void> => {
+    if (stopped) return
+    try {
+      setSettingsState(await window.hub.getSettings())
+      // the refresh at startup could not read them either
+      if (failed) await window.hub.refreshAll()
+    } catch (e) {
+      console.error('settings not read', e)
+      if (!state.settings) setTimeout(() => void readSettings(true), SETTINGS_RETRY)
+    }
+  }
+  void readSettings()
   return () => {
     stopped = true
     off()
@@ -93,4 +107,8 @@ export async function updateSettings(patch: SettingsPatch): Promise<boolean> {
 
 export function saveOwned(game: GameId, characterId: string, owned: boolean): Promise<boolean> {
   return save(() => window.hub.setOwned(game, characterId, owned))
+}
+
+export function saveSource(providerId: string, on: boolean): Promise<boolean> {
+  return save(() => window.hub.setSource(providerId, on))
 }

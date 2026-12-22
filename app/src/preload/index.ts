@@ -9,6 +9,8 @@ const hub = {
     ipcRenderer.invoke('hub:setSettings', patch),
   setOwned: (game: GameId, characterId: string, owned: boolean): Promise<Settings> =>
     ipcRenderer.invoke('hub:setOwned', game, characterId, owned),
+  setSource: (providerId: string, on: boolean): Promise<Settings> =>
+    ipcRenderer.invoke('hub:setSource', providerId, on),
   onSource: (cb: (s: SourceState, data: unknown) => void): (() => void) => {
     const listener = (_e: unknown, s: SourceState, data: unknown): void => cb(s, data)
     ipcRenderer.on('hub:source', listener)

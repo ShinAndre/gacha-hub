@@ -3,7 +3,7 @@ import { open } from 'node:fs/promises'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { writeFileAtomic } from './files'
-import { fetchBuffer } from './http'
+import { fetchBuffer, HttpError, isNetworkError } from './http'
 
 export type FetchBuf = (url: string) => Promise<Buffer>
 
@@ -29,7 +29,13 @@ const HEAD_BYTES = 1024
 export function isImage(data: Buffer): boolean {
   const bytes = (from: number, to: number): string => data.toString('latin1', from, to)
   if (bytes(0, 8) === '\x89PNG\r\n\x1a\n' || bytes(0, 3) === '\xff\xd8\xff') return true
-  if (/^GIF8[79]a$/.test(bytes(0, 6)) || /^ftypavi[fs]$/.test(bytes(4, 12))) return true
+  if (/^GIF8[79]a$/.test(bytes(0, 6))) return true
+  if (bytes(4, 8) === 'ftyp') {
+    // main brand, version, compatible brands: AVIF files may name AVIF only among the last ones
+    const brands = [bytes(8, 12)]
+    for (let at = 16; at + 4 <= Math.min(data.readUInt32BE(0), data.length); at += 4) brands.push(bytes(at, at + 4))
+    return brands.includes('avif') || brands.includes('avis')
+  }
   if (bytes(0, 4) === 'RIFF' && bytes(8, 12) === 'WEBP') return true
   const text = data.toString('utf8', 0, HEAD_BYTES)
   return /^\s*<(\?xml|!--|!doctype svg|svg)/i.test(text) && /<svg[\s>]/i.test(text)
@@ -50,7 +56,9 @@ async function isCached(path: string): Promise<boolean> {
 }
 
 const FAILURE_MEMORY = 5 * 60_000
-/** Failed downloads by path: a page asks for its images again at every render. */
+/** Offline, or the file could not be written: likely to pass soon. */
+const SHORT_FAILURE_MEMORY = 30_000
+/** Failed images by path: a page asks for its images again at every render. */
 const failures = new Map<string, { at: number; error: unknown }>()
 
 /** A refresh tries the failed images again. */
@@ -81,17 +89,19 @@ export function resolveImage(
   const p = (async () => {
     if (await isCached(path)) return { path, fromCache: true }
     const failed = failures.get(path)
-    if (failed && Date.now() - failed.at < FAILURE_MEMORY) throw failed.error
-    let buf: Buffer
+    if (failed) {
+      const answered = failed.error instanceof HttpError && failed.error.status !== undefined
+      if (Date.now() - failed.at < (answered ? FAILURE_MEMORY : SHORT_FAILURE_MEMORY)) throw failed.error
+    }
     try {
-      buf = await fetchBuf(remote)
-      if (!isImage(buf)) throw new Error(`not an image: ${remote}`)
+      const buf = await fetchBuf(remote)
+      if (!isImage(buf)) throw new HttpError(`not an image: ${remote}`, remote, 200)
+      await writeFileAtomic(path, buf)
     } catch (error) {
       failures.set(path, { at: Date.now(), error })
       throw error
     }
     failures.delete(path)
-    await writeFileAtomic(path, buf)
     return { path, fromCache: false }
   })()
   inflight.set(key, p)
@@ -101,6 +111,9 @@ export function resolveImage(
   p.then(clear, clear)
   return p
 }
+
+/** Network errors in a row after which a host is left alone until the next prefetch. */
+const HOST_DOWN = 3
 
 export async function prefetchImages(
   cacheDir: string,
@@ -126,12 +139,24 @@ export async function prefetchImages(
   }
   await Promise.all(
     [...byHost.values()].map(async (list) => {
-      for (const r of list) {
+      let noAnswer = 0
+      for (const [i, r] of list.entries()) {
         try {
           const res = await resolveImage(cacheDir, r, fetchBuf)
-          if (!res.fromCache) downloaded++
-        } catch {
+          if (!res.fromCache) {
+            downloaded++
+            noAnswer = 0
+          }
+        } catch (e) {
           failed++
+          noAnswer = isNetworkError(e) ? noAnswer + 1 : 0
+          const left = list.length - i - 1
+          if (noAnswer === HOST_DOWN && left > 0) {
+            failed += left
+            done += left + 1
+            onProgress?.(done, total)
+            return
+          }
         }
         onProgress?.(++done, total)
       }

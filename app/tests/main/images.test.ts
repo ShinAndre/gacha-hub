@@ -3,6 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, existsSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { toImgUrl as sharedImgUrl } from '../../src/shared/imgUrl'
+import { HttpError } from '../../src/main/http'
 import { forgetImageFailures, isImage, resolveImage, prefetchImages, toImgUrl } from '../../src/main/images'
 
 let dir: string
@@ -59,13 +60,15 @@ describe('images', () => {
     ['GIF', Buffer.from('GIF89a')],
     ['WebP', Buffer.from('RIFF\x01\x02\x03\x04WEBPVP8 ', 'latin1')],
     ['AVIF', Buffer.from('\0\0\0\x20ftypavif', 'latin1')],
+    ['AVIF among the compatible brands', Buffer.from('\0\0\0\x1cftypmif1\0\0\0\0mif1avifmiaf', 'latin1')],
     ['SVG', Buffer.from('<?xml version="1.0"?>\n<svg xmlns="x"></svg>')]
   ])('recognises %s', (_name, data) => expect(isImage(data)).toBe(true))
 
   it.each([
     ['nothing', ''],
     ['a web page', '<!doctype html><html><svg></svg></html>'],
-    ['JSON', '{"error":"x"}']
+    ['JSON', '{"error":"x"}'],
+    ['HEIC', '\0\0\0\x18ftypheic\0\0\0\0mif1heicmiaf']
   ])('does not take %s for an image', async (_name, body) => {
     expect(isImage(Buffer.from(body))).toBe(false)
     const url = 'https://example.com/a.png'
@@ -87,7 +90,7 @@ describe('images', () => {
   it('a failed address is not asked again until some minutes have passed or a refresh', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     const url = 'https://example.com/a.png'
-    const fetchBuf = vi.fn(async (): Promise<Buffer> => Promise.reject(new Error('HTTP 404')))
+    const fetchBuf = vi.fn(async (): Promise<Buffer> => Promise.reject(new HttpError('HTTP 404', url, 404)))
     const ask = (): Promise<unknown> => expect(resolveImage(dir, url, fetchBuf)).rejects.toThrow('HTTP 404')
     await ask()
     await ask()
@@ -98,6 +101,46 @@ describe('images', () => {
     forgetImageFailures()
     await ask()
     expect(fetchBuf).toHaveBeenCalledTimes(3)
+  })
+
+  it('a failure without an answer from the server is asked again after half a minute', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    const url = 'https://example.com/a.png'
+    const fetchBuf = vi.fn(async (): Promise<Buffer> => Promise.reject(new HttpError('timeout', url)))
+    const ask = (): Promise<unknown> => expect(resolveImage(dir, url, fetchBuf)).rejects.toThrow('timeout')
+    await ask()
+    vi.advanceTimersByTime(20_000)
+    await ask()
+    expect(fetchBuf).toHaveBeenCalledTimes(1)
+    vi.advanceTimersByTime(15_000)
+    await ask()
+    expect(fetchBuf).toHaveBeenCalledTimes(2)
+  })
+
+  it('an image that cannot be written is not downloaded again at once', async () => {
+    const file = join(dir, 'file')
+    writeFileSync(file, '')
+    const fetchBuf = vi.fn(async () => png)
+    for (let i = 0; i < 2; i++) await expect(resolveImage(file, 'https://example.com/a.png', fetchBuf)).rejects.toThrow()
+    expect(fetchBuf).toHaveBeenCalledTimes(1)
+  })
+
+  it('prefetch leaves a host that does not answer, and tries it again next time', async () => {
+    const down = Array.from({ length: 10 }, (_, i) => `https://down.test/${i}.png`)
+    const up = Array.from({ length: 10 }, (_, i) => `https://up.test/${i}.png`)
+    const fetchBuf = vi.fn(async (u: string): Promise<Buffer> => {
+      if (u.includes('down')) throw new HttpError('network error', u)
+      // answers in between: not a host that is down
+      if (/[13579]\.png/.test(u)) throw new HttpError('HTTP 404', u, 404)
+      return png
+    })
+    const progress = vi.fn()
+    expect(await prefetchImages(dir, [...down, ...up], fetchBuf, progress)).toEqual({ downloaded: 5, failed: 15 })
+    expect(fetchBuf.mock.calls.filter(([u]) => u.includes('down'))).toHaveLength(3)
+    expect(progress).toHaveBeenLastCalledWith(20, 20)
+    forgetImageFailures()
+    fetchBuf.mockImplementation(async () => png)
+    expect(await prefetchImages(dir, down, fetchBuf)).toEqual({ downloaded: 10, failed: 0 })
   })
 
   it('toImgUrl format', () => {

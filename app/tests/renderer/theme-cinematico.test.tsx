@@ -154,16 +154,15 @@ describe('element colours and names', () => {
 })
 
 describe('build error messages', () => {
-  it('maps raw errors to short messages', () => {
-    expect(buildErrorMessage('Could not update the build from Game8: timeout after 15000 ms for https://x')).toBe('Source unreachable')
-    expect(buildErrorMessage('Could not update the build from Game8: network error for https://x: boom')).toBe('Source unreachable')
-    expect(buildErrorMessage('Could not update the build from Game8: HTTP 404 for https://x')).toBe('Page not found on Game8')
-    expect(buildErrorMessage('Build not available on Game8')).toBe('Page not found on Game8')
-    expect(buildErrorMessage('Game8 page has no complete build section (layout changed?)')).toBe('Page format changed')
+  it('maps error codes to short messages', () => {
+    expect(buildErrorMessage('unreachable')).toBe('Source unreachable')
+    expect(buildErrorMessage('not-found')).toBe('Page not found on Game8')
+    expect(buildErrorMessage('layout')).toBe('Page format changed')
+    expect(buildErrorMessage('disabled')).toBe('Source disabled in Settings')
   })
   it('the box shows the short message, raw error only as tooltip', () => {
     const raw = 'Could not update the build from Game8: HTTP 404 for https://game8.co/x'
-    detail({ build: null, buildState: st({ state: 'error', error: raw }) })
+    detail({ build: null, buildState: st({ state: 'error', error: raw, errorCode: 'not-found' }) })
     const msg = screen.getByText('Page not found on Game8')
     expect(msg.getAttribute('title')).toBe(raw)
     expect(screen.queryByText(raw)).toBeNull()

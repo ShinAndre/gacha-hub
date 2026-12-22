@@ -27,7 +27,7 @@ export function BuildGate({
     <div className={classes.missing}>
       <Title>Build unavailable</Title>
       <p className={classes.reason} title={buildState.error}>
-        {buildErrorMessage(buildState.error)}
+        {buildErrorMessage(buildState.errorCode)}
       </p>
       {url && (
         <button type="button" className={classes.button} onClick={() => void window.hub.openExternal(url)}>

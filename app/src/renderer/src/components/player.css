@@ -240,6 +240,23 @@
     display: none;
   }
 }
+/* Near the lowest window the games keep a few rows, and the lower controls are reached by scrolling them. The
+   video keeps its size. */
+@media (max-height: 600px) {
+  .shell-side:has(> .player-video):has(> .player-sidebar[data-collapsed='false']) .sidebar {
+    min-height: 120px;
+    padding-block: 6px;
+  }
+  .shell-side > .player-video {
+    flex: none;
+  }
+  .shell-side > .player-video ~ .player-sidebar[data-collapsed='false'] {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+}
 
 /* collapsed */
 .player[data-collapsed='true'] {

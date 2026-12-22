@@ -160,7 +160,7 @@ describe('linkAccount', () => {
     )
     expect(r.data).toBeNull()
     await expect(readFile(join(dir, 'settings.json'))).rejects.toThrow()
-    await expect(readFile(join(dir, 'cache', 'hsr.account.json'))).rejects.toThrow()
+    await expect(readFile(join(dir, 'data', 'hsr.account.json'))).rejects.toThrow()
   })
   it('empty characters with existing cache -> saved, cache/uid/owned kept', async () => {
     const f = vi

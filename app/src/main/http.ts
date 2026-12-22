@@ -1,3 +1,5 @@
+import type { SourceErrorCode } from '../shared/types'
+
 export const USER_AGENT = 'GachaHub/0.1 (personal use)'
 
 export interface FetchOpts {
@@ -14,6 +16,15 @@ export class HttpError extends Error {
     this.url = url
     this.status = status
   }
+}
+
+/** No answer from the server: offline, unknown host, timeout. */
+export const isNetworkError = (e: unknown): boolean => e instanceof HttpError && e.status === undefined
+
+/** What went wrong with a source. Whatever is not a request error comes from reading the page. */
+export function sourceErrorCode(e: unknown): SourceErrorCode {
+  if (!(e instanceof HttpError)) return 'layout'
+  return e.status === 404 || e.status === 410 ? 'not-found' : 'unreachable'
 }
 
 // One tail promise per host: requests to the same host run one at a time.
@@ -136,6 +147,6 @@ export async function fetchJson<T>(url: string, opts?: FetchOpts): Promise<T> {
   try {
     return JSON.parse(text) as T
   } catch {
-    throw new HttpError(`invalid JSON from ${url}`, url)
+    throw new HttpError(`invalid JSON from ${url}`, url, 200)
   }
 }

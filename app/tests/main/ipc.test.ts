@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { openExternalChecked, safeEmit } from '../../src/main/ipc'
 
 describe('openExternalChecked', () => {
@@ -30,9 +30,10 @@ describe('safeEmit', () => {
   })
 })
 
-import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, readdir, rm, utimes, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { spawn } from 'node:child_process'
 import { z } from 'zod'
 import { createHandlers } from '../../src/main/ipc'
 import type { Provider } from '../../src/main/providers/types'
@@ -203,8 +204,12 @@ describe('image prefetch', () => {
     for (let i = 0; i < 5; i++) await h.clearCache()
     await vi.waitFor(async () => expect(await h.getImageProgress()).toEqual({ done: 90, total: 90 }), 5000)
     expect((await h.getSources()).map((s) => s.state.state)).toEqual(Array(11).fill('fresh'))
-    await h.clearCache()
-    expect(await readdir(dir)).toEqual([])
+    // the first may have begun before the last "Clear cache", which then asks for another
+    for (let i = 0; i < 2; i++) await h.refreshAll()
+    expect((await h.getSources()).map((s) => s.state.state)).toEqual(Array(11).fill('fresh'))
+    expect(await readdir(join(dir, 'data'))).toHaveLength(11)
+    // the images of that refresh
+    await vi.waitFor(async () => expect(await h.getImageProgress()).toEqual({ done: 90, total: 90 }), 5000)
     await rm(dir, { recursive: true, force: true })
   })
 
@@ -234,6 +239,111 @@ describe('setOwned', () => {
     await expect(h.setOwned('hsr', 5 as never, true)).rejects.toThrow()
     await rm(dir, { recursive: true, force: true })
   })
+})
+
+describe('setSource', () => {
+  it('two switches flipped together are both kept', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'gh-ipc-'))
+    const h = createHandlers({ userData: dir, getWindow: () => null, providers: [] }, async () => {})
+    await Promise.all([h.setSource('a', false), h.setSource('b', false), h.setSource('b', false)])
+    expect((await h.getSettings()).disabledProviders).toEqual(['a', 'b'])
+    expect((await h.setSource('a', true)).disabledProviders).toEqual(['b'])
+    await expect(h.setSource(5 as never, false)).rejects.toThrow()
+    await rm(dir, { recursive: true, force: true })
+  })
+})
+
+describe('data folder', () => {
+  const make = (dir: string): ReturnType<typeof createHandlers> =>
+    createHandlers({ userData: dir, getWindow: () => null, providers: [] }, async () => {})
+  let dir: string
+  beforeEach(async () => {
+    dir = await mkdtemp(join(tmpdir(), 'gh-ipc-'))
+    await mkdir(join(dir, 'Cache', 'Cache_Data'), { recursive: true })
+    await writeFile(join(dir, 'Cache', 'Cache_Data', 'data_0'), 'chromium')
+    await writeFile(join(dir, 'Cache', 'other.json'), 'chromium')
+  })
+  afterEach(() => rm(dir, { recursive: true, force: true }))
+  const old = (name: string): string => join(dir, 'Cache', name)
+  const now = (name: string): string => join(dir, 'data', name)
+
+  // On Windows the old "cache" folder and Chromium's "Cache" are the same one.
+  it.runIf(process.platform === 'win32')("takes our files out of Chromium's folder and leaves the rest", async () => {
+    await writeFile(old('hsr.characters.json'), 'one')
+    await writeFile(old('zzz.tier.x.json'), 'two')
+    make(dir)
+    expect((await readdir(join(dir, 'data'))).sort()).toEqual(['hsr.characters.json', 'zzz.tier.x.json'])
+    expect((await readdir(join(dir, 'Cache'))).sort()).toEqual(['Cache_Data', 'other.json'])
+    expect(await readFile(now('hsr.characters.json'), 'utf8')).toBe('one')
+  })
+
+  it.runIf(process.platform === 'win32')('goes on after an interruption and never puts an older file over a newer one', async () => {
+    await mkdir(join(dir, 'data'))
+    await writeFile(now('hsr.a.json'), 'moved')
+    await writeFile(old('hsr.b.json'), 'left')
+    await writeFile(old('hsr.c.json'), 'older')
+    await utimes(old('hsr.c.json'), 1, 1)
+    await writeFile(now('hsr.c.json'), 'newer')
+    make(dir)
+    const read = (): Promise<string[]> => Promise.all(['a', 'b', 'c'].map((n) => readFile(now(`hsr.${n}.json`), 'utf8')))
+    expect(await read()).toEqual(['moved', 'left', 'newer'])
+    make(dir)
+    expect(await read()).toEqual(['moved', 'left', 'newer'])
+    expect((await readdir(join(dir, 'Cache'))).sort()).toEqual(['Cache_Data', 'other.json'])
+  })
+
+  it('Clear cache removes data and images, never the folder of Chromium', async () => {
+    const h = make(dir)
+    for (const d of ['data', 'images']) {
+      await mkdir(join(dir, d))
+      await writeFile(join(dir, d, 'x'), 'x')
+    }
+    await h.clearCache()
+    expect(await readdir(dir)).toEqual(['Cache'])
+    expect((await readdir(join(dir, 'Cache'))).sort()).toEqual(['Cache_Data', 'other.json'])
+  })
+
+  it('keeps the answers about videos in it; Clear cache forgets them and still refreshes', async () => {
+    const fetchJson = vi.fn(async () => ({
+      author_name: 'a',
+      author_url: 'https://www.youtube.com/@a',
+      width: 200,
+      height: 113
+    }))
+    const fetched = vi.fn(async () => ({}))
+    const provider = { id: 'x', game: 'hsr', kind: 'tier', label: 'X', sourceUrl: 'https://x.test', schema: z.object({}), fetch: fetched }
+    const h = createHandlers(
+      { userData: dir, getWindow: () => null, providers: [provider as unknown as Provider<unknown>], fetchJson: fetchJson as never },
+      async () => {}
+    )
+    const facts = { author: 'a', authorUrl: 'https://www.youtube.com/@a', short: false }
+    expect(await h.checkVideo('AAAAAAAAAAA')).toEqual({ facts })
+    expect(await readdir(join(dir, 'data'))).toEqual(['youtube.videos.json'])
+    await h.checkVideo('AAAAAAAAAAA')
+    expect(fetchJson).toHaveBeenCalledTimes(1)
+    await h.clearCache()
+    await vi.waitFor(async () => expect(await readdir(join(dir, 'data'))).toEqual(['x.json']))
+    expect(fetched).toHaveBeenCalledTimes(1)
+    expect(await h.checkVideo('AAAAAAAAAAA')).toEqual({ facts })
+    expect(fetchJson).toHaveBeenCalledTimes(2)
+  })
+
+  it.runIf(process.platform === 'win32')('Clear cache still removes the images when the data cannot be, then reports it', async () => {
+    const h = make(dir)
+    await mkdir(join(dir, 'data', 'sub'), { recursive: true })
+    await mkdir(join(dir, 'images'))
+    // a program running in a folder keeps Windows from removing it
+    const p = spawn('powershell.exe', ['-NoProfile', '-Command', "'in';[Console]::In.ReadLine()"], { cwd: join(dir, 'data', 'sub') })
+    const closed = new Promise((r) => p.on('close', r))
+    await new Promise((r) => p.stdout.once('data', r))
+    try {
+      await expect(h.clearCache()).rejects.toThrow()
+      expect(await readdir(dir)).not.toContain('images')
+    } finally {
+      p.stdin.end('\n')
+      await closed
+    }
+  }, 20_000)
 })
 
 describe('disabled sources', () => {

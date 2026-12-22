@@ -179,7 +179,7 @@ describe.each(DARK)('%s views', (theme) => {
 
   it('build error: short reason, raw text only as tooltip, link to the source', () => {
     const raw = 'Could not update the build from Game8: HTTP 404 for https://game8.co/x'
-    render(element({ build: null, buildState: st({ state: 'error', error: raw }) }))
+    render(element({ build: null, buildState: st({ state: 'error', error: raw, errorCode: 'not-found' }) }))
     expect(screen.getByText('Build unavailable')).toBeTruthy()
     expect(screen.getByText('Page not found on Game8').getAttribute('title')).toBe(raw)
     expect(screen.queryByText(raw)).toBeNull()

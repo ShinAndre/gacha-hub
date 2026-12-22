@@ -79,7 +79,7 @@ describe('collezione CharacterDetail', () => {
 
   it('build null with error: "Build unavailable", short reason, raw error as tooltip, link to the source', () => {
     const raw = 'Could not update the build from Game8: HTTP 404 for https://game8.co/x'
-    detail({ build: null, buildState: st({ state: 'error', error: raw }) })
+    detail({ build: null, buildState: st({ state: 'error', error: raw, errorCode: 'not-found' }) })
     expect(screen.getByText('Build unavailable')).toBeTruthy()
     expect(screen.getByText('Page not found on Game8').getAttribute('title')).toBe(raw)
     expect(screen.queryByText(raw)).toBeNull()

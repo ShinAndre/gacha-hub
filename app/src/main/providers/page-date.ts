@@ -1,4 +1,5 @@
 import * as cheerio from 'cheerio'
+import type { Element } from 'domhandler'
 import { parseSourceDate } from '../../shared/freshness'
 
 type Json = Record<string, unknown>
@@ -14,6 +15,26 @@ function ldNodes(source: string): Json[] {
   } catch {
     return []
   }
+}
+
+/** Address without anchor and final slash: both lead to the same page. */
+function pageOf(address: string, base?: string): string {
+  try {
+    const u = new URL(address, base)
+    return `${u.origin}${u.pathname.replace(/\/+$/, '')}${u.search}`
+  } catch {
+    return address
+  }
+}
+
+/** Parts of the page that are not the article: comments, related articles, menus. */
+export function outsideArticle($: cheerio.CheerioAPI): cheerio.Cheerio<Element> {
+  const title = $('h1').first()
+  return (
+    $<Element, string>('aside, nav, footer, [id*="comment" i], [class*="comment" i], [class*="related" i]')
+      // some sites put such a class on the whole page
+      .filter((_, e) => $(e).find(title).length === 0 && !$(e).is('body'))
+  )
 }
 
 /** Address of the page a JSON-LD article is about, when it says so. */
@@ -35,7 +56,7 @@ export function readPageDate(html: string): string | undefined {
     .flatMap((s) => ldNodes($(s).text()))
     .filter((n) => {
       const address = ldAddress(n)
-      return !canonical || !address || address === canonical
+      return !canonical || !address || pageOf(address, canonical) === pageOf(canonical)
     })
   for (const type of [/(Article|Posting)$/, /Page$/]) {
     for (const n of nodes) {
@@ -43,11 +64,7 @@ export function readPageDate(html: string): string | undefined {
       if (date) return date
     }
   }
-  const title = $('h1').first()
-  $('aside, nav, footer, [id*="comment" i], [class*="comment" i], [class*="related" i]')
-    // some sites put such a class on the whole page
-    .filter((_, e) => $(e).find(title).length === 0 && !$(e).is('body'))
-    .remove()
+  outsideArticle($).remove()
   const declared =
     parseSourceDate($('meta[property="article:modified_time"]').attr('content')) ??
     parseSourceDate($('time[itemprop="dateModified"]').first().attr('datetime'))
