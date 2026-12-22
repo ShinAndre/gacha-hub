@@ -1,5 +1,7 @@
 # Gacha Hub: documento di progetto
 
+> **Language (user rule, 2026-12-22):** the app and everything in this repository is written in English only. This overrides any mention of Italian copy below. New theme ids are English: `astral` (Astrale), `jade` (Giada), `ruby` (Rubino).
+
 Data: 2026-12-15. Stato: in attesa di approvazione.
 
 ## 1. Intento

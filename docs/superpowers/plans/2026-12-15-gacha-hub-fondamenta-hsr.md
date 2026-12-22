@@ -21,7 +21,7 @@ Fuori da questo piano (piani successivi): ZZZ (fase 3), Arknights (fase 4), Endf
 - HTTP: User-Agent `GachaHub/0.1 (uso personale)`, timeout 15 s, 2 tentativi, al massimo una richiesta alla volta per host.
 - Prydwen: leggere solo le pagine HTML pubbliche. Niente `/page-data/` (risponde 410 di proposito).
 - Statistiche finali HSR: somma di `attributes` e `additions` di Mihomo, senza ricalcoli.
-- Copy dell'interfaccia in italiano. Campi mancanti: "non indicato dalla fonte". Nessun codice attivo: "Nessun codice attivo".
+- English only (user rule, 2026-12-22): UI copy, code, identifiers, comments, tests, docs and commit messages. Any Italian UI string quoted in the tasks below is implemented in English. Missing fields: "not listed by the source". No active codes: "No active codes".
 - Link di riscatto: `https://hsr.hoyoverse.com/gift?code=<CODE>`.
 - Temi: `cinematico` (Saira Condensed + Saira), `collezione` (Unbounded + Manrope), `tattico` (Chakra Petch + IBM Plex Sans). Riferimento visivo: `prototipo/stili/*.html`.
 - Immagini: all'avvio si scaricano in background tutte quelle mancanti (icone, carte, ritratti grandi), poi restano in cache. Decisione dell'utente.
