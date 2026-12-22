@@ -62,6 +62,7 @@ const REASONS: Record<MusicSource, string> = {
   youtube: 'No official playlist'
 }
 const MESSAGES = {
+  unreadable: 'The music folder cannot be read',
   none: 'No music for this game',
   files: 'These files cannot be played',
   blocked: 'YouTube does not allow this playlist here',
@@ -135,7 +136,14 @@ export function useMusic(
   const [on, setOnState] = useState(settings.enabled)
   const [volume, setVolumeState] = useState(settings.volume)
   const [collapsed, setCollapsed] = useState(false)
-  const [files, setFiles] = useState<{ key: string; tracks: LocalTrack[] } | null>(null)
+  const [files, setFiles] = useState<{
+    key: string
+    tracks: LocalTrack[]
+    /** the folder could not be read and no earlier list is known */
+    unreadable: boolean
+  } | null>(null)
+  /** last good list of each folder, for when it cannot be read */
+  const known = useRef<Record<string, LocalTrack[]>>({})
   // Positions are kept, so going back to a game finds them again. Local ones are per folder and by URL: the
   // list may change under the song. The index is only for when its file is gone.
   const [trackAt, setTrackAt] = useState<Record<string, { url: string; index: number }>>({})
@@ -159,7 +167,11 @@ export function useMusic(
   const tracks = loaded ? files.tracks : NO_TRACKS
   const playlists = OFFICIAL_PLAYLISTS[game] ?? NO_PLAYLISTS
   const available = { local: tracks.length > 0, youtube: playlists.length > 0 }
-  const source = loaded ? chooseSource(settings.source[game], available) : null
+  const unreadable = loaded && files.unreadable
+  const saved = settings.source[game]
+  // While the folder cannot be read, only an explicit choice of YouTube starts it instead of the files.
+  const source =
+    loaded && (!unreadable || saved === 'youtube') ? chooseSource(saved, available) : null
   const at = trackAt[filesKey]
   const found = tracks.findIndex((t) => t.url === at?.url)
   const trackIndex = found >= 0 ? found : Math.min(at?.index ?? 0, Math.max(0, tracks.length - 1))
@@ -189,17 +201,19 @@ export function useMusic(
     setStalled(false)
   }
 
-  // Local files: read again when the window gets the focus, the user may have added some.
+  // Local files: read again when the window gets the focus, the user may have added some. A read that fails
+  // changes nothing, and the next focus tries again.
   useEffect(() => {
     let alive = true
+    let latest = 0
     const read = async (): Promise<void> => {
+      const id = ++latest
       const list = await window.hub.listTracks(game).catch(() => null)
-      if (!alive) return
-      setFiles((cur) =>
-        cur?.key === filesKey && (!list || JSON.stringify(cur.tracks) === JSON.stringify(list))
-          ? cur
-          : { key: filesKey, tracks: list ?? NO_TRACKS }
-      )
+      if (!alive || id !== latest) return
+      if (list) known.current[filesKey] = list
+      const last = known.current[filesKey]
+      const next = { key: filesKey, tracks: last ?? NO_TRACKS, unreadable: !last }
+      setFiles((cur) => (JSON.stringify(cur) === JSON.stringify(next) ? cur : next))
     }
     const onFocus = (): void => void read()
     void read()
@@ -385,7 +399,9 @@ export function useMusic(
 
   const message =
     loaded && !source
-      ? MESSAGES.none
+      ? unreadable
+        ? MESSAGES.unreadable
+        : MESSAGES.none
       : ((failure === MESSAGES.offline && online ? null : failure) ??
         (stalled && waiting ? MESSAGES.stalled : null))
 
@@ -394,7 +410,7 @@ export function useMusic(
     source,
     reasons: loaded
       ? {
-          ...(available.local ? {} : { local: REASONS.local }),
+          ...(available.local ? {} : { local: unreadable ? MESSAGES.unreadable : REASONS.local }),
           ...(available.youtube ? {} : { youtube: REASONS.youtube })
         }
       : {},

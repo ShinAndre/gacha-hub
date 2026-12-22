@@ -142,8 +142,14 @@ const SOURCES: { id: MusicSource; label: string }[] = [
 /** Local / YouTube, why one of them cannot be picked, the playlists and what went wrong. */
 export function SourceRow({ player }: P): React.JSX.Element {
   const reasonId = useId()
+  const messageId = useId()
   const { source, reasons, playlists } = player
-  const reason = SOURCES.flatMap((s) => reasons[s.id] ?? []).join(' · ')
+  // a reason that is already the message is not written twice
+  const reason = SOURCES.flatMap((s) => reasons[s.id] ?? [])
+    .filter((r) => r !== player.message)
+    .join(' · ')
+  const describedBy = (r?: string): string | undefined =>
+    r && (r === player.message ? messageId : reasonId)
   return (
     <div className="player-sources">
       <div className="player-switch" role="group" aria-label="Music source">
@@ -153,7 +159,7 @@ export function SourceRow({ player }: P): React.JSX.Element {
             type="button"
             aria-pressed={source === s.id}
             disabled={!!reasons[s.id]}
-            aria-describedby={reasons[s.id] ? reasonId : undefined}
+            aria-describedby={describedBy(reasons[s.id])}
             title={reasons[s.id]}
             onClick={() => player.selectSource(s.id)}
           >
@@ -175,7 +181,7 @@ export function SourceRow({ player }: P): React.JSX.Element {
           ))}
         </select>
       )}
-      <p className="player-message" role="status">
+      <p id={messageId} className="player-message" role="status">
         {player.message}
       </p>
       {reason && (

@@ -15,34 +15,66 @@ const MIME: Record<string, string> = {
 }
 const mimeOf = (file: string): string | undefined => MIME[extname(file).toLowerCase()]
 
-/** Real path of an audio file inside `dir`; null for anything else, links that lead outside included. */
-export async function resolveTrack(dir: string, rel: string): Promise<string | null> {
+/** Like `resolveTrack`, but errors of the file system come through. */
+async function findTrack(dir: string, rel: string): Promise<string | null> {
   // The colon covers drive letters ("C:a.mp3") and alternate data streams.
   if (!rel || /[\0:]/.test(rel) || win32.isAbsolute(rel) || posix.isAbsolute(rel)) return null
   if (rel.split(/[\\/]/).includes('..') || !mimeOf(rel)) return null
-  try {
-    const root = await realpath(dir)
-    const file = await realpath(resolve(root, rel))
-    const inside = relative(root, file)
-    if (!inside || win32.isAbsolute(inside) || inside.split(sep)[0] === '..' || !mimeOf(file))
-      return null
-    return (await stat(file)).isFile() ? file : null
-  } catch {
+  const root = await realpath(dir)
+  const file = await realpath(resolve(root, rel))
+  const inside = relative(root, file)
+  if (!inside || win32.isAbsolute(inside) || inside.split(sep)[0] === '..' || !mimeOf(file))
     return null
+  return (await stat(file)).isFile() ? file : null
+}
+
+/** Real path of an audio file inside `dir`; null for anything else, links that lead outside included. */
+export async function resolveTrack(dir: string, rel: string): Promise<string | null> {
+  return findTrack(dir, rel).catch(() => null)
+}
+
+const isMissing = (e: unknown): boolean =>
+  ['ENOENT', 'ENOTDIR'].includes((e as NodeJS.ErrnoException).code ?? '')
+
+/** Music folders found since the start of the app. */
+const seenDirs = new Set<string>()
+/** Throws when `dir` cannot be read. One that was there before and is now missing is a drive that went away. */
+async function checkBase(dir: string): Promise<void> {
+  try {
+    await stat(dir)
+    seenDirs.add(dir)
+  } catch (e) {
+    if (!isMissing(e) || seenDirs.has(dir)) throw e
   }
 }
 
-/** Audio files of `<dir>/<game>/`, sorted by name. */
+/** Audio files of `<dir>/<game>/`, sorted by name. Throws when the folder is there but cannot be read. */
 export async function listLocalTracks(dir: string, game: GameId): Promise<LocalTrack[]> {
   let names: string[]
   try {
     names = await readdir(join(dir, game))
-  } catch {
+  } catch (e) {
+    if (!isMissing(e)) throw e
+    await checkBase(dir)
     return []
   }
-  const playable = await Promise.all(names.map((n) => resolveTrack(dir, `${game}/${n}`)))
+  seenDirs.add(dir)
+  let missing = false
+  const playable = await Promise.all(
+    names.map(async (n) => {
+      try {
+        return (await findTrack(dir, `${game}/${n}`)) !== null
+      } catch (e) {
+        // A file that is only busy stays in the list; `serveTrack` checks it again.
+        if (!isMissing(e)) return true
+        missing = true
+        return false
+      }
+    })
+  )
+  if (missing) await checkBase(dir)
   return names
-    .filter((_, i) => playable[i] !== null)
+    .filter((_, i) => playable[i])
     .sort((a, b) => a.localeCompare(b, 'en', { numeric: true, sensitivity: 'base' }))
     .map((n) => ({
       title: parse(n).name,

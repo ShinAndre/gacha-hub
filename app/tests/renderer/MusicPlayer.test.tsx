@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import type { GameId } from '../../src/shared/types'
 import type { LocalTrack } from '../../src/shared/music'
@@ -32,7 +32,9 @@ function Host({
   const [game, setGame] = useState<GameId>('hsr')
   const [look, setTheme] = useState(theme)
   const [settings, setSettings] = useState({ ...defaults, ...music })
-  controls = { setGame, setTheme, settings: () => settings }
+  useEffect(() => {
+    controls = { setGame, setTheme, settings: () => settings }
+  }, [settings])
   return (
     <MusicPlayer
       game={game}
@@ -502,11 +504,86 @@ describe('folder read again', () => {
     expect(src()).toBe(track('a').url)
   })
 
-  it('a failed read keeps the music', async () => {
+  const unreadable = (): void =>
+    void vi.mocked(window.hub.listTracks).mockRejectedValueOnce(new Error('EBUSY'))
+  const UNREADABLE = 'The music folder cannot be read'
+
+  it('a failed read keeps the song and the list; a later good one updates it', async () => {
     await mount({ enabled: true })
-    vi.mocked(window.hub.listTracks).mockRejectedValueOnce(new Error('x'))
+    const element = audio()
+    play.mockClear()
+    for (let i = 0; i < 2; i++) {
+      unreadable()
+      await reread()
+      expect(audio()).toBe(element)
+      expect(src()).toBe(track('a').url)
+      expect(button('Pause')).toBeTruthy()
+      expect(screen.queryByText(UNREADABLE)).toBeNull()
+    }
+    files = { hsr: [track('a'), track('a2'), track('b')] }
+    await reread()
+    expect(audio()).toBe(element)
+    expect(play).not.toHaveBeenCalled()
+    expect(pause).not.toHaveBeenCalled()
+    expect(saved).toEqual([])
+    await click('Next track')
+    expect(src()).toBe(track('a2').url)
+  })
+
+  it('the list of a game is also kept when coming back to it', async () => {
+    await mount()
+    await go('zzz')
+    unreadable()
+    await go('hsr')
+    expect(src()).toBe(track('a').url)
+  })
+
+  it.each([undefined, 'local'] as const)(
+    'first read fails, saved source %s: message, no YouTube, nothing saved, then the files',
+    async (source) => {
+      unreadable()
+      await mount({ enabled: true, source: source ? { hsr: source } : {} })
+      expect(screen.getAllByText(UNREADABLE)).toHaveLength(1)
+      expect(screen.queryByText('No files in this folder')).toBeNull()
+      expect(screen.queryByText('No music for this game')).toBeNull()
+      expect(button('Local').disabled).toBe(true)
+      const described = button('Local').getAttribute('aria-describedby')!
+      expect(document.getElementById(described)!.textContent).toBe(UNREADABLE)
+      expect(button('YouTube').disabled).toBe(false)
+      expect(frame()).toBeNull()
+      await reread()
+      expect(screen.queryByText(UNREADABLE)).toBeNull()
+      expect(src()).toBe(track('a').url)
+      expect(saved).toEqual([])
+    }
+  )
+
+  it('first read fails, then the folder turns out to be empty', async () => {
+    files = {}
+    unreadable()
+    await mount()
+    await reread()
+    expect(screen.queryByText(UNREADABLE)).toBeNull()
+    expect(screen.getByText('No files in this folder')).toBeTruthy()
+  })
+
+  it('YouTube, when it is the saved source, does not need the folder', async () => {
+    unreadable()
+    await mount({ source: { hsr: 'youtube' } })
+    expect(button('YouTube').getAttribute('aria-pressed')).toBe('true')
+    expect(button('Play').disabled).toBe(false)
+    expect(screen.getByText(UNREADABLE)).toBeTruthy()
+  })
+
+  it('a slow old failure does not undo a newer good read', async () => {
+    let reject: (e: Error) => void = () => {}
+    vi.mocked(window.hub.listTracks).mockReturnValueOnce(new Promise((_, r) => (reject = r)))
+    await mount()
     await reread()
     expect(src()).toBe(track('a').url)
+    await act(async () => reject(new Error('ETIMEDOUT')))
+    expect(src()).toBe(track('a').url)
+    expect(screen.queryByText(UNREADABLE)).toBeNull()
   })
 })
 
