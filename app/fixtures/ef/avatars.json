@@ -1,0 +1,306 @@
+{
+ "4": {
+  "StrId": "chr_0007_ikut",
+  "NameHash": "7503679737956618234",
+  "Rarity": 5,
+  "Element": "Pulse",
+  "Profession": "VANGUARD",
+  "WeaponType": "Sword"
+ },
+ "6": {
+  "StrId": "chr_0009_azrila",
+  "NameHash": "5028992047801557402",
+  "Rarity": 6,
+  "Element": "Fire",
+  "Profession": "DEFENDER",
+  "WeaponType": "Claymores"
+ },
+ "8": {
+  "StrId": "chr_0011_seraph",
+  "NameHash": "1803181259851624411",
+  "Rarity": 5,
+  "Element": "Cryst",
+  "Profession": "SUPPORTER",
+  "WeaponType": "Wand"
+ },
+ "10": {
+  "StrId": "chr_0004_pelica",
+  "NameHash": "7201533996830628902",
+  "Rarity": 5,
+  "Element": "Pulse",
+  "Profession": "CASTER",
+  "WeaponType": "Wand"
+ },
+ "11": {
+  "StrId": "chr_0012_avywen",
+  "NameHash": "5709646229592187150",
+  "Rarity": 5,
+  "Element": "Pulse",
+  "Profession": "ASSAULT",
+  "WeaponType": "Lance"
+ },
+ "12": {
+  "StrId": "chr_0013_aglina",
+  "NameHash": "5075663083436839087",
+  "Rarity": 6,
+  "Element": "Natural",
+  "Profession": "SUPPORTER",
+  "WeaponType": "Wand"
+ },
+ "13": {
+  "StrId": "chr_0005_chen",
+  "NameHash": "3128157701878862541",
+  "Rarity": 5,
+  "Element": "Physical",
+  "Profession": "GUARD",
+  "WeaponType": "Sword"
+ },
+ "14": {
+  "StrId": "chr_0006_wolfgd",
+  "NameHash": "-3531987865314967190",
+  "Rarity": 5,
+  "Element": "Fire",
+  "Profession": "CASTER",
+  "WeaponType": "Pistol"
+ },
+ "20": {
+  "StrId": "chr_0018_dapan",
+  "NameHash": "4641966554191326705",
+  "Rarity": 5,
+  "Element": "Physical",
+  "Profession": "ASSAULT",
+  "WeaponType": "Claymores"
+ },
+ "22": {
+  "StrId": "chr_0002_endminm",
+  "NameHash": "-7078064683023630592",
+  "Rarity": 6,
+  "Element": "Physical",
+  "Profession": "GUARD",
+  "WeaponType": "Sword"
+ },
+ "23": {
+  "StrId": "chr_0016_laevat",
+  "NameHash": "-7854629517048772793",
+  "Rarity": 6,
+  "Element": "Fire",
+  "Profession": "ASSAULT",
+  "WeaponType": "Sword"
+ },
+ "24": {
+  "StrId": "chr_0014_aurora",
+  "NameHash": "-6313235431437717749",
+  "Rarity": 5,
+  "Element": "Cryst",
+  "Profession": "DEFENDER",
+  "WeaponType": "Claymores"
+ },
+ "26": {
+  "StrId": "chr_0015_lifeng",
+  "NameHash": "-6840171208004431812",
+  "Rarity": 6,
+  "Element": "Physical",
+  "Profession": "GUARD",
+  "WeaponType": "Lance"
+ },
+ "27": {
+  "StrId": "chr_0017_yvonne",
+  "NameHash": "-8634541419450148796",
+  "Rarity": 6,
+  "Element": "Cryst",
+  "Profession": "ASSAULT",
+  "WeaponType": "Pistol"
+ },
+ "29": {
+  "StrId": "chr_0003_endminf",
+  "NameHash": "-2349442812164400839",
+  "Rarity": 6,
+  "Element": "Physical",
+  "Profession": "GUARD",
+  "WeaponType": "Sword"
+ },
+ "30": {
+  "StrId": "chr_0019_karin",
+  "NameHash": "-1652352317843725885",
+  "Rarity": 4,
+  "Element": "Fire",
+  "Profession": "VANGUARD",
+  "WeaponType": "Sword"
+ },
+ "31": {
+  "StrId": "chr_0021_whiten",
+  "NameHash": "-7359346505174141947",
+  "Rarity": 4,
+  "Element": "Cryst",
+  "Profession": "GUARD",
+  "WeaponType": "Lance"
+ },
+ "32": {
+  "StrId": "chr_0022_bounda",
+  "NameHash": "4120402758683380662",
+  "Rarity": 4,
+  "Element": "Natural",
+  "Profession": "CASTER",
+  "WeaponType": "Pistol"
+ },
+ "33": {
+  "StrId": "chr_0023_antal",
+  "NameHash": "2232202019045239793",
+  "Rarity": 4,
+  "Element": "Pulse",
+  "Profession": "SUPPORTER",
+  "WeaponType": "Wand"
+ },
+ "35": {
+  "StrId": "chr_0020_meurs",
+  "NameHash": "-494400192924640152",
+  "Rarity": 4,
+  "Element": "Physical",
+  "Profession": "DEFENDER",
+  "WeaponType": "Claymores"
+ },
+ "38": {
+  "StrId": "chr_9000_endmin",
+  "NameHash": "-7421751997530373346",
+  "Rarity": 6,
+  "Element": "Physical",
+  "Profession": "GUARD",
+  "WeaponType": "Sword"
+ },
+ "40": {
+  "StrId": "chr_0024_deepfin",
+  "NameHash": "4730225086587248930",
+  "Rarity": 5,
+  "Element": "Cryst",
+  "Profession": "VANGUARD",
+  "WeaponType": "Sword"
+ },
+ "41": {
+  "StrId": "chr_0028_wulfa",
+  "NameHash": "7395048666191119127",
+  "Rarity": 6,
+  "Element": "Physical",
+  "Profession": "GUARD",
+  "WeaponType": "Sword"
+ },
+ "42": {
+  "StrId": "chr_0026_lastrite",
+  "NameHash": "2211452327399978399",
+  "Rarity": 6,
+  "Element": "Cryst",
+  "Profession": "ASSAULT",
+  "WeaponType": "Claymores"
+ },
+ "43": {
+  "StrId": "chr_0029_pograni",
+  "NameHash": "8750064674695776697",
+  "Rarity": 6,
+  "Element": "Physical",
+  "Profession": "VANGUARD",
+  "WeaponType": "Sword"
+ },
+ "44": {
+  "StrId": "chr_0025_ardelia",
+  "NameHash": "-5102726507612351418",
+  "Rarity": 6,
+  "Element": "Natural",
+  "Profession": "SUPPORTER",
+  "WeaponType": "Wand"
+ },
+ "45": {
+  "StrId": "chr_0027_tangtang",
+  "NameHash": "-558922159116356568",
+  "Rarity": 6,
+  "Element": "Cryst",
+  "Profession": "CASTER",
+  "WeaponType": "Pistol"
+ },
+ "46": {
+  "StrId": "chr_0030_zhuangfy",
+  "NameHash": "-5918768875146078054",
+  "Rarity": 6,
+  "Element": "Pulse",
+  "Profession": "ASSAULT",
+  "WeaponType": "Wand"
+ },
+ "47": {
+  "StrId": "chr_0031_mifu",
+  "NameHash": "-2122629787715908989",
+  "Rarity": 6,
+  "Element": "Physical",
+  "Profession": "GUARD",
+  "WeaponType": "Claymores"
+ },
+ "48": {
+  "StrId": "chr_0032_lizhiyan",
+  "NameHash": "-5910021664696362410",
+  "Rarity": 6,
+  "Element": "Natural",
+  "Profession": "CASTER",
+  "WeaponType": "Wand"
+ },
+ "49": {
+  "StrId": "chr_0033_camille",
+  "NameHash": "6825636278913292360",
+  "Rarity": 6,
+  "Element": "Fire",
+  "Profession": "VANGUARD",
+  "WeaponType": "Lance"
+ },
+ "51": {
+  "StrId": "chr_0034_typhoea",
+  "NameHash": "-7807076813570257721",
+  "Rarity": 6,
+  "Element": "Natural",
+  "Profession": "ASSAULT",
+  "WeaponType": "Wand"
+ },
+ "52": {
+  "StrId": "chr_0038_purrche",
+  "NameHash": "3230859928664315327",
+  "Rarity": 5,
+  "Element": "Physical",
+  "Profession": "DEFENDER",
+  "WeaponType": "Sword"
+ },
+ "53": {
+  "StrId": "chr_0035_liino",
+  "NameHash": "8435397734209900903",
+  "Rarity": 6,
+  "Element": "Pulse",
+  "Profession": "SUPPORTER",
+  "WeaponType": "Lance"
+ },
+ "54": {
+  "StrId": "chr_0036_jsspsi",
+  "NameHash": "7549422073270614678",
+  "Rarity": 6,
+  "Element": "Cryst",
+  "Profession": "SUPPORTER",
+  "WeaponType": "Claymores"
+ },
+ "56": {
+  "StrId": "chr_0037_minghe",
+  "NameHash": "129836484579546347",
+  "Rarity": 6,
+  "Element": "Pulse",
+  "Profession": "GUARD",
+  "WeaponType": "Sword"
+ },
+ "58": {
+  "StrId": "chr_0040_sweetpie",
+  "NameHash": "7727970671650033863",
+  "Rarity": 6,
+  "Element": "Natural",
+  "Profession": "VANGUARD",
+  "WeaponType": "Lance"
+ },
+ "60": {
+  "StrId": "chr_0039_mimino",
+  "NameHash": "-5765838406667618860",
+  "Rarity": 5,
+  "Element": "Physical",
+  "Profession": "SUPPORTER",
+  "WeaponType": "Pistol"
+ }
+}

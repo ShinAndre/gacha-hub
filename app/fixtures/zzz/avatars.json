@@ -1,0 +1,656 @@
+{
+ "1011": {
+  "Name": "Avatar_Female_Size02_Anbi",
+  "Rarity": 3,
+  "ProfessionType": "Stun",
+  "ElementTypes": [
+   "Elec"
+  ],
+  "Image": "/ui/zzz/IconRole01.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle01.png"
+ },
+ "1021": {
+  "Name": "Avatar_Female_Size01_Tsubaki",
+  "Rarity": 4,
+  "ProfessionType": "Attack",
+  "ElementTypes": [
+   "Physics"
+  ],
+  "Image": "/ui/zzz/IconRole11.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle11.png"
+ },
+ "1031": {
+  "Name": "Avatar_Female_Size02_Nostradamus",
+  "Rarity": 3,
+  "ProfessionType": "Support",
+  "ElementTypes": [
+   "Ether"
+  ],
+  "Image": "/ui/zzz/IconRole12.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle12.png"
+ },
+ "1041": {
+  "Name": "Avatar_Female_Size02_Longinus",
+  "Rarity": 4,
+  "ProfessionType": "Attack",
+  "ElementTypes": [
+   "Fire"
+  ],
+  "Image": "/ui/zzz/IconRole05.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle05.png"
+ },
+ "1051": {
+  "Name": "Avatar_Female_Size03_Yidhari",
+  "Rarity": 4,
+  "ProfessionType": "Rupture",
+  "ElementTypes": [
+   "Ice"
+  ],
+  "Image": "/ui/zzz/IconRole52.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle52.png"
+ },
+ "1061": {
+  "Name": "Avatar_Female_Size01_Corin",
+  "Rarity": 3,
+  "ProfessionType": "Attack",
+  "ElementTypes": [
+   "Physics"
+  ],
+  "Image": "/ui/zzz/IconRole09.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle09.png"
+ },
+ "1071": {
+  "Name": "Avatar_Female_Size03_Caesar",
+  "Rarity": 4,
+  "ProfessionType": "Defense",
+  "ElementTypes": [
+   "Physics"
+  ],
+  "Image": "/ui/zzz/IconRole25.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle25.png"
+ },
+ "1081": {
+  "Name": "Avatar_Male_Size03_Billy",
+  "Rarity": 3,
+  "ProfessionType": "Attack",
+  "ElementTypes": [
+   "Physics"
+  ],
+  "Image": "/ui/zzz/IconRole10.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle10.png"
+ },
+ "1091": {
+  "Name": "Avatar_Female_Size02_Unagi",
+  "Rarity": 4,
+  "ProfessionType": "Anomaly",
+  "ElementTypes": [
+   "FireFrost",
+   "Ice"
+  ],
+  "Image": "/ui/zzz/IconRole13.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle13.png"
+ },
+ "1101": {
+  "Name": "Avatar_Female_Size01_OokumaMari",
+  "Rarity": 4,
+  "ProfessionType": "Stun",
+  "ElementTypes": [
+   "Fire"
+  ],
+  "Image": "/ui/zzz/IconRole14.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle14.png"
+ },
+ "1111": {
+  "Name": "Avatar_Male_Size03_Anton",
+  "Rarity": 3,
+  "ProfessionType": "Attack",
+  "ElementTypes": [
+   "Elec"
+  ],
+  "Image": "/ui/zzz/IconRole15.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle15.png"
+ },
+ "1121": {
+  "Name": "Avatar_Male_Size03_Ben",
+  "Rarity": 3,
+  "ProfessionType": "Defense",
+  "ElementTypes": [
+   "Fire"
+  ],
+  "Image": "/ui/zzz/IconRole16.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle16.png"
+ },
+ "1131": {
+  "Name": "Avatar_Female_Size01_Aokaku",
+  "Rarity": 3,
+  "ProfessionType": "Support",
+  "ElementTypes": [
+   "Ice"
+  ],
+  "Image": "/ui/zzz/IconRole17.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle17.png"
+ },
+ "1141": {
+  "Name": "Avatar_Male_Size03_Lycaon",
+  "Rarity": 4,
+  "ProfessionType": "Stun",
+  "ElementTypes": [
+   "Ice"
+  ],
+  "Image": "/ui/zzz/IconRole18.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle18.png"
+ },
+ "1151": {
+  "Name": "Avatar_Female_Size01_Lucy",
+  "Rarity": 3,
+  "ProfessionType": "Support",
+  "ElementTypes": [
+   "Fire"
+  ],
+  "Image": "/ui/zzz/IconRole27.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle27.png"
+ },
+ "1161": {
+  "Name": "Avatar_Male_Size02_Lighter",
+  "Rarity": 4,
+  "ProfessionType": "Stun",
+  "ElementTypes": [
+   "Fire"
+  ],
+  "Image": "/ui/zzz/IconRole26.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle26.png"
+ },
+ "1171": {
+  "Name": "Avatar_Female_Size02_Burnice",
+  "Rarity": 4,
+  "ProfessionType": "Anomaly",
+  "ElementTypes": [
+   "Fire"
+  ],
+  "Image": "/ui/zzz/IconRole32.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle32.png"
+ },
+ "1181": {
+  "Name": "Avatar_Female_Size03_Lisa",
+  "Rarity": 4,
+  "ProfessionType": "Anomaly",
+  "ElementTypes": [
+   "Elec"
+  ],
+  "Image": "/ui/zzz/IconRole20.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle20.png"
+ },
+ "1191": {
+  "Name": "Avatar_Female_Size02_Ellen",
+  "Rarity": 4,
+  "ProfessionType": "Attack",
+  "ElementTypes": [
+   "Ice"
+  ],
+  "Image": "/ui/zzz/IconRole21.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle21.png"
+ },
+ "1201": {
+  "Name": "Avatar_Male_Size01_Harumasa",
+  "Rarity": 4,
+  "ProfessionType": "Attack",
+  "ElementTypes": [
+   "Elec"
+  ],
+  "Image": "/ui/zzz/IconRole35.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle35.png"
+ },
+ "1211": {
+  "Name": "Avatar_Female_Size03_Rina",
+  "Rarity": 4,
+  "ProfessionType": "Support",
+  "ElementTypes": [
+   "Elec"
+  ],
+  "Image": "/ui/zzz/IconRole22.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle22.png"
+ },
+ "1221": {
+  "Name": "Avatar_Female_Size03_Yanagi",
+  "Rarity": 4,
+  "ProfessionType": "Anomaly",
+  "ElementTypes": [
+   "Elec"
+  ],
+  "Image": "/ui/zzz/IconRole31.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle31.png"
+ },
+ "1241": {
+  "Name": "Avatar_Female_Size03_ZhuYuan",
+  "Rarity": 4,
+  "ProfessionType": "Attack",
+  "ElementTypes": [
+   "Ether"
+  ],
+  "Image": "/ui/zzz/IconRole23.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle23.png"
+ },
+ "1251": {
+  "Name": "Avatar_Female_Size01_QingYi",
+  "Rarity": 4,
+  "ProfessionType": "Stun",
+  "ElementTypes": [
+   "Elec"
+  ],
+  "Image": "/ui/zzz/IconRole29.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle29.png"
+ },
+ "1261": {
+  "Name": "Avatar_Female_Size03_JaneDoe",
+  "Rarity": 4,
+  "ProfessionType": "Anomaly",
+  "ElementTypes": [
+   "Physics"
+  ],
+  "Image": "/ui/zzz/IconRole24.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle24.png"
+ },
+ "1271": {
+  "Name": "Avatar_Male_Size01_Seth",
+  "Rarity": 3,
+  "ProfessionType": "Defense",
+  "ElementTypes": [
+   "Elec"
+  ],
+  "Image": "/ui/zzz/IconRole30.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle30.png"
+ },
+ "1281": {
+  "Name": "Avatar_Female_Size01_Clara",
+  "Rarity": 3,
+  "ProfessionType": "Anomaly",
+  "ElementTypes": [
+   "Physics"
+  ],
+  "Image": "/ui/zzz/IconRole28.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle28.png"
+ },
+ "1291": {
+  "Name": "Avatar_Male_Size02_HugoVlad",
+  "Rarity": 4,
+  "ProfessionType": "Attack",
+  "ElementTypes": [
+   "Ice"
+  ],
+  "Image": "/ui/zzz/IconRole42.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle42.png"
+ },
+ "1301": {
+  "Name": "Avatar_Female_Size02_Brujas",
+  "Rarity": 4,
+  "ProfessionType": "Attack",
+  "ElementTypes": [
+   "Fire"
+  ],
+  "Image": "/ui/zzz/IconRole49.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle49.png"
+ },
+ "1311": {
+  "Name": "Avatar_Female_Size03_Astra",
+  "Rarity": 4,
+  "ProfessionType": "Support",
+  "ElementTypes": [
+   "Ether"
+  ],
+  "Image": "/ui/zzz/IconRole36.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle36.png"
+ },
+ "1321": {
+  "Name": "Avatar_Female_Size03_Evelyn",
+  "Rarity": 4,
+  "ProfessionType": "Attack",
+  "ElementTypes": [
+   "Fire"
+  ],
+  "Image": "/ui/zzz/IconRole37.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle37.png"
+ },
+ "1331": {
+  "Name": "Avatar_Female_Size02_Vivian",
+  "Rarity": 4,
+  "ProfessionType": "Anomaly",
+  "ElementTypes": [
+   "Ether"
+  ],
+  "Image": "/ui/zzz/IconRole41.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle41.png"
+ },
+ "1341": {
+  "Name": "Avatar_Female_Size00_XiaoZhao",
+  "Rarity": 4,
+  "ProfessionType": "Defense",
+  "ElementTypes": [
+   "Ice"
+  ],
+  "Image": "/ui/zzz/IconRole56.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle56.png"
+ },
+ "1351": {
+  "Name": "Avatar_Female_Size03_Pulchra",
+  "Rarity": 3,
+  "ProfessionType": "Stun",
+  "ElementTypes": [
+   "Physics"
+  ],
+  "Image": "/ui/zzz/IconRole38.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle38.png"
+ },
+ "1361": {
+  "Name": "Avatar_Female_Size03_Trigger",
+  "Rarity": 4,
+  "ProfessionType": "Stun",
+  "ElementTypes": [
+   "Elec"
+  ],
+  "Image": "/ui/zzz/IconRole39.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle39.png"
+ },
+ "1371": {
+  "Name": "Avatar_Female_Size03_YiXuan",
+  "Rarity": 4,
+  "ProfessionType": "Rupture",
+  "ElementTypes": [
+   "AuricEther",
+   "Ether"
+  ],
+  "Image": "/ui/zzz/IconRole44.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle44.png"
+ },
+ "1381": {
+  "Name": "Avatar_Female_Size02_SilverAnby",
+  "Rarity": 4,
+  "ProfessionType": "Attack",
+  "ElementTypes": [
+   "Elec"
+  ],
+  "Image": "/ui/zzz/IconRole40.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle40.png"
+ },
+ "1391": {
+  "Name": "Avatar_Female_Size01_Jufufu",
+  "Rarity": 4,
+  "ProfessionType": "Stun",
+  "ElementTypes": [
+   "Fire"
+  ],
+  "Image": "/ui/zzz/IconRole43.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle43.png"
+ },
+ "1401": {
+  "Name": "Avatar_Female_Size02_Alice",
+  "Rarity": 4,
+  "ProfessionType": "Anomaly",
+  "ElementTypes": [
+   "Physics"
+  ],
+  "Image": "/ui/zzz/IconRole46.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle46.png"
+ },
+ "1411": {
+  "Name": "Avatar_Female_Size02_Yuzuha",
+  "Rarity": 4,
+  "ProfessionType": "Support",
+  "ElementTypes": [
+   "Physics"
+  ],
+  "Image": "/ui/zzz/IconRole47.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle47.png"
+ },
+ "1421": {
+  "Name": "Avatar_Male_Size03_PanYinhu",
+  "Rarity": 3,
+  "ProfessionType": "Defense",
+  "ElementTypes": [
+   "Physics"
+  ],
+  "Image": "/ui/zzz/IconRole45.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle45.png"
+ },
+ "1431": {
+  "Name": "Avatar_Female_Size02_Zhenzhen",
+  "Rarity": 4,
+  "ProfessionType": "Attack",
+  "ElementTypes": [
+   "ZhenZhenAssault",
+   "Physics"
+  ],
+  "Image": "/ui/zzz/IconRole55.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle55.png"
+ },
+ "1441": {
+  "Name": "Avatar_Male_Size03_Norano",
+  "Rarity": 3,
+  "ProfessionType": "Rupture",
+  "ElementTypes": [
+   "Fire"
+  ],
+  "Image": "/ui/zzz/IconRole51.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle51.png"
+ },
+ "1451": {
+  "Name": "Avatar_Female_Size02_Lucia",
+  "Rarity": 4,
+  "ProfessionType": "Support",
+  "ElementTypes": [
+   "Ether"
+  ],
+  "Image": "/ui/zzz/IconRole50.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle50.png"
+ },
+ "1461": {
+  "Name": "Avatar_Female_Size02_Seed",
+  "Rarity": 4,
+  "ProfessionType": "Attack",
+  "ElementTypes": [
+   "Elec"
+  ],
+  "Image": "/ui/zzz/IconRole48.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle48.png"
+ },
+ "1471": {
+  "Name": "Avatar_Male_Size03_BanYue",
+  "Rarity": 4,
+  "ProfessionType": "Rupture",
+  "ElementTypes": [
+   "Fire"
+  ],
+  "Image": "/ui/zzz/IconRole53.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle53.png"
+ },
+ "1481": {
+  "Name": "Avatar_Female_Size01_Azural",
+  "Rarity": 4,
+  "ProfessionType": "Stun",
+  "ElementTypes": [
+   "Physics"
+  ],
+  "Image": "/ui/zzz/IconRole54.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle54.png"
+ },
+ "1491": {
+  "Name": "Avatar_Female_Size01_Summer",
+  "Rarity": 4,
+  "ProfessionType": "Support",
+  "ElementTypes": [
+   "Physics"
+  ],
+  "Image": "/ui/zzz/IconRole58.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle58.png"
+ },
+ "1501": {
+  "Name": "Avatar_Female_Size01_Aria",
+  "Rarity": 4,
+  "ProfessionType": "Anomaly",
+  "ElementTypes": [
+   "Ether"
+  ],
+  "Image": "/ui/zzz/IconRole57.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle57.png"
+ },
+ "1511": {
+  "Name": "Avatar_Female_Size01_NangongYu",
+  "Rarity": 4,
+  "ProfessionType": "Stun",
+  "ElementTypes": [
+   "Ether"
+  ],
+  "Image": "/ui/zzz/IconRole59.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle59.png"
+ },
+ "1521": {
+  "Name": "Avatar_Female_Size02_Cissia",
+  "Rarity": 4,
+  "ProfessionType": "Attack",
+  "ElementTypes": [
+   "Elec"
+  ],
+  "Image": "/ui/zzz/IconRole60.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle60.png"
+ },
+ "1531": {
+  "Name": "Avatar_Male_Size03_SPBilly",
+  "Rarity": 4,
+  "ProfessionType": "Rupture",
+  "ElementTypes": [
+   "Physics"
+  ],
+  "Image": "/ui/zzz/IconRole62.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle62.png"
+ },
+ "1541": {
+  "Name": "Avatar_Female_Size03_Promeia",
+  "Rarity": 4,
+  "ProfessionType": "Anomaly",
+  "ElementTypes": [
+   "Ice"
+  ],
+  "Image": "/ui/zzz/IconRole61.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle61.png"
+ },
+ "1551": {
+  "Name": "Avatar_Male_Size03_Pyrois",
+  "Rarity": 4,
+  "ProfessionType": "Attack",
+  "ElementTypes": [
+   "Ether"
+  ],
+  "Image": "/ui/zzz/IconRole63.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle63.png"
+ },
+ "1561": {
+  "Name": "Avatar_Female_Size03_Velina",
+  "Rarity": 4,
+  "ProfessionType": "Anomaly",
+  "ElementTypes": [
+   "Wind"
+  ],
+  "Image": "/ui/zzz/IconRole64.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle64.png"
+ },
+ "1571": {
+  "Name": "Avatar_Female_Size01_Norma",
+  "Rarity": 4,
+  "ProfessionType": "Stun",
+  "ElementTypes": [
+   "Fire"
+  ],
+  "Image": "/ui/zzz/IconRole65.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle65.png"
+ },
+ "1581": {
+  "Name": "Avatar_Female_Size02_Remielle",
+  "Rarity": 4,
+  "ProfessionType": "Anomaly",
+  "ElementTypes": [
+   "Lumen"
+  ],
+  "Image": "/ui/zzz/IconRole67.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle67.png"
+ },
+ "1591": {
+  "Name": "Avatar_Female_Size03_Sigrid",
+  "Rarity": 4,
+  "ProfessionType": "Attack",
+  "ElementTypes": [
+   "Ice"
+  ],
+  "Image": "/ui/zzz/IconRole66.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle66.png"
+ },
+ "1601": {
+  "Name": "Avatar_Female_Size03_Sunbringer",
+  "Rarity": 4,
+  "ProfessionType": "Armorer",
+  "ElementTypes": [
+   "GenesisFlare",
+   "Fire"
+  ],
+  "Image": "/ui/zzz/IconRole1601.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle1601.png"
+ },
+ "1611": {
+  "Name": "Avatar_Female_Size02_Claret",
+  "Rarity": 4,
+  "ProfessionType": "Armorer",
+  "ElementTypes": [
+   "Elec"
+  ],
+  "Image": "/ui/zzz/IconRole1611.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle1611.png"
+ },
+ "1621": {
+  "Name": "Avatar_Female_Size01_Pryce",
+  "Rarity": 4,
+  "ProfessionType": "Stun",
+  "ElementTypes": [
+   "Wind"
+  ],
+  "Image": "/ui/zzz/IconRole68.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle68.png"
+ },
+ "1631": {
+  "Name": "Avatar_Male_Size03_Severian",
+  "Rarity": 4,
+  "ProfessionType": "Attack",
+  "ElementTypes": [
+   "Wind"
+  ],
+  "Image": "/ui/zzz/IconRole1631.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle1631.png"
+ },
+ "1641": {
+  "Name": "Avatar_Female_Size02_Pheony",
+  "Rarity": 4,
+  "ProfessionType": "Anomaly",
+  "ElementTypes": [
+   "Fire"
+  ],
+  "Image": "/ui/zzz/IconRole1641.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle1641.png"
+ },
+ "1651": {
+  "Name": "Avatar_Female_Size03_Kafka",
+  "Rarity": 4,
+  "ProfessionType": "Anomaly",
+  "ElementTypes": [
+   "Elec"
+  ],
+  "Image": "/ui/zzz/IconRole1651.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle1651.png"
+ },
+ "1661": {
+  "Name": "Avatar_Female_Size02_Robin",
+  "Rarity": 4,
+  "ProfessionType": "Defense",
+  "ElementTypes": [
+   "Ether"
+  ],
+  "Image": "/ui/zzz/IconRole1661.png",
+  "CircleIcon": "/ui/zzz/IconRoleCircle1661.png"
+ }
+}

@@ -175,7 +175,7 @@ describe('shell', () => {
 
   it('unimplemented game shows "Coming soon"', async () => {
     await mount()
-    fireEvent.click(screen.getByRole('button', { name: /Endfield/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Silver Palace/ }))
     expect(await screen.findByText('Coming soon')).toBeTruthy()
   })
 
@@ -349,7 +349,7 @@ describe('theme picker', () => {
   })
 
   it.each([
-    ['another page opens', () => fireEvent.click(screen.getByRole('button', { name: /Endfield/ }))],
+    ['another page opens', () => fireEvent.click(screen.getByRole('button', { name: /Silver Palace/ }))],
     ['the window closes', () => fireEvent(window, new Event('pagehide'))]
   ])('saves when %s', async (_name, leave) => {
     const { hub, pick } = await open()
@@ -413,7 +413,7 @@ describe('a change that cannot be saved', () => {
 
   it('the game opened and the music settings say so too', async () => {
     const hub = await failing()
-    fireEvent.click(screen.getByRole('button', { name: /Endfield/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Silver Palace/ }))
     expect(await screen.findByRole('alert')).toBeTruthy()
     expect(screen.getByText('Coming soon')).toBeTruthy()
     hub.setSettings.mockResolvedValue(baseSettings)
