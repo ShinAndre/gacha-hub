@@ -32,12 +32,15 @@ interface Opts {
   progress?: { done: number; total: number } | null
 }
 
+// The type of the hub is the set of mocks itself.
+// eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 async function mount(o: Opts = {}) {
   vi.resetModules()
   const settings = { ...baseSettings, ...o.settings }
   const hub = {
     getSettings: vi.fn(async () => settings),
     setSettings: vi.fn(async (p: Partial<Settings>) => ({ ...settings, ...p })),
+    setOwned: vi.fn(async (g: string, id: string, owned: boolean) => ({ ...settings, owned: { [g]: owned ? [id] : [] } })),
     refreshAll: vi.fn(async () => {}),
     getSources: vi.fn(async () => o.snapshot ?? [{ state: src({}), data: chars }]),
     onSource: vi.fn(() => () => {}),
@@ -74,7 +77,7 @@ describe('shell', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
     fireEvent.click(await screen.findByRole('radio', { name: 'Tactical' }))
     await waitFor(() => expect(document.documentElement.dataset.theme).toBe('tattico'))
-    expect(hub.setSettings).toHaveBeenCalledWith({ theme: 'tattico' })
+    await waitFor(() => expect(hub.setSettings).toHaveBeenCalledWith({ theme: 'tattico' }))
   })
 
   it('the theme picker is one radio group with a swatch in the colours of each theme', async () => {
@@ -214,6 +217,122 @@ describe('settings', () => {
     confirm.mockReturnValue(true)
     fireEvent.click(screen.getByRole('button', { name: 'Clear cache' }))
     await waitFor(() => expect(hub.clearCache).toHaveBeenCalled())
+  })
+})
+
+describe('theme picker', () => {
+  const open = async (o: Opts = {}): Promise<{ hub: Awaited<ReturnType<typeof mount>>; pick: (name: string) => void }> => {
+    const hub = await mount(o)
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    await screen.findByRole('radiogroup', { name: 'Theme' })
+    return { hub, pick: (name) => fireEvent.click(screen.getByRole('radio', { name })) }
+  }
+  const shown = (): string | undefined => document.documentElement.dataset.theme
+
+  it('previews every theme passed and saves only the last one', async () => {
+    const { hub, pick } = await open()
+    for (const [name, id] of [['Collection', 'collezione'], ['Tactical', 'tattico'], ['Ruby', 'ruby']]) {
+      pick(name)
+      expect(shown()).toBe(id)
+    }
+    expect(hub.setSettings).not.toHaveBeenCalled()
+    await waitFor(() => expect(hub.setSettings).toHaveBeenCalled())
+    expect(hub.setSettings.mock.calls).toEqual([[{ theme: 'ruby' }]])
+    expect(shown()).toBe('ruby')
+  })
+
+  it('saves at once when the focus leaves the group, not when it moves inside it', async () => {
+    const { hub, pick } = await open()
+    pick('Ruby')
+    const ruby = screen.getByRole('radio', { name: 'Ruby' })
+    fireEvent.blur(ruby, { relatedTarget: screen.getByRole('radio', { name: 'Tactical' }) })
+    expect(hub.setSettings).not.toHaveBeenCalled()
+    fireEvent.blur(ruby, { relatedTarget: screen.getByRole('button', { name: 'Clear cache' }) })
+    expect(hub.setSettings).toHaveBeenCalledWith({ theme: 'ruby' })
+  })
+
+  it.each([
+    ['another page opens', () => fireEvent.click(screen.getByRole('button', { name: /Endfield/ }))],
+    ['the window closes', () => fireEvent(window, new Event('pagehide'))]
+  ])('saves when %s', async (_name, leave) => {
+    const { hub, pick } = await open()
+    pick('Ruby')
+    leave()
+    expect(hub.setSettings).toHaveBeenCalledWith({ theme: 'ruby' })
+  })
+
+  it('goes back to the saved theme when saving fails', async () => {
+    const { hub, pick } = await open()
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    hub.setSettings.mockRejectedValue(new Error('disk full'))
+    pick('Ruby')
+    expect((await screen.findByRole('alert')).textContent).toBe('Your last change could not be saved.')
+    expect(shown()).toBe('cinematico')
+    expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Cinematic' }).checked).toBe(true)
+    vi.restoreAllMocks()
+  })
+})
+
+describe('a change that cannot be saved', () => {
+  const failing = async (o: Opts = {}): Promise<Awaited<ReturnType<typeof mount>>> => {
+    const hub = await mount(o)
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    hub.setSettings.mockRejectedValue(new Error('disk full'))
+    hub.setOwned.mockRejectedValue(new Error('disk full'))
+    return hub
+  }
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('a source switch goes back, without refreshing; the message leaves with the next good save', async () => {
+    const hub = await failing({ settings: { disabledProviders: ['hsr.tier.game8'] } })
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    const box = await screen.findByRole<HTMLInputElement>('checkbox', { name: /Game8$/ })
+    fireEvent.click(box)
+    await screen.findByRole('alert')
+    expect(box.checked).toBe(false)
+    expect(screen.queryByText(/it applies at the next update/)).toBeNull()
+    expect(hub.refreshAll).not.toHaveBeenCalled()
+    hub.setSettings.mockResolvedValue({ ...baseSettings, disabledProviders: [] })
+    fireEvent.click(box)
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+    expect(box.checked).toBe(true)
+  })
+
+  it('"Owned" goes back', async () => {
+    const hub = await failing()
+    fireEvent.click(await screen.findByRole('button', { name: 'Alpha, not owned' }))
+    const own = screen.getByRole('button', { name: 'Owned' })
+    fireEvent.click(own)
+    await screen.findByRole('alert')
+    expect(hub.setOwned).toHaveBeenCalledWith('hsr', '1', true)
+    expect(own.getAttribute('aria-pressed')).toBe('false')
+    hub.setOwned.mockResolvedValue({ ...baseSettings, owned: { hsr: ['1'] } })
+    fireEvent.click(own)
+    await waitFor(() => expect(own.getAttribute('aria-pressed')).toBe('true'))
+  })
+
+  it('the game opened and the music settings say so too', async () => {
+    const hub = await failing()
+    fireEvent.click(screen.getByRole('button', { name: /Endfield/ }))
+    expect(await screen.findByRole('alert')).toBeTruthy()
+    expect(screen.getByText('Coming soon')).toBeTruthy()
+    hub.setSettings.mockResolvedValue(baseSettings)
+    fireEvent.click(screen.getByRole('button', { name: /Star Rail/ }))
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+    hub.setSettings.mockRejectedValue(new Error('disk full'))
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }))
+    expect(await screen.findByRole('alert')).toBeTruthy()
+  })
+
+  it('"Clear cache" says when something is left', async () => {
+    const hub = await failing()
+    vi.stubGlobal('confirm', () => true)
+    hub.clearCache.mockRejectedValue(new Error('EBUSY'))
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Clear cache' }))
+    expect(await screen.findByText('The cache could not be cleared completely.')).toBeTruthy()
   })
 })
 

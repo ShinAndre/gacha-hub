@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { GAMES } from '../../shared/games'
-import type { GameId } from '../../shared/types'
+import type { GameId, SourceState } from '../../shared/types'
+import type { Settings } from '../../main/settings'
 import { useAutoLink, useBuild, useGameData, useImageProgress, useShowcase } from './hooks'
-import { initStore, updateSettings, useStore } from './store'
+import { initStore, saveOwned, updateSettings, useStore } from './store'
 import { Sidebar } from './components/Sidebar'
 import { SettingsView } from './components/SettingsView'
 import { SourceBadge } from './components/SourceBadge'
@@ -22,8 +23,10 @@ const TABS: { id: Tab; label: string }[] = [
 const PRYDWEN_TIER = 'https://www.prydwen.gg/star-rail/tier-list'
 
 function App(): React.JSX.Element {
-  const { settings } = useStore()
-  const [game, setGame] = useState<GameId | null>(null)
+  const { settings, previewTheme, saveFailed } = useStore()
+  const theme = previewTheme ?? settings?.theme
+  const [picked, setPicked] = useState<GameId | null>(null)
+  const game = picked ?? settings?.lastGame
   const [tab, setTab] = useState<Tab>('characters')
   const [view, setView] = useState<'game' | 'settings'>('game')
   const [openId, setOpenId] = useState<string | null>(null)
@@ -31,16 +34,13 @@ function App(): React.JSX.Element {
 
   useEffect(() => initStore(), [])
   useEffect(() => {
-    if (settings) document.documentElement.dataset.theme = settings.theme
-  }, [settings])
-  useEffect(() => {
-    if (settings && game === null) setGame(settings.lastGame)
-  }, [settings, game])
+    if (theme) document.documentElement.dataset.theme = theme
+  }, [theme])
 
-  if (!settings || !game) return <p>Loading…</p>
+  if (!settings || !game || !theme) return <p>Loading…</p>
 
   const select = (g: GameId): void => {
-    setGame(g)
+    setPicked(g)
     setView('game')
     setOpenId(null)
     void updateSettings({ lastGame: g })
@@ -49,8 +49,8 @@ function App(): React.JSX.Element {
     <MusicPlayer
       game={game}
       settings={settings.music}
-      theme={settings.theme}
-      onSave={(music) => void updateSettings({ music }).catch((e) => console.error('music settings not saved', e))}
+      theme={theme}
+      onSave={(music) => void updateSettings({ music })}
     >
       <div className="shell">
         <div className="shell-side">
@@ -61,7 +61,12 @@ function App(): React.JSX.Element {
         <div className="shell-main">
           <PlayerSlot slot="top" />
           <main>
-            <GameArea game={game} tab={tab} setTab={setTab} view={view} openId={openId} setOpenId={setOpenId} />
+            {saveFailed && (
+              <p className="form-error" role="alert">
+                Your last change could not be saved.
+              </p>
+            )}
+            <GameArea game={game} theme={theme} tab={tab} setTab={setTab} view={view} openId={openId} setOpenId={setOpenId} />
           </main>
           <PlayerSlot slot="bottom" />
         </div>
@@ -72,6 +77,7 @@ function App(): React.JSX.Element {
 
 function GameArea({
   game,
+  theme,
   tab,
   setTab,
   view,
@@ -79,6 +85,7 @@ function GameArea({
   setOpenId
 }: {
   game: GameId
+  theme: Settings['theme']
   tab: Tab
   setTab: (t: Tab) => void
   view: 'game' | 'settings'
@@ -92,17 +99,13 @@ function GameArea({
   const { build, state: buildState } = useBuild(game, openId)
   useAutoLink(game)
   if (!settings) return <></>
-  const views = THEMES[settings.theme].views
+  const views = THEMES[theme].views
 
   if (view === 'settings')
-    return <SettingsView game={game} settings={settings} sources={data.sources} onUpdate={(p) => updateSettings(p)} />
+    return <SettingsView game={game} settings={settings} theme={theme} sources={data.sources} onUpdate={updateSettings} />
   if (!info.implemented) return <p className="coming-soon">Coming soon</p>
 
-  const toggleOwned = (id: string): void => {
-    const cur = settings.owned[game] ?? []
-    void updateSettings({ owned: { [game]: cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id] } })
-  }
-  const kindStates = (kind: string) => data.sources.filter((s) => s.kind === kind)
+  const kindStates = (kind: string): SourceState[] => data.sources.filter((s) => s.kind === kind)
   const open = data.characters.find((c) => c.id === openId)
 
   return (
@@ -120,7 +123,7 @@ function GameArea({
               build={build}
               buildState={buildState}
               owned={data.owned.has(open.id)}
-              onToggleOwned={() => toggleOwned(open.id)}
+              onToggleOwned={() => void saveOwned(game, open.id, !data.owned.has(open.id))}
               showcase={showcase?.characters.find((c) => c.id === open.id)}
               characters={data.characters}
               ownedSet={data.owned}

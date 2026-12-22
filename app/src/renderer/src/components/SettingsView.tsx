@@ -3,22 +3,27 @@ import { GAMES } from '../../../shared/games'
 import { KNOWN_SOURCES } from '../../../shared/sources'
 import type { GameId, SourceState } from '../../../shared/types'
 import type { Settings } from '../../../main/settings'
-import { THEMES } from '../themes'
 import { MusicSettings } from './MusicSettings'
 import { SourceBadge } from './SourceBadge'
+import { ThemePicker } from './ThemePicker'
 
 export function SettingsView({
   game,
   settings,
+  theme,
   sources,
   onUpdate
 }: {
   game: GameId
   settings: Settings
+  /** theme on screen, maybe not saved yet */
+  theme: Settings['theme']
   sources: SourceState[]
-  onUpdate: (patch: Partial<Settings>) => void | Promise<void>
+  /** resolves to false when the change could not be saved */
+  onUpdate: (patch: Partial<Settings>) => Promise<boolean>
 }): React.JSX.Element {
   const [hint, setHint] = useState(false)
+  const [clearFailed, setClearFailed] = useState(false)
   const known = KNOWN_SOURCES[game] ?? []
   const rows = [
     ...known.map((k) => ({ id: k.id, label: k.label, state: sources.find((s) => s.providerId === k.id) ?? null })),
@@ -28,35 +33,21 @@ export function SettingsView({
   ]
   const toggle = async (id: string, on: boolean): Promise<void> => {
     const cur = settings.disabledProviders
-    await onUpdate({ disabledProviders: on ? cur.filter((x) => x !== id) : [...new Set([...cur, id])] })
+    const patch = { disabledProviders: on ? cur.filter((x) => x !== id) : [...new Set([...cur, id])] }
+    if (!(await onUpdate(patch))) return
     setHint(on)
     if (on) void window.hub.refreshAll()
   }
   const clear = async (): Promise<void> => {
-    if (window.confirm('Clear the cache? Data and images will be downloaded again.')) await window.hub.clearCache()
+    if (!window.confirm('Clear the cache? Data and images will be downloaded again.')) return
+    setClearFailed(false)
+    await window.hub.clearCache().catch(() => setClearFailed(true))
   }
   return (
     <section className="settings">
       <h2>Settings</h2>
       <h3 id="theme-heading">Theme</h3>
-      <div className="theme-picker" role="radiogroup" aria-labelledby="theme-heading">
-        {(Object.keys(THEMES) as Settings['theme'][]).map((t) => (
-          <label key={t} className="theme-option">
-            <span className="theme-swatch" data-theme={t} aria-hidden="true">
-              <span className="theme-swatch-side" />
-              <span className="theme-swatch-text">Aa</span>
-            </span>
-            <input
-              type="radio"
-              name="theme"
-              value={t}
-              checked={settings.theme === t}
-              onChange={() => void onUpdate({ theme: t })}
-            />
-            {THEMES[t].label}
-          </label>
-        ))}
-      </div>
+      <ThemePicker shown={theme} onSave={(t) => void onUpdate({ theme: t })} />
       <h3>Sources for {GAMES.find((g) => g.id === game)?.name}</h3>
       {hint && <p className="source-hint">Source re-enabled: it applies at the next update.</p>}
       {rows.length === 0 && <p>No sources for this game.</p>}
@@ -84,6 +75,11 @@ export function SettingsView({
       <button type="button" className="shell-button" onClick={() => void clear()}>
         Clear cache
       </button>
+      {clearFailed && (
+        <p className="form-error" role="alert">
+          The cache could not be cleared completely.
+        </p>
+      )}
     </section>
   )
 }

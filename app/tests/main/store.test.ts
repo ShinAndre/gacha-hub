@@ -17,4 +17,26 @@ describe('store snapshot', () => {
     expect(getState().sources.p).toEqual(st)
     expect(getState().data.p).toEqual({ z: 1 })
   })
+  it('a snapshot never replaces what arrived meanwhile, errors included', async () => {
+    vi.resetModules()
+    const older: SourceState = { providerId: 'p', kind: 'tier', label: 'P', state: 'fresh', fetchedAt: '2026-01-01' }
+    const newer: SourceState = { providerId: 'p', kind: 'tier', label: 'P', state: 'error', error: 'offline' }
+    let emit: (s: SourceState, data: unknown) => void = () => {}
+    vi.stubGlobal('window', {
+      hub: {
+        onSource: (cb: typeof emit) => {
+          emit = cb
+          return () => {}
+        },
+        getSettings: async () => ({}),
+        getSources: async () => [{ state: older, data: 'old' }, { state: { ...older, providerId: 'q' }, data: 'q' }]
+      }
+    })
+    const { initStore, getState } = await import('../../src/renderer/src/store')
+    initStore()
+    emit(newer, null)
+    await vi.waitFor(() => expect(getState().data.q).toBe('q'))
+    expect(getState().sources.p).toEqual(newer)
+    expect(getState().data.p).toBeUndefined()
+  })
 })

@@ -89,7 +89,7 @@ describe('dark themes in the settings', () => {
     const setSettings = await openApp()
     fireEvent.click(await screen.findByRole('radio', { name: LABELS[theme] }))
     await waitFor(() => expect(document.documentElement.dataset.theme).toBe(theme))
-    expect(setSettings).toHaveBeenCalledWith({ theme })
+    await waitFor(() => expect(setSettings).toHaveBeenCalledWith({ theme }))
     expect(screen.getByRole<HTMLInputElement>('radio', { name: LABELS[theme] }).checked).toBe(true)
   })
 

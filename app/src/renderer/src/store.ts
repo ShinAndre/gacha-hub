@@ -1,14 +1,18 @@
 import { useSyncExternalStore } from 'react'
-import type { SourceState } from '../../shared/types'
+import type { GameId, SourceState } from '../../shared/types'
 import type { Settings, SettingsPatch } from '../../main/settings'
 
 export interface StoreState {
   sources: Record<string, SourceState>
   data: Record<string, unknown>
   settings: Settings | null
+  /** theme shown while choosing, before it is saved */
+  previewTheme: Settings['theme'] | null
+  /** the last change of a setting did not reach the disk */
+  saveFailed: boolean
 }
 
-let state: StoreState = { sources: {}, data: {}, settings: null }
+let state: StoreState = { sources: {}, data: {}, settings: null, previewTheme: null, saveFailed: false }
 const listeners = new Set<() => void>()
 
 function set(next: StoreState): void {
@@ -45,18 +49,48 @@ export function useStore(): StoreState {
 
 /** Wire the store to the preload API; returns an unsubscribe function. */
 export function initStore(): () => void {
-  const off = window.hub.onSource(applySource)
-  // Replay what main already emitted before we subscribed (snapshot never overrides newer live events).
+  const live = new Set<string>()
+  let stopped = false
+  const off = window.hub.onSource((s, data) => {
+    live.add(s.providerId)
+    applySource(s, data)
+  })
+  // Replay what main already emitted before we subscribed. An event received meanwhile is never older than it.
   void window.hub.getSources().then((snap) => {
-    for (const { state: st, data } of snap) {
-      const cur = state.sources[st.providerId]
-      if (!cur || (cur.fetchedAt ?? '') <= (st.fetchedAt ?? '')) applySource(st, data)
-    }
+    if (stopped) return
+    for (const { state: st, data } of snap) if (!live.has(st.providerId)) applySource(st, data)
   })
   void window.hub.getSettings().then(setSettingsState)
-  return off
+  return () => {
+    stopped = true
+    off()
+  }
 }
 
-export async function updateSettings(patch: SettingsPatch): Promise<void> {
-  setSettingsState(await window.hub.setSettings(patch))
+/** False when it could not be saved: the settings stay as they were and the app says so. */
+async function save(change: () => Promise<Settings>): Promise<boolean> {
+  try {
+    const settings = await change()
+    set({ ...state, settings, saveFailed: false })
+    return true
+  } catch (e) {
+    console.error('settings not saved', e)
+    set({ ...state, saveFailed: true })
+    return false
+  }
+}
+
+export function previewTheme(theme: Settings['theme'] | null): void {
+  set({ ...state, previewTheme: theme })
+}
+
+export async function updateSettings(patch: SettingsPatch): Promise<boolean> {
+  const saved = await save(() => window.hub.setSettings(patch))
+  // Saved or not, the preview is over, unless another theme is being tried by now.
+  if (patch.theme && state.previewTheme === patch.theme) previewTheme(null)
+  return saved
+}
+
+export function saveOwned(game: GameId, characterId: string, owned: boolean): Promise<boolean> {
+  return save(() => window.hub.setOwned(game, characterId, owned))
 }
