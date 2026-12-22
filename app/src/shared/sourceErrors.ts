@@ -1,6 +1,6 @@
 /**
  * Short message for a build source error; the raw text stays available as a tooltip.
- * Matches the text thrown in main (http.ts, ipc.ts): change both together.
+ * Matches the text thrown in main (http.ts, ipc.ts, providers/hsr/build-game8.ts): change them together.
  */
 export function buildErrorMessage(error: string | undefined): string {
   // URLs are removed first: a slug containing "layout" or "format" is not a format change.

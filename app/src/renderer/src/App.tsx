@@ -113,6 +113,7 @@ function GameArea({
               showcase={showcase?.characters.find((c) => c.id === open.id)}
               characters={data.characters}
               ownedSet={data.owned}
+              onOpen={setOpenId}
             />
           </>
         ) : (

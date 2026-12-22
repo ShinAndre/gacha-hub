@@ -1,16 +1,35 @@
 @import '@fontsource/unbounded/600.css';
 @import '@fontsource/unbounded/700.css';
 @import '@fontsource/manrope/400.css';
+@import '@fontsource/manrope/500.css';
 @import '@fontsource/manrope/600.css';
+@import '@fontsource/manrope/700.css';
 
 [data-theme='collezione'] {
   --bg: #e9edf4;
   --surface: #ffffff;
   --ink: #1a2238;
   --dim: #5d6780;
-  --accent: #7b61c9;
-  --warn: #c9a227;
+  /* darker than the frame violet: it carries text */
+  --accent: #6a50b8;
+  --on-accent: #ffffff;
+  /* brown on the pale gold note; gold itself is too light for text */
+  --warn: #6b5410;
+  --ok: #1a6b43;
   --radius: 20px;
   --font-display: 'Unbounded', sans-serif;
   --font-body: 'Manrope', sans-serif;
+  /* element colour and text on it; views override both per character */
+  --el: var(--accent);
+  --on-el: var(--on-accent);
+  /* rarity metals: 5 stars gold, 4 stars violet */
+  --gold: #c9a227;
+  --on-gold: #1a2238;
+  --gold-soft: #fff6da;
+  --violet: #7b61c9;
+  --frame-5: linear-gradient(150deg, #f6e7a8, var(--gold) 40%, #8a6d12 70%, #f3e2a0);
+  --frame-4: linear-gradient(150deg, #d9cff7, var(--violet) 45%, #4b3a8f 75%, #d4c8f5);
+  /* name strip on the card art */
+  --scrim: rgba(16, 20, 36, 0.85);
+  --on-scrim: #ffffff;
 }

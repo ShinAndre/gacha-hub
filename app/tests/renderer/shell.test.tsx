@@ -77,6 +77,15 @@ describe('shell', () => {
     expect(document.documentElement.dataset.theme).toBe('collezione')
   })
 
+  it('the Collection shelf opens another character from the detail', async () => {
+    const hub = await mount({ settings: { theme: 'collezione' } })
+    fireEvent.click(await screen.findByRole('button', { name: 'Alpha, not owned' }))
+    expect(screen.getByRole('heading', { level: 2, name: 'Alpha' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Beta, not owned' }))
+    expect(screen.getByRole('heading', { level: 2, name: 'Beta' })).toBeTruthy()
+    await waitFor(() => expect(hub.getBuild).toHaveBeenLastCalledWith('hsr', '2'))
+  })
+
   it('saved source shows "is not responding" and the date', async () => {
     await mount({ snapshot: [{ state: src({ state: 'saved', error: 'timeout' }), data: chars }] })
     const el = await screen.findByText(/is not responding/)

@@ -1,11 +1,25 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import type { Build, BuildVariant, Character, SourceState, TierList } from '../../../shared/types'
 import { buildVariants } from '../../../shared/builds'
 import { portraitUrl } from '../../../shared/portrait'
 import { toImgUrl } from '../../../shared/imgUrl'
+import { elementColor, elementName, onElementColor, pathName } from '../../../shared/elements'
 import { disagreementNotes, tierRows, unratedCharacters } from '../../../shared/tiers'
 
 // Logic shared by the theme views; each theme only adds its own markup and styles.
+
+/** Copy for fields the source does not give. */
+export const MISSING = 'not listed by the source'
+
+/** Element colour (--el) and the readable text colour on top of it (--on-el). */
+export function elementStyle(element: string | undefined): CSSProperties {
+  return { '--el': elementColor(element), '--on-el': onElementColor(element) } as CSSProperties
+}
+
+/** In-game path and element names, leaving out what the source does not give. */
+export function characterTraits(c: Character): string[] {
+  return [c.path ? pathName(c.path) : '', c.element ? elementName(c.element) : ''].filter(Boolean)
+}
 
 /** Big portrait URL that falls back to `art` once the portrait fails to load. Remount (key) per character. */
 export function usePortrait(character: Character): { src: string; onError: () => void } {

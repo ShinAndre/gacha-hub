@@ -11,6 +11,7 @@ import { portraitUrl } from '../../src/shared/portrait'
 import { elementColor, elementName, onElementColor, pathName } from '../../src/shared/elements'
 import { buildErrorMessage } from '../../src/shared/sourceErrors'
 import { toImgUrl } from '../../src/shared/imgUrl'
+import { parseMihomo } from '../../src/main/providers/hsr/account-mihomo'
 
 const { CharacterGrid, CharacterDetail, TierListView } = THEMES.cinematico.views
 const fx = (n: string): string => readFileSync(join(__dirname, '../../fixtures/hsr', n), 'utf8')
@@ -50,6 +51,7 @@ function detail(over: { build?: Build | null; buildState?: SourceState | null; o
       onToggleOwned={() => {}}
       characters={chars}
       ownedSet={ownedSet}
+      onOpen={() => {}}
     />
   )
 }
@@ -175,6 +177,36 @@ describe('own button', () => {
     cleanup()
     detail({ owned: new Set([kafka.id]) })
     expect(screen.getByRole('button', { name: 'Owned' }).getAttribute('aria-pressed')).toBe('true')
+  })
+})
+
+describe('opening another character', () => {
+  it('resets the variant selection of the build and of the equipment panel', () => {
+    const swan = byName('Black Swan')
+    const worn = parseMihomo(JSON.parse(fx('mihomo-700000000.json')), '700000000').characters.find((c) => c.id === '1005')!
+    const view = (character: Character): React.JSX.Element => (
+      <CharacterDetail
+        character={character}
+        build={{ ...kafkaBuild, characterId: character.id }}
+        buildState={st()}
+        owned={false}
+        onToggleOwned={() => {}}
+        showcase={{ ...worn, id: character.id, name: character.name }}
+        characters={chars}
+        ownedSet={new Set()}
+        onOpen={() => {}}
+      />
+    )
+    const { container, rerender } = render(view(kafka))
+    const variants = (): HTMLElement => screen.getByRole('group', { name: 'Build variants' })
+    const equip = (): HTMLElement => container.querySelector('.equip-panel') as HTMLElement
+    fireEvent.click(within(variants()).getByRole('button', { name: 'DoT DPS' }))
+    fireEvent.click(within(equip()).getByRole('button', { name: 'DoT DPS' }))
+    expect(within(variants()).getByRole('button', { name: 'DoT DPS' }).getAttribute('aria-pressed')).toBe('true')
+    rerender(view(swan))
+    expect(within(variants()).getByRole('button', { name: 'DoT Support' }).getAttribute('aria-pressed')).toBe('true')
+    expect(within(variants()).getByRole('button', { name: 'DoT DPS' }).getAttribute('aria-pressed')).toBe('false')
+    expect(within(equip()).getByRole('button', { name: 'DoT Support' }).getAttribute('aria-current')).toBe('true')
   })
 })
 

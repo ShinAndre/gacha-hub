@@ -1,16 +1,12 @@
-import type { CSSProperties } from 'react'
 import type { Build, Character, SourceState } from '../../../../shared/types'
 import type { DetailProps } from '../types'
 import { toImgUrl } from '../../../../shared/imgUrl'
-import { elementColor, elementName, onElementColor, pathName } from '../../../../shared/elements'
 import { buildErrorMessage } from '../../../../shared/sourceErrors'
 import { missingMembers, teamMembers } from '../../../../shared/builds'
 import { BUILD_INDEX_URL } from '../../../../shared/sources'
 import { SourceBadge } from '../../components/SourceBadge'
 import { EquipPanel } from '../../components/EquipPanel'
-import { useBuildVariant, usePortrait } from '../../components/themeHooks'
-
-const MISSING = 'not listed by the source'
+import { characterTraits, elementStyle, MISSING, useBuildVariant, usePortrait } from '../../components/themeHooks'
 
 function Chips({ items }: { items: string[] }): React.JSX.Element {
   if (items.length === 0) return <p className="cine-missing">{MISSING}</p>
@@ -166,10 +162,9 @@ export function CharacterDetail({
   characters,
   ownedSet
 }: DetailProps): React.JSX.Element {
-  const style = { '--el': elementColor(character.element), '--on-el': onElementColor(character.element) } as CSSProperties
-  const sub = [character.path ? pathName(character.path) : null, character.element ? elementName(character.element) : null].filter(Boolean)
+  const sub = characterTraits(character)
   return (
-    <article className="cine-detail" style={style}>
+    <article className="cine-detail" style={elementStyle(character.element)}>
       <div className="cine-stage" aria-hidden="true" />
       <Portrait key={character.id} character={character} />
       <div className="cine-info">
@@ -186,7 +181,7 @@ export function CharacterDetail({
       </div>
       {showcase && (
         <section className="cine-equip cine-glass" aria-label="Your equipment">
-          <EquipPanel character={showcase} recommended={build} />
+          <EquipPanel key={character.id} character={showcase} recommended={build} />
         </section>
       )}
     </article>

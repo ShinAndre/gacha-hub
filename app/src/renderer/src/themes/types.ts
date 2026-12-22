@@ -15,6 +15,8 @@ export interface DetailProps {
   showcase?: ShowcaseCharacter
   characters: Character[]
   ownedSet: Set<string>
+  /** opens another character, for themes that keep the roster next to the detail */
+  onOpen: (id: string) => void
 }
 
 export interface TierProps {

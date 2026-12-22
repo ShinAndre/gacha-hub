@@ -3,17 +3,51 @@ import type { Build, ShowcaseCharacter } from '../../../shared/types'
 import { buildVariants } from '../../../shared/builds'
 import { toImgUrl } from '../../../shared/imgUrl'
 import { normalizeName } from '../../../shared/names'
+import { MISSING } from './themeHooks'
 
-const MISSING = 'not listed by the source'
 const norm = (s: string): string => normalizeName(s.replace(/^the\s+/i, ''))
 
+function RelicTable({ relics }: { relics: ShowcaseCharacter['relics'] }): React.JSX.Element {
+  if (relics.length === 0) return <p>{MISSING}</p>
+  return (
+    <table className="relic-table" aria-label="Relics">
+      <tbody>
+        {relics.map((r, i) => (
+          <tr key={`${r.name}-${i}`}>
+            <td>
+              <img src={toImgUrl(r.icon)} alt="" width={30} height={30} />
+            </td>
+            <th scope="row">
+              <b>
+                {r.main.name} {r.main.display}
+              </b>
+              <span>
+                {r.name} +{r.level}
+              </span>
+            </th>
+            <td>
+              {r.subs.map((s, si) => (
+                <span key={`${s.field}-${si}`}>
+                  {s.name} {s.display}
+                </span>
+              ))}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}
 
 export function EquipPanel({
   character,
-  recommended
+  recommended,
+  relicLayout = 'list'
 }: {
   character: ShowcaseCharacter
   recommended: Build | null
+  /** how the theme shows the worn relics */
+  relicLayout?: 'list' | 'table'
 }): React.JSX.Element {
   const [sel, setSel] = useState(0)
   const variants = recommended ? buildVariants(recommended) : []
@@ -102,15 +136,19 @@ export function EquipPanel({
       </section>
       <section>
         <h4>Relics</h4>
-        <ul className="relics">
-          {character.relics.map((r, i) => (
-            <li key={`${r.name}-${i}`} data-testid="relic">
-              <img src={toImgUrl(r.icon)} alt="" width={40} height={40} /> <strong>{r.name}</strong> +{r.level} ·{' '}
-              {r.main.name} {r.main.display}
-              <small> {r.subs.map((s) => `${s.name} ${s.display}`).join(' · ')}</small>
-            </li>
-          ))}
-        </ul>
+        {relicLayout === 'table' ? (
+          <RelicTable relics={character.relics} />
+        ) : (
+          <ul className="relics">
+            {character.relics.map((r, i) => (
+              <li key={`${r.name}-${i}`} data-testid="relic">
+                <img src={toImgUrl(r.icon)} alt="" width={40} height={40} /> <strong>{r.name}</strong> +{r.level} ·{' '}
+                {r.main.name} {r.main.display}
+                <small> {r.subs.map((s) => `${s.name} ${s.display}`).join(' · ')}</small>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
     </div>
   )

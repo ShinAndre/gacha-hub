@@ -1,17 +1,15 @@
-import type { CSSProperties } from 'react'
 import type { Character } from '../../../../shared/types'
 import type { TierProps } from '../types'
 import { toImgUrl } from '../../../../shared/imgUrl'
-import { elementColor, onElementColor } from '../../../../shared/elements'
 import { SourceBadge } from '../../components/SourceBadge'
-import { useTierView } from '../../components/themeHooks'
+import { elementStyle, useTierView } from '../../components/themeHooks'
 
 function Avatar({ c, owned, onOpen, note }: { c: Character; owned: boolean; onOpen: (id: string) => void; note?: string }): React.JSX.Element {
   return (
     <button
       type="button"
       className={`cine-tier-entry${owned ? '' : ' not-owned'}`}
-      style={{ '--el': elementColor(c.element), '--on-el': onElementColor(c.element) } as CSSProperties}
+      style={elementStyle(c.element)}
       onClick={() => onOpen(c.id)}
     >
       <img src={toImgUrl(c.icon)} alt="" loading="lazy" />

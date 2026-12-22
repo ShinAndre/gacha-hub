@@ -2,7 +2,7 @@ import type { DetailProps, GridProps, TierProps } from './types'
 import { disagreements, unratedCharacters } from '../../../shared/tiers'
 import { SourceBadge } from '../components/SourceBadge'
 
-// Placeholders until Tasks 12-14 add the theme views.
+// Placeholders until Task 14 adds the tattico views.
 export function PlaceholderGrid({ characters, owned, onOpen }: GridProps): React.JSX.Element {
   return (
     <ul className="placeholder-grid">
