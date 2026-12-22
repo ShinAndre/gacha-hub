@@ -166,3 +166,98 @@ describe('music settings', () => {
       await expect(updateSettings(f, { music })).rejects.toThrow()
   })
 })
+
+import { spawn } from 'node:child_process'
+import { copyFile, readdir } from 'node:fs/promises'
+import { enqueueSettings } from '../../src/main/settings'
+
+/** Opens the file with no sharing, as another Windows program may do; resolves to the function that closes it. */
+async function lock(file: string): Promise<() => Promise<void>> {
+  const script = `$f=[IO.File]::Open('${file}','Open','ReadWrite','None');'locked';[Console]::In.ReadLine();$f.Close()`
+  const p = spawn('powershell.exe', ['-NoProfile', '-Command', script])
+  const closed = new Promise<void>((r) => p.on('close', () => r()))
+  await new Promise<void>((resolve, reject) => {
+    p.stdout.once('data', () => resolve())
+    p.on('close', () => reject(new Error('the file was not locked')))
+  })
+  return () => {
+    p.stdin.end('\n')
+    return closed
+  }
+}
+
+describe('a settings file that cannot be read is never replaced by defaults', () => {
+  const mine = { uid: { hsr: '800000000' }, owned: { hsr: ['1005'] } }
+
+  it.runIf(process.platform === 'win32')('locked: reads and updates fail, then all is as before', async () => {
+    const f = join(dir, 's.json')
+    await updateSettings(f, mine)
+    const before = await readFile(f, 'utf8')
+    const unlock = await lock(f)
+    try {
+      await expect(loadSettings(f)).rejects.toMatchObject({ code: 'EBUSY' })
+      await expect(updateSettings(f, { theme: 'jade' })).rejects.toMatchObject({ code: 'EBUSY' })
+    } finally {
+      await unlock()
+    }
+    expect(await readFile(f, 'utf8')).toBe(before)
+    expect(await updateSettings(f, { theme: 'jade' })).toMatchObject({ ...mine, theme: 'jade' })
+  }, 20_000)
+
+  it.runIf(process.platform === 'win32')('locked for a moment: the update waits', async () => {
+    const f = join(dir, 's.json')
+    await updateSettings(f, mine)
+    const unlock = await lock(f)
+    const update = updateSettings(f, { theme: 'jade' })
+    await new Promise((r) => setTimeout(r, 100))
+    await unlock()
+    expect(await update).toMatchObject({ ...mine, theme: 'jade' })
+  }, 20_000)
+
+  it('truncated: a copy is kept before starting from defaults, and an earlier different copy too', async () => {
+    const f = join(dir, 's.json')
+    await updateSettings(f, mine)
+    const text = (await readFile(f, 'utf8')).slice(0, 60)
+    const damage = async (t: string): Promise<void> => {
+      await writeFile(f, t)
+      expect(await loadSettings(f)).toEqual(DEFAULT_SETTINGS)
+      expect((await updateSettings(f, { theme: 'jade' })).theme).toBe('jade')
+    }
+    await damage(text)
+    expect(await readFile(`${f}.bad`, 'utf8')).toBe(text)
+    await damage(text)
+    expect(await readdir(dir)).toHaveLength(2)
+    await damage('[]')
+    const names = await readdir(dir)
+    expect(names).toHaveLength(3)
+    expect(await readFile(`${f}.bad`, 'utf8')).toBe(text)
+    const dated = names.find((n) => /^s\.json\.bad\.\d{4}-\d\d-\d\d/.test(n))
+    expect(await readFile(join(dir, dated!), 'utf8')).toBe('[]')
+  })
+
+  it('reading a damaged file changes nothing on disk', async () => {
+    const f = join(dir, 's.json')
+    await writeFile(f, '{"uid"')
+    await copyFile(f, join(dir, 'copy'))
+    await loadSettings(f)
+    expect((await readdir(dir)).sort()).toEqual(['copy', 's.json'])
+    expect(await readFile(f, 'utf8')).toBe('{"uid"')
+  })
+})
+
+describe('updates started together inside one queued task', () => {
+  it('all survive', async () => {
+    const f = join(dir, 's.json')
+    await enqueueSettings(() =>
+      Promise.all((['hsr', 'zzz', 'ak', 'ef'] as const).map((g) => updateSettings(f, { uid: { [g]: g } })))
+    )
+    expect((await loadSettings(f)).uid).toEqual({ hsr: 'hsr', zzz: 'zzz', ak: 'ak', ef: 'ef' })
+  })
+  it('the next task waits for one that was not awaited', async () => {
+    const f = join(dir, 's.json')
+    void enqueueSettings(async () => {
+      void updateSettings(f, { uid: { hsr: '1' } })
+    })
+    expect((await updateSettings(f, { uid: { zzz: '2' } })).uid).toEqual({ hsr: '1', zzz: '2' })
+  })
+})
