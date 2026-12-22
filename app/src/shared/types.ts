@@ -1,6 +1,9 @@
 export type GameId = 'hsr' | 'zzz' | 'ak' | 'ef' | 'bd2' | 'sp' | 'czn'
 export type SourceKind = 'characters' | 'tier' | 'build' | 'codes' | 'account'
 
+/** `not-found`: the page is not there; `layout`: it is there but cannot be read any more. */
+export type SourceErrorCode = 'not-found' | 'layout' | 'disabled' | 'unreachable'
+
 export interface SourceState {
   providerId: string
   kind: SourceKind
@@ -8,6 +11,7 @@ export interface SourceState {
   state: 'fresh' | 'saved' | 'error'
   fetchedAt?: string
   error?: string
+  errorCode?: SourceErrorCode
 }
 
 export interface Cached<T> {
