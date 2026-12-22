@@ -1,0 +1,498 @@
+/* Tactical theme views (prototipo/stili/c-tattico.html). Colours: theme tokens and --el only. */
+
+/* shell: the prototype's ink bar with the striped brand mark, on the sidebar */
+[data-theme='tattico'] .sidebar {
+  background: var(--ink);
+  color: var(--surface);
+}
+[data-theme='tattico'] .sidebar::before {
+  /* solid plate behind the text (content box), stripes around it */
+  content: 'GACHA HUB';
+  margin: -12px -12px 12px;
+  padding: 14px 42px;
+  background:
+    linear-gradient(var(--accent), var(--accent)) content-box,
+    repeating-linear-gradient(-45deg, var(--accent) 0 14px, var(--ink) 14px 28px);
+  color: var(--on-accent);
+  font: 700 18px/1.7 var(--font-display);
+  text-align: center;
+}
+[data-theme='tattico'] .sidebar nav {
+  margin-bottom: auto;
+}
+[data-theme='tattico'] .sidebar button {
+  color: var(--on-ink-dim);
+  font: 600 13px/1.6 var(--font-display);
+}
+[data-theme='tattico'] .sidebar button:hover {
+  color: var(--surface);
+}
+[data-theme='tattico'] :is(.sidebar button.active, .tabs [aria-current], .variant-select [aria-current]) {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+[data-theme='tattico'] .sidebar button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+[data-theme='tattico'] .tabs button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* base.css resets every font-weight to normal, so weights are always explicit here. */
+[data-theme='tattico'] :is(.tact-detail, .tact-tier) b {
+  font-weight: 700;
+}
+:is(.tact-grid, .tact-detail, .tact-tier) button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+:is(.tact-detail, .tact-tier) :is(ul, dl, dd) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tact-dim {
+  color: var(--dim);
+  font-size: 13px;
+}
+.tact-missing {
+  color: var(--dim);
+  font-size: 13px;
+  font-style: italic;
+}
+
+/* cut-corner character plate */
+:is(.tact-grid, .tact-detail, .tact-tier) .tact-unit {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px 4px 4px;
+  border: 0;
+  background: var(--surface);
+  clip-path: polygon(0 0, 100% 0, 100% 70%, 88% 100%, 0 100%);
+  font: 600 13px/1.3 var(--font-display);
+  text-align: left;
+}
+.tact-unit img {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  background: color-mix(in srgb, var(--el) 30%, var(--bg));
+}
+.tact-unit-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tact-unit-name {
+  display: block;
+  font-weight: 600;
+}
+.tact-unit small {
+  display: block;
+  color: var(--dim);
+  font: 400 12px/1.4 var(--font-body);
+}
+:is(.tact-grid, .tact-detail, .tact-tier) .tact-unit:hover {
+  background: color-mix(in srgb, var(--accent) 35%, var(--surface));
+}
+.tact-unit.not-owned .tact-unit-name {
+  color: var(--dim);
+}
+.tact-detail .tact-unit[aria-current],
+.tact-detail .tact-unit[aria-current] .tact-unit-name {
+  background: var(--ink);
+  color: var(--accent);
+}
+
+/* not owned: greyed picture and dim name, still readable */
+.tact-unit.not-owned img,
+.tact-roster .not-owned img {
+  background: var(--bg);
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+
+/* grid */
+.tact-grid {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 10px;
+}
+.tact-grid .tact-unit {
+  width: 100%;
+  height: 100%;
+  gap: 12px;
+  font-size: 15px;
+}
+.tact-grid .tact-unit img {
+  width: 72px;
+  height: 72px;
+}
+
+/* detail: roster strip, then file | loadout and build | relics and teams */
+.tact-detail {
+  container-type: inline-size;
+  margin-top: 12px;
+  font-size: 14px;
+}
+.tact-detail .tact-roster-strip {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--ink);
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--dim) transparent;
+}
+.tact-roster-strip li {
+  flex: none;
+}
+.tact-dossier {
+  display: grid;
+  grid-template-columns: 330px minmax(0, 1fr) 360px;
+  align-items: start;
+  gap: 18px;
+  padding-top: 18px;
+  overflow-wrap: anywhere;
+}
+:is(.tact-mid, .tact-side) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+/* two columns: relics and teams go under the file, next to the long middle column */
+@container (max-width: 1105px) {
+  .tact-dossier {
+    grid-template-columns: 300px minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+  .tact-mid {
+    grid-area: 1 / 2 / span 2;
+  }
+}
+@container (max-width: 600px) {
+  .tact-dossier {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+  .tact-mid {
+    grid-area: auto;
+  }
+}
+
+/* personnel file */
+.tact-file {
+  background: var(--surface);
+  clip-path: polygon(0 0, 86% 0, 100% 7%, 100% 100%, 14% 100%, 0 93%);
+}
+.tact-file > img {
+  display: block;
+  width: 100%;
+  /* lower than the prototype's 430px in low windows, so the name stays on screen */
+  height: clamp(280px, 50vh, 430px);
+  object-fit: cover;
+  object-position: top;
+  background: color-mix(in srgb, var(--el) 30%, var(--bg));
+}
+.tact-tag {
+  /* bottom: clear of the cut corner */
+  padding: 12px 16px 52px;
+}
+.tact-tag h2 {
+  font: 700 38px/1 var(--font-display);
+}
+.tact-tag h2:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+.tact-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 8px 0 14px;
+}
+.tact-el {
+  padding: 3px 10px;
+  background: var(--el);
+  color: var(--on-el);
+  font: 600 12px/1.5 var(--font-display);
+}
+
+/* boxes */
+.tact-box {
+  padding: 16px;
+  background: var(--surface);
+}
+.tact-box h3 {
+  margin: 0 0 10px;
+  padding-left: 10px;
+  border-left: 4px solid var(--accent);
+  font: 700 15px/1.3 var(--font-display);
+}
+.tact-lc {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.tact-lc img {
+  flex: none;
+  width: 52px;
+}
+.tact-detail .tact-sets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.tact-sets li {
+  padding: 3px 9px;
+  border: 1.5px solid var(--ink);
+  font: 600 12px/1.5 var(--font-display);
+}
+.tact-rec {
+  margin-top: 10px;
+  padding: 8px 10px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 12px;
+}
+
+/* stats as bars */
+.tact-stats li {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr) 64px;
+  align-items: center;
+  gap: 10px;
+  margin: 6px 0;
+  font-size: 13px;
+}
+.tact-stats b {
+  grid-column: 3;
+  font-family: var(--font-display);
+  text-align: right;
+}
+.tact-track {
+  height: 8px;
+  background: var(--bg);
+}
+.tact-track > span {
+  display: block;
+  height: 100%;
+  background: var(--ink);
+}
+
+/* relics and traces */
+.tact-relics li {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1.5px solid var(--bg);
+}
+.tact-relics img {
+  width: 40px;
+}
+.tact-relics b {
+  display: block;
+  font-family: var(--font-display);
+}
+.tact-relics .tact-dim {
+  margin-bottom: 4px;
+  font-size: 12px;
+}
+.tact-subs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 10px;
+  color: var(--dim);
+  font-size: 12px;
+}
+.tact-traces li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+}
+.tact-traces b {
+  font-family: var(--font-display);
+}
+
+/* recommended build */
+.tact-rows > div {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: 10px;
+  padding: 7px 0;
+  border-top: 1.5px solid var(--bg);
+  font-size: 13px;
+}
+.tact-detail .tact-rows {
+  margin-top: 10px;
+}
+.tact-rows dt {
+  color: var(--dim);
+}
+.tact-summary {
+  padding: 10px 0;
+  border-top: 1.5px solid var(--bg);
+  font-size: 13px;
+}
+.tact-build-missing b {
+  font: 700 15px/1.6 var(--font-display);
+}
+.tact-build-missing .tact-button {
+  margin-top: 10px;
+}
+
+/* Buttons: solid plates, because the cut corner would leave a gap in a border. */
+:is(.tact-detail, .tact-tier) :is(.tact-button, .tact-switch button) {
+  position: relative;
+  padding: 7px 20px 7px 13px;
+  border: 0;
+  background: var(--surface);
+  clip-path: polygon(0 0, 100% 0, 100% 60%, calc(100% - 10px) 100%, 0 100%);
+  font: 600 13px/1.4 var(--font-display);
+}
+:is(.tact-box, .tact-tag) :is(.tact-button, .tact-switch button) {
+  background: var(--bg);
+}
+:is(.tact-detail, .tact-tier) :is(.tact-button, .tact-switch button):hover {
+  background: color-mix(in srgb, var(--accent) 35%, var(--surface));
+}
+:is(.tact-detail, .tact-tier) :is(.tact-button, .tact-switch button)[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--accent);
+}
+.tact-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tact-box .tact-switch {
+  margin-top: 10px;
+}
+
+/* teams */
+.tact-teams > li {
+  padding: 10px 0;
+  border-top: 1.5px solid var(--bg);
+  font-size: 13px;
+}
+.tact-detail .tact-roster {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 6px;
+}
+.tact-roster img {
+  display: block;
+  width: 48px;
+  height: 48px;
+  background: color-mix(in srgb, var(--el) 30%, var(--bg));
+}
+.tact-roster span {
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  max-width: 120px;
+  padding: 0 8px;
+  border: 1.5px dashed var(--dim);
+  color: var(--dim);
+  font-size: 11px;
+}
+.tact-ok {
+  color: var(--ok);
+}
+.tact-warn {
+  color: var(--warn);
+}
+
+/* tier list */
+.tact-tier-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  margin: 14px 0;
+}
+.tact-tier-row {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 14px;
+  padding: 14px 0;
+  border-top: 2px solid var(--ink);
+}
+.tact-tier-label {
+  align-self: start;
+  padding: 6px 10px;
+  background: var(--ink);
+  color: var(--accent);
+  clip-path: polygon(0 0, 100% 0, 100% 70%, 85% 100%, 0 100%);
+  font: 700 28px/1.3 var(--font-display);
+}
+.tact-tier-row[aria-label='Tier Other'] .tact-tier-label,
+.tact-unrated .tact-tier-label {
+  color: var(--surface);
+  font-size: 14px;
+}
+.tact-tier-row ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 8px;
+}
+.tact-tier .tact-unit {
+  width: 100%;
+  height: 100%;
+}
+.tact-tier .tact-unit img {
+  width: 44px;
+  height: 44px;
+}
+.tact-gap {
+  display: inline-block;
+  padding: 0 6px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: 600 11px/1.5 var(--font-display);
+}
+.tact-unmatched-entry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+  min-height: 52px;
+  padding: 4px 12px 4px 4px;
+  border: 1.5px dashed var(--dim);
+  color: var(--dim);
+  font: 600 13px/1.3 var(--font-display);
+  overflow-wrap: anywhere;
+}
+.tact-unmatched-entry img {
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+
+/* Keyboard focus. clip-path cuts anything drawn outside the box, so the ring is inside it:
+   ink at the edge and yellow next to it, so one of the two shows on every background. */
+:is(.tact-grid, .tact-detail, .tact-tier) button:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: -3px;
+}
+:is(.tact-grid, .tact-detail, .tact-tier) button:focus-visible::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border: 2px solid var(--accent);
+  pointer-events: none;
+}

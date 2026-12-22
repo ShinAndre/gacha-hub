@@ -7,10 +7,18 @@
   --bg: #d6d8d2;
   --surface: #ecede8;
   --ink: #1b1d1f;
-  --dim: #5e625e;
+  /* darker than the prototype's #5e625e, which is under 4.5:1 on --bg */
+  --dim: #565a56;
+  /* secondary text on ink */
+  --on-ink-dim: #9da19c;
   --accent: #f2c230;
+  --on-accent: #1b1d1f;
   --warn: #b3261e;
+  --ok: #1c6238;
   --radius: 2px;
   --font-display: 'Chakra Petch', sans-serif;
   --font-body: 'IBM Plex Sans', sans-serif;
+  /* element colour and text on it; views override both per character */
+  --el: var(--accent);
+  --on-el: var(--on-accent);
 }

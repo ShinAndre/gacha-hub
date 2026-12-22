@@ -1,11 +1,8 @@
 import { useState } from 'react'
 import type { Build, ShowcaseCharacter } from '../../../shared/types'
-import { buildVariants } from '../../../shared/builds'
+import { buildVariants, wearsOtherSets } from '../../../shared/builds'
 import { toImgUrl } from '../../../shared/imgUrl'
-import { normalizeName } from '../../../shared/names'
 import { MISSING } from './themeHooks'
-
-const norm = (s: string): string => normalizeName(s.replace(/^the\s+/i, ''))
 
 function RelicTable({ relics }: { relics: ShowcaseCharacter['relics'] }): React.JSX.Element {
   if (relics.length === 0) return <p>{MISSING}</p>
@@ -56,9 +53,7 @@ export function EquipPanel({
   const [sel, setSel] = useState(0)
   const variants = recommended ? buildVariants(recommended) : []
   const v = variants[Math.min(sel, variants.length - 1)]
-  const worn = character.sets.map((s) => norm(s.name))
-  const anySets = variants.some((x) => x.sets.length > 0)
-  const mismatch = anySets && !variants.some((x) => x.sets.some((r) => worn.includes(norm(r))))
+  const mismatch = !!recommended && wearsOtherSets(character, recommended)
   const list = (a: string[]): string => (a.length ? a.join(', ') : MISSING)
   const H = embedded ? 'h3' : 'h4'
   const warning = mismatch && (
