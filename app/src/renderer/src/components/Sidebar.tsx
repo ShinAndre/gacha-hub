@@ -3,6 +3,7 @@ import { GAMES } from '../../../shared/games'
 import type { GameId } from '../../../shared/types'
 import { useLastUpdate } from '../hooks'
 import { useStore } from '../store'
+import { GameIcon } from './GameIcon'
 import { updatedWhen } from './when'
 
 export function Sidebar({
@@ -55,6 +56,7 @@ export function Sidebar({
             style={{ '--game': g.color } as React.CSSProperties}
             onClick={() => onSelect(g.id)}
           >
+            <GameIcon id={g.id} name={g.name} />
             {g.name}
           </button>
         ))}

@@ -12,7 +12,7 @@ import {
 import { homedir, tmpdir } from 'node:os'
 import { dirname, join, parse } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { firstTheme } from '../../src/main/first-theme'
+import { firstLook } from '../../src/main/first-look'
 import {
   DEFAULT_SETTINGS,
   loadSettings,
@@ -172,7 +172,7 @@ describe('data of the folder used before, "app"', () => {
 
   it('gives its theme to the first window', async () => {
     await oldApp()
-    expect(firstTheme(join(user, 'settings.json'))).toBe('jade')
+    expect(firstLook(join(user, 'settings.json')).theme).toBe('jade')
   })
 })
 
@@ -192,7 +192,7 @@ describe('data beside the program', () => {
     await put('gacha-hub/settings.json', JSON.stringify({ ...settings, theme: 'ruby' }))
     await put('gacha-hub/data/bd2.characters.json', '{"newest":1}')
     setOldFolders(beside, [user, old])
-    expect(firstTheme(join(beside, 'settings.json'))).toBe('ruby')
+    expect(firstLook(join(beside, 'settings.json')).theme).toBe('ruby')
     await bringOldData(beside)
     expect((await loadSettings(join(beside, 'settings.json'))).theme).toBe('ruby')
     expect(await readdir(join(beside, 'data'))).toEqual(['bd2.characters.json'])
@@ -201,7 +201,7 @@ describe('data beside the program', () => {
   it('comes from the older one when the newest is not there', async () => {
     await oldApp()
     setOldFolders(beside, [user, old])
-    expect(firstTheme(join(beside, 'settings.json'))).toBe('jade')
+    expect(firstLook(join(beside, 'settings.json')).theme).toBe('jade')
     await bringOldData(beside)
     expect(await loadSettings(join(beside, 'settings.json'))).toEqual(settings)
   })

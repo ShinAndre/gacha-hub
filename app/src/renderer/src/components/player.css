@@ -17,7 +17,7 @@
 /* YouTube asks for at least 200x200 and nothing over the player */
 .player-video {
   flex: none;
-  width: 220px;
+  width: 250px;
   height: 200px;
 }
 .player-video iframe {
@@ -211,7 +211,7 @@
 
 /* under the list of games */
 .player-sidebar {
-  width: 220px;
+  width: 250px;
   padding: 12px;
 }
 .player-sidebar .player-switch button {

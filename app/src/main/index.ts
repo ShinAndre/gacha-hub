@@ -3,7 +3,7 @@ import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { THEME_BACKGROUND } from '../shared/theme-background'
 import { createBackend } from './backend'
-import { firstTheme } from './first-theme'
+import { firstLook } from './first-look'
 import { keepDataBeside } from './home'
 import { registerImageProtocol } from './images'
 import { registerHub } from './hub'
@@ -44,7 +44,7 @@ const backend = createBackend(shown, async () => {
 })
 
 function createWindow(): void {
-  const theme = firstTheme(join(app.getPath('userData'), 'settings.json'))
+  const { theme, intro } = firstLook(join(app.getPath('userData'), 'settings.json'))
   const mainWindow = new BrowserWindow({
     ...windowSize(screen.getPrimaryDisplay().workArea),
     show: false,
@@ -82,11 +82,12 @@ function createWindow(): void {
 
   guardWindow(mainWindow, (url) => void shell.openExternal(url))
 
+  const query = { theme, intro: intro ? 'on' : 'off' }
   // `npm run dev` serves the page from an address of its own.
   if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
-    mainWindow.loadURL(`${process.env['ELECTRON_RENDERER_URL']}?theme=${theme}`)
+    mainWindow.loadURL(`${process.env['ELECTRON_RENDERER_URL']}?${new URLSearchParams(query)}`)
   } else {
-    mainWindow.loadFile(join(__dirname, '../renderer/index.html'), { query: { theme } })
+    mainWindow.loadFile(join(__dirname, '../renderer/index.html'), { query })
   }
 }
 

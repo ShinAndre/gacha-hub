@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
-import { firstTheme } from '../../src/main/first-theme'
+import { firstLook } from '../../src/main/first-look'
 import { registerHub } from '../../src/main/hub'
 import { createHandlers, type Handlers } from '../../src/main/ipc'
 import type { Provider } from '../../src/main/providers/types'
@@ -127,16 +127,25 @@ describe('theme of the first moments', () => {
   const file = (): string => join(dir, 'settings.json')
   it('is the saved one', async () => {
     await writeFile(file(), JSON.stringify({ theme: 'jade' }))
-    expect(firstTheme(file())).toBe('jade')
+    expect(firstLook(file()).theme).toBe('jade')
   })
   it.each(['{"theme":"toString"}', '{"theme":5}', 'null', '{"theme"'])(
     'is the default one for %s',
     async (text) => {
       await writeFile(file(), text)
-      expect(firstTheme(file())).toBe('cinematico')
+      expect(firstLook(file()).theme).toBe('cinematico')
     }
   )
-  it('is the default one without a file', () => expect(firstTheme(file())).toBe('cinematico'))
+  it.each([
+    ['{"intro":false}', false],
+    ['{"intro":true}', true],
+    ['{"intro":"no"}', true],
+    ['{}', true]
+  ])('opens with the animation or not: %s', async (text, intro) => {
+    await writeFile(file(), text)
+    expect(firstLook(file()).intro).toBe(intro)
+  })
+  it('is the default one without a file', () => expect(firstLook(file()).theme).toBe('cinematico'))
   it.each(Object.entries(THEME_BACKGROUND))(
     'has the background %s draws',
     async (theme, colour) => {
