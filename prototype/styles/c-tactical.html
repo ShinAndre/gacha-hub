@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="it"><head><meta charset="utf-8"><title>Stile C - Tattico</title>
+<html lang="en"><head><meta charset="utf-8"><title>Style C - Tactical</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -52,9 +52,9 @@ function show(id){const c=acc.characters.find(x=>x.id==id);document.documentElem
  document.querySelectorAll(".unit").forEach(e=>e.classList.toggle("on",e.dataset.id==id));const lc=c.light_cone;
  document.getElementById("file").innerHTML=`<img src="${SRH+c.preview}" alt="${esc(c.name)}"><div class="tag"><h1>${esc(c.name)}</h1><span class="el">${esc(c.element.name)}</span> <span class="dim">${esc(c.path.name)}, Lv ${c.level}, E${c.rank}</span></div>`;
  const st=finalStats(c).slice(0,10);
- document.getElementById("mid").innerHTML=`<div class="box"><h2>Equipaggiamento</h2>${lc?`<div class="lc"><img src="${SRH+lc.icon}" alt=""><div><b>${esc(lc.name)}</b><div class="dim">Livello ${lc.level}, sovrapposizione ${lc.rank}</div></div></div>`:""}<div class="sets">${activeSets(c).map(s=>`<span>${esc(s.name)} ${s.num}</span>`).join("")}</div>${REC[c.id]?`<div class="rec">Consigliato: ${esc(REC[c.id])}</div>`:""}</div>
- <div class="box"><h2>Statistiche finali</h2>${st.map(s=>{const m=MAX[s.field]||(s.percent?1:5000);const p=Math.min(100,s.value/m*100);return `<div class="row"><span>${esc(s.name)}</span><div class="track"><i style="width:${p}%"></i></div><b>${s.display}</b></div>`}).join("")}</div>`;
- document.getElementById("relics").innerHTML=`<h2>Reliquie</h2>`+c.relics.map(r=>`<div class="relic"><img src="${SRH+r.icon}" alt=""><div><b>${esc(r.main_affix.name)} ${esc(r.main_affix.display)}</b><div class="dim" style="font-size:12px;margin-bottom:4px">${esc(r.name)} +${r.level}</div><div class="subs">${r.sub_affix.map(s=>`<span>${esc(s.name)} ${esc(s.display)}</span>`).join("")}</div></div></div>`).join("")}
+ document.getElementById("mid").innerHTML=`<div class="box"><h2>Equipment</h2>${lc?`<div class="lc"><img src="${SRH+lc.icon}" alt=""><div><b>${esc(lc.name)}</b><div class="dim">Level ${lc.level}, superimposition ${lc.rank}</div></div></div>`:""}<div class="sets">${activeSets(c).map(s=>`<span>${esc(s.name)} ${s.num}</span>`).join("")}</div>${REC[c.id]?`<div class="rec">Recommended: ${esc(REC[c.id])}</div>`:""}</div>
+ <div class="box"><h2>Final stats</h2>${st.map(s=>{const m=MAX[s.field]||(s.percent?1:5000);const p=Math.min(100,s.value/m*100);return `<div class="row"><span>${esc(s.name)}</span><div class="track"><i style="width:${p}%"></i></div><b>${s.display}</b></div>`}).join("")}</div>`;
+ document.getElementById("relics").innerHTML=`<h2>Relics</h2>`+c.relics.map(r=>`<div class="relic"><img src="${SRH+r.icon}" alt=""><div><b>${esc(r.main_affix.name)} ${esc(r.main_affix.display)}</b><div class="dim" style="font-size:12px;margin-bottom:4px">${esc(r.name)} +${r.level}</div><div class="subs">${r.sub_affix.map(s=>`<span>${esc(s.name)} ${esc(s.display)}</span>`).join("")}</div></div></div>`).join("")}
 loadAccount().then(j=>{acc=j;document.getElementById("units").innerHTML=j.characters.map(c=>`<div class="unit" tabindex="0" data-id="${c.id}" onclick="show('${c.id}')" onkeydown="if(event.key=='Enter')show('${c.id}')"><img src="${SRH+c.icon}" alt="">${esc(c.name)}</div>`).join("");show(j.characters.find(c=>c.id=="1005")?"1005":j.characters[0].id)})
- .catch(e=>document.getElementById("mid").innerHTML=`<div class="box">${esc(e.message)}. Controlla la connessione e riapri.</div>`);
+ .catch(e=>document.getElementById("mid").innerHTML=`<div class="box">${esc(e.message)}. Check the connection and reopen.</div>`);
 </script></body></html>
