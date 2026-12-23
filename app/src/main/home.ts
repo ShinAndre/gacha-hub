@@ -32,8 +32,21 @@ export function installedData(exe: string): { dir: string; oldFolders: string[] 
 
 const WHAT_TO_DO =
   'Gacha Hub did not start, so as not to begin again without your settings.\n\n' +
-  'Check that the disk is connected and not write-protected, and that the folders "app" and "user-data" are still ' +
+  'Check that the disk is connected, not full and not write-protected, and that the folders "app" and "user-data" are still ' +
   'side by side. Then start Gacha Hub again.'
+
+/** Tries again for about a second: the antivirus holds a file for a moment. Nothing else can run yet. */
+function patiently(task: () => void): void {
+  for (let i = 1; ; i++) {
+    try {
+      return task()
+    } catch (e) {
+      if (i === 7 || !['EPERM', 'EACCES', 'EBUSY'].includes((e as NodeJS.ErrnoException).code ?? ''))
+        throw e
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50 * i)
+    }
+  }
+}
 
 /**
  * Keeps everything in the installed layout, before anything reads or writes the data folder. Returns what to tell
@@ -46,15 +59,20 @@ export function keepDataBeside(
   const installed = installedData(app.getPath('exe'))
   if (!installed) return null
   const { dir, oldFolders } = installed
-  if (!statSync(dir, { throwIfNoEntry: false }))
-    return `The data folder is missing:\n${dir}\n\n${WHAT_TO_DO}`
   try {
-    const probe = join(dir, `write-test-${process.pid}`)
-    writeFileSync(probe, 'x')
-    rmSync(probe, { force: true })
-    mkdirSync(join(dir, 'Crashpad'), { recursive: true })
+    if (!statSync(dir, { throwIfNoEntry: false }))
+      return `The data folder is missing:\n${dir}\n\n${WHAT_TO_DO}`
+    // always the same name: one that could not be deleted is used again
+    const probe = join(dir, 'write-test')
+    patiently(() => writeFileSync(probe, 'x'))
+    try {
+      rmSync(probe, { force: true })
+    } catch {
+      // the antivirus is looking at it; that it could be written is enough
+    }
+    patiently(() => mkdirSync(join(dir, 'Crashpad'), { recursive: true }))
   } catch (e) {
-    return `Gacha Hub cannot write in its data folder:\n${dir}\n(${(e as NodeJS.ErrnoException).code ?? String(e)})\n\n${WHAT_TO_DO}`
+    return `Gacha Hub cannot use its data folder:\n${dir}\n(${(e as NodeJS.ErrnoException).code ?? String(e)})\n\n${WHAT_TO_DO}`
   }
   app.setPath('userData', dir)
   app.setPath('sessionData', dir)

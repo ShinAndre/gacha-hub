@@ -25,7 +25,7 @@ import { mihomoUrl, mergeOwned, parseMihomo } from './providers/hsr/account-miho
 import { pendingDeletion, removeFolder } from './files'
 import { moveOldCache, readCache, writeCache } from './cache'
 import { characterImageUrls, forgetImageFailures, prefetchImages, type FetchBuf } from './images'
-import { stopBringing } from './user-data'
+import { forgetOldData, stopBringing } from './user-data'
 
 export async function openExternalChecked(
   url: string,
@@ -286,6 +286,8 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
     else void Promise.allSettled(pending).then(refillCache)
     const reasons = removed.flatMap((r) => (r.status === 'rejected' ? [r.reason as unknown] : []))
     if (reasons.length > 0) throw reasons.find((e) => isDiskStuck(e)) ?? reasons[0]
+    // now there is room for it on a disk that was full
+    await forgetOldData(deps.userData)
   }
   const SETTINGS_UNREADABLE = 'The settings could not be read. Try again shortly.'
   return {

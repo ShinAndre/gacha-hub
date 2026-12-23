@@ -26,6 +26,8 @@ const HALF = /\.[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\.tmp$/
 
 /** Written once everything has been brought over: what is deleted later must not come back. */
 const DONE = 'old-data-copied'
+/** Written by "Clear cache": data and pictures are not wanted any more, the settings still are. */
+const SETTINGS_ONLY = 'old-data-not-wanted'
 /** Longest wait before the app goes on, in ms; the copy continues meanwhile. */
 const LIMIT = 3000
 
@@ -72,15 +74,58 @@ export class OldSettingsInUse extends Error {}
 const hasOurData = async (old: string): Promise<boolean> =>
   (await names(join(old, 'data'), DATA_FILE)).length > 0
 
-/** Text of the settings in the old folder, as long as they have not been copied; null when there are none of ours. */
-export async function readOldSettings(userData: string): Promise<string | null> {
-  if (await exists(join(userData, DONE))) return null
+/**
+ * The one earlier folder everything comes from: the newest that is ours. Only when its own first copy was never
+ * finished, and it has no settings yet, are they read from the folder it was copying from, as that version did.
+ */
+async function chooseOld(userData: string): Promise<string | null> {
   for (const old of oldFolders(userData)) {
-    const text = await settingsIn(old)
-    if (text !== null) return text
+    if ((await exists(join(old, DONE))) || (await exists(join(old, SETTINGS_ONLY)))) return old
+    if ((await hasOurData(old)) || (await settingsIn(old).catch(() => null)) !== null) return old
   }
   return null
 }
+
+/** Text of the settings used before, as long as they have not been copied; null when there are none of ours. */
+export async function readOldSettings(userData: string): Promise<string | null> {
+  return (await findOldSettings(userData))?.text ?? null
+}
+
+async function findOldSettings(userData: string): Promise<{ old: string; text: string } | null> {
+  if (await exists(join(userData, DONE))) return null
+  for (const old of oldFolders(userData)) {
+    const text = await settingsIn(old)
+    if (text !== null) return { old, text }
+    // that version had finished its copy: no settings there means none, not older ones
+    if (await exists(join(old, DONE))) return null
+  }
+  return null
+}
+
+/**
+ * The earlier version is open, and its settings, still to be copied, may change. Chromium keeps "lockfile" open for
+ * writing in the data folder of a program that runs, and deletes it at the end.
+ */
+export async function oldAppOpen(userData: string): Promise<boolean> {
+  if ((await exists(join(userData, DONE))) || (await exists(join(userData, 'settings.json'))))
+    return false
+  const folders = [
+    await chooseOld(userData),
+    (await findOldSettings(userData).catch(() => null))?.old
+  ]
+  for (const old of new Set(folders)) if (old && (await isLocked(join(old, 'lockfile')))) return true
+  return false
+}
+
+const isLocked = (file: string): Promise<boolean> =>
+  // nothing is written: opening is enough to know
+  open(file, 'r+').then(
+    async (handle) => {
+      await handle.close()
+      return false
+    },
+    (e: NodeJS.ErrnoException) => e.code === 'EBUSY'
+  )
 
 async function settingsIn(old: string): Promise<string | null> {
   try {
@@ -149,15 +194,16 @@ async function bringFolder(
   from: string,
   to: string,
   pattern: RegExp,
-  copy?: Copy
+  copy: Copy,
+  linked = true
 ): Promise<boolean> {
   const there = new Set(await names(to, pattern))
   const missing = (await names(from, pattern)).filter((n) => !there.has(n))
   if (missing.length > 0) await mkdir(to, { recursive: true })
   for (const name of missing) {
-    if (copy?.stopped) break
+    if (copy.stopped) break
     try {
-      await bringFile(join(from, name), join(to, name), copy !== undefined)
+      await bringFile(join(from, name), join(to, name), linked)
     } catch (e) {
       console.error(`${name} not copied from the earlier version`, e)
       if ((e as NodeJS.ErrnoException).code === 'ENOSPC') return false
@@ -178,8 +224,20 @@ export async function bringImage(path: string): Promise<boolean> {
   )
 }
 
-/** For "Clear cache": the pictures still to be copied are not wanted any more, now or at the next start. */
+/**
+ * For "Clear cache": earlier data and pictures still to be copied are not wanted any more, now or at the next start.
+ * Fails only when that cannot be written down.
+ */
+export async function forgetOldData(userData: string): Promise<void> {
+  if (oldFolders(userData).length === 0 || (await exists(join(userData, DONE)))) return
+  // empty, so that there is room for it on a full disk too
+  await whileInUse(() => writeFile(join(userData, SETTINGS_ONLY), ''))
+}
+
+/** Stops the copy of data and pictures, also one that is just beginning. */
 export async function stopBringing(userData: string): Promise<void> {
+  // before looking for the copy, which looks for the mark after it has begun
+  await forgetOldData(userData).catch(() => undefined)
   const copy = copies.get(join(userData, 'images'))
   if (!copy) return
   copy.stopped = true
@@ -198,15 +256,27 @@ async function removeHalves(dir: string): Promise<void> {
 /** Resolves when settings and data are there; the pictures, far larger, go on by themselves. */
 async function bring(userData: string): Promise<void> {
   if (await exists(join(userData, DONE))) return
-  const settings = await readOldSettings(userData).catch((e: unknown) => e as Error)
-  let old: string | null = null
-  for (const folder of oldFolders(userData))
-    if (
-      !old &&
-      ((await hasOurData(folder)) || (await settingsIn(folder).catch(() => null)) !== null)
-    )
-      old = folder
+  const old = await chooseOld(userData)
   if (!old) return
+  const images = join(userData, 'images')
+  const copy: Copy = { from: join(old, 'images'), stopped: false, ended: Promise.resolve() }
+  copies.set(images, copy)
+  const first = bringSettingsAndData(userData, old, copy)
+  copy.ended = first
+    .then(async (complete) => {
+      const all = await bringFolder(copy.from, images, IMAGE_FILE, copy)
+      // otherwise the next start goes on from here
+      if (all && complete)
+        await writeFile(join(userData, DONE), `Settings, data and images were copied from ${old}\n`)
+    })
+    .catch((e) => console.error('data of the earlier version not copied', e))
+  await first.catch(() => undefined)
+}
+
+/** False when something is still to be copied. */
+async function bringSettingsAndData(userData: string, old: string, copy: Copy): Promise<boolean> {
+  if (await exists(join(userData, SETTINGS_ONLY))) copy.stopped = true
+  const settings = await readOldSettings(userData).catch((e: unknown) => e as Error)
   for (const dir of ['', 'data', 'images']) await removeHalves(join(userData, dir))
   let complete = !(settings instanceof Error)
   const file = join(userData, 'settings.json')
@@ -223,18 +293,9 @@ async function bring(userData: string): Promise<void> {
       console.error('settings not copied from the earlier version', e)
       complete = false
     })
-  complete = (await bringFolder(join(old, 'data'), join(userData, 'data'), DATA_FILE)) && complete
-  const images = join(userData, 'images')
-  const copy: Copy = { from: join(old, 'images'), stopped: false, ended: Promise.resolve() }
-  copies.set(images, copy)
-  copy.ended = bringFolder(copy.from, images, IMAGE_FILE, copy)
-    // otherwise the next start goes on from here
-    .then((all) =>
-      all && complete
-        ? writeFile(join(userData, DONE), `Settings, data and images were copied from ${old}\n`)
-        : undefined
-    )
-    .catch((e) => console.error('pictures of the earlier version not copied', e))
+  return (
+    (await bringFolder(join(old, 'data'), join(userData, 'data'), DATA_FILE, copy, false)) && complete
+  )
 }
 
 /**

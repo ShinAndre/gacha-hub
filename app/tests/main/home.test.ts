@@ -1,4 +1,5 @@
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { spawn } from 'node:child_process'
+import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it } from 'vitest'
@@ -75,6 +76,56 @@ it('a folder that is missing or cannot be written is said, never replaced by ano
   expect(missing.paths).toEqual({})
   await writeFile(join(root, 'user-data'), 'a file in the way')
   const blocked = fakeApp()
-  expect(keepDataBeside(blocked.app)).toMatch(/cannot write/)
+  expect(keepDataBeside(blocked.app)).toMatch(/cannot use its data folder/)
   expect(blocked.paths).toEqual({})
 })
+
+it('a disk that gives an error is said in the same way', async () => {
+  await mark()
+  const { app, paths } = fakeApp()
+  // no file system accepts this name: statSync throws
+  exe = join('C:\\a\0b', 'app', 'Gacha Hub.exe')
+  expect(keepDataBeside(app)).toMatch(/cannot use its data folder[^]*not full/)
+  expect(paths).toEqual({})
+})
+
+it.runIf(process.platform === 'win32')(
+  'a file held for a moment by the antivirus does not stop the start',
+  async () => {
+    await mark()
+    const dir = join(root, 'user-data')
+    await mkdir(dir)
+    const probe = join(dir, 'write-test')
+    await writeFile(probe, '')
+    // another program: this one waits without doing anything else
+    const holder = spawn(process.execPath, [
+      '-e',
+      `require('fs').openSync(process.argv[1], 0x10000000); console.log('held'); setTimeout(() => {}, 400)`,
+      probe
+    ])
+    const gone = new Promise((done) => holder.on('close', done))
+    await new Promise((done) => holder.stdout.once('data', done))
+    expect(keepDataBeside(fakeApp().app)).toBeNull()
+    await gone
+
+    // a virus scanner that allows writing but not deleting
+    const undeletable = spawn(
+      'powershell.exe',
+      [
+        '-NoProfile',
+        '-Command',
+        "$f=[IO.File]::Open($env:GH_PROBE,'OpenOrCreate','Read','ReadWrite');'held';[Console]::In.ReadLine();$f.Close()"
+      ],
+      { env: { ...process.env, GH_PROBE: probe } }
+    )
+    const ended = new Promise((done) => undeletable.on('close', done))
+    await new Promise((done) => undeletable.stdout.once('data', done))
+    expect(keepDataBeside(fakeApp().app)).toBeNull()
+    expect(await readdir(dir)).toContain('write-test')
+    undeletable.stdin.end('\n')
+    await ended
+    expect(keepDataBeside(fakeApp().app)).toBeNull()
+    expect(await readdir(dir)).toEqual(['Crashpad'])
+  },
+  20_000
+)

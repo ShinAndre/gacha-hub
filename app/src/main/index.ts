@@ -8,6 +8,7 @@ import { keepDataBeside } from './home'
 import { registerImageProtocol } from './images'
 import { registerHub } from './hub'
 import { registerMusicProtocol } from './music'
+import { askToCloseOldApp } from './old-app'
 import { onlyInstance } from './one-instance'
 import { holdQuit } from './quit'
 import { bringOldData } from './user-data'
@@ -86,8 +87,23 @@ function createWindow(): void {
   }
 }
 
-const start = (): void => {
+const askToTryAgain = async (): Promise<boolean> => {
+  const { response } = await dialog.showMessageBox({
+    type: 'info',
+    title: 'Gacha Hub',
+    message: 'The earlier Gacha Hub is still open.',
+    detail:
+      'Close it first: this one copies your settings from it, and later changes there would be lost. Then choose "Try again".',
+    buttons: ['Try again', 'Quit'],
+    defaultId: 0,
+    cancelId: 1
+  })
+  return response === 0
+}
+
+const start = async (): Promise<void> => {
   electronApp.setAppUserModelId(APP_ID)
+  if (!(await askToCloseOldApp(app.getPath('userData'), askToTryAgain))) return app.quit()
 
   // F12 opens the DevTools in development; Ctrl+R does nothing in the packaged app.
   app.on('browser-window-created', (_, window) => {
