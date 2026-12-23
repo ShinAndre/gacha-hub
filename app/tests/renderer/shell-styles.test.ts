@@ -49,23 +49,17 @@ describe('shared shell styles', () => {
     }
   })
 
-  it('portraits are shown whole, except the art that has no whole figure', () => {
+  it('portraits are shown whole in every theme', () => {
     const at = (file: string, selector: string): string | undefined =>
       read(file).replace(/\r/g, '').split(`\n${selector} {`)[1]?.split('}')[0]
-    expect(main).toMatch(/\[data-game='ef'\] \{\s*--tall-fit: cover;\s*--wide-fit: cover;/)
-    expect(main).toMatch(/\[data-game='ak'\] \{\s*--tall-fit: cover;/)
-    expect(at('components/parts.css', '.part-portrait')).toContain(
-      'object-fit: var(--tall-fit, contain)'
-    )
-    expect(at('themes/tattico/views.css', '.tact-file > img')).toContain(
-      'object-fit: var(--tall-fit, contain)'
-    )
-    expect(at('themes/ruby/views.css', '.ruby-figure .part-portrait')).toContain(
-      'var(--wide-fit, contain)'
-    )
-    expect(at('themes/collezione/views.css', '.coll-portrait')).toContain(
-      'var(--wide-fit, contain)'
-    )
+    for (const [file, selector] of [
+      ['components/parts.css', '.part-portrait'],
+      ['themes/tattico/views.css', '.tact-file > img'],
+      ['themes/ruby/views.css', '.ruby-figure .part-portrait'],
+      ['themes/collezione/views.css', '.coll-portrait'],
+      ['themes/cinematico/views.css', '.cine-art']
+    ])
+      expect(at(file, selector)).toContain('object-fit: contain;')
   })
 
   it.each(['cinematico', 'astral', 'jade', 'ruby'])(

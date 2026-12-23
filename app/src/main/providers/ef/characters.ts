@@ -23,11 +23,17 @@ const CLASSES: Record<string, string> = {
   ASSAULT: 'Striker'
 }
 
-// The wiki has a banner for each appearance of the Endministrator; the entry kept below is the male one.
-const BANNER_NAMES: Record<string, string> = { Endministrator: 'Endministrator (Male)' }
+// The wiki has pictures for each appearance of the Endministrator; the entry kept below is the male one.
+const PICTURE_NAMES: Record<string, string> = { Endministrator: 'Endministrator (Male)' }
 
-const imageUrl = (name: string, kind: 'icon' | 'Banner'): string =>
-  `${IMAGES}${encodeURIComponent(name.replace(/ /g, '_'))}_${kind}.png`
+const imageFile = (name: string, kind: 'icon' | 'Banner' | 'Splash_Art'): string =>
+  `${encodeURIComponent(name.replace(/ /g, '_'))}_${kind}.png`
+
+/** The whole figure, as wide as the page of the wiki shows it: the original is several times heavier. */
+const splashUrl = (name: string): string => {
+  const file = imageFile(name, 'Splash_Art')
+  return `${IMAGES}thumb/${file}/1024px-${file}`
+}
 
 /**
  * The Endministrator is listed once per appearance: the first is kept.
@@ -46,7 +52,7 @@ export function parseEfCharacters(avatars: unknown, locs: unknown): Character[] 
       }
       const element = lookup(ELEMENTS, raw.Element)
       const path = lookup(CLASSES, raw.Profession)
-      const banner = imageUrl(lookup(BANNER_NAMES, name) ?? name, 'Banner')
+      const pictures = lookup(PICTURE_NAMES, name) ?? name
       return {
         id,
         game: 'ef',
@@ -55,9 +61,10 @@ export function parseEfCharacters(avatars: unknown, locs: unknown): Character[] 
           typeof raw.Rarity === 'number' && raw.Rarity >= 1 && raw.Rarity <= 6 ? raw.Rarity : 0,
         ...(element ? { element } : {}),
         ...(path ? { path } : {}),
-        icon: imageUrl(name, 'icon'),
-        art: banner,
-        portrait: banner
+        icon: `${IMAGES}${imageFile(name, 'icon')}`,
+        // a strip around the face: for the cards, not for the page of the character
+        art: `${IMAGES}${imageFile(pictures, 'Banner')}`,
+        portrait: splashUrl(pictures)
       }
     }
   })

@@ -38,7 +38,14 @@
   animation: cine-fade 0.5s ease-out both;
 }
 /* whole figures of these games: nothing cut at the edge or faded, beside the text and not behind it */
-.cine-art:is([data-game='zzz'], [data-game='bd2'], [data-game='sp'], [data-game='czn']) {
+.cine-art:is(
+  [data-game='zzz'],
+  [data-game='ak'],
+  [data-game='ef'],
+  [data-game='bd2'],
+  [data-game='sp'],
+  [data-game='czn']
+) {
   right: 2%;
   max-width: max(40%, 98% - 520px);
   padding-top: 10px;

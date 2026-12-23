@@ -113,20 +113,6 @@ h3 {
   container: page / size;
 }
 
-/* Portraits are shown whole. Two games have no whole figure: Endfield has wide banners with the character in the
-   middle, Arknights narrow half figures, cut at the sides, that fill the upright places. */
-[data-game='ef'] {
-  --tall-fit: cover;
-  --wide-fit: cover;
-  --art-room: 0;
-  --orbit-room: 0;
-}
-[data-game='ak'] {
-  --tall-fit: cover;
-  --art-room: 0;
-  --orbit-room: 0;
-}
-
 /* Pictures with empty margins (pictureCrop): only the part with the character counts. */
 [data-crop='bust-face'] {
   object-view-box: inset(32% 17% 21% 17%);

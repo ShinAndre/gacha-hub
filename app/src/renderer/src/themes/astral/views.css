@@ -139,7 +139,7 @@
   position: relative;
   aspect-ratio: 1;
   /* a whole figure stays inside the circle */
-  padding: var(--orbit-room, 7%);
+  padding: 7%;
   border: 1px solid var(--accent);
   border-radius: 50%;
   background: radial-gradient(

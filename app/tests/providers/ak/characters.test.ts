@@ -25,7 +25,7 @@ describe('parseAkCharacters', () => {
       path: 'Caster',
       icon: `${images}/avatar/char_002_amiya.png`,
       art: `${images}/portrait/char_002_amiya_1.png`,
-      portrait: `${images}/portrait/char_002_amiya_1.png`
+      portrait: `${images}/skin/char_002_amiya_1b.png`
     })
   })
   it('has the classes by their English names and rarities from 1 to 6', () => {
@@ -48,9 +48,9 @@ describe('parseAkCharacters', () => {
     expect(list.filter((c) => c.name === 'Shalem').map((c) => c.id)).not.toContain('char_512_aprot')
     expect(list.filter((c) => c.name === 'Shalem')).toHaveLength(1)
   })
-  it('keeps one icon and one portrait per operator', () => {
+  it('keeps one icon, one card and one whole figure per operator', () => {
     const urls = characterImageUrls(list)
-    expect(urls).toHaveLength(840)
+    expect(urls).toHaveLength(1260)
     for (const url of urls)
       expect(url).toMatch(/^https:\/\/raw\.githubusercontent\.com\/[\w/.-]+\.png$/)
   })

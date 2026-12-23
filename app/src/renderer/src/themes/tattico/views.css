@@ -198,15 +198,15 @@
   width: 100%;
   /* lower than the prototype's 430px in low windows, so the name stays on screen */
   height: clamp(280px, 50vh, 430px);
-  padding-top: var(--art-room, 10px);
-  object-fit: var(--tall-fit, contain);
+  padding-top: 10px;
+  object-fit: contain;
   object-position: top;
   background: color-mix(in srgb, var(--el) 30%, var(--bg));
 }
 /* one column: wide and low, a crop would keep the hair only */
 @container (max-width: 600px) {
   .tact-file > img {
-    object-fit: var(--wide-fit, contain);
+    object-fit: contain;
   }
 }
 .tact-tag {
