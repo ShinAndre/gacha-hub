@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { firstTheme } from '../../src/main/first-theme'
-import { DEFAULT_SETTINGS, loadSettings, updateSettings } from '../../src/main/settings'
+import { DEFAULT_SETTINGS, loadSettings, updateSettings, waitingForOldSettings } from '../../src/main/settings'
 import { bringOldData } from '../../src/main/user-data'
 
 let base: string
@@ -111,10 +111,13 @@ describe('data of the folder used before, "app"', () => {
     await bringOldData(user)
     const file = join(user, 'settings.json')
     expect(await loadSettings(file)).toEqual(DEFAULT_SETTINGS)
+    expect(await waitingForOldSettings(file)).toBe(true)
     await expect(updateSettings(file, { theme: 'ruby' })).rejects.toThrow()
     expect(await has('gacha-hub/settings.json')).toBe(false)
     expect(await has('gacha-hub/data/hsr.characters.json')).toBe(true)
     await locks.pop()!.close()
+    expect(await waitingForOldSettings(file)).toBe(false)
+    expect(await loadSettings(file)).toEqual(settings)
     const saved = await updateSettings(file, { theme: 'ruby' })
     expect(saved).toEqual({ ...settings, theme: 'ruby' })
     expect(await loadSettings(file)).toEqual(saved)
