@@ -156,6 +156,14 @@ describe('AccountView', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Link' }))
     await waitFor(() => expect(hub.linkAccount).toHaveBeenCalledWith('hsr', '700000000'))
   })
+  it('says when the showcase was read but could not be saved', async () => {
+    const error = 'it could not be saved'
+    hub.linkAccount.mockResolvedValue({ state: state({ providerId: 'hsr.account', kind: 'account', label: 'Mihomo', error }), data: showcase })
+    render(<AccountView game="hsr" showcase={null} state={null} />)
+    fireEvent.change(screen.getByLabelText('UID'), { target: { value: '700000000' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Link' }))
+    expect((await screen.findByRole('alert')).textContent).toBe(error)
+  })
   it('shows grid with badge and opens equip on click', async () => {
     render(<AccountView game="hsr" showcase={showcase} state={state({ label: 'Mihomo', kind: 'account' })} />)
     expect(screen.getByText('Mihomo')).toBeTruthy()

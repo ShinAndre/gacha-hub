@@ -1,5 +1,6 @@
 import { join } from 'node:path'
 import { z } from 'zod'
+import { isDiskStuck } from '../shared/disk'
 import { readCacheFile, writeCacheFile } from './files'
 
 /**
@@ -19,20 +20,25 @@ const RefusalsSchema = z.object({
 })
 type Refusals = z.infer<typeof RefusalsSchema>
 
+export const NO_REFUSALS: Refusals = { refusedOn: [], acceptedNotes: [] }
+
 /** Local date as "2026-12-23", the format of Sweden. */
 const dayOf = (date: Date): string => date.toLocaleDateString('sv-SE')
 
 /** Beside the saved copy of the source, so "Clear cache" removes both. */
 const fileFor = (dir: string, id: string): string => join(dir, `${id}.refusals.json`)
 
-/** A missing or damaged record means no refusal yet. A date in the future, from a wrong clock, becomes `now`. */
-export async function readRefusals(dir: string, id: string, now: Date): Promise<Refusals> {
+/**
+ * A missing or damaged record means no refusal yet; null, that the disk does not answer: there may be one, not to be
+ * written over. A date in the future, from a wrong clock, becomes `now`.
+ */
+export async function readRefusals(dir: string, id: string, now: Date): Promise<Refusals | null> {
   try {
     const saved = RefusalsSchema.parse(JSON.parse(await readCacheFile(fileFor(dir, id))))
     if (saved.refusedSince && Date.parse(saved.refusedSince) > now.getTime()) saved.refusedSince = now.toISOString()
     return { ...saved, refusedOn: saved.refusedOn.filter((day) => day <= dayOf(now)) }
-  } catch {
-    return { refusedOn: [], acceptedNotes: [] }
+  } catch (e) {
+    return isDiskStuck(e) ? null : NO_REFUSALS
   }
 }
 

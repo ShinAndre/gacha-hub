@@ -21,6 +21,15 @@ const hub = {
   },
   getSources: (): Promise<{ state: SourceState; data: unknown }[]> =>
     ipcRenderer.invoke('hub:getSources'),
+  /** the code of the sources cannot be loaded, or can again; the saved copies are shown meanwhile */
+  onSourcesNotLoaded: (cb: (notLoaded: boolean) => void): (() => void) => {
+    const listener = (_e: unknown, notLoaded: boolean): void => cb(notLoaded)
+    ipcRenderer.on('hub:sourcesNotLoaded', listener)
+    return () => {
+      ipcRenderer.removeListener('hub:sourcesNotLoaded', listener)
+    }
+  },
+  getSourcesNotLoaded: (): Promise<boolean> => ipcRenderer.invoke('hub:getSourcesNotLoaded'),
   onImages: (cb: (p: { done: number; total: number } | null) => void): (() => void) => {
     const listener = (_e: unknown, p: { done: number; total: number } | null): void => cb(p)
     ipcRenderer.on('hub:images', listener)

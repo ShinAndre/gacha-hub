@@ -140,6 +140,9 @@ export const ShowcaseSchema = z.object({
   characters: z.array(ShowcaseCharacterSchema)
 })
 
+/** address of the build page by the name of the character */
+export const BuildIndexSchema = z.record(z.string(), z.string())
+
 export const CodeReportSchema = z.object({
   source: z.string(),
   active: z.array(z.object({ code: z.string(), rewards: z.string() })),

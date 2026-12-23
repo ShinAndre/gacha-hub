@@ -10,6 +10,7 @@ const CHANNELS: Record<Exclude<keyof Handlers, 'startupRefresh'>, true> = {
   setSource: true,
   getImageProgress: true,
   getSources: true,
+  getSourcesNotLoaded: true,
   refreshAll: true,
   getBuild: true,
   linkAccount: true,

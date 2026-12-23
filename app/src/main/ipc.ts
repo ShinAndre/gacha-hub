@@ -1,17 +1,25 @@
 import { join } from 'node:path'
 import type { BrowserWindow } from 'electron'
-import { z } from 'zod'
 import { GAMES } from '../shared/games'
-import type { Build, Character, GameId, Showcase, SourceErrorCode, SourceState } from '../shared/types'
+import { KNOWN_SOURCES } from '../shared/sources'
+import type { Build, Character, GameId, Showcase, SourceErrorCode, SourceKind, SourceState } from '../shared/types'
 import { enqueueSettings, loadSettings, updateSettings, type Settings, type SettingsPatch } from './settings'
 import { ensureGameFolders, listLocalTracks } from './music'
 import type { LocalTrack, VideoAnswer } from '../shared/music'
-import { DISK_STUCK } from '../shared/disk'
+import { isDiskStuck } from '../shared/disk'
 import { createVideoChecker } from './videos'
 import { refreshAll } from './refresh'
 import type { Provider } from './providers/types'
 import { fetchBuffer, fetchJson, fetchText, sourceErrorCode } from './http'
-import { BuildSchema, CachedBuildSchema, CharacterListSchema, ShowcaseSchema } from '../shared/schemas'
+import {
+  BuildIndexSchema,
+  BuildSchema,
+  CachedBuildSchema,
+  CharacterListSchema,
+  CodeReportSchema,
+  ShowcaseSchema,
+  TierListSchema
+} from '../shared/schemas'
 import { HSR_ALIASES, matchCharacter } from '../shared/names'
 import { mihomoUrl, mergeOwned, parseMihomo } from './providers/hsr/account-mihomo'
 import { pendingDeletion, removeFolder } from './files'
@@ -41,6 +49,24 @@ export function safeEmit(send: () => void): void {
   }
 }
 
+type SavedSource = Pick<Provider<unknown>, 'id' | 'game' | 'kind' | 'label' | 'schema'>
+const SAVED_SCHEMAS: Partial<Record<SourceKind, SavedSource['schema']>> = {
+  characters: CharacterListSchema,
+  tier: TierListSchema,
+  build: BuildIndexSchema,
+  codes: CodeReportSchema
+}
+/** What it takes to show the saved copies, also when the providers cannot be loaded. The account has its own way. */
+export const SAVED_SOURCES: SavedSource[] = GAMES.flatMap(({ id: game }) =>
+  (KNOWN_SOURCES[game] ?? []).flatMap((s) => {
+    const schema = SAVED_SCHEMAS[s.kind]
+    return schema ? [{ ...s, game, schema }] : []
+  })
+)
+
+/** Failed attempts at loading the providers before the page is told. */
+const LOAD_ATTEMPTS = 3
+
 type Result<T> = { state: SourceState; data: T | null }
 
 // Stub: replaced by Task 10 (account).
@@ -61,6 +87,7 @@ export interface IpcDeps {
   userData: string
   getWindow: () => BrowserWindow | null
   providers?: Provider<unknown>[]
+  loadProviders?: () => Promise<Provider<unknown>[]>
   fetchBuf?: FetchBuf
   fetchJson?: <T>(url: string) => Promise<T>
   fetchText?: (url: string) => Promise<string>
@@ -140,9 +167,35 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
       if (w && !w.isDestroyed()) w.webContents.send('hub:source', state, data)
     })
   }
+  // Loaded when needed and not at the top: the parsers are the heaviest code of the app.
+  const loadProviders =
+    deps.loadProviders ??
+    (async () => deps.providers ?? (await import('./providers/registry').then((r) => GAMES.flatMap((g) => r.providersFor(g.id)))))
+  let failedLoads = 0
+  let sourcesNotLoaded = false
+  const tellNotLoaded = (value: boolean): void => {
+    if (value === sourcesNotLoaded) return
+    sourcesNotLoaded = value
+    safeEmit(() => {
+      const w = deps.getWindow()
+      if (w && !w.isDestroyed()) w.webContents.send('hub:sourcesNotLoaded', value)
+    })
+  }
+  const getProviders = async (): Promise<Provider<unknown>[]> => {
+    try {
+      const all = await loadProviders()
+      failedLoads = 0
+      tellNotLoaded(false)
+      return all
+    } catch (e) {
+      if (++failedLoads >= LOAD_ATTEMPTS) tellNotLoaded(true)
+      throw e
+    }
+  }
+  let showing: Promise<void> | null = null
   /** Copies on disk of the sources that have shown nothing yet, while the network answers. */
-  const showSaved = async (order: GameId[], providers: Provider<unknown>[]): Promise<void> => {
-    for (const p of order.flatMap((g) => providers.filter((q) => q.game === g))) {
+  const showSaved = async (order: GameId[], sources: SavedSource[]): Promise<void> => {
+    for (const p of order.flatMap((g) => sources.filter((q) => q.game === g))) {
       if (snapshot.has(p.id)) continue
       const saved = await readCache(cacheDir, p.id, p.schema)
       // the network may have answered during the reading
@@ -164,14 +217,14 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
     if (round.running.size === 0) round = newRound()
     inflight = (async () => {
       const s = await enqueueSettings(() => loadSettings(settingsFile))
-      // Loaded here and not at the top: the parsers are the heaviest code of the app.
-      const all: Provider<unknown>[] =
-        deps.providers ??
-        (await import('./providers/registry').then((r) => GAMES.flatMap((g) => r.providersFor(g.id))))
-      const providers = all.filter((p) => !s.disabledProviders.includes(p.id))
+      const enabled = (p: { id: string }): boolean => !s.disabledProviders.includes(p.id)
       const games = GAMES.map((g) => g.id)
-      // not waited for: a disk that does not answer must not hold the refresh
-      void showSaved([s.lastGame, ...games.filter((g) => g !== s.lastGame)], providers)
+      // Not waited for: a disk that does not answer must not hold the refresh. One at a time, for the same reason.
+      showing ??= showSaved(
+        [s.lastGame, ...games.filter((g) => g !== s.lastGame)],
+        (deps.providers ?? SAVED_SOURCES).filter(enabled)
+      ).finally(() => (showing = null))
+      const providers = (await getProviders()).filter(enabled)
       await refreshAll(games, s.lastGame, providers, cacheDir, (state, data) => {
         if (state.kind === 'characters' && state.state !== 'error' && Array.isArray(data))
           startPrefetch(data as Character[])
@@ -182,13 +235,13 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
     })
     return inflight
   }
-  /** Goes on until the settings can be read: a refresh fails only for them. */
+  /** Goes on until the settings can be read and the providers loaded: a refresh fails only for them. */
   const startupRefresh = async (): Promise<void> => {
     for (let first = true; ; first = false) {
       try {
         return await refresh()
       } catch (e) {
-        if (first) console.error('refresh waiting for the settings', e)
+        if (first) console.error('refresh not possible yet, trying again', e)
         await new Promise((done) => setTimeout(done, deps.settingsRetry ?? 2000))
       }
     }
@@ -230,7 +283,7 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
     if (pending.length === 0) refillCache()
     else void Promise.allSettled(pending).then(refillCache)
     const reasons = removed.flatMap((r) => (r.status === 'rejected' ? [r.reason as unknown] : []))
-    if (reasons.length > 0) throw reasons.find((e) => String(e).includes(DISK_STUCK)) ?? reasons[0]
+    if (reasons.length > 0) throw reasons.find((e) => isDiskStuck(e)) ?? reasons[0]
   }
   const SETTINGS_UNREADABLE = 'The settings could not be read. Try again shortly.'
   return {
@@ -253,6 +306,8 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
       if (error) throw new Error(error)
     },
     getImageProgress: async (): Promise<{ done: number; total: number } | null> => imageProgress,
+    /** the page is told of changes with hub:sourcesNotLoaded */
+    getSourcesNotLoaded: async (): Promise<boolean> => sourcesNotLoaded,
     getSources: async (): Promise<{ state: SourceState; data: unknown }[]> => [...snapshot.values()],
     getSettings: (): Promise<Settings> => loadSettings(settingsFile),
     /** for the message shown when they cannot be read */
@@ -295,7 +350,7 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
         const readChars = async (): Promise<Character[] | undefined> =>
           (await readCache(cacheDir, 'hsr.characters', CharacterListSchema))?.data
         const readIndex = async (): Promise<Record<string, string> | undefined> =>
-          (await readCache(cacheDir, 'hsr.buildindex.game8', z.record(z.string(), z.string())))?.data
+          (await readCache(cacheDir, 'hsr.buildindex.game8', BuildIndexSchema))?.data
         let [chars, index] = [await readChars(), await readIndex()]
         const arriving = refill ?? inflight
         if ((!chars || !index) && arriving) {
@@ -371,23 +426,13 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
       const url = mihomoUrl(uid)
       let message =
         'Could not read the showcase: check the UID, that the showcase is public in the game and that Mihomo is reachable.'
+      let showcase: Showcase
       try {
-        const showcase = parseMihomo(await getJson<unknown>(url), uid)
+        showcase = parseMihomo(await getJson<unknown>(url), uid)
         if (showcase.characters.length === 0) {
           message =
             'Empty or private showcase: add characters to the in-game profile showcase and try again'
           throw new Error('showcase has no characters')
-        }
-        const fetchedAt = new Date().toISOString()
-        // Cache first, settings last: a failed write leaves uid and owned unchanged.
-        await putCache(cacheDir, { providerId, sourceUrl: url, fetchedAt, data: showcase })
-        await updateSettings(settingsFile, (cur) => ({
-          uid: { [game]: uid },
-          owned: { [game]: mergeOwned(cur.owned[game] ?? [], showcase) }
-        }))
-        return {
-          state: { providerId, kind: 'account', label: 'Mihomo', state: 'fresh', fetchedAt },
-          data: showcase
         }
       } catch (e) {
         console.error('account linking failed', e)
@@ -407,6 +452,20 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
           }
         return fail(message)
       }
+      const fetchedAt = new Date().toISOString()
+      const state: SourceState = { providerId, kind: 'account', label: 'Mihomo', state: 'fresh', fetchedAt }
+      try {
+        // Cache first, settings last: a failed write leaves uid and owned unchanged.
+        await putCache(cacheDir, { providerId, sourceUrl: url, fetchedAt, data: showcase })
+        await updateSettings(settingsFile, (cur) => ({
+          uid: { [game]: uid },
+          owned: { [game]: mergeOwned(cur.owned[game] ?? [], showcase) }
+        }))
+      } catch (e) {
+        console.error('showcase not saved', e)
+        state.error = 'The showcase was read but could not be saved: link the account again later.'
+      }
+      return { state, data: showcase }
     },
     openExternal: (url: string): Promise<void> => openExternalChecked(url, openExternal),
     /** Asked again meanwhile (the settings page was left and opened again), it is the same one. */

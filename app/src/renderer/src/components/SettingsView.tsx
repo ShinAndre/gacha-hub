@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { DISK_STUCK } from '../../../shared/disk'
 import { GAMES } from '../../../shared/games'
 import { KNOWN_SOURCES } from '../../../shared/sources'
 import type { GameId, SourceState } from '../../../shared/types'
 import type { Settings } from '../../../main/settings'
+import { clearCache, useStore } from '../store'
 import { MusicSettings } from './MusicSettings'
 import { SourceBadge } from './SourceBadge'
 import { ThemePicker } from './ThemePicker'
@@ -27,8 +27,7 @@ export function SettingsView({
   onSource: (providerId: string, on: boolean) => Promise<boolean>
 }): React.JSX.Element {
   const [hint, setHint] = useState(false)
-  const [clearFailed, setClearFailed] = useState<'no' | 'partly' | 'stuck'>('no')
-  const [clearing, setClearing] = useState(false)
+  const { clearing, clearFailed } = useStore()
   const known = KNOWN_SOURCES[game] ?? []
   const rows = [
     ...known.map((k) => ({ id: k.id, label: k.label, state: sources.find((s) => s.providerId === k.id) ?? null })),
@@ -41,12 +40,8 @@ export function SettingsView({
     setHint(on)
     if (on) void window.hub.refreshAll()
   }
-  const clear = async (): Promise<void> => {
-    if (!window.confirm('Clear the cache? Data and images will be downloaded again.')) return
-    setClearFailed('no')
-    setClearing(true)
-    await window.hub.clearCache().catch((e) => setClearFailed(String(e).includes(DISK_STUCK) ? 'stuck' : 'partly'))
-    setClearing(false)
+  const clear = (): void => {
+    if (window.confirm('Clear the cache? Data and images will be downloaded again.')) void clearCache()
   }
   return (
     <section className="settings">
@@ -77,7 +72,7 @@ export function SettingsView({
       </ul>
       <MusicSettings game={game} music={settings.music} />
       <h3>Cache</h3>
-      <button type="button" className="shell-button" disabled={clearing} onClick={() => void clear()}>
+      <button type="button" className="shell-button" disabled={clearing} onClick={clear}>
         {clearing ? 'Clearing…' : 'Clear cache'}
       </button>
       {clearFailed !== 'no' && (

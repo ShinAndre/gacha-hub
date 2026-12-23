@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { isDiskStuck } from '../../shared/disk'
 import type { GameId, SourceState } from '../../shared/types'
 import type { Settings, SettingsPatch } from '../../main/settings'
 
@@ -14,6 +15,12 @@ export interface StoreState {
   unreadableSettings: string | null
   /** the code behind the page could not be loaded a few times */
   notLoaded: boolean
+  /** only the code of the sources could not: the saved copies are there */
+  sourcesNotLoaded: boolean
+  /** "Clear cache" is at work */
+  clearing: boolean
+  /** how the last "Clear cache" went wrong */
+  clearFailed: 'no' | 'partly' | 'stuck'
 }
 
 let state: StoreState = {
@@ -23,7 +30,10 @@ let state: StoreState = {
   previewTheme: null,
   saveFailed: false,
   unreadableSettings: null,
-  notLoaded: false
+  notLoaded: false,
+  sourcesNotLoaded: false,
+  clearing: false,
+  clearFailed: 'no'
 }
 const listeners = new Set<() => void>()
 
@@ -72,6 +82,17 @@ export function initStore(): () => void {
     live.add(s.providerId)
     applySource(s, data)
   })
+  let told = false
+  const offNotLoaded = window.hub.onSourcesNotLoaded((sourcesNotLoaded) => {
+    told = true
+    set({ ...state, sourcesNotLoaded })
+  })
+  void window.hub.getSourcesNotLoaded().then(
+    (sourcesNotLoaded) => {
+      if (!stopped && !told) set({ ...state, sourcesNotLoaded })
+    },
+    () => undefined // nothing was loaded: readSettings says so
+  )
   // Replay what main already emitted before we subscribed. An event received meanwhile is never older than it.
   void window.hub.getSources().then(
     (snap) => {
@@ -99,6 +120,7 @@ export function initStore(): () => void {
   return () => {
     stopped = true
     off()
+    offNotLoaded()
   }
 }
 
@@ -113,6 +135,15 @@ async function save(change: () => Promise<Settings>): Promise<boolean> {
     set({ ...state, saveFailed: true })
     return false
   }
+}
+
+export async function clearCache(): Promise<void> {
+  set({ ...state, clearing: true, clearFailed: 'no' })
+  const clearFailed = await window.hub.clearCache().then(
+    () => 'no' as const,
+    (e) => (isDiskStuck(e) ? 'stuck' : 'partly')
+  )
+  set({ ...state, clearing: false, clearFailed })
 }
 
 export function previewTheme(theme: Settings['theme'] | null): void {

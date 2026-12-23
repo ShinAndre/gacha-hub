@@ -77,6 +77,8 @@ describe('dark themes in the settings', () => {
       listTracks: vi.fn(async () => []),
       getMusicDir: vi.fn(async () => ''),
       onImages: vi.fn(() => () => {}),
+      getSourcesNotLoaded: vi.fn(async () => false),
+      onSourcesNotLoaded: vi.fn(() => () => {}),
       getBuild: vi.fn(async () => ({ state: st(), data: null }))
     })
     const { default: App } = await import('../../src/renderer/src/App')

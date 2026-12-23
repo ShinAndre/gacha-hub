@@ -1,9 +1,10 @@
 import { GAME_DATA } from '../shared/game-data'
+import { isDiskStuck } from '../shared/disk'
 import { CharacterListSchema } from '../shared/schemas'
 import { requireNoLoss } from './guard'
 import { sourceErrorCode } from './http'
-import { readCache, writeCache } from './cache'
-import { isPatienceOver, readRefusals, withRefusal, writeRefusals } from './refusals'
+import { checkCache, readCache, writeCache } from './cache'
+import { isPatienceOver, NO_REFUSALS, readRefusals, withRefusal, writeRefusals } from './refusals'
 import { knownNames, type KnownNames } from './providers/known-names'
 import { RefusedError } from './providers/tier-label'
 import type { Provider } from './providers/types'
@@ -13,7 +14,7 @@ const msg = (e: unknown): string => (e instanceof Error ? e.message : String(e))
 
 /** Names of the saved roster of the game. */
 async function rosterNames(p: Provider<unknown>, cacheDir: string): Promise<KnownNames | undefined> {
-  const roster = await readCache(cacheDir, `${p.game}.characters`, CharacterListSchema)
+  const roster = await checkCache(cacheDir, `${p.game}.characters`, CharacterListSchema)
   return roster ? knownNames(roster.data, GAME_DATA[p.game].aliases) : undefined
 }
 
@@ -24,32 +25,43 @@ export async function runProvider<T>(
 ): Promise<{ state: SourceState; data: T | null }> {
   const base = { providerId: p.id, kind: p.kind, label: p.label }
   const started = now()
-  const refusals = await readRefusals(cacheDir, p.id, started)
+  const record = await readRefusals(cacheDir, p.id, started)
+  const refusals = record ?? NO_REFUSALS
   const lenient = isPatienceOver(refusals, started)
   const acceptedNotes = new Set(refusals.acceptedNotes)
+  /** A file needed to check the new list could not be read: it is shown, but the saved copy may be better. */
+  let unchecked = false
+  const unlessStuck = <R>(reading: Promise<R>): Promise<R | null> =>
+    reading.catch((e) => {
+      if (!isDiskStuck(e)) throw e
+      console.error(`${p.id} not checked against the saved data`, e)
+      unchecked = true
+      return null
+    })
   try {
-    const known = await rosterNames(p, cacheDir)
+    const known = (await unlessStuck(rosterNames(p, cacheDir))) ?? undefined
     const raw = await p.fetch(known, (note) => {
       if (lenient) acceptedNotes.add(note)
       return acceptedNotes.has(note)
     })
     const data = p.schema.parse(raw)
     if (p.kind === 'tier' || p.kind === 'characters') {
-      const saved = await readCache(cacheDir, p.id, p.schema)
+      const saved = await unlessStuck(checkCache(cacheDir, p.id, p.schema))
       if (saved) requireNoLoss(p.id, saved.data, data, lenient, known)
     }
     const fetchedAt = now().toISOString()
+    if (unchecked) return { state: { ...base, state: 'fresh', fetchedAt }, data }
     // Without a copy on disk the data is still good for this session.
     try {
       await writeCache(cacheDir, { providerId: p.id, sourceUrl: p.sourceUrl, fetchedAt, data })
-      if (refusals.refusedSince) await writeRefusals(cacheDir, p.id, { refusedOn: [], acceptedNotes: [...acceptedNotes] })
+      if (record?.refusedSince) await writeRefusals(cacheDir, p.id, { refusedOn: [], acceptedNotes: [...acceptedNotes] })
     } catch (e) {
       console.error(`${p.id} not saved in the cache`, e)
     }
     return { state: { ...base, state: 'fresh', fetchedAt }, data }
   } catch (e) {
-    if (e instanceof RefusedError)
-      await writeRefusals(cacheDir, p.id, withRefusal(refusals, started)).catch((err) =>
+    if (record && e instanceof RefusedError)
+      await writeRefusals(cacheDir, p.id, withRefusal(record, started)).catch((err) =>
         console.error(`${p.id}: refusal not recorded`, err)
       )
     const failed = { error: msg(e), errorCode: sourceErrorCode(e) }

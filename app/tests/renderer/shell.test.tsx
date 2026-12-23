@@ -54,6 +54,8 @@ async function mount(o: Opts = {}) {
     onSource: vi.fn(() => () => {}),
     getImageProgress: vi.fn(async () => o.progress ?? null),
     onImages: vi.fn(() => () => {}),
+    getSourcesNotLoaded: vi.fn(async () => false),
+    onSourcesNotLoaded: vi.fn<(cb: (notLoaded: boolean) => void) => () => void>(() => () => {}),
     getBuild: vi.fn(async () => ({ state: src({ kind: 'build' }), data: null })),
     linkAccount: vi.fn(o.linkAccount ?? (async () => ({ state: src({ providerId: 'hsr.account', kind: 'account', label: 'Mihomo' }), data: null }))),
     openExternal: vi.fn(async () => {}),
@@ -134,6 +136,30 @@ describe('code that cannot be loaded', () => {
     expect(screen.queryByRole('alert')).toBeNull()
     expect(screen.getByRole('navigation', { name: 'Games' })).toBeTruthy()
     vi.restoreAllMocks()
+  })
+})
+
+describe('only the sources cannot be loaded', () => {
+  it('says the same, above the saved copies, until they can', async () => {
+    const hub = await mount()
+    const { act } = await import('@testing-library/react')
+    await screen.findByText('Alpha')
+    const tell = hub.onSourcesNotLoaded.mock.calls[0][0]
+    act(() => tell(true))
+    expect(screen.getByRole('alert').textContent).toMatch(/could not load all its files.*antivirus.*open it again/i)
+    expect(screen.getByText('Alpha')).toBeTruthy()
+    act(() => tell(false))
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('says so also when it was found out before the page was ready', async () => {
+    const hub = await mount()
+    cleanup()
+    vi.resetModules()
+    hub.getSourcesNotLoaded.mockResolvedValue(true)
+    const { default: App } = await import('../../src/renderer/src/App')
+    render(<App />)
+    expect((await screen.findByRole('alert')).textContent).toMatch(/could not load all its files/i)
   })
 })
 
@@ -495,6 +521,26 @@ describe('"Clear cache" at work', () => {
     expect(hub.clearCache).toHaveBeenCalledTimes(1)
     end()
     expect((await screen.findByRole<HTMLButtonElement>('button', { name: 'Clear cache' })).disabled).toBe(false)
+  })
+
+  it('goes on, and its result is kept, while another page is open', async () => {
+    const hub = await mount()
+    vi.stubGlobal('confirm', () => true)
+    let fail: (e: Error) => void = () => {}
+    hub.clearCache.mockImplementation(() => new Promise<void>((_, r) => (fail = r)))
+    const leave = (): void => void fireEvent.click(within(screen.getByRole('navigation', { name: 'Games' })).getAllByRole('button')[0])
+    const settings = (): void => void fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    settings()
+    fireEvent.click(await screen.findByRole('button', { name: 'Clear cache' }))
+    leave()
+    await waitFor(() => expect(screen.queryByText('Clearing…')).toBeNull())
+    settings()
+    expect((await screen.findByRole<HTMLButtonElement>('button', { name: 'Clearing…' })).disabled).toBe(true)
+    leave()
+    fail(new Error('EBUSY'))
+    settings()
+    expect(await screen.findByText('The cache could not be cleared completely.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Clear cache' })).toBeTruthy()
   })
 })
 

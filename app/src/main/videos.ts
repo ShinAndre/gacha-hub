@@ -6,7 +6,7 @@ import {
   type VideoAnswer,
   type VideoFacts
 } from '../shared/music'
-import { readCache, writeCache } from './cache'
+import { checkCache, writeCache } from './cache'
 import { CLEAR_LIMITS, within } from './files'
 
 // Who uploaded a video and whether it is a Short, from YouTube's public oEmbed: one request per video, then saved.
@@ -62,6 +62,9 @@ export function createVideoChecker(
   /** goes up when the cache is cleared: what began before must not be saved after */
   let generation = 0
   let entries: Promise<Entries> | null = null
+  /** answers of this run: added to the saved ones, which cannot always be read at once */
+  let learnt: Entries = {}
+  let readAgainAt = 0
   let saving: Promise<unknown> = Promise.resolve()
   let turn: Promise<void> = Promise.resolve()
   let credit = BURST
@@ -75,8 +78,23 @@ export function createVideoChecker(
   const pending = new Map<string, Promise<VideoAnswer>>()
 
   const read = (): Promise<Entries> =>
-    readCache(cacheDir, CACHE_ID, z.record(z.string(), EntrySchema)).then((c) => c?.data ?? {})
-  const load = (): Promise<Entries> => (entries ??= read())
+    checkCache(cacheDir, CACHE_ID, z.record(z.string(), EntrySchema)).then((c) => c?.data ?? {})
+  /** Keeps what is being read, unless the disk does not answer: then it is read again later. */
+  const keep = (reading: Promise<Entries>): void => {
+    entries = reading
+    reading.catch(() => {
+      if (entries !== reading) return
+      entries = null
+      readAgainAt = now() + RECHECK
+    })
+  }
+  /** null while the saved answers are unknown: the file must not be written then */
+  const load = async (): Promise<Entries | null> => {
+    if (!entries && now() < readAgainAt) return null
+    if (!entries) keep(read())
+    const saved = await entries!.catch(() => null)
+    return saved && Object.assign(saved, learnt)
+  }
   const save = (data: Entries, from: number): Promise<unknown> =>
     (saving = saving.then(async () => {
       if (from !== generation) return
@@ -117,9 +135,9 @@ export function createVideoChecker(
       refusedInRow = 0
       refused.delete(id)
       if (from === generation) {
+        learnt[id] = { ...facts, checkedAt: new Date(now()).toISOString() }
         const data = await load()
-        data[id] = { ...facts, checkedAt: new Date(now()).toISOString() }
-        await save(data, from)
+        if (data) await save(data, from)
       }
       return { facts }
     } catch (e) {
@@ -146,7 +164,7 @@ export function createVideoChecker(
 
   const check = async (id: string): Promise<VideoAnswer> => {
     if (typeof id !== 'string' || !/^[\w-]{11}$/.test(id)) return { facts: null }
-    const data = await load()
+    const data = (await load()) ?? learnt
     const entry = Object.hasOwn(data, id)
       ? data[id]
       : Object.hasOwn(KNOWN_EXCLUDED, id)
@@ -174,10 +192,11 @@ export function createVideoChecker(
     refused.clear()
     unclear.clear()
     pending.clear()
+    learnt = {}
     const removed = within(CLEAR_LIMITS.writes, 'the facts about the videos are still being saved', saving).then(remove)
     // checks that start meanwhile wait, so they cannot read the old file
     // the old facts were to be deleted: when that fails they are not saved again either
-    entries = removed.then(read, () => ({}))
+    keep(removed.then(read, () => ({})))
     return removed
   }
   return { check, clearing }

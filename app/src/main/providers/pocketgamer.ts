@@ -16,11 +16,16 @@ export function headingTier(heading: string): string | undefined {
   return label?.split('/').every(isTier) ? label : undefined
 }
 
+/** The real pages say it once. */
+const MAX_UPDATED_ON = 20
+
 /** Date and version a page of the site declares. Only the text after "Updated on" is read: the pages are long. */
 export function pocketgamerFacts(html: string): Pick<TierList, 'sourceUpdated' | 'version'> {
   const sourceUpdated = readPageDate(html)
-  const version = [...html.matchAll(/Updated on/gi)]
-    .map(({ index }) => clean(loadPage(html.slice(index, index + 400)).text()))
+  const places: number[] = []
+  for (const { index } of html.matchAll(/Updated on/gi)) if (places.push(index) === MAX_UPDATED_ON) break
+  const version = places
+    .map((index) => clean(loadPage(html.slice(index, index + 400)).text()))
     .map((text) => /^Updated on[^.]{0,60}?Version:?\s*(\d+(?:\.\d+)+)/i.exec(text)?.[1])
     .find(Boolean)
   return { ...(sourceUpdated ? { sourceUpdated } : {}), ...(version ? { version } : {}) }

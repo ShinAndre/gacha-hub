@@ -5,7 +5,8 @@ import { pathToFileURL } from 'node:url'
 import { isBlockedImage } from '../shared/imgUrl'
 import { portraitUrl } from '../shared/portrait'
 import type { Character } from '../shared/types'
-import { writeCacheFile } from './files'
+import { isDiskStuck } from '../shared/disk'
+import { CACHE_LIMIT, within, writeCacheFile } from './files'
 import { fetchBuffer, HttpError, isNetworkError } from './http'
 
 export type FetchBuf = (url: string) => Promise<Buffer>
@@ -44,16 +45,22 @@ export function isImage(data: Buffer): boolean {
   return /^\s*<(\?xml|!--|!doctype svg|svg)/i.test(text) && /<svg[\s>]/i.test(text)
 }
 
+async function startOf(path: string): Promise<Buffer> {
+  const file = await open(path)
+  try {
+    const { buffer, bytesRead } = await file.read(Buffer.alloc(HEAD_BYTES), 0, HEAD_BYTES, 0)
+    return buffer.subarray(0, bytesRead)
+  } finally {
+    await file.close()
+  }
+}
+
+/** Throws when the disk does not answer: a new download could not be saved either. */
 async function isCached(path: string): Promise<boolean> {
   try {
-    const file = await open(path)
-    try {
-      const { buffer, bytesRead } = await file.read(Buffer.alloc(HEAD_BYTES), 0, HEAD_BYTES, 0)
-      return isImage(buffer.subarray(0, bytesRead))
-    } finally {
-      await file.close()
-    }
-  } catch {
+    return isImage(await within(CACHE_LIMIT.ms, `${path} is still being read`, startOf(path)))
+  } catch (e) {
+    if (isDiskStuck(e)) throw e
     return false
   }
 }
