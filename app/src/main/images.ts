@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { open } from 'node:fs/promises'
+import { open, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { isBlockedImage } from '../shared/imgUrl'
@@ -64,7 +64,19 @@ const SHORT_FAILURE_MEMORY = 30_000
 /** Failed images by path: a page asks for its images again at every render. */
 const failures = new Map<string, { at: number; error: unknown }>()
 
-/** A refresh tries the failed images again. */
+/** How long an image that the server does not have (404, 410) is left alone, also after a restart. */
+const MISSING_MEMORY = 24 * 3_600_000
+const missingNote = (path: string): string => `${path}.missing`
+
+async function isKnownMissing(path: string): Promise<boolean> {
+  try {
+    return Math.abs(Date.now() - (await stat(missingNote(path))).mtimeMs) < MISSING_MEMORY
+  } catch {
+    return false
+  }
+}
+
+/** A refresh tries the failed images again, except those that the server does not have. */
 export function forgetImageFailures(): void {
   failures.clear()
 }
@@ -97,12 +109,15 @@ export function resolveImage(
       const answered = failed.error instanceof HttpError && failed.error.status !== undefined
       if (Date.now() - failed.at < (answered ? FAILURE_MEMORY : SHORT_FAILURE_MEMORY)) throw failed.error
     }
+    if (await isKnownMissing(path)) throw new HttpError(`HTTP 404 for ${remote} (asked less than a day ago)`, remote, 404)
     try {
       const buf = await fetchBuf(remote)
       if (!isImage(buf)) throw new HttpError(`not an image: ${remote}`, remote, 200)
       await writeCacheFile(path, buf)
     } catch (error) {
       failures.set(path, { at: Date.now(), error })
+      if (error instanceof HttpError && (error.status === 404 || error.status === 410))
+        await writeCacheFile(missingNote(path), '').catch(() => undefined)
       throw error
     }
     failures.delete(path)

@@ -96,7 +96,7 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
   align-items: end;
   overflow: hidden;
-  min-height: 340px;
+  min-height: 420px;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: linear-gradient(
@@ -137,7 +137,9 @@
   position: absolute;
   inset: 0;
   height: 100%;
-  object-position: var(--art-at, 50% 12%);
+  padding-top: var(--art-room, 10px);
+  object-fit: var(--wide-fit, contain);
+  object-position: bottom;
 }
 .ruby-cards {
   columns: 330px;
@@ -172,12 +174,7 @@
     display: block;
   }
   .ruby-figure {
-    height: 260px;
-  }
-  /* wide and low: the whole picture, a crop would keep the hair only */
-  .ruby-figure .part-portrait {
-    object-fit: contain;
-    object-position: bottom;
+    height: 320px;
   }
   .ruby-cards.no-showcase {
     columns: 1;

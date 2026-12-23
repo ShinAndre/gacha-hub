@@ -1,14 +1,14 @@
 import type { ReactNode } from 'react'
 import type { Build, Character, SourceState } from '../../../shared/types'
 import { missingMembers, teamMembers, type TeamMember } from '../../../shared/builds'
-import { toImgUrl } from '../../../shared/imgUrl'
+import { Picture } from './Picture'
 import { SourceBadge } from './SourceBadge'
 import { elementStyle, MISSING } from './themeHooks'
 
 /** Team member as its icon, or the source name when the app does not know the character. */
 export function MemberIcon({ name, character: c }: TeamMember): React.JSX.Element {
   if (!c) return <span>{name}</span>
-  return <img src={toImgUrl(c.icon)} alt={c.name} title={c.name} style={elementStyle(c.element)} />
+  return <Picture url={c.icon} shape="face" alt={c.name} title={c.name} style={elementStyle(c.element)} />
 }
 
 /** Recommended teams with what is missing to build them. The theme draws each member. */

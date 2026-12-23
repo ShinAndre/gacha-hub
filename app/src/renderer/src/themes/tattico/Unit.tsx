@@ -1,5 +1,5 @@
 import type { Character } from '../../../../shared/types'
-import { toImgUrl } from '../../../../shared/imgUrl'
+import { Picture } from '../../components/Picture'
 import { DisagreementNote, RankedAs } from '../../components/TierView'
 import { cardLabel, characterTraits, elementStyle } from '../../components/themeHooks'
 
@@ -34,7 +34,7 @@ export function Unit({
       aria-current={current ? 'true' : undefined}
       onClick={() => onOpen(c.id)}
     >
-      <img src={toImgUrl(c.icon)} alt="" loading="lazy" />
+      <Picture url={c.icon} shape="face" alt="" loading="lazy" />
       <span className="tact-unit-text">
         <span className="tact-unit-name">{c.name}</span>
         <RankedAs names={rankedAs} />

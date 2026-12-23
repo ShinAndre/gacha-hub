@@ -7,7 +7,6 @@ export function Card(props: CardProps): React.JSX.Element {
     <ArtCard
       {...props}
       className={props.owned ? 'jade-line' : ''}
-      picture={tier ? 'icon' : 'art'}
       mark={tier ? undefined : '★'}
     />
   )

@@ -26,12 +26,12 @@ function File({
   onToggleOwned,
   rankedAs
 }: Pick<DetailProps, 'character' | 'showcase' | 'owned' | 'onToggleOwned' | 'rankedAs'>): React.JSX.Element {
-  const { src, onError } = usePortrait(c)
+  const portrait = usePortrait(c)
   const heading = useOpenedHeading()
   const facts = [c.path && pathName(c.path, c.game), showcase && `Level ${showcase.level}, Eidolon ${showcase.rank}`]
   return (
     <div className="tact-file">
-      <img data-game={c.game} src={src} alt={`Portrait of ${c.name}`} onError={onError} />
+      <img {...portrait} />
       <div className="tact-tag">
         <h2 ref={heading} tabIndex={-1}>
           {c.name}

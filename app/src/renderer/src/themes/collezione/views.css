@@ -103,7 +103,7 @@
 .coll-card.not-owned img,
 .coll-roster .not-owned img {
   filter: grayscale(1);
-  opacity: 0.45;
+  opacity: 0.6;
 }
 
 /* detail: scrolling shelf on the left, fixed panel on the right, filling what the shell header leaves */
@@ -151,12 +151,13 @@
 .coll-portrait {
   display: block;
   width: 100%;
-  height: 190px;
+  height: clamp(240px, 42vh, 400px);
+  padding-top: var(--art-room, 10px);
   margin-bottom: 14px;
   border-radius: 14px;
   background: color-mix(in srgb, var(--el) 22%, var(--surface));
-  object-fit: cover;
-  object-position: var(--art-at, 50% 15%);
+  object-fit: var(--wide-fit, contain);
+  object-position: bottom;
 }
 .coll-head {
   display: flex;

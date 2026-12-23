@@ -30,6 +30,14 @@
   mask-image: linear-gradient(to left, #000 55%, transparent 98%);
   animation: cine-fade 0.5s ease-out both;
 }
+/* whole figures of the games without builds: nothing cut at the edge or faded, beside the text and not behind it */
+.cine-art:is([data-game='zzz'], [data-game='bd2'], [data-game='sp'], [data-game='czn']) {
+  right: 2%;
+  max-width: max(40%, 98% - 520px);
+  padding-top: 10px;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
 @keyframes cine-fade {
   from {
     opacity: 0;
@@ -233,7 +241,7 @@
 .cine-grid .not-owned,
 .cine-tier .not-owned > :not(.cine-gap) {
   filter: grayscale(1);
-  opacity: 0.45;
+  opacity: 0.65;
 }
 
 /* grid: roster-style portraits */

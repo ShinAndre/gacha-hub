@@ -1,7 +1,7 @@
 import type { FC } from 'react'
 import type { Character } from '../../../shared/types'
 import type { GridProps } from '../themes/types'
-import { toImgUrl } from '../../../shared/imgUrl'
+import { Picture } from './Picture'
 import { DisagreementNote, RankedAs } from './TierView'
 import { cardLabel, elementStyle } from './themeHooks'
 
@@ -26,11 +26,12 @@ export function ArtCard({
   note,
   rankedAs,
   className,
-  picture = 'art',
+  shape = size === 'tier' ? 'face' : 'card',
   mark
 }: CardProps & {
   className: string
-  picture?: 'art' | 'icon'
+  /** place of the picture; the tier list always shows the face */
+  shape?: 'face' | 'card'
   mark?: string
 }): React.JSX.Element {
   return (
@@ -44,7 +45,7 @@ export function ArtCard({
       onClick={() => onOpen(c.id)}
     >
       <span className="art-card-in">
-        <img src={toImgUrl(c[picture])} alt="" loading="lazy" />
+        <Picture url={size === 'tier' ? c.icon : c.art} shape={shape} loading="lazy" />
         {mark && c.rarity > 0 && (
           <span className="art-card-rarity" aria-hidden="true">
             {mark.repeat(c.rarity)}
