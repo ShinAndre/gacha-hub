@@ -200,11 +200,50 @@ describe.each(ALL)('%s', (theme) => {
     fireEvent.click(screen.getByRole('button', { name: 'Beta' }))
     expect(opened).toEqual(['2'])
 
+    const text = (tiers: TierList[]): string => {
+      rerender(view(tiers))
+      return screen.getByRole('table').querySelector('caption')!.textContent!
+    }
+    expect(text(lists)).toContain("The scale behind the differences is Gacha Hub's own judgement, not the sources'. Gacha Hub counts Game8's S+ as between Beebom's SS and S.")
+
     // one list left: back to it, and no choice to make
     rerender(view(lists.slice(0, 1)))
     expect(screen.queryByRole('table')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Compare' })).toBeNull()
     expect(screen.getByRole('region', { name: 'Tier SS' })).toBeTruthy()
+    // the second list is back: Compare is a choice again, not forced
+    rerender(view(lists))
+    expect(screen.getByRole('button', { name: 'Compare' }).getAttribute('aria-pressed')).toBe('false')
+  })
+
+  it('Compare explains gaps the letters do not show, and lists without a mode in common', () => {
+    const list = (source: string, mode: string, tiers: Record<string, string>): TierList => ({
+      game: 'ef',
+      source,
+      sourceUrl: 'https://x.test',
+      modes: [{ mode, tiers: ['S+', 'S', 'A'], entries: Object.entries(tiers).map(([characterId, tier]) => ({ characterId, sourceName: characterId, tier })) }]
+    })
+    const beta: Character = { ...alpha, id: '2', name: 'Beta' }
+    render(<TierListView tiers={[list('Game8', 'Overall', { 1: 'S', 2: 'S+' }), list('PocketGamer', 'DPS', { 1: 'S', 2: 'S+' })]} characters={[alpha, beta]} owned={new Set()} onOpen={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Compare' }))
+    expect(screen.getByRole('table').querySelector('caption')!.textContent).toContain(
+      "Game8 gives one overall level, PocketGamer one per role. Each character's best role is used, so read these differences with care."
+    )
+    const gaps = (): (string | null)[] => [...document.querySelectorAll('tbody tr')].map((r) => r.lastElementChild!.textContent)
+    expect(gaps()).toEqual([
+      "1 level apart (PocketGamer's S+ counts as SS)",
+      "About the same (PocketGamer's S counts as S+ or S)"
+    ])
+    fireEvent.click(screen.getByRole('button', { name: 'Only differences' }))
+    expect(gaps()).toHaveLength(1)
+  })
+
+  it('"Only differences" says so when no gap reaches a level', () => {
+    const list = (source: string): TierList => ({ source, sourceUrl: 'https://x.test', modes: [{ mode: 'Overall', tiers: ['S'], entries: [{ characterId: '1', sourceName: 'Alpha', tier: 'S' }] }] })
+    render(<TierListView tiers={[list('Game8'), list('Beebom')]} characters={[alpha]} owned={new Set()} onOpen={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Compare' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Only differences' }))
+    expect(screen.getByText('No character is rated a level or more apart.')).toBeTruthy()
   })
 
   it('a refused list is called incomplete, with the reason as tooltip', () => {

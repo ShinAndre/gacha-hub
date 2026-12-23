@@ -1,6 +1,6 @@
 import type { CheerioAPI } from 'cheerio'
 import type { Element } from 'domhandler'
-import { normalizeName } from '../../shared/names'
+import { MISSING_NAME, nameKey, normalizeName } from '../../shared/names'
 import { tierOrdinal } from '../../shared/tiers'
 import type { GameId, TierEntry, TierList } from '../../shared/types'
 import { charactersIn, type KnownNames } from './known-names'
@@ -26,8 +26,7 @@ export function requireTier(source: string, label: string): string {
   return label
 }
 
-/** Stands for a character whose name the page does not give: the app shows it, without a character, in its tier. */
-export const MISSING_NAME = 'Name missing at the source'
+export { MISSING_NAME }
 const MAX_MISSING = 2
 
 /** Logs the characters without a name of a whole list; more than two are no slip of the page but a changed layout. */
@@ -37,12 +36,9 @@ export function requireNames(source: string, modes: TierList['modes']): void {
   if (missing > 0) console.warn(`${source}: ${missing} characters without a name in the tier list`)
 }
 
-/** The same for every spelling of a name; names in other scripts stay as they are. */
-const keyOf = (name: string): string => normalizeName(name) || name
-
 /** Characters with a name, each counted once: what the minimum of a list is about. */
 export const distinctNames = (entries: TierEntry[]): number =>
-  new Set(entries.filter((e) => e.sourceName !== MISSING_NAME).map((e) => keyOf(e.sourceName))).size
+  new Set(entries.filter((e) => e.sourceName !== MISSING_NAME).map((e) => nameKey(e.sourceName))).size
 
 /**
  * For a tier without characters: a dash says so, a blank cell or other text means that they could not be read.
@@ -142,7 +138,7 @@ export function readTextRows(
     const names = itemsOf(text)
     if (names.length === 0) requireEmptyTier(source, label, text)
     for (const sourceName of names) {
-      const key = keyOf(sourceName)
+      const key = nameKey(sourceName)
       if (seen.has(key)) continue
       seen.add(key)
       if (!tiers.includes(label)) tiers.push(label)

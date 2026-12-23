@@ -9,6 +9,12 @@ export function normalizeName(s: string): string {
     .replace(/[^a-z0-9]/g, '')
 }
 
+/** The same for every spelling of a name; names in other scripts stay as they are. */
+export const nameKey = (name: string): string => normalizeName(name) || name
+
+/** Stands for a character whose name the page does not give: the app shows it, without a character, in its tier. */
+export const MISSING_NAME = 'Name missing at the source'
+
 // normalised alias -> normalised canonical name (the StarRailRes name).
 // Prydwen "March 7th • The Hunt" needs no alias: parseCharacters names id 1224 "March 7th (The Hunt)".
 export const HSR_ALIASES: Record<string, string> = {

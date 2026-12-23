@@ -8,7 +8,7 @@ import { BuildGate } from '../../components/BuildGate'
 import { Switch } from '../../components/Switch'
 import { Teams } from '../../components/Teams'
 import { RankedNames } from '../../components/TierView'
-import { characterTraits, elementStyle, MISSING, useBuildVariant, usePortrait } from '../../components/themeHooks'
+import { characterTraits, elementStyle, MISSING, useBuildVariant, useOpenedHeading, usePortrait } from '../../components/themeHooks'
 
 function Chips({ items }: { items: string[] }): React.JSX.Element {
   if (items.length === 0) return <p className="cine-missing">{MISSING}</p>
@@ -120,6 +120,7 @@ export function CharacterDetail({
   rankedAs
 }: DetailProps): React.JSX.Element {
   const sub = characterTraits(character)
+  const heading = useOpenedHeading()
   return (
     <article className="cine-detail" style={elementStyle(character.element)}>
       <div className="cine-stage" aria-hidden="true" />
@@ -130,7 +131,9 @@ export function CharacterDetail({
             {'★'.repeat(character.rarity)}
           </p>
         )}
-        <h2 className="cine-name">{character.name}</h2>
+        <h2 ref={heading} tabIndex={-1} className="cine-name">
+          {character.name}
+        </h2>
         <p className="cine-sub">{sub.length ? sub.join(', ') : MISSING}</p>
         <RankedNames rankedAs={rankedAs} />
         <button type="button" className="cine-own" aria-pressed={owned} onClick={onToggleOwned}>

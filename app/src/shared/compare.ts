@@ -1,6 +1,7 @@
 import type { Character, TierEntry, TierList } from './types'
-import { normalizeName } from './names'
+import { MISSING_NAME, nameKey } from './names'
 import { comparable, ratings, tierOrdinal } from './tiers'
+import { scaleNotes } from './tier-scale'
 
 export interface ComparedLevel {
   /** as the source writes it */
@@ -19,8 +20,10 @@ export interface ComparedRow {
   sourceIcon?: string
   /** one per list; null when that list does not have the character */
   levels: [ComparedLevel | null, ComparedLevel | null]
-  /** levels between the two on their common scale, 0 when less than one; null when they cannot be compared */
+  /** levels between the two on their common scale; null when they cannot be compared */
   gap: number | null
+  /** why the gap is not the one the letters suggest */
+  why?: string
 }
 
 export interface Comparison {
@@ -28,42 +31,56 @@ export interface Comparison {
   modes: string[]
   /** no mode in common: the lists are compared as a whole */
   whole: boolean
-  /** a letter both sources use for a different level: list `higher` puts it `by` levels above the other */
-  sameLetter?: { tier: string; higher: 0 | 1; by: number }
+  /** what the common scale does with the labels that differ, in words */
+  scale: string | null
   rows: ComparedRow[]
 }
 
 const NO_MATCH = 'name:'
 
-/** The same list, where a name without a character has an id of its own, equal for the same name in both lists. */
-const withIds = (tl: TierList): TierList => ({
-  ...tl,
-  modes: tl.modes.map((m) => ({
-    ...m,
-    entries: m.entries.map((e) => ({ ...e, characterId: e.characterId ?? NO_MATCH + normalizeName(e.sourceName) }))
-  }))
-})
+/**
+ * The same list, where an entry without a character has an id of its own: equal in both lists for the same name, and
+ * of that entry alone when the source gives no name.
+ */
+const withIds = (tl: TierList, list: number): TierList => {
+  let nameless = 0
+  const idOf = (name: string): string =>
+    name === MISSING_NAME ? `nameless:${list}:${nameless++}` : NO_MATCH + nameKey(name)
+  return {
+    ...tl,
+    modes: tl.modes.map((m) => ({
+      ...m,
+      entries: m.entries.map((e) => ({ ...e, characterId: e.characterId ?? idOf(e.sourceName) }))
+    }))
+  }
+}
 
 type Found = TierEntry & { mode: string }
 
-/** For each character its entry in the first mode that has it, by the order of `first`, Overall and the others. */
-function entriesById(tl: TierList, first: string[]): Map<string, Found> {
-  const order = [...first, 'Overall']
-  const place = (mode: string): number => (order.includes(mode) ? order.indexOf(mode) : order.length)
+/**
+ * For each character the entry to show when it is not compared: the one in `mode`, else in Overall, else the best on
+ * the scale, whatever the order of the page.
+ */
+function entriesById(tl: TierList, mode?: string): Map<string, Found> {
+  const rank = (e: Found): number =>
+    e.mode === mode ? Infinity : e.mode === 'Overall' ? Number.MAX_VALUE : (tierOrdinal(tl.game ?? 'hsr', tl.source, e.tier) ?? -1)
   const out = new Map<string, Found>()
-  for (const { mode, entries } of [...tl.modes].sort((a, b) => place(a.mode) - place(b.mode)))
-    for (const e of entries) if (!out.has(e.characterId!)) out.set(e.characterId!, { ...e, mode })
+  for (const m of tl.modes)
+    for (const entry of m.entries) {
+      const e = { ...entry, mode: m.mode }
+      const kept = out.get(e.characterId!)
+      if (!kept || rank(e) > rank(kept)) out.set(e.characterId!, e)
+    }
   return out
 }
 
-function sameLetter(a: TierList, b: TierList): Comparison['sameLetter'] {
-  const [used, usedToo] = [a, b].map((tl) => new Set(tl.modes.flatMap((m) => m.tiers)))
-  for (const tier of used) {
-    const [x, y] = [a, b].map((tl) => tierOrdinal(tl.game ?? 'hsr', tl.source, tier))
-    if (usedToo.has(tier) && x !== null && y !== null && Math.abs(x - y) >= 1)
-      return { tier, higher: x > y ? 0 : 1, by: Math.abs(x - y) }
-  }
-  return undefined
+/** Characters that the list rates in more than one mode. */
+function inSeveralModes(tl: TierList): Set<string> {
+  const seen = new Set<string>()
+  const several = new Set<string>()
+  for (const m of tl.modes)
+    for (const id of new Set(m.entries.map((e) => e.characterId!))) (seen.has(id) ? several : seen).add(id)
+  return several
 }
 
 /**
@@ -72,11 +89,13 @@ function sameLetter(a: TierList, b: TierList): Comparison['sameLetter'] {
  * `comparable`), and the lists are never merged. Null when there is nothing to compare.
  */
 export function compareTiers(a: TierList, b: TierList, characters: Character[], mode?: string): Comparison | null {
-  const lists = [withIds(a), withIds(b)]
+  const lists = [withIds(a, 0), withIds(b, 1)]
   const shared = lists[0].modes.map((m) => m.mode).filter((m) => lists[1].modes.some((n) => n.mode === m))
   const inMode = lists.map((tl) => (mode ? { ...tl, modes: tl.modes.filter((m) => m.mode === mode) } : tl))
   const [rated, otherRated] = inMode.map(ratings)
-  const entries = lists.map((tl) => entriesById(tl, mode ? [mode] : shared))
+  const entries = lists.map((tl) => entriesById(tl, mode))
+  const several = lists.map(inSeveralModes)
+  const notes = scaleNotes(a, b)
   const byId = new Map(characters.map((c) => [c.id, c]))
   const ids = new Set([
     ...inMode.flatMap((tl) => tl.modes.flatMap((m) => m.entries.map((e) => e.characterId!))),
@@ -94,15 +113,15 @@ export function compareTiers(a: TierList, b: TierList, characters: Character[], 
     })
     const [x, y] = found
     const sameMode = !x || !y || x.mode === y.mode
-    const level = (e: Found | undefined): ComparedLevel | null =>
+    const level = (e: Found | undefined, i: number): ComparedLevel | null =>
       e
         ? {
             tier: e.tier,
-            ...(e.mode !== 'Overall' && (!sameMode || !shared.includes(e.mode)) ? { mode: e.mode } : {}),
+            ...(e.mode !== 'Overall' && (!sameMode || !shared.includes(e.mode) || several[i].has(id)) ? { mode: e.mode } : {}),
             ...(e.note ? { note: e.note } : {})
           }
         : null
-    const apart = pair && Math.abs(pair[0].level - pair[1].level)
+    const why = pair && notes.why(pair[0].tier, pair[1].tier)
     const heights = found
       .map((e, i) => (e && tierOrdinal(lists[i].game ?? 'hsr', lists[i].source, e.tier)) ?? -1)
       .sort((p, q) => q - p)
@@ -112,8 +131,9 @@ export function compareTiers(a: TierList, b: TierList, characters: Character[], 
       name: character?.name ?? x?.sourceName ?? y?.sourceName ?? id,
       ...(character ? { character } : {}),
       ...(!character && (x?.sourceIcon ?? y?.sourceIcon) ? { sourceIcon: x?.sourceIcon ?? y?.sourceIcon } : {}),
-      levels: [level(x), level(y)],
-      gap: apart === null ? null : apart < 1 ? 0 : apart
+      levels: [level(x, 0), level(y, 1)],
+      gap: pair && Math.abs(pair[0].level - pair[1].level),
+      ...(why ? { why } : {})
     }
     return { row, heights, rated: found.some(Boolean) }
   })
@@ -129,7 +149,7 @@ export function compareTiers(a: TierList, b: TierList, characters: Character[], 
   return {
     modes: shared.length > 1 ? shared : [],
     whole: shared.length === 0,
-    sameLetter: sameLetter(a, b),
+    scale: notes.line,
     rows: rows.map((r) => r.row)
   }
 }

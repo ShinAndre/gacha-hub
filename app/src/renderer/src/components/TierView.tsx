@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import type { Character } from '../../../shared/types'
 import type { DetailProps, TierProps } from '../themes/types'
 import { toImgUrl } from '../../../shared/imgUrl'
@@ -6,7 +6,7 @@ import { OTHER_TIER } from '../../../shared/tiers'
 import { CompareControls, CompareTable } from './CompareView'
 import { SourceBadge } from './SourceBadge'
 import { Switch } from './Switch'
-import { useComparison, useTierView } from './themeHooks'
+import { useComparison, useKeptScroll, useTierView } from './themeHooks'
 
 export interface TierClasses {
   root: string
@@ -31,6 +31,8 @@ export function TierView({
   characters,
   owned,
   onOpen,
+  kept,
+  onKeep,
   classes,
   renderCharacter
 }: TierProps & {
@@ -38,12 +40,12 @@ export function TierView({
   /** `note`: tier given by the other source when they disagree; `rankedAs`: see RankedAs */
   renderCharacter: (c: Character, note?: string, rankedAs?: string[]) => ReactNode
 }): React.JSX.Element | null {
-  const view = useTierView(tiers, sources, characters)
-  const [comparing, setComparing] = useState(false)
-  const comparison = useComparison(tiers, characters)
+  const view = useTierView(tiers, sources, characters, kept, onKeep)
+  const comparison = useComparison(tiers, characters, kept, onKeep)
+  const root = useKeptScroll(view !== null, kept, onKeep)
   if (!view) return null
   const { list, sourceIndex, modeIndex, rows, byId, noteFor, unrated, state, selectSource, selectMode } = view
-  const compared = comparing ? comparison : null
+  const compared = comparison?.comparing ? comparison : null
   const head = (
     <div className={classes.head}>
       <Switch
@@ -52,7 +54,7 @@ export function TierView({
         items={[...tiers.map((t) => t.source), ...(comparison ? ['Compare'] : [])]}
         selected={compared ? tiers.length : sourceIndex}
         onSelect={(i) => {
-          setComparing(i === tiers.length)
+          comparison?.setComparing(i === tiers.length)
           if (i < tiers.length) selectSource(i)
         }}
       />
@@ -75,13 +77,13 @@ export function TierView({
   )
   if (compared)
     return (
-      <div className={classes.root}>
+      <div className={classes.root} ref={root}>
         {head}
         <CompareTable compared={compared} sources={sources} owned={owned} onOpen={onOpen} classes={classes} />
       </div>
     )
   return (
-    <div className={classes.root}>
+    <div className={classes.root} ref={root}>
       {head}
       {rows.map(({ tier, entries }) => (
         <section

@@ -1,3 +1,4 @@
+import type { TierList } from '../../../shared/types'
 import type { TierProps } from '../themes/types'
 import type { TierClasses } from './TierView'
 import type { ComparedLevel, ComparedRow } from '../../../shared/compare'
@@ -8,6 +9,16 @@ import { Switch } from './Switch'
 import { cardLabel, elementStyle, FAR_APART, type useComparison } from './themeHooks'
 
 const levels = (n: number): string => `${n} ${n === 1 ? 'level' : 'levels'}`
+
+/** Two lists without a mode in common: usually one overall list and one with a list per role. */
+function wholeLists(lists: TierList[]): string {
+  const care = "Each character's best role is used, so read these differences with care."
+  const overall = lists.find((t) => t.modes.some((m) => m.mode === 'Overall'))
+  const roles = lists.find((t) => t !== overall)
+  return overall && roles
+    ? `${overall.source} gives one overall level, ${roles.source} one per role. ${care}`
+    : `The two sources rate different roles. ${care}`
+}
 
 function Level({ level, missing }: { level: ComparedLevel | null; missing: string }): React.JSX.Element {
   if (!level) return <span className="compare-none">{missing}</span>
@@ -20,9 +31,10 @@ function Level({ level, missing }: { level: ComparedLevel | null; missing: strin
   )
 }
 
-function Gap({ gap }: { gap: number | null }): React.JSX.Element {
+function Gap({ gap }: Pick<ComparedRow, 'gap'>): React.JSX.Element {
   if (gap === null) return <span className="compare-none">Not compared</span>
   if (gap === 0) return <span className="compare-none">Same level</span>
+  if (gap < 1) return <span className="compare-none">About the same</span>
   const text = `${levels(gap)} apart`
   return gap >= FAR_APART ? <strong className="compare-gap">{text}</strong> : <>{text}</>
 }
@@ -84,7 +96,7 @@ export function CompareControls({
 
 /** Two tier lists side by side, one row per character. Each level stays what its source says. */
 export function CompareTable({
-  compared: { lists, whole, sameLetter, rows },
+  compared: { lists, whole, scale, rows },
   sources,
   owned,
   onOpen,
@@ -97,10 +109,9 @@ export function CompareTable({
     <>
       <table className="compare-table">
         <caption>
-          {`${lists[0].source} and ${lists[1].source}, largest difference first, counted on a common scale.`}
-          {sameLetter &&
-            ` The same letter is not the same level here: ${sameLetter.tier} at ${lists[sameLetter.higher].source} is ${levels(sameLetter.by)} above ${sameLetter.tier} at ${lists[1 - sameLetter.higher].source}.`}
-          {whole && ' The lists have no mode in common: the best level a character has in each is compared.'}
+          {`${lists[0].source} and ${lists[1].source}, largest difference first. The scale behind the differences is Gacha Hub's own judgement, not the sources'.`}
+          {scale && ` ${scale}`}
+          {whole && ` ${wholeLists(lists)}`}
         </caption>
         <thead>
           <tr>
@@ -136,12 +147,13 @@ export function CompareTable({
               ))}
               <td>
                 <Gap gap={r.gap} />
+                {r.why && <small className="compare-why"> ({r.why})</small>}
               </td>
             </tr>
           ))}
         </tbody>
       </table>
-      {rows.length === 0 && <p>The sources agree on every character they can be compared on.</p>}
+      {rows.length === 0 && <p>No character is rated a level or more apart.</p>}
     </>
   )
 }

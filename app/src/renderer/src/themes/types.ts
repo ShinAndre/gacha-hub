@@ -21,8 +21,22 @@ export interface DetailProps {
   onOpen: (id: string) => void
 }
 
+/** Choices made in the tier list of a game, and how far it was scrolled. */
+export interface KeptTierView {
+  /** provider of the list on screen and its mode */
+  shown?: { source: string; mode?: string } | null
+  comparing?: boolean
+  /** mode of the comparison, all of them when missing */
+  compareMode?: string
+  onlyDifferences?: boolean
+  scroll?: number
+}
+
 export interface TierProps {
   tiers: TierList[]
+  /** the choices of the last time, read when the view opens */
+  kept?: KeptTierView
+  onKeep?: (changed: KeptTierView) => void
   /** source state of each list, same order as `tiers` */
   sources?: SourceState[]
   characters: Character[]

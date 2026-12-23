@@ -111,6 +111,11 @@ button.compare-name:hover > span {
   margin-left: 0;
   overflow-wrap: anywhere;
 }
+.compare-table .compare-why {
+  display: block;
+  margin-left: 0;
+  line-height: 1.3;
+}
 .compare-level {
   font: 700 20px/1.2 var(--font-display);
 }

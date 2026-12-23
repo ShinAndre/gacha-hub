@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { compareTiers } from '../../src/shared/compare'
+import { MISSING_NAME } from '../../src/shared/names'
 import { disagreements } from '../../src/shared/tiers'
 import type { Character, GameId, TierList } from '../../src/shared/types'
 
@@ -35,13 +36,13 @@ describe('compareTiers', () => {
     ])
   })
 
-  it('less than one level is no gap: a letter that stands for two of the other source', () => {
+  it('half a level stays half a level: a letter that stands for two of the other source', () => {
     const a = list('Game8', { Overall: { 1: 'S+', 2: 'S', 3: 'B' } }, 'ef')
     const b = list('PocketGamer', { Overall: { 1: 'S', 2: 'S', 3: 'S' } }, 'ef')
     expect(brief(a, b).slice(0, 3)).toEqual([
       ['Gamma', 'B', 'S', 2.5],
-      ['Alpha', 'S+', 'S', 0],
-      ['Beta', 'S', 'S', 0]
+      ['Alpha', 'S+', 'S', 0.5],
+      ['Beta', 'S', 'S', 0.5]
     ])
   })
 
@@ -93,16 +94,65 @@ describe('compareTiers', () => {
     expect(brief(a, b)[1]).toEqual(['Alpha', 'Z', 'S', null])
   })
 
-  it('tells when the same letter is another level in the other source', () => {
-    const lists = (game: GameId, x: string, y: string): [TierList, TierList] => [
-      list(x, { Overall: { 1: 'S', 2: 'A' } }, game),
-      list(y, { Overall: { 1: 'S', 2: 'A' } }, game)
-    ]
-    expect(compareTiers(...lists('ak', 'PocketGamer', 'Pocket Tactics'), chars)!.sameLetter).toEqual({ tier: 'S', higher: 1, by: 1 })
-    expect(compareTiers(...lists('ak', 'Pocket Tactics', 'PocketGamer'), chars)!.sameLetter).toEqual({ tier: 'S', higher: 0, by: 1 })
-    expect(compareTiers(...lists('hsr', 'Game8', 'Beebom'), chars)!.sameLetter).toBeUndefined()
-    // half a level: the letter of one stands for two of the other
-    expect(compareTiers(...lists('ef', 'Game8', 'PocketGamer'), chars)!.sameLetter).toBeUndefined()
+  const pair = (game: GameId, x: string, y: string, tiers: [string, string]): ReturnType<typeof compareTiers> =>
+    compareTiers(list(x, { Overall: { 1: tiers[0] } }, game), list(y, { Overall: { 1: tiers[1] } }, game), chars)
+
+  it.each([
+    ['ak', 'PocketGamer', 'Pocket Tactics', ['S', 'S'], "Gacha Hub treats Pocket Tactics as stricter: its SS counts as higher than PocketGamer's SS, its S as SS, its A as S, its B as A, its C as B, its D as C."],
+    ['ak', 'Pocket Tactics', 'PocketGamer', ['S', 'S'], "Gacha Hub treats Pocket Tactics as stricter: its SS counts as higher than PocketGamer's SS, its S as SS, its A as S, its B as A, its C as B, its D as C."],
+    ['zzz', 'Game8', 'Pocket Tactics', ['T0', 'SS'], "Gacha Hub counts Pocket Tactics' SS as Game8's T0, its S as T1+, its A as T1, its B as T2, its C as T3. Game8's T4 counts as lower than Pocket Tactics' C."],
+    ['sp', 'Game8', 'PocketGamer', ['SS', 'S+'], "Gacha Hub counts PocketGamer's S+ as Game8's SS."],
+    ['ef', 'Game8', 'PocketGamer', ['S', 'S'], "Gacha Hub counts PocketGamer's S+ as Game8's SS, its S as S+ or S."],
+    ['czn', 'Game8', 'PocketGamer', ['S', 'S'], "Gacha Hub counts PocketGamer's S as Game8's S+, its A as S or A. Game8's SS counts as higher than PocketGamer's S."],
+    ['hsr', 'Game8', 'Beebom', ['S', 'S'], "Gacha Hub counts Game8's S+ as between Beebom's SS and S."]
+  ] as const)('%s: %s and %s, only the labels that differ are explained', (game, x, y, tiers, line) => {
+    expect(pair(game, x, y, [...tiers])!.scale).toBe(line)
+  })
+
+  it.each([
+    ['ak', 'PocketGamer', 'Pocket Tactics', 'S', 'S', 1, 'Pocket Tactics is stricter'],
+    ['ak', 'PocketGamer', 'Pocket Tactics', 'S', 'A', 0, 'Pocket Tactics is stricter'],
+    ['zzz', 'Game8', 'Pocket Tactics', 'T0', 'SS', 0, "Pocket Tactics' SS counts as T0"],
+    ['sp', 'Game8', 'PocketGamer', 'SS', 'S+', 0, "PocketGamer's S+ counts as SS"],
+    ['ef', 'Game8', 'PocketGamer', 'S', 'S', 0.5, "PocketGamer's S counts as S+ or S"],
+    ['czn', 'Game8', 'PocketGamer', 'S', 'B', 2, undefined],
+    ['hsr', 'Game8', 'Beebom', 'S+', 'S', 1, undefined],
+    ['hsr', 'Game8', 'Beebom', 'S', 'S', 0, undefined]
+  ] as const)('%s: the row %s / %s, %s / %s is %s apart and says why', (game, x, y, p, q, gap, why) => {
+    expect(pair(game, x, y, [p, q])!.rows[0]).toMatchObject({ name: 'Alpha', gap })
+    expect(pair(game, x, y, [p, q])!.rows[0].why).toBe(why)
+  })
+
+  it('entries without a name are never taken for each other', () => {
+    const a = list('Game8', { Overall: { 1: 'S' } })
+    const b = list('Beebom', { Overall: { 1: 'S' } })
+    const nameless = { characterId: null, sourceName: MISSING_NAME, tier: 'A' }
+    a.modes[0].entries.push(nameless, { ...nameless, tier: 'B' })
+    b.modes[0].entries.push(nameless)
+    const rows = compareTiers(a, b, chars)!.rows.filter((r) => r.name === MISSING_NAME)
+    expect(rows.map((r) => [r.levels[0]?.tier, r.levels[1]?.tier, r.gap])).toEqual([['A', undefined, null], [undefined, 'A', null], ['B', undefined, null]])
+    expect(new Set(rows.map((r) => r.id)).size).toBe(3)
+  })
+
+  it('names in another script stay apart, and together when both sources write the same', () => {
+    const a = list('Game8', { Overall: { 1: 'S', 流萤: 'S', 黄泉: 'A' } })
+    const b = list('Beebom', { Overall: { 1: 'S', 流萤: 'S' } })
+    const rows = compareTiers(a, b, chars)!.rows.filter((r) => !r.character)
+    expect(rows.map((r) => [r.name, r.gap])).toEqual([['流萤', 0], ['黄泉', null]])
+  })
+
+  it('a character that is not compared shows its best role, by the scale and not by the order of the page', () => {
+    const a = list('Game8', { Overall: { 1: 'S' }, DPS: { 2: 'B' }, Stun: { 2: 'S' } })
+    const b = list('Beebom', { Overall: { 1: 'S' } })
+    expect(compareTiers(a, b, chars)!.rows.find((r) => r.name === 'Beta')!.levels[0]).toEqual({ tier: 'S', mode: 'Stun' })
+  })
+
+  it('names the mode when a list rates the character in more than one', () => {
+    const a = list('PocketGamer', { Guard: { 1: 'S', 2: 'S' }, Caster: { 1: 'A' } }, 'ak')
+    const b = list('Pocket Tactics', { Guard: { 1: 'S', 2: 'S' } }, 'ak')
+    const { rows } = compareTiers(a, b, chars)!
+    expect(rows.find((r) => r.name === 'Alpha')!.levels).toEqual([{ tier: 'S', mode: 'Guard' }, { tier: 'S' }])
+    expect(rows.find((r) => r.name === 'Beta')!.levels).toEqual([{ tier: 'S' }, { tier: 'S' }])
   })
 
   it('is null when no character can be compared', () => {
