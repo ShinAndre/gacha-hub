@@ -25,3 +25,12 @@ describe('main process', () => {
     expect([...(main.build?.externalizeDeps?.exclude ?? [])].sort()).toEqual(used.sort())
   })
 })
+
+describe('packaging', () => {
+  it('makes a portable Windows program and publishes nowhere', () => {
+    const yml = readFileSync(join(__dirname, '../../electron-builder.yml'), 'utf8')
+    expect(yml).toMatch(/^ {2}target: portable$/m)
+    expect(yml).toMatch(/^publish: null$/m)
+    expect(yml).not.toMatch(/https?:|provider|^(mac|dmg|linux|appImage|nsis|snap):/m)
+  })
+})
