@@ -30,6 +30,8 @@ export interface Settings {
   theme: (typeof THEME_IDS)[number]
   /** the animation at the start */
   intro: boolean
+  /** a voice says the name of the app during it */
+  introVoice: boolean
   uid: Partial<Record<GameId, string>>
   owned: Partial<Record<GameId, string[]>>
   disabledProviders: string[]
@@ -45,6 +47,7 @@ export type SettingsPatch = Partial<Omit<Settings, 'music'>> & { music?: Partial
 export const DEFAULT_SETTINGS: Settings = {
   theme: 'cinematico',
   intro: true,
+  introVoice: true,
   uid: {},
   owned: {},
   disabledProviders: [],
@@ -74,6 +77,7 @@ const musicFields = {
 const fields = {
   theme: z.enum(THEME_IDS),
   intro: z.boolean(),
+  introVoice: z.boolean(),
   uid: z.record(game, z.string()),
   owned: z.record(game, z.array(z.string())),
   disabledProviders: z.array(z.string()),

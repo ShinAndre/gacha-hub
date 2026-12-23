@@ -10,6 +10,7 @@ import { CharacterListSchema, TierListSchema } from '../../src/shared/schemas'
 const baseSettings: Settings = {
   theme: 'cinematico',
   intro: true,
+  introVoice: true,
   uid: {},
   owned: {},
   disabledProviders: [],
@@ -1345,4 +1346,17 @@ it('the animation of the start can be switched off in the settings', async () =>
   fireEvent.click(box)
   await waitFor(() => expect((box as HTMLInputElement).checked).toBe(false))
   expect(hub.setSettings).toHaveBeenCalledWith({ intro: false })
+})
+
+it('the voice of the start can be switched off alone, and its makers are named', async () => {
+  const hub = await mount()
+  fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+  const box = screen.getByRole('checkbox', { name: 'Voice in the animation' }) as HTMLInputElement
+  expect(box.checked).toBe(true)
+  expect(screen.getByText(/VOICEVOX:春日部つむぎ/)).toBeTruthy()
+  fireEvent.click(box)
+  await waitFor(() => expect(box.checked).toBe(false))
+  expect(hub.setSettings).toHaveBeenCalledWith({ introVoice: false })
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Animation when Gacha Hub starts' }))
+  await waitFor(() => expect(box.disabled).toBe(true))
 })

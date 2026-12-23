@@ -5,7 +5,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { Intro } from '../../src/renderer/src/components/Intro'
 import { GameIcon } from '../../src/renderer/src/components/GameIcon'
-import { GAME_ART, GAME_EMBLEMS, GAME_ICONS } from '../../src/renderer/src/components/gameIcons'
+import {
+  GAME_ART,
+  GAME_EMBLEMS,
+  GAME_ICONS,
+  VOICES
+} from '../../src/renderer/src/components/gameIcons'
 import { TITLES } from '../../src/renderer/src/components/introTitles'
 import { GAMES } from '../../src/shared/games'
 
@@ -93,6 +98,30 @@ describe('animation of the start', () => {
     document.body.removeEventListener('keydown', page)
   })
 
+  it('says the name once, with the voice of the game, and be quiet when it is skipped', async () => {
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockRejectedValue(new Error('none'))
+    const pause = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockReturnValue()
+    vi.spyOn(Math, 'random').mockReturnValue(0)
+    render(<Intro voice />)
+    await to(1000)
+    expect(play).not.toHaveBeenCalled()
+    await to(1700)
+    await to(2000)
+    expect(play).toHaveBeenCalledTimes(1)
+    const said = play.mock.contexts[0] as HTMLAudioElement
+    expect(said.getAttribute('src')).toBe(VOICES[Object.keys(TITLES)[0]])
+    fireEvent.click(intro()!)
+    expect(pause).toHaveBeenCalled()
+  })
+
+  it('is silent when the voice is off', async () => {
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue()
+    render(<Intro />)
+    await to(2000)
+    expect(document.querySelector('.intro-title')).toBeTruthy()
+    expect(play).not.toHaveBeenCalled()
+  })
+
   it('is not played for who asked the system for less motion', async () => {
     less = true
     render(<Intro />)
@@ -116,6 +145,7 @@ describe('logo of a game', () => {
     expect(Object.keys(TITLES).sort()).toEqual(own)
     expect(Object.keys(GAME_ART).sort()).toEqual(own)
     expect(Object.keys(GAME_EMBLEMS).sort()).toEqual(own)
+    expect(Object.keys(VOICES).sort()).toEqual(own)
   })
   it('of an added game comes from gacha.gg, and is its initials when there is none', () => {
     const { container } = render(<GameIcon id="x-blue-archive" name="Blue Archive" />)

@@ -44,7 +44,7 @@ const backend = createBackend(shown, async () => {
 })
 
 function createWindow(): void {
-  const { theme, intro } = firstLook(join(app.getPath('userData'), 'settings.json'))
+  const { theme, intro, introVoice } = firstLook(join(app.getPath('userData'), 'settings.json'))
   const mainWindow = new BrowserWindow({
     ...windowSize(screen.getPrimaryDisplay().workArea),
     show: false,
@@ -82,7 +82,7 @@ function createWindow(): void {
 
   guardWindow(mainWindow, (url) => void shell.openExternal(url))
 
-  const query = { theme, intro: intro ? 'on' : 'off' }
+  const query = { theme, intro: intro ? 'on' : 'off', voice: introVoice ? 'on' : 'off' }
   // `npm run dev` serves the page from an address of its own.
   if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
     mainWindow.loadURL(`${process.env['ELECTRON_RENDERER_URL']}?${new URLSearchParams(query)}`)
