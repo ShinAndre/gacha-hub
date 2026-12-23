@@ -21,7 +21,7 @@ import {
 } from '../../../shared/music'
 import type { GameId } from '../../../shared/types'
 import type { MusicSettings } from '../../../main/settings'
-import { answered, begin, ended, SILENT, SLOW, timeUp, type Attempt } from './attempt'
+import { answered, arrived, begin, ended, SILENT, SLOW, timeUp, type Attempt } from './attempt'
 import { command, connect, embedUrl, STATE, type FrameEvent } from './youtubeFrame'
 
 /** Everything a skin needs; the skins hold no logic. */
@@ -125,6 +125,8 @@ function subscribeOnline(changed: () => void): () => void {
   }
 }
 
+const isPaused = (e: FrameEvent): boolean => e.type === 'state' && e.state === STATE.paused
+
 const newRun = (): Meter & {
   index: number
   ids: string[]
@@ -134,6 +136,8 @@ const newRun = (): Meter & {
   moving: boolean
   /** when our Pause was pressed, until YouTube has confirmed it */
   pausedAt: number | null
+  /** Next or Previous came before that: the next "paused" is still about our Pause */
+  unconfirmed: boolean
   /** place of the excluded video just passed over: YouTube keeps reporting it for a moment */
   passed: number | null
   /** errors held so far */
@@ -155,6 +159,7 @@ const newRun = (): Meter & {
   step: 1,
   moving: false,
   pausedAt: null,
+  unconfirmed: false,
   passed: null,
   held: 0,
   doubt: 0,
@@ -439,9 +444,10 @@ export function useMusic(
         }
         if (index !== before) {
           Object.assign(r, { last: 0, played: 0 })
-          // YouTube went on by itself, or the sound so far was still that of the song before
+          r.unconfirmed = false
+          // Otherwise YouTube moved by itself, or the sound so far was still that of the song before.
           const attempt = begin(++r.attempts, index, index, r.moving)
-          setAttempt((a) => a ?? attempt)
+          setAttempt((a) => arrived(a, before) ?? attempt)
         }
         r.index = index
         r.passed = null
@@ -477,7 +483,7 @@ export function useMusic(
     } else {
       r.buffering = e.state === STATE.buffering
       const { reported } = r
-      setAttempt((a) => answered(a, reported))
+      if (!(isPaused(e) && r.unconfirmed)) setAttempt((a) => answered(a, reported))
       if (e.state === STATE.ended && r.ids.length && r.index === r.ids.length - 1)
         playAt(nextPlayable(r.index, 1))
     }
@@ -540,9 +546,10 @@ export function useMusic(
     let pauseTimer: ReturnType<typeof setTimeout> | undefined
     const disconnect = connect(frame, (e) => {
       if (e.type === 'state') clearTimeout(pauseTimer)
+      const old = isPaused(e) && run.current.unconfirmed
       onFrameEvent(e)
-      if (e.type === 'state' && e.state === STATE.paused)
-        pauseTimer = setTimeout(() => pausedInFrame(), PAUSE_SETTLE)
+      if (e.type === 'state') run.current.unconfirmed = false
+      if (isPaused(e) && !old) pauseTimer = setTimeout(() => pausedInFrame(), PAUSE_SETTLE)
     })
     return () => {
       clearTimeout(pauseTimer)
@@ -619,6 +626,7 @@ export function useMusic(
     setFailed(null)
     if (source === 'local') return moveTrack(step)
     const r = run.current
+    r.unconfirmed ||= r.pausedAt !== null
     Object.assign(r, {
       step,
       moving: true,
@@ -635,7 +643,8 @@ export function useMusic(
     if (r.passed !== null || isOut(beside) || (r.ids.length && beside === r.ids.length))
       playAt(nextPlayable(r.index, step))
     else {
-      expectSound(beside)
+      // before the first song YouTube starts that one again
+      expectSound(Math.max(0, beside))
       command(frame, step === 1 ? 'nextVideo' : 'previousVideo')
     }
   }
@@ -646,7 +655,7 @@ export function useMusic(
         ? MESSAGES.unreadable
         : MESSAGES.none
       : ((failure === MESSAGES.offline && online ? null : failure) ??
-        (waiting && attempt.late ? MESSAGES.stalled : null))
+        (waiting && attempt.late && !doubt ? MESSAGES.stalled : null))
 
   const channel = playlist?.channel ? `Official · ${playlist.channel}` : ''
   // The title says "Your playlist" too until YouTube has told the name of the video.

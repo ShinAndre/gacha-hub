@@ -1143,6 +1143,21 @@ describe('Shorts and videos of others in a shipped playlist', () => {
     expect(screen.getByText(/The video has not started/)).toBeTruthy()
   })
 
+  it('"The video has not started" does not flash while a held error is about to skip the song', async () => {
+    facts = { v1: SHORT }
+    await begin()
+    say('onStateChange', 1)
+    vi.useFakeTimers()
+    at(1)
+    act(() => void vi.advanceTimersByTime(14_000))
+    say('onError', 150)
+    sent = []
+    act(() => void vi.advanceTimersByTime(1500))
+    expect(screen.queryByText(/The video has not started/)).toBeNull()
+    act(() => void vi.advanceTimersByTime(1000))
+    expect(sent).toEqual([{ func: 'playVideoAt', args: [3] }])
+  })
+
   it('a held error leads to one skip only, even when React is late to render', async () => {
     facts = { v1: SHORT }
     await begin()
@@ -1337,6 +1352,56 @@ describe('an error that comes while paused', () => {
       await click('Next track')
       say('onStateChange', 1)
       wait(60_000)
+      expect(shown()).toBe(false)
+    })
+    it('Previous on the first song: it plays again, no message', async () => {
+      await click('Previous track')
+      say('onStateChange', 1)
+      wait(60_000)
+      expect(shown()).toBe(false)
+    })
+    it("Next, then back in YouTube's own controls: no message", async () => {
+      await click('Next track')
+      at(1)
+      at(0)
+      say('onStateChange', 1)
+      wait(60_000)
+      expect(shown()).toBe(false)
+    })
+    it('a move inside YouTube during the wait starts it again', async () => {
+      await click('Next track')
+      at(1)
+      wait(10_000)
+      at(2)
+      wait(14_000)
+      expect(shown()).toBe(false)
+      wait(2000)
+      expect(shown()).toBe(true)
+    })
+    it('a state that comes just before the new index counts as an answer', async () => {
+      await click('Next track')
+      say('onStateChange', 3)
+      at(1)
+      wait(44_000)
+      expect(shown()).toBe(false)
+      wait(2000)
+      expect(shown()).toBe(true)
+    })
+    it.each([
+      ['Next in a playlist of one video', 'Next track', ['v0']],
+      ['Previous on the first song', 'Previous track', ['v0', 'v1', 'v2']]
+    ])('%s: the late report of our own pause is not an answer', async (_n, name, playlist) => {
+      say('infoDelivery', { playlist, playlistIndex: 0 })
+      await click('Pause')
+      await click(name)
+      say('onStateChange', 2)
+      wait(14_000)
+      expect(shown()).toBe(false)
+      wait(2000)
+      expect(shown()).toBe(true)
+      // a later one comes from the user
+      say('onStateChange', 2)
+      wait(1000)
       expect(shown()).toBe(false)
     })
     it('YouTube went to the next song by itself', () => {

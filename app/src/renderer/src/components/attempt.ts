@@ -10,6 +10,8 @@ export interface Attempt {
   moving: boolean
   /** the player has reported some state, for example loading or an advert */
   alive: boolean
+  /** a state came while YouTube still named the song before: it may have been about the new one already */
+  early: boolean
   /** it has taken too long: the user is told */
   late: boolean
 }
@@ -25,7 +27,14 @@ export function begin(
   reported: number | null,
   moving: boolean
 ): Attempt {
-  return { id, from: target === reported ? null : reported, moving, alive: false, late: false }
+  return {
+    id,
+    from: target === reported ? null : reported,
+    moving,
+    alive: false,
+    early: false,
+    late: false
+  }
 }
 
 const isAbout = (a: Attempt, reported: number | null): boolean =>
@@ -33,7 +42,14 @@ const isAbout = (a: Attempt, reported: number | null): boolean =>
 
 /** The player reported a state other than playing. */
 export function answered(a: Attempt | null, reported: number | null): Attempt | null {
-  return a && !a.alive && isAbout(a, reported) ? { ...a, alive: true, late: false } : a
+  if (!a || a.alive) return a
+  return isAbout(a, reported) ? { ...a, alive: true, late: false } : { ...a, early: true }
+}
+
+/** YouTube has named another song than `before`. Null when that is not the step this wait was for. */
+export function arrived(a: Attempt | null, before: number | null): Attempt | null {
+  if (!a || a.from !== before) return null
+  return { ...a, from: null, alive: a.alive || a.early, late: a.late && !a.early }
 }
 
 /** The player reported playing, or a pause that lasts: the wait is over if that is about the song asked for. */
