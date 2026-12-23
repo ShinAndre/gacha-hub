@@ -168,8 +168,10 @@ export function useKeptScroll(
     const main = root.current?.closest('main')
     if (!ready || !main || !onKeep) return
     main.scrollTop = start
-    // runs while the view is still in the page, so the position is still its own
-    return () => onKeep({ scroll: main.scrollTop })
+    // Not read when the view closes: what stands above it may be gone by then, and the browser moves the page for that.
+    const keep = (): void => onKeep({ scroll: main.scrollTop })
+    main.addEventListener('scroll', keep, { passive: true })
+    return () => main.removeEventListener('scroll', keep)
   }, [ready, start, onKeep])
   return root
 }

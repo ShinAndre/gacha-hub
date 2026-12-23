@@ -904,6 +904,7 @@ describe('the tier list keeps its place', () => {
     press('Guard')
     press('Only differences')
     main().scrollTop = 420
+    fireEvent.scroll(main())
   }
   const expectSame = (): void => {
     expect(['Compare', 'Guard', 'Only differences'].map(pressed)).toEqual(['true', 'true', 'true'])
