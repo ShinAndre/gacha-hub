@@ -9,8 +9,10 @@ interface MusicContextValue {
   player: Player
   media: PlayerMedia
   skin: Theme['player']
-  /** button to focus if the last one pressed in the player goes away: itself, or play for the official playlist */
+  /** fold or play, when it was the last button pressed in the player */
   pressedRef: RefObject<string | null>
+  /** "Use the official playlist" has the focus, or had it when it went away */
+  officialRef: RefObject<boolean>
 }
 const MusicContext = createContext<MusicContextValue | null>(null)
 
@@ -39,8 +41,9 @@ export function MusicPlayer({
 }): React.JSX.Element {
   const { player, media, audioRef } = useMusic(game, settings, onSave)
   const pressedRef = useRef<string | null>(null)
+  const officialRef = useRef(false)
   return (
-    <MusicContext value={{ player, media, skin: THEMES[theme].player, pressedRef }}>
+    <MusicContext value={{ player, media, skin: THEMES[theme].player, pressedRef, officialRef }}>
       {media.audio && <audio ref={audioRef} {...media.audio} />}
       {children}
     </MusicContext>
@@ -74,7 +77,7 @@ export function PlayerSlot({ slot }: { slot: PlayerPlace }): React.JSX.Element |
 }
 
 function Controls({ place }: { place: PlayerPlace }): React.JSX.Element {
-  const { player, skin, pressedRef } = useMusicContext()
+  const { player, skin, pressedRef, officialRef } = useMusicContext()
   const root = useRef<HTMLElement>(null)
   const { collapsed } = player
   const wayBack = !!player.useOfficial
@@ -83,7 +86,15 @@ function Controls({ place }: { place: PlayerPlace }): React.JSX.Element {
   useEffect(() => {
     if (pressedRef.current && document.activeElement === document.body)
       root.current?.querySelector<HTMLElement>(pressedRef.current)?.focus()
-  }, [collapsed, wayBack, pressedRef])
+  }, [collapsed, pressedRef])
+  // The same for the way back to the official playlist, which goes away by itself too.
+  useEffect(() => {
+    if (!officialRef.current || document.activeElement !== document.body) return
+    const find = (name: string): HTMLElement | null | undefined =>
+      root.current?.querySelector<HTMLElement>(name)
+    officialRef.current = false
+    ;(find('.player-official') ?? find('.player-play'))?.focus()
+  }, [wayBack, officialRef])
   return (
     <section
       ref={root}
@@ -91,12 +102,19 @@ function Controls({ place }: { place: PlayerPlace }): React.JSX.Element {
       data-collapsed={collapsed}
       aria-label="Music player"
       onClickCapture={(e) => {
-        const button = (e.target as Element).closest('.player-play, .player-fold, .player-official')
+        const button = (e.target as Element).closest('.player-play, .player-fold')
         pressedRef.current =
-          button && (button.matches('.player-fold') ? '.player-fold' : '.player-play')
+          button && (button.matches('.player-play') ? '.player-play' : '.player-fold')
+      }}
+      onFocus={(e) => {
+        officialRef.current = e.target.matches('.player-official')
+      }}
+      // Not called for a button that is removed. When the whole window loses the focus, the button keeps it.
+      onBlur={(e) => {
+        if (document.activeElement !== e.target) officialRef.current = false
       }}
     >
-      {collapsed ? <MiniPlayer player={player} /> : <skin.Skin player={player} />}
+      {collapsed ? <MiniPlayer player={player} place={place} /> : <skin.Skin player={player} />}
     </section>
   )
 }

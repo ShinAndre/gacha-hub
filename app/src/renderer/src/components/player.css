@@ -279,15 +279,11 @@
 .player-mini .player-official {
   margin-top: 4px;
 }
-/* the column of games is too narrow for that: there the button gets a row of its own */
+/* in the column of games: a row of its own */
 .player-sidebar .player-mini {
   flex-wrap: wrap;
 }
-.player-sidebar .player-mini-text {
-  display: contents;
-}
 .player-sidebar .player-mini .player-official {
-  order: 1;
   margin-top: 0;
 }
 /* a message is read in full */

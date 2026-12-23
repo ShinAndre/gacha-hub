@@ -1131,6 +1131,18 @@ describe('Shorts and videos of others in a shipped playlist', () => {
     expect(sent).toHaveLength(1)
   })
 
+  it('a late "playing" of the one passed over is not the sound of the next song', async () => {
+    facts = { v1: SHORT }
+    await begin()
+    say('onStateChange', 1)
+    vi.useFakeTimers()
+    at(1)
+    say('onStateChange', 1)
+    at(2)
+    act(() => void vi.advanceTimersByTime(16_000))
+    expect(screen.getByText(/The video has not started/)).toBeTruthy()
+  })
+
   it('a held error leads to one skip only, even when React is late to render', async () => {
     facts = { v1: SHORT }
     await begin()
@@ -1268,6 +1280,105 @@ describe('an error that comes while paused', () => {
       wait(16_000)
       expect(screen.getByText(NOT_STARTED)).toBeTruthy()
     })
+    const shown = (): boolean => screen.queryByText(NOT_STARTED) !== null
+
+    it.each([
+      ['buffering', 3],
+      ['an advert or anything else before the song', -1]
+    ])('Play with %s: the message only after 45 s', async (_n, state) => {
+      await click('Pause')
+      await click('Play')
+      wait(5000)
+      say('onStateChange', state)
+      wait(39_000)
+      expect(shown()).toBe(false)
+      wait(2000)
+      expect(shown()).toBe(true)
+      say('onStateChange', 1)
+      expect(shown()).toBe(false)
+    })
+    it('a player that answers after the message takes it back for the rest of the 45 s', async () => {
+      await click('Next track')
+      wait(16_000)
+      expect(shown()).toBe(true)
+      at(1)
+      say('onStateChange', 3)
+      expect(shown()).toBe(false)
+      wait(28_000)
+      expect(shown()).toBe(false)
+      wait(2000)
+      expect(shown()).toBe(true)
+    })
+    it('Next, with a late "playing" of the song before', async () => {
+      await click('Next track')
+      say('onStateChange', 1)
+      at(1)
+      wait(16_000)
+      expect(shown()).toBe(true)
+    })
+    it('Next, when the song before went on for a while', async () => {
+      await click('Next track')
+      for (let t = 10; t < 16; t++) say('infoDelivery', { currentTime: t })
+      at(1)
+      wait(16_000)
+      expect(shown()).toBe(true)
+    })
+    it('Next from the last song, when that one went on for a while', async () => {
+      at(2)
+      say('onStateChange', 1)
+      await click('Next track')
+      for (let t = 10; t < 16; t++) say('infoDelivery', { currentTime: t })
+      at(0)
+      wait(16_000)
+      expect(shown()).toBe(true)
+    })
+    it('Next in a playlist of one video: it plays again, no message', async () => {
+      say('infoDelivery', { playlist: ['v0'], playlistIndex: 0 })
+      await click('Next track')
+      say('onStateChange', 1)
+      wait(60_000)
+      expect(shown()).toBe(false)
+    })
+    it('YouTube went to the next song by itself', () => {
+      at(1)
+      wait(16_000)
+      expect(shown()).toBe(true)
+      say('onStateChange', 1)
+      expect(shown()).toBe(false)
+    })
+    it.each(['Next track', 'Previous track'])('%s from a pause', async (name) => {
+      at(1)
+      say('onStateChange', 1)
+      await click('Pause')
+      wait(5000)
+      await click(name)
+      wait(14_000)
+      expect(shown()).toBe(false)
+      wait(2000)
+      expect(shown()).toBe(true)
+    })
+    it('Pause cancels the wait', async () => {
+      await click('Next track')
+      wait(5000)
+      await click('Pause')
+      wait(60_000)
+      expect(shown()).toBe(false)
+    })
+    it("a pause in YouTube's own controls too, after Next from a pause", async () => {
+      await click('Pause')
+      await click('Next track')
+      at(1)
+      say('onStateChange', 2)
+      wait(60_000)
+      expect(shown()).toBe(false)
+    })
+    it('the late report of our own pause does not cancel the wait for Next', async () => {
+      await click('Pause')
+      await click('Next track')
+      say('onStateChange', 2)
+      wait(16_000)
+      expect(shown()).toBe(true)
+    })
     it('no message when the music goes on without a new "playing"', async () => {
       await click('Pause')
       await click('Play')
@@ -1350,6 +1461,67 @@ describe('personal playlist', () => {
     expect(frame()!.src).not.toContain(MINE)
     expect(button('Expand player')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Use the official playlist' })).toBeNull()
+  })
+
+  describe('focus around the way back', () => {
+    const NAME = 'Use the official playlist'
+    /** the personal playlist does not start: the button is there, next to the video */
+    const stall = async (collapsed: boolean): Promise<void> => {
+      vi.useFakeTimers()
+      await mount(mine)
+      await startYoutube()
+      if (collapsed) await click('Collapse player')
+    }
+    const appear = (): void => act(() => void vi.advanceTimersByTime(16_000))
+
+    it.each([true, false])(
+      'stays on the page when the button only comes and goes (collapsed: %s)',
+      async (c) => {
+        await stall(c)
+        ;(document.activeElement as HTMLElement).blur()
+        appear()
+        expect(button(NAME)).toBeTruthy()
+        expect(document.activeElement).toBe(document.body)
+        say('onStateChange', 1)
+        expect(screen.queryByRole('button', { name: NAME })).toBeNull()
+        expect(document.activeElement).toBe(document.body)
+      }
+    )
+    it.each([true, false])(
+      'goes to Pause when the focused button vanishes (collapsed: %s)',
+      async (c) => {
+        await stall(c)
+        appear()
+        act(() => button(NAME).focus())
+        say('onStateChange', 1)
+        expect(document.activeElement).toBe(button('Pause'))
+      }
+    )
+    it.each([true, false])('stays away after a click elsewhere (collapsed: %s)', async (c) => {
+      await stall(c)
+      appear()
+      act(() => button(NAME).focus())
+      act(() => button(NAME).blur())
+      say('onStateChange', 1)
+      expect(document.activeElement).toBe(document.body)
+    })
+    it('Tab follows what is seen: next to the video the button is the last one', async () => {
+      await stall(true)
+      appear()
+      const names = (): (string | null)[] =>
+        [...document.querySelectorAll('.player-mini button')].map(
+          (b) => b.getAttribute('aria-label') ?? b.textContent
+        )
+      expect(names()).toEqual(['Pause', 'Expand player', NAME])
+      cleanup()
+      await mount(mine)
+      await click('Collapse player')
+      await click('Play')
+      listenTo()
+      say('onReady')
+      say('onError', 150)
+      expect(names()).toEqual(['Play', NAME, 'Expand player'])
+    })
   })
 
   it.each(['collapsed', 'expanded'])(

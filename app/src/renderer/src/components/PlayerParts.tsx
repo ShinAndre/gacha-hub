@@ -1,5 +1,6 @@
 import { useId, type CSSProperties } from 'react'
 import type { MusicSource } from '../../../shared/music'
+import type { PlayerPlace } from '../themes'
 import type { Player } from './useMusic'
 
 // Pieces the player skins are built from: labelled native controls, looks in player.css and in the themes.
@@ -220,7 +221,9 @@ export function FoldButton({ player }: P): React.JSX.Element {
 }
 
 /** Collapsed player, the same in every theme except for its colours and fonts. */
-export function MiniPlayer({ player }: P): React.JSX.Element {
+export function MiniPlayer({ player, place }: P & { place: PlayerPlace }): React.JSX.Element {
+  // The column of games is too narrow for the button under the message: there it gets a row of its own.
+  const narrow = place === 'sidebar'
   return (
     <div className="player-mini">
       <PlayButton player={player} />
@@ -233,9 +236,10 @@ export function MiniPlayer({ player }: P): React.JSX.Element {
         >
           {player.message ?? player.title}
         </div>
-        <OfficialButton player={player} />
+        {!narrow && <OfficialButton player={player} />}
       </div>
       <FoldButton player={player} />
+      {narrow && <OfficialButton player={player} />}
     </div>
   )
 }
