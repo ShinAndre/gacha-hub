@@ -23,9 +23,9 @@ describe('parseBd2Characters', () => {
       rarity: 4,
       element: 'Dark',
       path: 'Magic',
-      icon: 'https://www.gacha.gg/img/brown-dust-2/dm/chars/61901-face.webp',
+      icon: 'https://www.gacha.gg/img/brown-dust-2/dm/chars/61901-card.webp',
       art: 'https://www.gacha.gg/img/brown-dust-2/dm/chars/61901-card.webp',
-      portrait: 'https://www.gacha.gg/img/brown-dust-2/dm/chars/61901-card.webp',
+      portrait: 'https://www.gacha.gg/img/brown-dust-2/dm/chars/61901-standing.webp',
       aliases: ['Kind Liberator Samay', 'Kind Student Samay']
     })
   })

@@ -52,7 +52,7 @@
 .art-card.not-owned img,
 .part-roster .not-owned img {
   filter: grayscale(1);
-  opacity: 0.45;
+  opacity: 0.65;
 }
 .art-card-note {
   position: absolute;
@@ -101,8 +101,8 @@
 .part-portrait {
   display: block;
   width: 100%;
-  object-fit: cover;
-  object-position: var(--art-at, top);
+  object-fit: var(--tall-fit, contain);
+  object-position: top;
 }
 .part-rarity {
   color: var(--accent-text);

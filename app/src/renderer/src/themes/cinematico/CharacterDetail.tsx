@@ -1,6 +1,6 @@
 import type { Build, Character, SourceState } from '../../../../shared/types'
 import type { DetailProps } from '../types'
-import { toImgUrl } from '../../../../shared/imgUrl'
+import { Picture } from '../../components/Picture'
 import type { TeamMember } from '../../../../shared/builds'
 import { SourceBadge } from '../../components/SourceBadge'
 import { EquipPanel } from '../../components/EquipPanel'
@@ -22,8 +22,7 @@ function Chips({ items }: { items: string[] }): React.JSX.Element {
 }
 
 function Portrait({ character }: { character: Character }): React.JSX.Element {
-  const { src, onError } = usePortrait(character)
-  return <img className="cine-art" data-game={character.game} src={src} alt={`Portrait of ${character.name}`} onError={onError} />
+  return <img className="cine-art" {...usePortrait(character)} />
 }
 
 function BuildContent({ build, buildState }: { build: Build; buildState: SourceState | null }): React.JSX.Element {
@@ -101,7 +100,7 @@ const teamClasses = {
 }
 
 function Member({ name, character: c }: TeamMember): React.JSX.Element {
-  if (c) return <img src={toImgUrl(c.icon)} alt={c.name} title={c.name} />
+  if (c) return <Picture url={c.icon} shape="face" alt={c.name} title={c.name} />
   return (
     <span className="cine-unmatched" title={name}>
       {name}

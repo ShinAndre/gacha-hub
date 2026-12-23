@@ -121,7 +121,7 @@
 /* the orbit: portrait, gold ring, scale of ticks, outer ring */
 .astral-orbit {
   position: relative;
-  width: min(100%, 320px);
+  width: min(100%, 360px);
   margin: 0 auto 18px;
   padding: 26px;
   border: 1px solid var(--line);
@@ -138,6 +138,8 @@
 .astral-orbit .part-portrait {
   position: relative;
   aspect-ratio: 1;
+  /* a whole figure stays inside the circle */
+  padding: var(--orbit-room, 7%);
   border: 1px solid var(--accent);
   border-radius: 50%;
   background: radial-gradient(
@@ -178,7 +180,7 @@
   .astral-centre {
     grid-area: 1 / 1 / auto / span 2;
     display: grid;
-    grid-template-columns: 280px minmax(0, 1fr);
+    grid-template-columns: 320px minmax(0, 1fr);
     align-items: center;
     gap: 28px;
     text-align: left;

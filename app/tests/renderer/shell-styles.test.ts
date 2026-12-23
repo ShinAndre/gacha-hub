@@ -41,16 +41,15 @@ describe('shared shell styles', () => {
     }
   })
 
-  // The art of Browndust 2 is empty in its upper third, Silver Palace has the face near the middle.
-  it('every theme that crops the portrait takes the point to keep from the game', () => {
-    expect(main).toMatch(/\[data-game='bd2'\] \{\s*--art-at: 50% 75%;/)
-    expect(main).toMatch(/\[data-game='sp'\] \{\s*--art-at: 50% 40%;/)
+  it('portraits are shown whole, except the art that has no whole figure', () => {
     const at = (file: string, selector: string): string | undefined =>
       read(file).replace(/\r/g, '').split(`\n${selector} {`)[1]?.split('}')[0]
-    expect(at('components/parts.css', '.part-portrait')).toContain('object-position: var(--art-at, top)')
-    expect(at('themes/ruby/views.css', '.ruby-figure .part-portrait')).toContain('var(--art-at, 50% 12%)')
-    expect(at('themes/collezione/views.css', '.coll-portrait')).toContain('var(--art-at, 50% 15%)')
-    expect(at('themes/tattico/views.css', '.tact-file > img')).toContain('var(--art-at, top)')
+    expect(main).toMatch(/\[data-game='ef'\] \{\s*--tall-fit: cover;\s*--wide-fit: cover;/)
+    expect(main).toMatch(/\[data-game='ak'\] \{\s*--tall-fit: cover;/)
+    expect(at('components/parts.css', '.part-portrait')).toContain('object-fit: var(--tall-fit, contain)')
+    expect(at('themes/tattico/views.css', '.tact-file > img')).toContain('object-fit: var(--tall-fit, contain)')
+    expect(at('themes/ruby/views.css', '.ruby-figure .part-portrait')).toContain('var(--wide-fit, contain)')
+    expect(at('themes/collezione/views.css', '.coll-portrait')).toContain('var(--wide-fit, contain)')
   })
 
   it.each(['cinematico', 'astral', 'jade', 'ruby'])('%s is dark for scroll bars and native controls too', (theme) => {

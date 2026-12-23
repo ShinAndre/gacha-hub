@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { GameId, Showcase, SourceState } from '../../../shared/types'
-import { toImgUrl } from '../../../shared/imgUrl'
+import { Picture } from './Picture'
 import { useBuild } from '../hooks'
 import { applySource } from '../store'
 import { EquipPanel } from './EquipPanel'
@@ -84,7 +84,7 @@ export function AccountView({
                   aria-current={c.id === openId ? 'true' : undefined}
                   onClick={() => setOpenId(c.id === openId ? null : c.id)}
                 >
-                  <img src={toImgUrl(c.icon)} alt="" width={48} height={48} /> {c.name} Lv {c.level}
+                  <Picture url={c.icon} shape="face" alt="" width={48} height={48} /> {c.name} Lv {c.level}
                 </button>
               </li>
             ))}

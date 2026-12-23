@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { mkdtempSync, readFileSync, rmSync, existsSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { toImgUrl as sharedImgUrl } from '../../src/shared/imgUrl'
@@ -96,8 +96,8 @@ describe('images', () => {
   it('a failed address is not asked again until some minutes have passed or a refresh', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     const url = 'https://example.com/a.png'
-    const fetchBuf = vi.fn(async (): Promise<Buffer> => Promise.reject(new HttpError('HTTP 404', url, 404)))
-    const ask = (): Promise<unknown> => expect(resolveImage(dir, url, fetchBuf)).rejects.toThrow('HTTP 404')
+    const fetchBuf = vi.fn(async (): Promise<Buffer> => Promise.reject(new HttpError('HTTP 403', url, 403)))
+    const ask = (): Promise<unknown> => expect(resolveImage(dir, url, fetchBuf)).rejects.toThrow('HTTP 403')
     await ask()
     await ask()
     expect(fetchBuf).toHaveBeenCalledTimes(1)
@@ -107,6 +107,26 @@ describe('images', () => {
     forgetImageFailures()
     await ask()
     expect(fetchBuf).toHaveBeenCalledTimes(3)
+  })
+
+  it('an image the server does not have is asked once a day, also after a restart', async () => {
+    const url = 'https://example.com/missing.png'
+    const fetchBuf = vi.fn(async (): Promise<Buffer> => Promise.reject(new HttpError('HTTP 404', url, 404)))
+    const restart = forgetImageFailures
+    const progress = vi.fn()
+    for (let i = 0; i < 3; i++) {
+      expect(await prefetchImages(dir, [url], fetchBuf, progress)).toEqual({ downloaded: 0, failed: 1 })
+      expect(progress).toHaveBeenLastCalledWith(1, 1)
+      restart()
+    }
+    expect(fetchBuf).toHaveBeenCalledTimes(1)
+
+    const note = join(dir, readdirSync(dir)[0])
+    const yesterday = new Date(Date.now() - 25 * 3_600_000)
+    utimesSync(note, yesterday, yesterday)
+    const found = vi.fn(async () => png)
+    expect((await resolveImage(dir, url, found)).fromCache).toBe(false)
+    expect((await resolveImage(dir, url, found)).fromCache).toBe(true)
   })
 
   it('a failure without an answer from the server is asked again after half a minute', async () => {

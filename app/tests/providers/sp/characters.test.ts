@@ -24,17 +24,17 @@ describe('parseSpCharacters', () => {
       path: 'Hero',
       icon: 'https://www.gacha.gg/img/silver-palace/chars/detective-face.webp',
       art: 'https://www.gacha.gg/img/silver-palace/chars/detective-v2-card.webp',
-      portrait: 'https://www.gacha.gg/img/silver-palace/chars/detective-v2-card.webp'
+      portrait: 'https://www.gacha.gg/img/silver-palace/chars/detective-full.webp'
     })
   })
   it('writes Cinderella without the quotes of the page, like the tier lists', () => {
     expect(byName('Cinderella').id).toBe('cinderella')
   })
-  it('has rarity, element and role of everyone, and two pictures', () => {
+  it('has rarity, element and role of everyone, and three pictures', () => {
     expect(list.filter((c) => c.rarity === 5)).toHaveLength(8)
     expect(list.filter((c) => c.rarity === 4)).toHaveLength(12)
     expect(list.every((c) => c.element && c.path)).toBe(true)
-    expect(characterImageUrls(list)).toHaveLength(40)
+    expect(characterImageUrls(list)).toHaveLength(60)
   })
   it.each(['element', 'role', 'rarityLabel', 'name', 'slug'])('throws when %s is renamed', (field) => {
     const renamed = page.replaceAll(`\\"${field}\\":`, `\\"${field}2\\":`)

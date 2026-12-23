@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import type { Build, Character, SourceState } from '../../../../shared/types'
 import type { DetailProps } from '../types'
-import { toImgUrl } from '../../../../shared/imgUrl'
+import { Picture } from '../../components/Picture'
 import { SourceBadge } from '../../components/SourceBadge'
 import { EquipPanel } from '../../components/EquipPanel'
 import { BuildGate } from '../../components/BuildGate'
@@ -23,8 +23,7 @@ function Values({ items }: { items: string[] }): React.JSX.Element {
 }
 
 function Portrait({ character }: { character: Character }): React.JSX.Element {
-  const { src, onError } = usePortrait(character)
-  return <img className="coll-portrait" data-game={character.game} src={src} alt={`Portrait of ${character.name}`} onError={onError} />
+  return <img className="coll-portrait" {...usePortrait(character)} />
 }
 
 function BuildContent({ build, buildState }: { build: Build; buildState: SourceState | null }): React.JSX.Element {
@@ -130,7 +129,7 @@ function Panel({
     <aside className="coll-panel" aria-label={character.name} style={elementStyle(character.element)}>
       <Portrait character={character} />
       <header className="coll-head">
-        <img src={toImgUrl(character.icon)} alt="" />
+        <Picture url={character.icon} shape="face" alt="" />
         <div>
           <h2 ref={heading} tabIndex={-1}>
             {character.name}

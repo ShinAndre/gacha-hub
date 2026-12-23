@@ -1,5 +1,5 @@
 import type { GridProps } from '../types'
-import { toImgUrl } from '../../../../shared/imgUrl'
+import { Picture } from '../../components/Picture'
 import { elementStyle } from '../../components/themeHooks'
 
 export function CharacterGrid({ characters, owned, onOpen }: GridProps): React.JSX.Element {
@@ -16,7 +16,7 @@ export function CharacterGrid({ characters, owned, onOpen }: GridProps): React.J
               aria-label={has ? c.name : `${c.name}, not owned`}
               onClick={() => onOpen(c.id)}
             >
-              <img src={toImgUrl(c.icon)} alt="" loading="lazy" />
+              <Picture url={c.icon} shape="face" alt="" loading="lazy" />
               <span className="cine-card-name">{c.name}</span>
               {c.rarity > 0 && (
                 <span className="cine-card-stars" aria-hidden="true">

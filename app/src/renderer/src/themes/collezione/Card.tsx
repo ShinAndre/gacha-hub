@@ -1,5 +1,5 @@
 import type { Character } from '../../../../shared/types'
-import { toImgUrl } from '../../../../shared/imgUrl'
+import { Picture } from '../../components/Picture'
 import { DisagreementNote, RankedAs } from '../../components/TierView'
 import { cardLabel, characterTraits, elementStyle } from '../../components/themeHooks'
 
@@ -44,7 +44,7 @@ export function Card({
       onClick={() => onOpen(c.id)}
     >
       <span className="coll-card-in">
-        <img src={toImgUrl(c.art)} alt="" loading="lazy" />
+        <Picture url={small ? c.icon : c.art} shape="card" alt="" loading="lazy" />
         <span className="coll-card-name">
           <span>{c.name}</span>
           <RankedAs names={rankedAs} />

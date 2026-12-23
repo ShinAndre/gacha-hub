@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { fetchRosterPages, parseRosterPages } from '../../src/main/providers/gachagg'
+import { characterFields, fetchRosterPages, parseRosterPages } from '../../src/main/providers/gachagg'
 
 const { fetchText } = vi.hoisted(() => ({ fetchText: vi.fn<(url: string) => Promise<string>>() }))
 vi.mock('../../src/main/http', () => ({ fetchText }))
@@ -22,6 +22,22 @@ const page = (chars: Raw[], info: Raw = {}): string => {
   const push = (part: string): string => `<script>self.__next_f.push(${JSON.stringify([1, part])})</script>`
   return `<script>self.__next_f.push([0])</script>${push(text.slice(0, 40))}${push(text.slice(40))}`
 }
+
+describe('characterFields', () => {
+  const portrait = (game: 'bd2' | 'czn' | 'sp', art: string): string | undefined =>
+    characterFields(game, { slug: 'a', name: 'A', icon: 'https://x/a-face.webp', art, rarity: 5 }).portrait
+  it('builds the address of the whole figure from the known one', () => {
+    expect(portrait('bd2', 'https://x/60301-card.webp')).toBe('https://x/60301-standing.webp')
+    expect(portrait('czn', 'https://x/mei-lin-tile.webp')).toBe('https://x/mei-lin-splash.webp')
+    expect(portrait('sp', 'https://x/rex-card.webp')).toBe('https://x/rex-full.webp')
+  })
+  it('the whole figure has no version number', () => {
+    expect(portrait('sp', 'https://x/lorin-v2-card.webp')).toBe('https://x/lorin-full.webp')
+  })
+  it('keeps the known picture when its address has another form', () => {
+    expect(portrait('sp', 'https://x/rex.png')).toBe('https://x/rex.png')
+  })
+})
 
 describe('parseRosterPages', () => {
   it('reads what the page states, with the picture addresses as they are', () => {

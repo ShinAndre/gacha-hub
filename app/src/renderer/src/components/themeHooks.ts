@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import type { Build, BuildVariant, Character, SourceState, TierList } from '../../../shared/types'
 import { buildVariants } from '../../../shared/builds'
-import { portraitUrl } from '../../../shared/portrait'
+import { pictureCrop, portraitUrl } from '../../../shared/portrait'
 import { toImgUrl } from '../../../shared/imgUrl'
 import { elementColor, elementName, onElementColor, pathName } from '../../../shared/elements'
 import { disagreementNotes, tierRows, unratedCharacters } from '../../../shared/tiers'
@@ -25,10 +25,24 @@ export function characterTraits(c: Character): string[] {
 export const cardLabel = (name: string, owned: boolean, note?: string, rankedAs: string[] = []): string =>
   [name, ...rankedAs, owned ? '' : 'not owned', note].filter(Boolean).join(', ')
 
-/** Big portrait URL that falls back to `art` once the portrait fails to load. Remount (key) per character. */
-export function usePortrait(character: Character): { src: string; onError: () => void } {
+/** Attributes of the big portrait, which falls back to `art` once it fails to load. Remount (key) per character. */
+export function usePortrait(character: Character): {
+  src: string
+  alt: string
+  onError: () => void
+  'data-game': string
+  'data-crop'?: string
+} {
   const [failed, setFailed] = useState(false)
-  return { src: toImgUrl(failed ? character.art : portraitUrl(character)), onError: () => setFailed(true) }
+  const url = failed ? character.art : portraitUrl(character)
+  const crop = pictureCrop(url)
+  return {
+    src: toImgUrl(url),
+    alt: `Portrait of ${character.name}`,
+    onError: () => setFailed(true),
+    'data-game': character.game,
+    'data-crop': crop && `${crop}-card`
+  }
 }
 
 /**

@@ -110,6 +110,7 @@
   }
 }
 .jade-scroll .part-portrait {
+  padding-top: var(--art-room, 10px);
   height: clamp(260px, 46vh, 480px);
   background: linear-gradient(var(--surface), color-mix(in srgb, var(--el) 26%, var(--surface)));
 }
@@ -185,7 +186,7 @@
   }
   /* wide and low: the whole picture, a crop would keep the hair only */
   .jade-scroll .part-portrait {
-    object-fit: contain;
+    object-fit: var(--wide-fit, contain);
     object-position: bottom;
   }
 }

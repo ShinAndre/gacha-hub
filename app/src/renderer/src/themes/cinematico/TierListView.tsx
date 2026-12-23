@@ -1,6 +1,6 @@
 import type { Character } from '../../../../shared/types'
 import type { TierProps } from '../types'
-import { toImgUrl } from '../../../../shared/imgUrl'
+import { Picture } from '../../components/Picture'
 import { DisagreementNote, RankedAs, TierView, type TierClasses } from '../../components/TierView'
 import { cardLabel, elementStyle } from '../../components/themeHooks'
 
@@ -25,7 +25,7 @@ function Avatar({
       aria-label={cardLabel(c.name, owned, note, rankedAs)}
       onClick={() => onOpen(c.id)}
     >
-      <img src={toImgUrl(c.icon)} alt="" loading="lazy" />
+      <Picture url={c.icon} shape="face" alt="" loading="lazy" />
       <span className="cine-tier-name">{c.name}</span>
       <RankedAs names={rankedAs} />
       <DisagreementNote note={note} className="cine-gap" />

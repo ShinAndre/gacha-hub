@@ -112,7 +112,7 @@
 .tact-roster .not-owned img {
   background: var(--bg);
   filter: grayscale(1);
-  opacity: 0.45;
+  opacity: 0.6;
 }
 
 /* grid */
@@ -198,9 +198,16 @@
   width: 100%;
   /* lower than the prototype's 430px in low windows, so the name stays on screen */
   height: clamp(280px, 50vh, 430px);
-  object-fit: cover;
-  object-position: var(--art-at, top);
+  padding-top: var(--art-room, 10px);
+  object-fit: var(--tall-fit, contain);
+  object-position: top;
   background: color-mix(in srgb, var(--el) 30%, var(--bg));
+}
+/* one column: wide and low, a crop would keep the hair only */
+@container (max-width: 600px) {
+  .tact-file > img {
+    object-fit: var(--wide-fit, contain);
+  }
 }
 .tact-tag {
   /* bottom: clear of the cut corner */
