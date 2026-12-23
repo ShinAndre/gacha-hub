@@ -52,7 +52,7 @@ function App(): React.JSX.Element {
         <p>Gacha Hub keeps trying and opens as soon as the file can be read.</p>
       </div>
     )
-  if (!settings || !game || !theme) return <p>Loading…</p>
+  if (!settings || !game || !theme) return <p className="startup-wait">Loading…</p>
 
   const select = (g: GameId): void => {
     setPicked(g)

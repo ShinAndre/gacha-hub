@@ -14,3 +14,14 @@ describe('fonts', () => {
     expect(limit('/x/lines.svg', Buffer.alloc(10))).toBeUndefined()
   })
 })
+
+describe('main process', () => {
+  it('has every package it uses in the bundle: hundreds of separate files made the first start slow', () => {
+    const { dependencies } = JSON.parse(readFileSync(join(__dirname, '../../package.json'), 'utf8')) as {
+      dependencies: Record<string, string>
+    }
+    const main = (config as { main: { build?: { externalizeDeps?: { exclude?: string[] } } } }).main
+    const used = Object.keys(dependencies).filter((d) => !d.startsWith('@fontsource/'))
+    expect([...(main.build?.externalizeDeps?.exclude ?? [])].sort()).toEqual(used.sort())
+  })
+})

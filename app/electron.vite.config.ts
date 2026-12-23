@@ -3,7 +3,18 @@ import { defineConfig } from 'electron-vite'
 import react from '@vitejs/plugin-react'
 
 export default defineConfig({
-  main: {},
+  main: {
+    resolve: {
+      // The build of cheerio without its downloading functions: `load` is the same, and undici stays out.
+      alias: { cheerio: resolve('node_modules/cheerio/dist/browser/index.js') }
+    },
+    build: {
+      minify: true,
+      // Packages go into the bundle: as hundreds of small files, each checked by the antivirus the first
+      // time it is opened, they held the start for 1.5 s.
+      externalizeDeps: { exclude: ['@electron-toolkit/utils', 'cheerio', 'zod'] }
+    }
+  },
   preload: {},
   renderer: {
     build: {

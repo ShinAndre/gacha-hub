@@ -164,6 +164,11 @@ describe('shell', () => {
     expect(el.textContent).toContain('StarRailRes')
   })
 
+  it('a saved copy shown before the network answers does not blame the source', async () => {
+    await mount({ snapshot: [{ state: src({ state: 'saved' }), data: chars }] })
+    expect((await screen.findByText(/Copy from/)).textContent).toBe('Copy from 10/12/2026')
+  })
+
   it('error source shows "unavailable"', async () => {
     await mount({ snapshot: [{ state: src({ state: 'error', fetchedAt: undefined, error: 'x' }), data: null }] })
     expect(await screen.findByText('StarRailRes unavailable')).toBeTruthy()

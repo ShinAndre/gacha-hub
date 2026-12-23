@@ -19,10 +19,12 @@ export function SourceBadge({
   let text: string
   if (source.state === 'fresh') text = source.fetchedAt ? `Updated at ${fmtTime(source.fetchedAt)}` : 'Updated'
   else if (source.state === 'saved')
-    text = `Copy from ${source.fetchedAt ? fmtLocalDate(source.fetchedAt) : 'an unknown date'}. ${source.label} is not responding`
+    text = `Copy from ${source.fetchedAt ? fmtLocalDate(source.fetchedAt) : 'an unknown date'}${source.error ? `. ${source.label} is not responding` : ''}`
   else text = `${source.label} unavailable`
+  // a copy shown before the source has answered is no warning
+  const look = source.state === 'saved' && !source.error ? 'copy' : source.state
   return (
-    <span className={`source-badge source-${source.state}`} title={source.error}>
+    <span className={`source-badge source-${look}`} title={source.error}>
       <span className="source-label">{source.label}</span>{' '}
       <span>{text}</span>
       {sourceUpdated && (

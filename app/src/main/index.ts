@@ -1,12 +1,14 @@
-import { app, shell, BrowserWindow, protocol, session } from 'electron'
+import { app, shell, BrowserWindow, ipcMain, protocol, session } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
+import { THEME_BACKGROUND } from '../shared/theme-background'
+import { firstTheme } from './first-theme'
 import { registerImageProtocol } from './images'
-import { registerIpc } from './ipc'
+import { registerHub } from './hub'
+import type { Handlers } from './ipc'
 import { registerMusicProtocol } from './music'
 import { holdQuit } from './quit'
-import { settingsSettled } from './settings'
 import { APP_ID, guardSession, guardWindow } from './youtube'
 
 // Must run before app ready.
@@ -19,7 +21,19 @@ protocol.registerSchemesAsPrivileged([
 
 let mainWin: BrowserWindow | null = null
 
+/** Resolves when the first window is on screen, or will never be. */
+let windowShown: () => void
+const shown = new Promise<void>((done) => (windowShown = done))
+
+// The settings and the sources, loaded after the window is on screen: reading that much code blocks the app.
+let loading: Promise<Handlers> | null = null
+const backend = (): Promise<Handlers> =>
+  (loading ??= shown
+    .then(() => import('./ipc'))
+    .then((m) => m.createBackend({ userData: app.getPath('userData'), getWindow: () => mainWin })))
+
 function createWindow(): void {
+  const theme = firstTheme(join(app.getPath('userData'), 'settings.json'))
   // Create the browser window.
   const mainWindow = new BrowserWindow({
     width: 900,
@@ -28,6 +42,7 @@ function createWindow(): void {
     minHeight: 520,
     show: false,
     autoHideMenuBar: true,
+    backgroundColor: THEME_BACKGROUND[theme],
     ...(process.platform === 'linux' ? { icon } : {}),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
@@ -42,20 +57,25 @@ function createWindow(): void {
   mainWin = mainWindow
   mainWindow.on('closed', () => {
     if (mainWin === mainWindow) mainWin = null
+    windowShown()
   })
 
-  mainWindow.on('ready-to-show', () => {
-    mainWindow.show()
-  })
+  // Whichever comes first: a page that has nothing to draw yet is never "ready to show".
+  const show = (): void => {
+    windowShown()
+    if (!mainWindow.isDestroyed() && !mainWindow.isVisible()) mainWindow.show()
+  }
+  mainWindow.once('ready-to-show', show)
+  mainWindow.webContents.once('did-stop-loading', show)
 
   guardWindow(mainWindow, (url) => void shell.openExternal(url))
 
   // HMR for renderer base on electron-vite cli.
   // Load the remote URL for development or the local html file for production.
   if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
-    mainWindow.loadURL(process.env['ELECTRON_RENDERER_URL'])
+    mainWindow.loadURL(`${process.env['ELECTRON_RENDERER_URL']}?theme=${theme}`)
   } else {
-    mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
+    mainWindow.loadFile(join(__dirname, '../renderer/index.html'), { query: { theme } })
   }
 }
 
@@ -75,13 +95,13 @@ app.whenReady().then(() => {
 
   const userData = app.getPath('userData')
   registerImageProtocol(join(userData, 'images'))
-  const ipc = registerIpc({ userData, getWindow: () => mainWin })
-  registerMusicProtocol(ipc.getMusicDir)
+  registerHub(ipcMain, backend)
+  registerMusicProtocol(async () => (await backend()).getMusicDir())
   guardSession(session.defaultSession, () => mainWin)
 
   createWindow()
   // Startup refresh: current game (settings.lastGame) first; results go to the renderer.
-  void ipc.startupRefresh()
+  void backend().then((b) => b.startupRefresh())
 
   app.on('activate', function () {
     // On macOS it's common to re-create a window in the app when the
@@ -91,7 +111,13 @@ app.whenReady().then(() => {
 })
 
 // Settings changed just before closing are still written.
-app.on('will-quit', holdQuit(settingsSettled, () => app.quit()))
+app.on(
+  'will-quit',
+  holdQuit(
+    async () => loading && (await import('./settings')).settingsSettled(),
+    () => app.quit()
+  )
+)
 
 // Quit when all windows are closed, except on macOS. There, it's common
 // for applications and their menu bar to stay active until the user quits

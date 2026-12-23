@@ -1,0 +1,32 @@
+import type { IpcMain } from 'electron'
+import type { Handlers } from './ipc'
+
+/** What the page may call. The type keeps the list complete. */
+const CHANNELS: Record<Exclude<keyof Handlers, 'startupRefresh'>, true> = {
+  getSettings: true,
+  getSettingsFile: true,
+  setSettings: true,
+  setOwned: true,
+  setSource: true,
+  getImageProgress: true,
+  getSources: true,
+  refreshAll: true,
+  getBuild: true,
+  linkAccount: true,
+  openExternal: true,
+  clearCache: true,
+  listTracks: true,
+  checkVideo: true,
+  getMusicDir: true,
+  chooseMusicDir: true,
+  openMusicDir: true
+}
+
+/** Answers the page from the start: calls that come before the code behind them is loaded wait for it. */
+export function registerHub(ipcMain: Pick<IpcMain, 'handle'>, backend: () => Promise<Handlers>): void {
+  for (const name of Object.keys(CHANNELS) as (keyof typeof CHANNELS)[])
+    ipcMain.handle(`hub:${name}`, async (_event, ...args: unknown[]) => {
+      const handler = (await backend())[name] as (...args: unknown[]) => Promise<unknown>
+      return handler(...args)
+    })
+}

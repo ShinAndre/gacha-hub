@@ -8,10 +8,8 @@ import { ensureGameFolders, listLocalTracks } from './music'
 import type { LocalTrack, VideoAnswer } from '../shared/music'
 import { createVideoChecker } from './videos'
 import { refreshAll } from './refresh'
-import { providersFor } from './providers/registry'
 import type { Provider } from './providers/types'
 import { fetchBuffer, fetchJson, fetchText, sourceErrorCode } from './http'
-import { parseGame8Build } from './providers/hsr/build-game8'
 import { BuildSchema, CachedBuildSchema, CharacterListSchema, ShowcaseSchema } from '../shared/schemas'
 import { HSR_ALIASES, matchCharacter } from '../shared/names'
 import { mihomoUrl, mergeOwned, parseMihomo } from './providers/hsr/account-mihomo'
@@ -131,6 +129,27 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
       .catch((e) => console.error('image prefetch failed', e))
       .finally(() => mine.running.delete(batch))
   }
+  /** Keeps the state of a source for later and sends it to the page. */
+  const publish = (state: SourceState, data: unknown): void => {
+    snapshot.set(state.providerId, { state, data })
+    safeEmit(() => {
+      const w = deps.getWindow()
+      if (w && !w.isDestroyed()) w.webContents.send('hub:source', state, data)
+    })
+  }
+  /** Copies on disk of the sources that have shown nothing yet, while the network answers. */
+  const showSaved = async (order: GameId[], providers: Provider<unknown>[]): Promise<void> => {
+    for (const p of order.flatMap((g) => providers.filter((q) => q.game === g))) {
+      if (snapshot.has(p.id)) continue
+      const saved = await readCache(cacheDir, p.id, p.schema)
+      // the network may have answered during the reading
+      if (saved && !snapshot.has(p.id))
+        publish(
+          { providerId: p.id, kind: p.kind, label: p.label, state: 'saved', fetchedAt: saved.fetchedAt },
+          saved.data
+        )
+    }
+  }
   /** folder the user picked, '' for the default one */
   const getPickedDir = async (): Promise<string> =>
     (await enqueueSettings(() => loadSettings(settingsFile))).music.dir
@@ -142,23 +161,20 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
     if (round.running.size === 0) round = newRound()
     inflight = (async () => {
       const s = await enqueueSettings(() => loadSettings(settingsFile))
-      const providers = deps.providers ?? GAMES.flatMap((g) => providersFor(g.id))
-      await refreshAll(
-        GAMES.map((g) => g.id),
-        s.lastGame,
-        providers,
-        cacheDir,
-        (state, data) => {
-          snapshot.set(state.providerId, { state, data })
+      // Loaded here and not at the top: the parsers are the heaviest code of the app.
+      const all: Provider<unknown>[] =
+        deps.providers ??
+        (await import('./providers/registry').then((r) => GAMES.flatMap((g) => r.providersFor(g.id))))
+      const providers = all.filter((p) => !s.disabledProviders.includes(p.id))
+      const games = GAMES.map((g) => g.id)
+      await Promise.all([
+        showSaved([s.lastGame, ...games.filter((g) => g !== s.lastGame)], providers),
+        refreshAll(games, s.lastGame, providers, cacheDir, (state, data) => {
           if (state.kind === 'characters' && state.state !== 'error' && Array.isArray(data))
             startPrefetch(data as Character[])
-          safeEmit(() => {
-            const w = deps.getWindow()
-            if (w && !w.isDestroyed()) w.webContents.send('hub:source', state, data)
-          })
-        },
-        s.disabledProviders
-      )
+          publish(state, data)
+        })
+      ])
     })().finally(() => {
       inflight = null
     })
@@ -291,6 +307,7 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
         }
         buildAttempted.add(characterId)
         try {
+          const { parseGame8Build } = await import('./providers/hsr/build-game8')
           const build = parseGame8Build(html, characterId, url)
           // Partial layout drift must not overwrite a full cache.
           if (!build.variants.length || build.variants.some((v) => !v.sets.length || !Object.keys(v.mainStats).length))
@@ -384,11 +401,14 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
   }
 }
 
-export function registerIpc(deps: IpcDeps): ReturnType<typeof createHandlers> {
+export type Handlers = ReturnType<typeof createHandlers>
+
+/** The handlers with the real dialogs and folders of Electron. */
+export function createBackend(deps: IpcDeps): Handlers {
   // Loaded here and not at the top: the tests import this file in plain Node, without Electron.
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { app, dialog, ipcMain, shell } = require('electron') as typeof import('electron')
-  const h = createHandlers(
+  const { app, dialog, shell } = require('electron') as typeof import('electron')
+  return createHandlers(
     {
       defaultMusicDir: join(app.getPath('music'), 'GachaHub'),
       openPath: (p) => shell.openPath(p),
@@ -406,22 +426,4 @@ export function registerIpc(deps: IpcDeps): ReturnType<typeof createHandlers> {
     },
     (u) => shell.openExternal(u)
   )
-  ipcMain.handle('hub:getSettings', () => h.getSettings())
-  ipcMain.handle('hub:getSettingsFile', () => h.getSettingsFile())
-  ipcMain.handle('hub:setSettings', (_e, patch: SettingsPatch) => h.setSettings(patch))
-  ipcMain.handle('hub:setOwned', (_e, g: GameId, id: string, owned: boolean) => h.setOwned(g, id, owned))
-  ipcMain.handle('hub:setSource', (_e, id: string, on: boolean) => h.setSource(id, on))
-  ipcMain.handle('hub:getImageProgress', () => h.getImageProgress())
-  ipcMain.handle('hub:getSources', () => h.getSources())
-  ipcMain.handle('hub:refreshAll', () => h.refreshAll())
-  ipcMain.handle('hub:getBuild', (_e, g: GameId, id: string) => h.getBuild(g, id))
-  ipcMain.handle('hub:linkAccount', (_e, g: GameId, uid: string) => h.linkAccount(g, uid))
-  ipcMain.handle('hub:openExternal', (_e, url: string) => h.openExternal(url))
-  ipcMain.handle('hub:clearCache', () => h.clearCache())
-  ipcMain.handle('hub:listTracks', (_e, g: GameId) => h.listTracks(g))
-  ipcMain.handle('hub:checkVideo', (_e, id: string) => h.checkVideo(id))
-  ipcMain.handle('hub:getMusicDir', () => h.getMusicDir())
-  ipcMain.handle('hub:chooseMusicDir', () => h.chooseMusicDir())
-  ipcMain.handle('hub:openMusicDir', () => h.openMusicDir())
-  return h
 }
