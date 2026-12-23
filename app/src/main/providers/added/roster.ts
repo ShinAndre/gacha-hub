@@ -1,7 +1,9 @@
 import { slugOf } from '../../../shared/added-id'
 import type { AddedGameId, Character } from '../../../shared/types'
+import { nameKey } from '../../../shared/names'
 import { HttpError } from '../../http'
 import { fetchRosterPages, parseRosterPages, type RosterEntry } from '../gachagg'
+import { figuresElsewhere, type Figures } from './figures'
 import { characterPage, getPage, notThere } from './pages'
 import { rankedEntries } from './ranked'
 
@@ -124,21 +126,25 @@ async function figureRule(game: AddedGameId, entries: RosterEntry[]): Promise<Fi
 export function toCharacters(
   game: AddedGameId,
   entries: RosterEntry[],
-  rule: FigureRule | null
+  rule: FigureRule | null,
+  figures?: Figures
 ): Character[] {
   if (entries.length < MIN_CHARACTERS)
     throw new Error(`gacha.gg: ${entries.length} characters (format changed?)`)
-  return entries.map((e) => ({
-    id: e.slug,
-    game,
-    name: e.name,
-    rarity: e.rarity,
-    ...(e.element ? { element: e.element } : {}),
-    ...(e.role ? { path: e.role } : {}),
-    icon: e.icon,
-    art: e.art,
-    portrait: wholeFigure(rule, e.art) ?? e.art
-  }))
+  return entries.map((e) => {
+    const figure = figures?.get(nameKey(e.name))
+    return {
+      id: e.slug,
+      game,
+      name: e.name,
+      rarity: e.rarity,
+      ...(e.element ? { element: e.element } : {}),
+      ...(e.role ? { path: e.role } : {}),
+      icon: e.icon,
+      art: figure ?? e.art,
+      portrait: figure ?? wholeFigure(rule, e.art) ?? e.art
+    }
+  })
 }
 
 /** The roster of gacha.gg or, for a game without one there, the characters somebody ranks. */
@@ -153,8 +159,15 @@ export async function rosterEntries(game: AddedGameId): Promise<RosterEntry[]> {
   return rankedEntries(game)
 }
 
-export async function addedCharacters(game: AddedGameId): Promise<Character[]> {
+export async function addedCharacters(
+  game: AddedGameId,
+  saved?: () => Promise<Character[] | undefined>
+): Promise<Character[]> {
   const entries = await rosterEntries(game)
   if (entries.length === 0) throw notThere('Characters', characterPage(game, ''))
-  return toCharacters(game, entries, await figureRule(game, entries))
+  const [rule, figures] = await Promise.all([
+    figureRule(game, entries),
+    figuresElsewhere(game, saved)
+  ])
+  return toCharacters(game, entries, rule, figures)
 }

@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { pictureCrop } from '../../src/shared/portrait'
 
 describe('pictureCrop', () => {
+  it('nothing is cut from a whole figure', () =>
+    expect(pictureCrop('https://img.outerpedia.com/images/characters/full/IMG_2000020.webp')).toBe(
+      'whole'
+    ))
   it('knows the pictures with empty margins', () => {
     expect(pictureCrop('https://www.gacha.gg/img/brown-dust-2/dm/chars/60301-card.webp')).toBe(
       'bust'

@@ -64,7 +64,9 @@ export function usePortrait(character: Character): {
     onError: () => setFailed(true),
     // the figures of an added game may be in the middle of a landscape: the styles show that part of it
     onLoad: ({ currentTarget: img }) =>
-      setWide(isAddedId(character.game) && img.naturalWidth > img.naturalHeight * 1.3),
+      setWide(
+        crop !== 'whole' && isAddedId(character.game) && img.naturalWidth > img.naturalHeight * 1.3
+      ),
     'data-game': character.game,
     'data-wide': wide || undefined,
     'data-crop': crop && `${crop}-card`

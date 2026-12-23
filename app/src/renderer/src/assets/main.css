@@ -176,6 +176,16 @@ main :is(.part-portrait, .coll-portrait, .cine-art, .tact-file > img)[data-wide]
 [data-crop][data-crop='round-card'] {
   object-fit: contain;
 }
+/* a whole figure is shown from head to foot, however wide its hair or its weapon */
+[data-crop][data-crop='whole-card'] {
+  object-fit: contain;
+}
+/* the feet stay above the name written on the card */
+:is(.coll-card-in, [data-theme='astral'] .art-card-in, [data-theme='ruby'] .art-card-in)
+  [data-crop][data-crop='whole-card'] {
+  box-sizing: border-box;
+  padding-bottom: 46px;
+}
 
 .tabs {
   display: flex;

@@ -22,3 +22,7 @@ export const GAME_ART = byId(
 export const GAME_EMBLEMS = byId(
   import.meta.glob<string>('../assets/emblems/*.webp', { eager: true, import: 'default' })
 )
+/** Covers for added games that have a poor one on gacha.gg. */
+export const GAME_COVERS = byId(
+  import.meta.glob<string>('../assets/covers/*.jpg', { eager: true, import: 'default' })
+)

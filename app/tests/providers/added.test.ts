@@ -10,7 +10,14 @@ import {
   mostLinked
 } from '../../src/main/providers/added/pages'
 import { addedProviders, buildIndex, farmingEntries, spaced } from '../../src/main/providers/added'
-import { findRule, samplesOf, shapeOf, wholeFigure } from '../../src/main/providers/added/roster'
+import { figuresElsewhere, parseOuterpedia } from '../../src/main/providers/added/figures'
+import {
+  findRule,
+  samplesOf,
+  shapeOf,
+  toCharacters,
+  wholeFigure
+} from '../../src/main/providers/added/roster'
 import { parseGachaggTiers, parseGame8Tiers, tierOf } from '../../src/main/providers/added/tier'
 import { parseGame8Codes } from '../../src/main/providers/codes-game8'
 import type { Character } from '../../src/shared/types'
@@ -348,6 +355,75 @@ describe('whole figures', () => {
         { art: art('Bob'), html: '' }
       ])
     ).toBe(null)
+  })
+})
+
+describe('whole figures of another site', () => {
+  const at = 'https://img.outerpedia.com/images/characters'
+  const names = [
+    "Holy Night's Blessing Dianne",
+    'Dianne',
+    ...Array.from({ length: 58 }, (_, i) => `N${i}`)
+  ]
+  const list = page(
+    names
+      .map(
+        (n, i) =>
+          `<a href="/characters/${n.toLowerCase().replace(/'/g, '').replace(/ /g, '-')}">
+           <img src="${at}/portrait/CT_${2000 + i}.webp" alt="${n.split(' ').at(-1)}">
+           <img src="https://img.outerpedia.com/images/ui/star/s.webp" alt=""></a>`
+      )
+      .join('')
+  )
+  const entry = (name: string): Parameters<typeof toCharacters>[1][number] => ({
+    slug: name.toLowerCase(),
+    name,
+    rarity: 0,
+    icon: `https://www.gacha.gg/${name}-icon.webp`,
+    art: `https://www.gacha.gg/${name}-icon.webp`
+  })
+  afterEach(() => {
+    forgetPages()
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+  const answer = (status: number): void => {
+    forgetPages()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(status === 200 ? list : '', { status }))
+    )
+  }
+
+  it('go on the cards and the portrait, the face stays the icon', () => {
+    const all = ['Holy Night’s Blessing Dianne', 'N0', 'N1', 'N2', 'Somebody New'].map(entry)
+    const chars = toCharacters('x-outerplane', all, null, parseOuterpedia(list))
+    expect(chars[0]).toMatchObject({
+      icon: all[0].icon,
+      art: `${at}/full/IMG_2000.webp`,
+      portrait: `${at}/full/IMG_2000.webp`
+    })
+    // the two have the same name under their picture
+    expect(parseOuterpedia(list).get('dianne')).toBe(`${at}/full/IMG_2001.webp`)
+    expect(chars[4]).toMatchObject({ art: all[4].art, portrait: all[4].art })
+  })
+  it('a page with almost nobody is refused', () =>
+    expect(() => parseOuterpedia(page(''))).toThrow('format changed'))
+  it('stay those saved when the site does not answer', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    answer(404)
+    const saved: Character[] = [
+      { ...chars[0], art: `${at}/full/IMG_1.webp` },
+      { ...chars[1], art: 'https://www.gacha.gg/b-icon.webp' }
+    ]
+    expect([...(await figuresElsewhere('x-outerplane', async () => saved))]).toEqual([
+      ['aino', `${at}/full/IMG_1.webp`]
+    ])
+  })
+  it('are not looked for in the other games', async () => {
+    answer(200)
+    expect((await figuresElsewhere('x-test-game')).size).toBe(0)
+    expect(fetch).not.toHaveBeenCalled()
   })
 })
 
