@@ -49,7 +49,7 @@ export function trust(likes: number, dislikes: number): number {
   )
 }
 
-/** Those of exactly this stage, the most trusted first. None is an answer too. Throws when it is not the answer expected. */
+/** Those of exactly this stage that did not disappoint most people, the most trusted first. None is an answer too. Throws when it is not the answer expected. */
 export function parseSquads(raw: unknown, stageId: string): Squad[] {
   const data = record(record(raw).data)
   if (!Array.isArray(data.data))
@@ -63,14 +63,16 @@ export function parseSquads(raw: unknown, stageId: string): Squad[] {
       .map((g) => units(g.opers))
       .filter((g) => g.length > 0)
     if (operators.length + choices.length === 0) return []
+    const [likes, dislikes] = [num(entry.like) ?? 0, num(entry.dislike) ?? 0]
+    if (dislikes > likes) return []
     const difficulty = num(c.difficulty) ?? 0
     const uploaded = Date.parse(`${String(entry.upload_time).replace(/Z?$/, '')}+08:00`)
     return [
       {
         id,
         author: String(entry.uploader ?? ''),
-        likes: num(entry.like) ?? 0,
-        dislikes: num(entry.dislike) ?? 0,
+        likes,
+        dislikes,
         uploaded: Number.isNaN(uploaded) ? '' : new Date(uploaded).toISOString(),
         challenge: difficulty === 2 ? 'only' : difficulty === 3 ? 'also' : 'no',
         operators,

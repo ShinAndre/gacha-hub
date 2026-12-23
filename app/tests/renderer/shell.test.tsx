@@ -81,6 +81,9 @@ async function mount(o: Opts = {}) {
     openCacheDir: vi.fn(async () => {}),
     getSavedBuild: vi.fn(async (): Promise<unknown> => null),
     getBuild: vi.fn(async () => ({ state: src({ kind: 'build' }), data: null })),
+    getStage: vi.fn(async () => ({ state: src({ kind: 'stages' }), data: null })),
+    getSquads: vi.fn(async () => ({ state: src({ kind: 'squads' }), data: null })),
+    getSquadSteps: vi.fn(async () => ({ state: src({ kind: 'squads' }), data: null })),
     linkAccount: vi.fn(
       o.linkAccount ??
         (async () => ({
@@ -591,9 +594,9 @@ describe('a game without an account', () => {
 
   it('has the other tabs, and asks for the build of its own character', async () => {
     const hub = await mount({ snapshot })
-    expect(tabs()).toEqual(['Characters', 'Tier list', 'Codes', 'Account'])
+    expect(tabs()).toEqual(['Characters', 'Tier list', 'Guides', 'Codes', 'Account'])
     zzz()
-    expect(tabs()).toEqual(['Characters', 'Tier list', 'Codes'])
+    expect(tabs()).toEqual(['Characters', 'Tier list', 'Guides', 'Codes'])
     fireEvent.click(await screen.findByRole('button', { name: 'Zed, not owned' }))
     expect(hub.getBuild).toHaveBeenCalledWith('zzz', 'z1')
     fireEvent.click(screen.getByRole('button', { name: 'Tier list' }))

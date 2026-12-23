@@ -41,7 +41,7 @@ export const akStages: Provider<StageIndex> = {
   id: 'ak.stages',
   game: 'ak',
   kind: 'stages',
-  label: 'ArknightsGamedata',
+  label: 'ArknightsGamedata (stages)',
   sourceUrl: `${BASE}${STAGE_FILES.stages}`,
   schema: StageIndexSchema,
   fetch: fetchStages

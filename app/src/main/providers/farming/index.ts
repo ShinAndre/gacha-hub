@@ -84,7 +84,7 @@ function farming(
     id,
     game,
     kind: 'farming',
-    label: site.name,
+    label: `${site.name} (farming)`,
     sourceUrl,
     schema: FarmingGuideSchema,
     fetch: () => readGuide(site, entries)

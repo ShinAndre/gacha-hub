@@ -50,7 +50,7 @@ export function readArticle(source: string, html: string, root: string): GuideSe
     if (small && /^[\w' -]{2,40}$/.test(alt) && !holder.text().includes(alt))
       $(img).replaceWith(` ${alt} `)
   })
-  box.find('br, div, li').after(' ')
+  box.find('br, hr, div, li').after(' ')
   const text = (e: cheerio.Cheerio<AnyNode>): string =>
     clean(e.text())
       .replace(/ +([.,;:!?)])/g, '$1')
@@ -77,7 +77,7 @@ export function readArticle(source: string, html: string, root: string): GuideSe
       const table = readTable($, e, text)
       if (table && (current.tables?.length ?? 0) < TABLES) (current.tables ??= []).push(table)
     } else if (e.tagName === 'p' || e.tagName === 'dl') {
-      if (isLink(e)) return
+      if (isLink(e) || /table below to jump|jump to (?:a|that) section/i.test(text($(e)))) return
       const room = TEXT - (current.text?.length ?? 0)
       // a second paragraph only when the first one is short
       if (current.text === undefined || room > TEXT / 2)
@@ -117,6 +117,8 @@ function readTable(
     .filter((cells) => cells.length > 0)
   const linked = text($(table).find('a')).length
   if (linked > 0 && linked >= text($(table)).length * 0.8) return null
+  // a menu of the page itself
+  if ($(table).find('td a[href^="#"]').length * 2 >= $(table).find('td').length) return null
   const first = rows[0] ?? []
   const hasHead = first.length > 1 && first.every((c) => c.tagName === 'th')
   const read = (cells: Element[]): string[] => cells.map((c) => firstSentences(text($(c)), ITEM))

@@ -10,6 +10,7 @@ import type {
 } from '../../shared/types'
 import { mergeCodes, type DatedReport } from '../../shared/codes'
 import { GAME_DATA } from '../../shared/game-data'
+import type { FarmingGuide, MaterialGuide, StageIndex } from '../../shared/guides'
 import { BUILD_SOURCES, KNOWN_SOURCES } from '../../shared/sources'
 import { normalizeName } from '../../shared/names'
 import { resolveTier } from '../../shared/tiers'
@@ -80,6 +81,23 @@ export function useGameData(game: GameId): GameData {
       sources: states
     }
   }, [sources, data, game, disabled, manual, showcase, now])
+}
+
+export interface GuideData {
+  farming: FarmingGuide | null
+  materials: MaterialGuide | null
+  stages: StageIndex | null
+}
+
+/** The guides of a game, from the sources that are switched on. */
+export function useGuides(game: GameId): GuideData {
+  const { data, settings } = useStore()
+  const of = <T>(kind: SourceState['kind']): T | null => {
+    const id = KNOWN_SOURCES[game]?.find((s) => s.kind === kind)?.id
+    if (!id || settings?.disabledProviders.includes(id)) return null
+    return (data[id] as T | null | undefined) ?? null
+  }
+  return { farming: of('farming'), materials: of('materials'), stages: of('stages') }
 }
 
 /** When something was last downloaded, and how many sources could not be, over all the games. */

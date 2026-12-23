@@ -213,8 +213,10 @@ describe('dates and phrases', () => {
 it('every game has codes and builds, and the settings know each of its sources in the same order', () => {
   for (const { id } of GAMES) {
     const sources = providersFor(id).map((p) => ({ id: p.id, kind: p.kind, label: p.label }))
-    // the account has no provider: it is read when it is linked
-    expect(KNOWN_SOURCES[id]?.filter((s) => s.kind !== 'account')).toEqual(sources)
+    // these have no provider: the account is read when it is linked, squads when a stage is opened
+    expect(KNOWN_SOURCES[id]?.filter((s) => s.kind !== 'account' && s.kind !== 'squads')).toEqual(
+      sources
+    )
     expect(sources.some((s) => s.kind === 'codes')).toBe(true)
     expect(sources.some((s) => s.id === BUILD_SOURCES[id].index)).toBe(true)
   }

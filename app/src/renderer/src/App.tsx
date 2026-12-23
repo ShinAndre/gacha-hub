@@ -9,6 +9,7 @@ import {
   useAutoLink,
   useBuild,
   useGameData,
+  useGuides,
   useImageProgress,
   useSearch,
   useShowcase
@@ -20,6 +21,7 @@ import { SettingsView } from './components/SettingsView'
 import { SourceBadge } from './components/SourceBadge'
 import { CodesView } from './components/CodesView'
 import { AccountView } from './components/AccountView'
+import { GuidesView, newGuidePlace, type GuidePlace } from './components/GuidesView'
 import { KeptScroll } from './components/KeptScroll'
 import { SearchField } from './components/SearchField'
 import { Tabs } from './components/Tabs'
@@ -27,10 +29,11 @@ import { MusicPlayer, PlayerSlot, PlayerVideo } from './components/MusicPlayer'
 import { THEMES } from './themes'
 import type { KeptScroll as KeptPlace, KeptView } from './themes/types'
 
-type Tab = 'characters' | 'tier' | 'codes' | 'account'
+type Tab = 'characters' | 'tier' | 'guides' | 'codes' | 'account'
 const TABS: { id: Tab; label: string }[] = [
   { id: 'characters', label: 'Characters' },
   { id: 'tier', label: 'Tier list' },
+  { id: 'guides', label: 'Guides' },
   { id: 'codes', label: 'Codes' },
   { id: 'account', label: 'Account' }
 ]
@@ -73,6 +76,8 @@ function App(): React.JSX.Element {
   const [search, setSearch] = useState('')
   /** the lists of each game as they were left; changed without drawing anything again */
   const [keptViews] = useState(() => new Map<GameId, KeptView>())
+  /** the same for the guides */
+  const [guidePlaces] = useState(() => new Map<GameId, GuidePlace>())
   const progress = useImageProgress()
 
   useEffect(() => initStore(), [])
@@ -170,6 +175,7 @@ function App(): React.JSX.Element {
               search={search}
               setSearch={setSearch}
               keptViews={keptViews}
+              guidePlaces={guidePlaces}
             />
           </main>
           <PlayerSlot slot="bottom" />
@@ -189,7 +195,8 @@ function GameArea({
   setOpenId,
   search,
   setSearch,
-  keptViews
+  keptViews,
+  guidePlaces
 }: {
   game: GameId
   theme: Settings['theme']
@@ -201,10 +208,12 @@ function GameArea({
   search: string
   setSearch: (text: string) => void
   keptViews: Map<GameId, KeptView>
+  guidePlaces: Map<GameId, GuidePlace>
 }): React.JSX.Element {
   const { settings, data: store } = useStore()
   const info = GAMES.find((g) => g.id === game)!
   const data = useGameData(game)
+  const guides = useGuides(game)
   const found = useSearch(data.characters, search)
   const { showcase, state: accountState } = useShowcase(game)
   const { build, state: buildState } = useBuild(game, openId)
@@ -212,6 +221,14 @@ function GameArea({
   const keepView = useCallback(
     (changed: KeptView) => void keptViews.set(game, { ...keptViews.get(game), ...changed }),
     [keptViews, game]
+  )
+  const guidePlace = useCallback(
+    () => guidePlaces.get(game) ?? newGuidePlace(),
+    [guidePlaces, game]
+  )
+  const keepGuide = useCallback(
+    (changed: Partial<GuidePlace>) => void guidePlaces.set(game, { ...guidePlace(), ...changed }),
+    [guidePlaces, guidePlace, game]
   )
   const keepGrid = useCallback((grid: KeptPlace) => keepView({ grid }), [keepView])
   const open = data.characters.find((c) => c.id === openId)
@@ -325,6 +342,18 @@ function GameArea({
             onOpen={setOpenId}
           />
         </>
+      )}
+      {tab === 'guides' && (
+        <GuidesView
+          key={game}
+          game={game}
+          guides={guides}
+          sources={data.sources}
+          characters={data.characters}
+          owned={data.owned}
+          place={guidePlace}
+          onKeep={keepGuide}
+        />
       )}
       {tab === 'codes' && (
         <CodesView
