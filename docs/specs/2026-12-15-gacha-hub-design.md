@@ -205,3 +205,10 @@ Each phase ends with the app working and verified. The sources marked "to be ver
 - The themes also change the layout of the 3 key screens, not only the colours.
 - No merging of tier lists: one per source, plus the comparison.
 - Codes with disagreeing sources are shown as "uncertain", not hidden.
+
+## Animation of the start (23 Dec 2026)
+
+- "The pull", about 4 seconds: a shooting star hits, seven cards come out and turn into the logos of the games of the app, the title is written, the logos fly to their rows of the menu. Colours follow the theme.
+- It plays at every start over the page, which loads meanwhile; it begins when the page has been drawn (1.2 s at most), or it would stutter. A click or a key ends it. Not played when Windows asks for less motion or when it is off in Settings.
+- The title takes at random the letters of one of the seven games. Files of the games are not used: Oswald (Arknights), Space Grotesk (Endfield), Lato (Browndust 2), Cinzel Decorative (Silver Palace) and Pretendard (Chaos Zero Nightmare) are free fonts named in the styles of their official sites; Kanit is named by the sites of HoYoverse and goes to Zenless Zone Zero; Honkai Star Rail gets Bahnschrift, the DIN of Windows, as its players say it uses a DIN.
+- The menu shows the logo of each game: files of the app for its own, gacha.gg for the added ones.

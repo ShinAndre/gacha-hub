@@ -9,6 +9,7 @@ import { CharacterListSchema, TierListSchema } from '../../src/shared/schemas'
 
 const baseSettings: Settings = {
   theme: 'cinematico',
+  intro: true,
   uid: {},
   owned: {},
   disabledProviders: [],
@@ -1334,4 +1335,14 @@ describe('the character grid keeps its scroll', () => {
     press(/Star Rail/)
     expect(main().scrollTop).toBe(500)
   })
+})
+
+it('the animation of the start can be switched off in the settings', async () => {
+  const hub = await mount()
+  fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+  const box = screen.getByRole('checkbox', { name: 'Animation when Gacha Hub starts' })
+  expect((box as HTMLInputElement).checked).toBe(true)
+  fireEvent.click(box)
+  await waitFor(() => expect((box as HTMLInputElement).checked).toBe(false))
+  expect(hub.setSettings).toHaveBeenCalledWith({ intro: false })
 })

@@ -39,6 +39,7 @@ describe('settings', () => {
     const f = join(dir, 'sub', 's.json')
     const s: Settings = {
       theme: 'tattico',
+      intro: false,
       uid: { hsr: '800000000' },
       owned: { hsr: ['1001', '1002'] },
       disabledProviders: ['hsr.codes.x'],

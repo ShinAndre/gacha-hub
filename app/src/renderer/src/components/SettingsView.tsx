@@ -67,6 +67,14 @@ export function SettingsView({
       <h2>Settings</h2>
       <h3 id="theme-heading">Theme</h3>
       <ThemePicker shown={theme} onSave={(t) => void onUpdate({ theme: t })} />
+      <label className="setting-switch">
+        <input
+          type="checkbox"
+          checked={settings.intro}
+          onChange={(e) => void onUpdate({ intro: e.target.checked })}
+        />{' '}
+        Animation when Gacha Hub starts
+      </label>
       <GameSettings games={settings.games} onOpen={onGame} />
       <h3>Updates</h3>
       <p>

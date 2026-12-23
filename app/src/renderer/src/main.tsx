@@ -3,13 +3,16 @@ import './assets/main.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
+import { Intro } from './components/Intro'
 
 // Known before the settings arrive, so the window does not change colour when they do.
-const theme = new URLSearchParams(window.location.search).get('theme')
+const first = new URLSearchParams(window.location.search)
+const theme = first.get('theme')
 if (theme) document.documentElement.dataset.theme = theme
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />
+    {first.get('intro') === 'on' && <Intro />}
   </StrictMode>
 )

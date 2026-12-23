@@ -28,7 +28,7 @@ h3 {
   display: flex;
   flex: none;
   flex-direction: column;
-  width: 220px;
+  width: 250px;
   background: var(--surface, #1a1727);
 }
 .shell-main {
@@ -44,7 +44,7 @@ h3 {
   flex-direction: column;
   justify-content: space-between;
   min-height: 0;
-  width: 220px;
+  width: 250px;
   padding: 12px;
   background: var(--surface, #1a1727);
   box-sizing: border-box;
@@ -97,6 +97,20 @@ h3 {
   color: inherit;
   font: inherit;
   cursor: pointer;
+}
+
+.sidebar nav button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+/* never what decides how high a row is */
+.sidebar .game-icon {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin-block: -4px;
+  border-radius: 24%;
 }
 
 .sidebar button.active {
