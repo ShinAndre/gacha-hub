@@ -43,7 +43,7 @@ describe('akCharacters.fetch, with the real worker file', () => {
   it('gives the operators of the table, asked for once with a longer time limit', async () => {
     answer(fixture('characters.json'))
     expect(await akCharacters.fetch()).toEqual(parseAkCharacters(json('characters.json')))
-    expect(vi.mocked(fetchBuffer).mock.calls).toEqual([[akCharacters.sourceUrl, { timeoutMs: 60_000 }]])
+    expect(vi.mocked(fetchBuffer).mock.calls).toEqual([[akCharacters.sourceUrl, { timeoutMs: 60_000, source: true }]])
   })
   it('fails with the message of the parser', async () => {
     answer('{}')
