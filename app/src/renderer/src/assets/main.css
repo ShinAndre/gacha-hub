@@ -165,6 +165,25 @@ main :is(.part-portrait, .coll-portrait, .cine-art, .tact-file > img)[data-wide]
   object-position: top;
 }
 
+/* A character that is not owned is grey: under the mouse, or with the focus of the keyboard, it gets its colours. */
+main :is(.not-owned, .compare-not-owned) img {
+  transition:
+    filter 0.2s,
+    opacity 0.2s;
+}
+:root
+  main
+  :is(.not-owned, .compare-not-owned):is(:hover, :focus-visible, :focus-within)
+  :is(img, .art-card-in) {
+  filter: none;
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  main :is(.not-owned, .compare-not-owned) img {
+    transition: none;
+  }
+}
+
 /* Pictures with empty margins (pictureCrop): only the part with the character counts. */
 [data-crop='bust-face'] {
   object-view-box: inset(32% 17% 21% 17%);

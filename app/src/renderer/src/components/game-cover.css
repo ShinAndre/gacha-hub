@@ -1,17 +1,17 @@
-.shell-main {
+.page-area {
   position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
   isolation: isolate;
-}
-/* the player covers it, unless its theme gives it a colour of its own */
-:where(.shell-main > .player) {
-  background-color: var(--bg);
 }
 /* the quieter texts of a page are nearer to its main colour, to be read on any part of a cover */
 .shell {
   --plain-dim: var(--dim);
   --plain-warn: var(--warn);
 }
-.shell-main > main {
+.page-area > main {
   --dim: color-mix(in srgb, var(--plain-dim) 40%, var(--ink));
   --warn: color-mix(in srgb, var(--plain-warn) 60%, var(--ink));
 }
@@ -27,6 +27,18 @@
   mask-image: linear-gradient(#000 35%, rgb(0 0 0 / 0.55));
   opacity: 0;
   pointer-events: none;
+}
+/* whole, from head to foot: as high as the page and as wide as it comes; a picture with a background of its own fades at
+   the sides */
+.game-cover[data-figure] {
+  inset: 0 auto 0 50%;
+  width: auto;
+  max-width: none;
+  translate: -50%;
+  mask-image:
+    linear-gradient(#000 60%, rgb(0 0 0 / 0.6)),
+    linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+  mask-composite: intersect;
 }
 .game-cover[data-banner] {
   filter: blur(7px);

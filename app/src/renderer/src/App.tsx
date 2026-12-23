@@ -18,7 +18,7 @@ import {
 import { smoothly } from './smoothly'
 import { initStore, saveOwned, saveSource, updateSettings, useStore } from './store'
 import { Sidebar } from './components/Sidebar'
-import { GameCover } from './components/GameCover'
+import { PageCover } from './components/GameCover'
 import { SettingsView } from './components/SettingsView'
 import { SourceBadge } from './components/SourceBadge'
 import { CodesView } from './components/CodesView'
@@ -147,48 +147,50 @@ function App(): React.JSX.Element {
           <PlayerSlot slot="sidebar" />
         </div>
         <div className="shell-main">
-          <GameCover key={game} id={game} />
           <PlayerSlot slot="top" />
-          <main>
-            {sourcesNotLoaded && (
-              <div className="form-error" role="alert">
-                <p>
-                  <strong>{NOT_LOADED}</strong>
+          <div className="page-area">
+            <PageCover game={game} openId={view === 'game' ? openId : null} />
+            <main>
+              {sourcesNotLoaded && (
+                <div className="form-error" role="alert">
+                  <p>
+                    <strong>{NOT_LOADED}</strong>
+                  </p>
+                  <NotLoadedAdvice />
+                </div>
+              )}
+              {oldSettingsInUse && (
+                <p className="form-error" role="alert">
+                  The settings of the earlier version are in use by another program: close it. Until
+                  then Gacha Hub shows the default ones, saves no change and keeps trying.
                 </p>
-                <NotLoadedAdvice />
-              </div>
-            )}
-            {oldSettingsInUse && (
-              <p className="form-error" role="alert">
-                The settings of the earlier version are in use by another program: close it. Until
-                then Gacha Hub shows the default ones, saves no change and keeps trying.
-              </p>
-            )}
-            {saveFailed && (
-              <p className="form-error" role="alert">
-                Your last change could not be saved.
-              </p>
-            )}
-            <GameArea
-              game={game}
-              theme={theme}
-              tab={tab}
-              onTab={(t) =>
-                smoothly(() => {
-                  setTab(t)
-                  setOpen(null)
-                })
-              }
-              view={view}
-              openId={openId}
-              setOpenId={setOpenId}
-              search={search}
-              setSearch={setSearch}
-              keptViews={keptViews}
-              guidePlaces={guidePlaces}
-              onGame={select}
-            />
-          </main>
+              )}
+              {saveFailed && (
+                <p className="form-error" role="alert">
+                  Your last change could not be saved.
+                </p>
+              )}
+              <GameArea
+                game={game}
+                theme={theme}
+                tab={tab}
+                onTab={(t) =>
+                  smoothly(() => {
+                    setTab(t)
+                    setOpen(null)
+                  })
+                }
+                view={view}
+                openId={openId}
+                setOpenId={setOpenId}
+                search={search}
+                setSearch={setSearch}
+                keptViews={keptViews}
+                guidePlaces={guidePlaces}
+                onGame={select}
+              />
+            </main>
+          </div>
           <PlayerSlot slot="bottom" />
         </div>
       </div>

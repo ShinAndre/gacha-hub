@@ -257,6 +257,11 @@
   filter: grayscale(1);
   opacity: 0.65;
 }
+:is(.cine-detail, .cine-grid) .not-owned:is(:hover, :focus-visible, :focus-within),
+.cine-tier .not-owned:is(:hover, :focus-visible, :focus-within) > :not(.cine-gap) {
+  filter: none;
+  opacity: 1;
+}
 
 /* grid: roster-style portraits */
 .cine-grid {
