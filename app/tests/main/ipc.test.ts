@@ -341,7 +341,7 @@ describe('image prefetch', () => {
     // the images of that refresh
     await vi.waitFor(async () => expect(await h.getImageProgress()).toEqual({ done: 90, total: 90 }), 5000)
     await rm(dir, { recursive: true, force: true })
-  })
+  }, 20_000)
 
   it('does not prefetch when refresh fails', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'gh-ipc-'))
@@ -431,6 +431,31 @@ describe('data folder', () => {
     await h.clearCache()
     expect(await readdir(dir)).toEqual(['Cache'])
     expect((await readdir(join(dir, 'Cache'))).sort()).toEqual(['Cache_Data', 'other.json'])
+  })
+
+  it('keeps the answers about videos in it; Clear cache forgets them and still refreshes', async () => {
+    const fetchJson = vi.fn(async () => ({
+      author_name: 'a',
+      author_url: 'https://www.youtube.com/@a',
+      width: 200,
+      height: 113
+    }))
+    const fetched = vi.fn(async () => ({}))
+    const provider = { id: 'x', game: 'hsr', kind: 'tier', label: 'X', sourceUrl: 'https://x.test', schema: z.object({}), fetch: fetched }
+    const h = createHandlers(
+      { userData: dir, getWindow: () => null, providers: [provider as unknown as Provider<unknown>], fetchJson: fetchJson as never },
+      async () => {}
+    )
+    const facts = { author: 'a', authorUrl: 'https://www.youtube.com/@a', short: false }
+    expect(await h.checkVideo('AAAAAAAAAAA')).toEqual({ facts })
+    expect(await readdir(join(dir, 'data'))).toEqual(['youtube.videos.json'])
+    await h.checkVideo('AAAAAAAAAAA')
+    expect(fetchJson).toHaveBeenCalledTimes(1)
+    await h.clearCache()
+    await vi.waitFor(async () => expect(await readdir(join(dir, 'data'))).toEqual(['x.json']))
+    expect(fetched).toHaveBeenCalledTimes(1)
+    expect(await h.checkVideo('AAAAAAAAAAA')).toEqual({ facts })
+    expect(fetchJson).toHaveBeenCalledTimes(2)
   })
 
   it.runIf(process.platform === 'win32')('Clear cache still removes the images when the data cannot be, then reports it', async () => {

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { StrictMode } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { Character, GameId, SourceState, TierList } from '../../src/shared/types'
-import type { Settings } from '../../src/main/settings'
+import type { Settings, SettingsPatch } from '../../src/main/settings'
 import { CharacterListSchema, TierListSchema } from '../../src/shared/schemas'
 
 const baseSettings: Settings = {
@@ -12,7 +12,7 @@ const baseSettings: Settings = {
   owned: {},
   disabledProviders: [],
   lastGame: 'hsr',
-  music: { enabled: false, volume: 50, dir: '', source: {} }
+  music: { enabled: false, volume: 50, dir: '', source: {}, customPlaylists: {} }
 }
 const ch = (id: string, name: string): Character => ({ id, game: 'hsr', name, rarity: 5, icon: 'https://x.test/i.png', art: 'https://x.test/a.png' })
 const chars = [ch('1', 'Alpha'), ch('2', 'Beta')]
@@ -45,7 +45,7 @@ async function mount(o: Opts = {}) {
   const hub = {
     getSettings: vi.fn(async () => settings),
     getSettingsFile: vi.fn(async () => 'C:\\x\\settings.json'),
-    setSettings: vi.fn(async (p: Partial<Settings>) => ({ ...settings, ...p })),
+    setSettings: vi.fn(async (p: SettingsPatch) => ({ ...settings, ...p, music: { ...settings.music, ...p.music } })),
     setSource: vi.fn(async (id: string, on: boolean) => ({ ...settings, disabledProviders: on ? [] : [id] })),
     setOwned: vi.fn(async (g: string, id: string, owned: boolean) => ({ ...settings, owned: { [g]: owned ? [id] : [] } })),
     refreshAll: vi.fn(async () => {}),
@@ -60,7 +60,8 @@ async function mount(o: Opts = {}) {
     listTracks: vi.fn(async () => []),
     getMusicDir: vi.fn(async () => 'C:\\Music\\GachaHub'),
     chooseMusicDir: vi.fn(async () => ({ ...settings, music: { ...settings.music, dir: 'D:\\OST' } })),
-    openMusicDir: vi.fn(async () => {})
+    openMusicDir: vi.fn(async () => {}),
+    checkVideo: vi.fn(async () => ({ facts: null }))
   }
   vi.stubGlobal('hub', hub)
   window.hub = hub as unknown as typeof window.hub
@@ -449,7 +450,7 @@ describe('a change that cannot be saved', () => {
 
 describe('music in the shell', () => {
   it('the player stays the same through tabs, settings and themes', async () => {
-    const hub = await mount({ settings: { music: { enabled: true, volume: 50, dir: '', source: {} } } })
+    const hub = await mount({ settings: { music: { enabled: true, volume: 50, dir: '', source: {}, customPlaylists: {} } } })
     const frame = (): Element | null => document.querySelector('iframe')
     await waitFor(() => expect(frame()).not.toBeNull())
     const before = frame()
@@ -532,5 +533,72 @@ describe('re-enabling a source', () => {
     expect(hub.refreshAll).not.toHaveBeenCalled()
     release({ ...baseSettings, disabledProviders: [] })
     await waitFor(() => expect(hub.refreshAll).toHaveBeenCalled())
+  })
+})
+
+describe('personal playlists in Settings', () => {
+  const MINE = 'PLrW30tpD-i8bRl9xA9ePetuNhKW6SOJd3'
+  const field = (name: string): HTMLInputElement =>
+    screen.getByRole<HTMLInputElement>('textbox', { name: `Your YouTube playlist for ${name}` })
+  const save = (name: string): void =>
+    void fireEvent.click(within(field(name).closest('form')!).getByRole('button', { name: 'Save' }))
+  const open = async (o: Opts = {}): Promise<Awaited<ReturnType<typeof mount>>> => {
+    const hub = await mount(o)
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    return hub
+  }
+
+  it('says that saving switches the game to YouTube', async () => {
+    await open()
+    expect(screen.getByText(/switches that game to YouTube/)).toBeTruthy()
+  })
+
+  it('one field per game, the current game first', async () => {
+    await open({ settings: { lastGame: 'czn' } })
+    const names = screen.getAllByRole('textbox', { name: /Your YouTube playlist for/ })
+    expect(names).toHaveLength(7)
+    expect(names[0]).toBe(field('Chaos Zero Nightmare'))
+  })
+
+  it('saves only the id and chooses YouTube for that game', async () => {
+    const hub = await open()
+    fireEvent.change(field('Silver Palace'), {
+      target: { value: `https://www.youtube.com/playlist?list=${MINE}` }
+    })
+    save('Silver Palace')
+    await screen.findByText('Saved')
+    expect(hub.setSettings).toHaveBeenLastCalledWith({
+      music: { customPlaylists: { sp: MINE }, source: { sp: 'youtube' } }
+    })
+  })
+
+  it('a wrong link shows why, next to its field, and saves nothing', async () => {
+    const hub = await open()
+    fireEvent.change(field('Arknights'), { target: { value: 'https://youtu.be/GxT66LIBcE8' } })
+    save('Arknights')
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toBe('This link has no playlist')
+    expect(field('Arknights').getAttribute('aria-describedby')).toBe(alert.id)
+    expect(field('Arknights').getAttribute('aria-invalid')).toBe('true')
+    expect(hub.setSettings).not.toHaveBeenCalled()
+  })
+
+  it('goes back to the official playlist; a game without one removes its own', async () => {
+    const music = { ...baseSettings.music, customPlaylists: { hsr: MINE, sp: MINE } }
+    const hub = await open({ settings: { music } })
+    expect(field('Honkai Star Rail').value).toBe(MINE)
+    expect(screen.getByRole('button', { name: 'Remove' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Use the official playlist' }))
+    await waitFor(() => expect(field('Honkai Star Rail').value).toBe(''))
+    expect(hub.setSettings).toHaveBeenLastCalledWith({ music: { customPlaylists: { hsr: '' } } })
+  })
+
+  it('a save that fails does not say Saved', async () => {
+    const hub = await open()
+    hub.setSettings.mockRejectedValueOnce(new Error('disk'))
+    fireEvent.change(field('Arknights'), { target: { value: MINE } })
+    save('Arknights')
+    await screen.findByText('Your last change could not be saved.')
+    expect(screen.queryByText('Saved')).toBeNull()
   })
 })

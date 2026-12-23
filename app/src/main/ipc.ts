@@ -5,7 +5,8 @@ import { GAMES } from '../shared/games'
 import type { Build, Character, GameId, Showcase, SourceErrorCode, SourceState } from '../shared/types'
 import { enqueueSettings, loadSettings, updateSettings, type Settings, type SettingsPatch } from './settings'
 import { ensureGameFolders, listLocalTracks } from './music'
-import type { LocalTrack } from '../shared/music'
+import type { LocalTrack, VideoAnswer } from '../shared/music'
+import { createVideoChecker } from './videos'
 import { refreshAll } from './refresh'
 import { providersFor } from './providers/registry'
 import type { Provider } from './providers/types'
@@ -98,6 +99,7 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
   const fetchBuf = deps.fetchBuf ?? fetchBuffer
   const getJson = deps.fetchJson ?? fetchJson
   const getText = deps.fetchText ?? fetchText
+  const videos = createVideoChecker(cacheDir, getJson)
   const buildAttempted = new Set<string>() // characterIds done this launch (success or non-network failure)
   const buildInflight = new Map<string, Promise<Result<Build>>>()
   const putCache = deps.writeCache ?? writeCache
@@ -203,6 +205,7 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
       // The default folder may not have been created yet; a picked one that is missing is an error.
       return listLocalTracks(picked || defaultMusicDir, game, picked !== '')
     },
+    checkVideo: (id: string): Promise<VideoAnswer> => videos.check(id),
     chooseMusicDir: async (): Promise<Settings> => {
       const dir = await deps.pickFolder?.(await getMusicDir())
       return dir ? updateSettings(settingsFile, { music: { dir } }) : loadSettings(settingsFile)
@@ -367,7 +370,10 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
     },
     openExternal: (url: string): Promise<void> => openExternalChecked(url, openExternal),
     clearCache: async (): Promise<void> => {
-      const removed = await Promise.allSettled([removeFolder(cacheDir), removeFolder(imagesDir)])
+      const removed = await Promise.allSettled([
+        videos.clearing(() => removeFolder(cacheDir)),
+        removeFolder(imagesDir)
+      ])
       forgetImageFailures()
       // also the images a running batch had already saved are gone: the next refresh asks for all of them
       round = newRound()
@@ -415,6 +421,7 @@ export function registerIpc(deps: IpcDeps): ReturnType<typeof createHandlers> {
   ipcMain.handle('hub:openExternal', (_e, url: string) => h.openExternal(url))
   ipcMain.handle('hub:clearCache', () => h.clearCache())
   ipcMain.handle('hub:listTracks', (_e, g: GameId) => h.listTracks(g))
+  ipcMain.handle('hub:checkVideo', (_e, id: string) => h.checkVideo(id))
   ipcMain.handle('hub:getMusicDir', () => h.getMusicDir())
   ipcMain.handle('hub:chooseMusicDir', () => h.chooseMusicDir())
   ipcMain.handle('hub:openMusicDir', () => h.openMusicDir())

@@ -4,7 +4,7 @@ import { copyFile, readFile, readdir } from 'node:fs/promises'
 import { basename, dirname, isAbsolute, join } from 'node:path'
 import { z } from 'zod'
 import type { GameId } from '../shared/types'
-import type { MusicSource } from '../shared/music'
+import { isPlaylistId, type MusicSource } from '../shared/music'
 import { whileInUse, writeFileAtomic } from './files'
 
 const THEME_IDS = ['cinematico', 'collezione', 'tattico', 'astral', 'jade', 'ruby'] as const
@@ -18,6 +18,8 @@ export interface MusicSettings {
   dir: string
   /** source picked per game; missing means automatic */
   source: Partial<Record<GameId, MusicSource>>
+  /** id of the user's own YouTube playlist per game; in a patch '' removes it */
+  customPlaylists: Partial<Record<GameId, string>>
 }
 
 export interface Settings {
@@ -38,18 +40,20 @@ export const DEFAULT_SETTINGS: Settings = {
   owned: {},
   disabledProviders: [],
   lastGame: 'hsr',
-  music: { enabled: false, volume: 50, dir: '', source: {} }
+  music: { enabled: false, volume: 50, dir: '', source: {}, customPlaylists: {} }
 }
 
 const game = z.enum(['hsr', 'zzz', 'ak', 'ef', 'bd2', 'sp', 'czn'])
 const defaults = (): Settings => structuredClone(DEFAULT_SETTINGS)
 
 const musicSource = z.enum(['local', 'youtube'])
+const playlistId = z.string().refine(isPlaylistId)
 const musicFields = {
   enabled: z.boolean(),
   volume: z.number().min(0).max(100),
   dir: z.string().refine((d) => d === '' || isAbsolute(d)),
-  source: z.partialRecord(game, musicSource)
+  source: z.partialRecord(game, musicSource),
+  customPlaylists: z.partialRecord(game, z.union([z.literal(''), playlistId]))
 }
 
 const fields = {
@@ -70,7 +74,7 @@ export function validatePatch(patch: unknown): SettingsPatch {
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v)
 
-/** Same recovery inside `music`, down to the single game in `source`. */
+/** Same recovery inside `music`, down to the single game in `source` and `customPlaylists`. */
 function loadMusic(raw: unknown): MusicSettings {
   const out = defaults().music
   if (!isRecord(raw)) return out
@@ -78,11 +82,15 @@ function loadMusic(raw: unknown): MusicSettings {
     const r = musicFields[k].safeParse(raw[k])
     if (r.success) Object.assign(out, { [k]: r.data })
   }
-  if (isRecord(raw.source))
-    for (const [g, v] of Object.entries(raw.source)) {
-      const [id, source] = [game.safeParse(g), musicSource.safeParse(v)]
-      if (id.success && source.success) out.source[id.data] = source.data
+  const perGame = <T>(values: unknown, schema: z.ZodType<T>, into: Partial<Record<GameId, T>>): void => {
+    if (!isRecord(values)) return
+    for (const [g, v] of Object.entries(values)) {
+      const [id, value] = [game.safeParse(g), schema.safeParse(v)]
+      if (id.success && value.success) into[id.data] = value.data
     }
+  }
+  perGame(raw.source, musicSource, out.source)
+  perGame(raw.customPlaylists, playlistId, out.customPlaylists)
   return out
 }
 
@@ -110,10 +118,14 @@ function hasInvalid(raw: Record<string, unknown>): boolean {
   if (Object.entries(fields).some(([k, schema]) => k !== 'music' && invalid(schema, raw[k]))) return true
   if (music === undefined) return false
   if (!isRecord(music)) return true
-  if (Object.entries(musicFields).some(([k, schema]) => k !== 'source' && invalid(schema, music[k]))) return true
-  if (music.source === undefined) return false
-  if (!isRecord(music.source)) return true
-  return Object.entries(music.source).some(([g, v]) => game.safeParse(g).success && invalid(musicSource, v))
+  // these recover game by game, and unknown games do not count
+  const perGame: Record<string, z.ZodType> = { source: musicSource, customPlaylists: playlistId.or(z.literal('')) }
+  return Object.entries(musicFields).some(([k, schema]) => {
+    const values = music[k]
+    if (!(k in perGame) || values === undefined) return invalid(schema, values)
+    if (!isRecord(values)) return true
+    return Object.entries(values).some(([g, v]) => game.safeParse(g).success && invalid(perGame[k], v))
+  })
 }
 
 /** Copy of a damaged file, made before it is replaced: one for each different content. */
@@ -218,9 +230,12 @@ export async function updateSettings(
       owned: merge(cur.owned, patch.owned),
       music: {
         ...merge(cur.music, patch.music),
-        source: merge(cur.music.source, patch.music?.source)
+        source: merge(cur.music.source, patch.music?.source),
+        customPlaylists: merge(cur.music.customPlaylists, patch.music?.customPlaylists)
       }
     }
+    for (const g of Object.keys(next.music.customPlaylists) as GameId[])
+      if (!next.music.customPlaylists[g]) delete next.music.customPlaylists[g]
     if (read?.damaged) await keepDamaged(file)
     await saveSettings(file, next)
     return next

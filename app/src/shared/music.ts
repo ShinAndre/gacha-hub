@@ -4,8 +4,25 @@ export type MusicSource = 'local' | 'youtube'
 
 export interface Playlist {
   playlistId: string
+  /** name of the channel; for albums the label, as YouTube makes their channels itself */
   channel: string
+  /** address of the channel, which stays when the name changes */
+  channelUrl?: string
   title: string
+}
+
+/** What YouTube says about one video. */
+export interface VideoFacts {
+  author: string
+  authorUrl: string
+  short: boolean
+}
+
+export interface VideoAnswer {
+  /** null when nothing is known */
+  facts: VideoFacts | null
+  /** ms after which asking again may tell more; missing when this is the final answer for now */
+  retryIn?: number
 }
 
 export interface LocalTrack {
@@ -21,6 +38,7 @@ const hoyo = (playlistId: string, title: string, channel = 'HOYO-MiX'): Playlist
 const browndust = (playlistId: string, title: string): Playlist => ({
   playlistId,
   channel: 'BrownDust2',
+  channelUrl: 'https://www.youtube.com/@browndust2_en',
   title
 })
 
@@ -45,6 +63,7 @@ export const OFFICIAL_PLAYLISTS: Partial<Record<GameId, Playlist[]>> = {
     {
       playlistId: 'PLbuSQ8SJFnFEHL4_T9S0whD-TevceJIsl',
       channel: 'Arknights Official - Yostar',
+      channelUrl: 'https://www.youtube.com/@ArknightsOfficialYostar',
       title: 'Arknights Official EP'
     }
   ],
@@ -52,6 +71,7 @@ export const OFFICIAL_PLAYLISTS: Partial<Record<GameId, Playlist[]>> = {
     {
       playlistId: 'PL3ZV9DVJDWH4ADIYaom_LOR59cYUud9-8',
       channel: 'Arknights: Endfield',
+      channelUrl: 'https://www.youtube.com/@arknightsendfieldEN',
       title: 'EP'
     }
   ],
@@ -63,9 +83,92 @@ export const OFFICIAL_PLAYLISTS: Partial<Record<GameId, Playlist[]>> = {
     {
       playlistId: 'PLrW30tpD-i8bRl9xA9ePetuNhKW6SOJd3',
       channel: 'Chaos Zero Nightmare',
+      channelUrl: 'https://www.youtube.com/@ChaosZeroNightmare_EN',
       title: 'Chaos Zero Nightmare OST'
     }
   ]
+}
+
+const cznShort = {
+  author: 'Chaos Zero Nightmare',
+  authorUrl: 'https://www.youtube.com/@ChaosZeroNightmare_EN',
+  short: true,
+  checkedAt: '2026-12-22T00:00:00.000Z'
+}
+/** Videos of the playlists above that are not played, so that they are passed over without asking YouTube. */
+export const KNOWN_EXCLUDED: Readonly<Record<string, VideoFacts & { checkedAt: string }>> = {
+  GxT66LIBcE8: cznShort,
+  EFjtExknOME: cznShort,
+  m_4RupO40C4: cznShort,
+  kU0vYwnSh_k: cznShort,
+  sQ_OZnqGSo4: cznShort,
+  '6PzKXR62aZw': {
+    ...cznShort,
+    author: "Sophie's Magic Diary",
+    authorUrl: 'https://www.youtube.com/@S2smd'
+  },
+  // Hyper Commission
+  ZBM9cvABSMo: {
+    ...cznShort,
+    author: 'NARUMI',
+    authorUrl: 'https://www.youtube.com/@narunde',
+    short: false
+  }
+}
+
+/**
+ * False for Shorts and for videos that the owner of a shipped playlist did not upload. In albums ("OLAK5uy_")
+ * the uploaders are "Topic" channels, which YouTube creates from what the label delivers.
+ */
+export function isOfficialMusic(video: VideoFacts, playlist: Playlist): boolean {
+  if (video.short) return false
+  return (
+    video.author === playlist.channel ||
+    video.authorUrl.toLowerCase() === playlist.channelUrl?.toLowerCase() ||
+    (playlist.playlistId.startsWith('OLAK5uy_') && video.author.endsWith(' - Topic'))
+  )
+}
+
+const YOUTUBE_HOSTS = [
+  'youtube.com',
+  'www.youtube.com',
+  'm.youtube.com',
+  'music.youtube.com',
+  'youtu.be'
+]
+/** Watch later and the lists of liked videos (LL alone or followed by the channel). */
+const isPrivateList = (id: string): boolean => id === 'WL' || id === 'LM' || id.startsWith('LL')
+
+/** An id that others can open too: no mixes (RD...), which YouTube makes up for each viewer. */
+export const isPlaylistId = (id: string): boolean =>
+  /^[A-Za-z0-9_-]{13,64}$/.test(id) && !id.startsWith('RD') && !isPrivateList(id)
+
+/** Playlist id in what the user pasted, a link or the id itself, or why it cannot be used. */
+export function parsePlaylist(text: string): { id: string } | { error: string } {
+  let id = text.trim()
+  if (!id) return { error: 'Paste a YouTube playlist link or its id' }
+  if (/[:/.]/.test(id)) {
+    let url: URL | null = null
+    try {
+      url = new URL(id)
+    } catch {
+      // not a link at all, answered below
+    }
+    if (
+      url?.protocol !== 'https:' ||
+      !YOUTUBE_HOSTS.includes(url.host) || // with the port, if it is not the usual one
+      url.username ||
+      url.password
+    )
+      return { error: 'This is not a YouTube link. It must start with https://' }
+    id = url.searchParams.get('list') ?? ''
+    if (!id) return { error: 'This link has no playlist' }
+  }
+  if (isPrivateList(id))
+    return { error: 'Only you can open this list. Choose a public or unlisted playlist.' }
+  if (id.startsWith('RD'))
+    return { error: 'YouTube mixes change all the time. Choose a playlist instead.' }
+  return isPlaylistId(id) ? { id } : { error: 'This is not a playlist id' }
 }
 
 /** The saved choice while it is available, otherwise local files, otherwise YouTube. */

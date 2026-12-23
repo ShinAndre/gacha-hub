@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type { Build, GameId, Showcase, SourceState } from '../shared/types'
-import type { LocalTrack } from '../shared/music'
+import type { LocalTrack, VideoAnswer } from '../shared/music'
 import type { Settings, SettingsPatch } from '../main/settings'
 
 const hub = {
@@ -44,6 +44,8 @@ const hub = {
   openExternal: (url: string): Promise<void> => ipcRenderer.invoke('hub:openExternal', url),
   clearCache: (): Promise<void> => ipcRenderer.invoke('hub:clearCache'),
   listTracks: (game: GameId): Promise<LocalTrack[]> => ipcRenderer.invoke('hub:listTracks', game),
+  /** uploader and kind of a YouTube video */
+  checkVideo: (id: string): Promise<VideoAnswer> => ipcRenderer.invoke('hub:checkVideo', id),
   getMusicDir: (): Promise<string> => ipcRenderer.invoke('hub:getMusicDir'),
   /** native folder dialog; resolves to the settings, unchanged when cancelled */
   chooseMusicDir: (): Promise<Settings> => ipcRenderer.invoke('hub:chooseMusicDir'),

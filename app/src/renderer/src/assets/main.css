@@ -297,6 +297,42 @@ h3 {
   gap: 8px;
   margin-top: 8px;
 }
+.playlist-field {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 420px) auto auto;
+  align-items: center;
+  justify-content: start;
+  gap: 4px 8px;
+  margin-block: 10px;
+}
+.playlist-field input {
+  min-width: 0;
+  padding: 6px 10px;
+  border: 1px solid color-mix(in srgb, var(--ink) 55%, transparent);
+  border-radius: min(var(--radius), 10px);
+  background: var(--surface);
+  color: var(--ink);
+  font: 400 14px/1.4 var(--font-body);
+}
+.playlist-field input:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.playlist-field input::placeholder {
+  color: var(--dim);
+}
+.playlist-field :is(.playlist-state, .form-error) {
+  grid-column: 2 / -1;
+  margin: 0;
+  color: var(--dim);
+  font-size: 13px;
+}
+.playlist-field .form-error {
+  color: var(--warn);
+}
+.playlist-field .playlist-state:empty {
+  display: none;
+}
 .settings b {
   font-weight: 700;
   overflow-wrap: anywhere;

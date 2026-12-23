@@ -38,7 +38,7 @@ describe('settings', () => {
       owned: { hsr: ['1001', '1002'] },
       disabledProviders: ['hsr.codes.x'],
       lastGame: 'zzz',
-      music: { enabled: true, volume: 20, dir: 'D:\\Music', source: { hsr: 'youtube' } }
+      music: { enabled: true, volume: 20, dir: 'D:\\Music', source: { hsr: 'youtube' }, customPlaylists: {} }
     }
     await saveSettings(f, s)
     expect(await loadSettings(f)).toEqual(s)
@@ -139,12 +139,40 @@ describe('queued reads', () => {
 })
 
 describe('music settings', () => {
+  const MINE = 'PLrW30tpD-i8bRl9xA9ePetuNhKW6SOJd3'
+  it('personal playlists are saved per game and removed with an empty value', async () => {
+    const f = join(dir, 's.json')
+    await updateSettings(f, { music: { customPlaylists: { hsr: MINE }, volume: 7 } })
+    await updateSettings(f, { music: { customPlaylists: { sp: MINE } } })
+    expect((await loadSettings(f)).music.customPlaylists).toEqual({ hsr: MINE, sp: MINE })
+    const s = await updateSettings(f, { music: { customPlaylists: { hsr: '' } } })
+    expect(s.music.customPlaylists).toEqual({ sp: MINE })
+    expect(s.music.volume).toBe(7)
+    expect((await loadSettings(f)).music.customPlaylists).toEqual({ sp: MINE })
+  })
+  it.each(['WL', 'RDGxT66LIBcE8', 'https://www.youtube.com/playlist?list=' + MINE, 'a b'])(
+    'refuses %s as a personal playlist',
+    async (id) => {
+      const f = join(dir, 's.json')
+      await expect(updateSettings(f, { music: { customPlaylists: { hsr: id } } })).rejects.toThrow()
+    }
+  )
+  it('an invalid stored personal playlist is ignored, the others stay', async () => {
+    const f = join(dir, 's.json')
+    const customPlaylists = { hsr: 'WL', zzz: 5, nope: MINE, czn: MINE }
+    await writeFile(f, JSON.stringify({ music: { volume: 9, customPlaylists } }))
+    const { music } = await loadSettings(f)
+    expect(music.customPlaylists).toEqual({ czn: MINE })
+    expect(music.volume).toBe(9)
+    await writeFile(f, JSON.stringify({ music: { volume: 9, customPlaylists: 'x' } }))
+    expect((await loadSettings(f)).music.customPlaylists).toEqual({})
+  })
   it('a file from before the player loads with the music defaults', async () => {
     const f = join(dir, 's.json')
     await writeFile(f, JSON.stringify({ theme: 'jade', uid: {}, owned: {}, disabledProviders: [], lastGame: 'zzz' }))
     const s = await loadSettings(f)
     expect(s.theme).toBe('jade')
-    expect(s.music).toEqual({ enabled: false, volume: 50, dir: '', source: {} })
+    expect(s.music).toEqual({ enabled: false, volume: 50, dir: '', source: {}, customPlaylists: {} })
   })
   it('one bad music field does not touch the others', async () => {
     const f = join(dir, 's.json')
@@ -152,13 +180,13 @@ describe('music settings', () => {
       f,
       JSON.stringify({ music: { enabled: true, volume: 900, dir: 'relative', source: { hsr: 'local', zzz: 'spotify', foo: 'local' } } })
     )
-    expect((await loadSettings(f)).music).toEqual({ enabled: true, volume: 50, dir: '', source: { hsr: 'local' } })
+    expect((await loadSettings(f)).music).toEqual({ enabled: true, volume: 50, dir: '', source: { hsr: 'local' }, customPlaylists: {} })
   })
   it('merges per key and per game', async () => {
     const f = join(dir, 's.json')
     await updateSettings(f, { music: { volume: 10, source: { hsr: 'youtube' } } })
     const s = await updateSettings(f, { music: { enabled: true, source: { zzz: 'local' } } })
-    expect(s.music).toEqual({ enabled: true, volume: 10, dir: '', source: { hsr: 'youtube', zzz: 'local' } })
+    expect(s.music).toEqual({ enabled: true, volume: 10, dir: '', source: { hsr: 'youtube', zzz: 'local' }, customPlaylists: {} })
   })
   it('rejects invalid music patches', async () => {
     const f = join(dir, 's.json')
@@ -235,12 +263,21 @@ describe('a settings file that cannot be read is never replaced by defaults', ()
     expect(await readFile(join(dir, dated!), 'utf8')).toBe('[]')
   })
 
+  it.each(['source', 'customPlaylists'])('an unknown game in %s is not damage', async (field) => {
+    const f = join(dir, 's.json')
+    await writeFile(f, JSON.stringify({ music: { [field]: { later: 'x' } } }))
+    await updateSettings(f, { lastGame: 'zzz' })
+    expect(await readdir(dir)).toEqual(['s.json'])
+  })
+
   it.each([
     ['a field', { theme: 'neon', uid: { hsr: '1' } }],
     ['a list', { owned: { hsr: 'x' } }],
     ['the music', { music: 5 }],
     ['a music field', { music: { volume: 900 } }],
-    ['the music of a game', { music: { source: { hsr: 'spotify' } } }]
+    ['the music of a game', { music: { source: { hsr: 'spotify' } } }],
+    ['the playlist of a game', { music: { customPlaylists: { hsr: 'nope' } } }],
+    ['the playlists', { music: { customPlaylists: 5 } }]
   ])('%s that is not valid: a copy is kept before the save drops it', async (_name, content) => {
     const f = join(dir, 's.json')
     const text = JSON.stringify(content)

@@ -20,9 +20,6 @@
   width: 220px;
   height: 200px;
 }
-.player-video[hidden] {
-  display: none;
-}
 .player-video iframe {
   display: block;
   width: 100%;
@@ -191,6 +188,15 @@
 .player-message {
   color: var(--warn);
 }
+.player-official {
+  padding: 2px 10px;
+  border: 1px solid var(--player-rail);
+  border-radius: min(var(--radius), 8px);
+  background: transparent;
+  color: var(--player-ink);
+  font: 500 12px/1.5 var(--font-body);
+  cursor: pointer;
+}
 .player-message:empty {
   display: none;
 }
@@ -219,19 +225,36 @@
 /* The video takes room from the list of games. In low windows the rows get tighter, more so when the controls
    are in that column too, where the title makes way as well. */
 @media (max-height: 660px) {
-  .shell-side:has(> .player-video:not([hidden])) .sidebar button {
-    padding-block: 5px;
+  .shell-side:has(> .player-video) .sidebar button {
+    padding-block: 3px;
   }
 }
 @media (max-height: 780px) {
-  .shell-side:has(> .player-video:not([hidden])):has(> .player-sidebar) .sidebar button {
+  .shell-side:has(> .player-video):has(> .player-sidebar[data-collapsed='false']) .sidebar button {
     padding-block: 2px;
   }
-  .shell-side:has(> .player-video:not([hidden])):has(> .player-sidebar) .sidebar nav {
+  .shell-side:has(> .player-video):has(> .player-sidebar[data-collapsed='false']) .sidebar nav {
     gap: 0;
   }
-  .shell-side:has(> .player-video:not([hidden])):has(> .player-sidebar) .sidebar .brand {
+  .shell-side:has(> .player-video):has(> .player-sidebar[data-collapsed='false']) .sidebar .brand {
     display: none;
+  }
+}
+/* Near the lowest window the games keep a few rows, and the lower controls are reached by scrolling them. The
+   video keeps its size. */
+@media (max-height: 600px) {
+  .shell-side:has(> .player-video):has(> .player-sidebar[data-collapsed='false']) .sidebar {
+    min-height: 120px;
+    padding-block: 6px;
+  }
+  .shell-side > .player-video {
+    flex: none;
+  }
+  .shell-side > .player-video ~ .player-sidebar[data-collapsed='false'] {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
   }
 }
 
@@ -247,4 +270,25 @@
 .player-mini .player-title {
   flex: 1;
   min-width: 0;
+}
+/* the message, and under it the way back to the official playlist */
+.player-mini-text {
+  flex: 1;
+  min-width: 0;
+}
+.player-mini .player-official {
+  margin-top: 4px;
+}
+/* in the column of games: a row of its own */
+.player-sidebar .player-mini {
+  flex-wrap: wrap;
+}
+.player-sidebar .player-mini .player-official {
+  margin-top: 0;
+}
+/* a message is read in full */
+.player .player-mini .player-title[data-message='true'] {
+  color: var(--player-ink);
+  font: 400 12px/1.35 var(--font-body);
+  white-space: normal;
 }

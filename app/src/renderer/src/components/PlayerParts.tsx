@@ -1,5 +1,6 @@
 import { useId, type CSSProperties } from 'react'
 import type { MusicSource } from '../../../shared/music'
+import type { PlayerPlace } from '../themes'
 import type { Player } from './useMusic'
 
 // Pieces the player skins are built from: labelled native controls, looks in player.css and in the themes.
@@ -139,6 +140,15 @@ const SOURCES: { id: MusicSource; label: string }[] = [
   { id: 'youtube', label: 'YouTube' }
 ]
 
+function OfficialButton({ player }: P): React.JSX.Element | null {
+  if (!player.useOfficial) return null
+  return (
+    <button type="button" className="player-official" onClick={player.useOfficial}>
+      Use the official playlist
+    </button>
+  )
+}
+
 /** Local / YouTube, why one of them cannot be picked, the playlists and what went wrong. */
 export function SourceRow({ player }: P): React.JSX.Element {
   const reasonId = useId()
@@ -184,6 +194,7 @@ export function SourceRow({ player }: P): React.JSX.Element {
       <p id={messageId} className="player-message" role="status">
         {player.message}
       </p>
+      <OfficialButton player={player} />
       {reason && (
         <p id={reasonId} className="player-reason">
           {reason}
@@ -210,14 +221,25 @@ export function FoldButton({ player }: P): React.JSX.Element {
 }
 
 /** Collapsed player, the same in every theme except for its colours and fonts. */
-export function MiniPlayer({ player }: P): React.JSX.Element {
+export function MiniPlayer({ player, place }: P & { place: PlayerPlace }): React.JSX.Element {
+  // The column of games is too narrow for the button under the message: there it gets a row of its own.
+  const narrow = place === 'sidebar'
   return (
     <div className="player-mini">
       <PlayButton player={player} />
-      <div className="player-title" title={player.title}>
-        {player.title || player.message}
+      <div className="player-mini-text">
+        <div
+          className="player-title"
+          role="status"
+          data-message={player.message !== null}
+          title={player.message ?? player.title}
+        >
+          {player.message ?? player.title}
+        </div>
+        {!narrow && <OfficialButton player={player} />}
       </div>
       <FoldButton player={player} />
+      {narrow && <OfficialButton player={player} />}
     </div>
   )
 }
