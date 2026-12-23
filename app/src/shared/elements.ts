@@ -16,7 +16,23 @@ const ELEMENT_COLORS: Record<string, string> = {
   Lumiflux: '#FFE9A8',
   Heat: '#FF623D',
   Cryo: '#21CDCB',
-  Nature: '#AAC94A'
+  Nature: '#AAC94A',
+  // Silver Palace, Chaos Zero Nightmare, Browndust 2: main colour of the icon of each
+  Ignis: '#D85838',
+  Alba: '#8898C8',
+  Gravitas: '#9868E8',
+  Glacies: '#68C8E8',
+  Ferrugo: '#B82868',
+  Fulmen: '#E8C848',
+  Radiatio: '#28D878',
+  Void: '#8838C8',
+  Instinct: '#E88808',
+  Justice: '#2878C8',
+  Passion: '#C82858',
+  Order: '#189868',
+  Dark: '#B878F8',
+  Light: '#E8B848',
+  Water: '#48B8F8'
 }
 const FALLBACK = '#8872F1'
 const LIGHT_TEXT = '#FFFFFF'

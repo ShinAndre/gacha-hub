@@ -120,7 +120,9 @@ describe('colours of the dark themes', () => {
   })
 
   it('text on the element colour is readable for every element', () => {
-    for (const e of ['Fire', 'Ice', 'Thunder', 'Wind', 'Quantum', 'Imaginary', 'Physical', 'Electric', 'Ether', 'Lumiflux', 'Heat', 'Cryo', 'Nature'])
+    for (const e of ['Fire', 'Ice', 'Thunder', 'Wind', 'Quantum', 'Imaginary', 'Physical', 'Electric', 'Ether', 'Lumiflux', 'Heat', 'Cryo', 'Nature',
+      'Ignis', 'Alba', 'Gravitas', 'Glacies', 'Ferrugo', 'Fulmen', 'Radiatio', 'Void', 'Instinct', 'Justice', 'Passion',
+      'Order', 'Dark', 'Light', 'Water'])
       expect(contrast(rgb(onElementColor(e)), rgb(elementColor(e)))).toBeGreaterThanOrEqual(4.5)
   })
 })

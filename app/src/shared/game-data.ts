@@ -56,6 +56,24 @@ const EF_ALIASES: Record<string, string> = {
   endmin: 'endministrator'
 }
 
+// PocketGamer writes some costumes as "Name (Costume)" and misspells others. The value can be the name of a costume.
+const BD2_ALIASES: Record<string, string> = {
+  paletteshattereddream: 'shattereddreampalette',
+  samaykindliberator: 'kindliberatorsamay',
+  mamonirnightofdeath: 'nightofdeathmamonir',
+  // her costume of the event "Splash Queen"
+  willhelminasplashqueen: 'waterparkqueenwilhelmina',
+  thedescendantofthegreatwitchcelia: 'descendantofthegreatwitchcelia',
+  booghostgrnahildr: 'booghostgranhildr',
+  desertedflowersylvia: 'desertflowersylvia',
+  golbinslayer: 'goblinslayer',
+  liartris: 'liatris',
+  rignette: 'rigenette',
+  // "(Avatar)": the character itself, no costume of that name exists
+  loenavatar: 'loen',
+  nebrisavatar: 'nebris'
+}
+
 const TIERS_ONLY = { builds: false, codes: false, account: false }
 
 /** What differs from game to game, apart from its sources (providers/registry.ts). */
@@ -96,7 +114,26 @@ export const GAME_DATA: Record<GameId, GameInfo> = {
     },
     features: TIERS_ONLY
   },
-  bd2: { aliases: {}, scales: {}, features: TIERS_ONLY },
-  sp: { aliases: {}, scales: {}, features: TIERS_ONLY },
-  czn: { aliases: {}, scales: {}, features: TIERS_ONLY }
+  bd2: {
+    aliases: BD2_ALIASES,
+    scales: { PocketGamer: { S: 4, A: 3, 'A-': 2.5, 'B/C': 1.5 } },
+    features: TIERS_ONLY
+  },
+  sp: {
+    aliases: {},
+    scales: {
+      Game8: { SS: 5, S: 4, A: 3, B: 2, C: 1 },
+      PocketGamer: { 'S+': 5, S: 4, A: 3, B: 2, C: 1 }
+    },
+    features: TIERS_ONLY
+  },
+  czn: {
+    aliases: { maribel: 'maribell' },
+    // PocketGamer has four tiers for the six of Game8: its S stands for S+ and its A for S and A.
+    scales: {
+      Game8: { SS: 5, 'S+': 4, S: 3, A: 2, B: 1, C: 0 },
+      PocketGamer: { S: 4, A: 2.5, B: 1, C: 0 }
+    },
+    features: TIERS_ONLY
+  }
 }

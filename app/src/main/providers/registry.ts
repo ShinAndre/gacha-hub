@@ -15,12 +15,23 @@ import { akTierPocketTactics } from './ak/tier-pockettactics'
 import { efCharacters } from './ef/characters'
 import { efTierGame8 } from './ef/tier-game8'
 import { efTierPocketgamer } from './ef/tier-pocketgamer'
+import { bd2Characters } from './bd2/characters'
+import { bd2TierPocketgamer } from './bd2/tier-pocketgamer'
+import { spCharacters } from './sp/characters'
+import { spTierGame8 } from './sp/tier-game8'
+import { spTierPocketgamer } from './sp/tier-pocketgamer'
+import { cznCharacters } from './czn/characters'
+import { cznTierGame8 } from './czn/tier-game8'
+import { cznTierPocketgamer } from './czn/tier-pocketgamer'
 
 const PROVIDERS: Partial<Record<GameId, unknown[]>> = {
   hsr: [hsrCharacters, hsrTierGame8, hsrTierBeebom, hsrBuildIndexGame8, hsrCodesHoyo, hsrCodesPocketgamer],
   zzz: [zzzCharacters, zzzTierGame8, zzzTierPocketTactics],
   ak: [akCharacters, akTierPocketgamer, akTierPocketTactics],
-  ef: [efCharacters, efTierGame8, efTierPocketgamer]
+  ef: [efCharacters, efTierGame8, efTierPocketgamer],
+  bd2: [bd2Characters, bd2TierPocketgamer],
+  sp: [spCharacters, spTierGame8, spTierPocketgamer],
+  czn: [cznCharacters, cznTierGame8, cznTierPocketgamer]
 }
 
 export function providersFor(game: GameId): Provider<unknown>[] {
