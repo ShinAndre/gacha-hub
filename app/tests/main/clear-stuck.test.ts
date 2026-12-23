@@ -205,3 +205,13 @@ it('facts about videos from before a failed clear are not written back', async (
   const file = await readFile(join(dir, 'youtube.videos.json'), 'utf8')
   expect(Object.keys((JSON.parse(file) as { data: object }).data)).toEqual(['bbbbbbbbbbb'])
 })
+
+it('a second "Clear cache" while one is at work starts no other removal', async () => {
+  const h = createHandlers({ userData: dir, getWindow: () => null, providers: [] }, async () => {})
+  const first = h.clearCache()
+  expect(h.clearCache()).toBe(first)
+  await first
+  const next = h.clearCache()
+  expect(next).not.toBe(first)
+  await next
+})

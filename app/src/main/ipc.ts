@@ -211,6 +211,25 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
         return null
       }
     )
+  let clearing: Promise<void> | null = null
+  const clearCache = async (): Promise<void> => {
+    const removed = await Promise.allSettled([
+      videos.clearing(() => removeFolder(cacheDir)),
+      removeFolder(imagesDir)
+    ])
+    forgetImageFailures()
+    // also the images a running batch had already saved are gone: the next refresh asks for all of them
+    round = newRound()
+    imageProgress = null
+    emitImages()
+    buildAttempted.clear()
+    // While a deletion goes on nothing can be saved.
+    const pending = [cacheDir, imagesDir].flatMap((dir) => pendingDeletion(dir) ?? [])
+    if (pending.length === 0) refillCache()
+    else void Promise.allSettled(pending).then(refillCache)
+    const reasons = removed.flatMap((r) => (r.status === 'rejected' ? [r.reason as unknown] : []))
+    if (reasons.length > 0) throw reasons.find((e) => String(e).includes(DISK_STUCK)) ?? reasons[0]
+  }
   const SETTINGS_UNREADABLE = 'The settings could not be read. Try again shortly.'
   return {
     getMusicDir,
@@ -386,24 +405,8 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
       }
     },
     openExternal: (url: string): Promise<void> => openExternalChecked(url, openExternal),
-    clearCache: async (): Promise<void> => {
-      const removed = await Promise.allSettled([
-        videos.clearing(() => removeFolder(cacheDir)),
-        removeFolder(imagesDir)
-      ])
-      forgetImageFailures()
-      // also the images a running batch had already saved are gone: the next refresh asks for all of them
-      round = newRound()
-      imageProgress = null
-      emitImages()
-      buildAttempted.clear()
-      // While a deletion goes on nothing can be saved.
-      const pending = [cacheDir, imagesDir].flatMap((dir) => pendingDeletion(dir) ?? [])
-      if (pending.length === 0) refillCache()
-      else void Promise.allSettled(pending).then(refillCache)
-      const reasons = removed.flatMap((r) => (r.status === 'rejected' ? [r.reason as unknown] : []))
-      if (reasons.length > 0) throw reasons.find((e) => String(e).includes(DISK_STUCK)) ?? reasons[0]
-    }
+    /** Asked again meanwhile (the settings page was left and opened again), it is the same one. */
+    clearCache: (): Promise<void> => (clearing ??= clearCache().finally(() => (clearing = null)))
   }
 }
 

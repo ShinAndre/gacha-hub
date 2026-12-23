@@ -28,6 +28,7 @@ export function SettingsView({
 }): React.JSX.Element {
   const [hint, setHint] = useState(false)
   const [clearFailed, setClearFailed] = useState<'no' | 'partly' | 'stuck'>('no')
+  const [clearing, setClearing] = useState(false)
   const known = KNOWN_SOURCES[game] ?? []
   const rows = [
     ...known.map((k) => ({ id: k.id, label: k.label, state: sources.find((s) => s.providerId === k.id) ?? null })),
@@ -43,7 +44,9 @@ export function SettingsView({
   const clear = async (): Promise<void> => {
     if (!window.confirm('Clear the cache? Data and images will be downloaded again.')) return
     setClearFailed('no')
+    setClearing(true)
     await window.hub.clearCache().catch((e) => setClearFailed(String(e).includes(DISK_STUCK) ? 'stuck' : 'partly'))
+    setClearing(false)
   }
   return (
     <section className="settings">
@@ -74,8 +77,8 @@ export function SettingsView({
       </ul>
       <MusicSettings game={game} music={settings.music} />
       <h3>Cache</h3>
-      <button type="button" className="shell-button" onClick={() => void clear()}>
-        Clear cache
+      <button type="button" className="shell-button" disabled={clearing} onClick={() => void clear()}>
+        {clearing ? 'Clearing…' : 'Clear cache'}
       </button>
       {clearFailed !== 'no' && (
         <p className="form-error" role="alert">

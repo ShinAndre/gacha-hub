@@ -481,6 +481,69 @@ describe('a change that cannot be saved', () => {
   })
 })
 
+describe('"Clear cache" at work', () => {
+  it('says so and cannot be pressed again until it ends', async () => {
+    const hub = await mount()
+    vi.stubGlobal('confirm', () => true)
+    let end: () => void = () => {}
+    hub.clearCache.mockImplementation(() => new Promise<void>((r) => (end = r)))
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Clear cache' }))
+    const busy = await screen.findByRole<HTMLButtonElement>('button', { name: 'Clearing…' })
+    expect(busy.disabled).toBe(true)
+    fireEvent.click(busy)
+    expect(hub.clearCache).toHaveBeenCalledTimes(1)
+    end()
+    expect((await screen.findByRole<HTMLButtonElement>('button', { name: 'Clear cache' })).disabled).toBe(false)
+  })
+})
+
+describe('tier lists that arrive one at a time', () => {
+  const list = (source: string, modes: string[]): TierList => ({
+    source,
+    sourceUrl: 'https://x.test',
+    modes: modes.map((mode) => ({ mode, tiers: ['S'], entries: [{ characterId: null, sourceName: `${source} ${mode}`, tier: 'S' }] }))
+  })
+  const state = (id: string): SourceState => src({ providerId: id, kind: 'tier', label: id })
+  const pressed = (name: string): string | null => screen.getByRole('button', { name }).getAttribute('aria-pressed')
+  const open = async (): Promise<(id: string, data: TierList) => void> => {
+    const hub = await mount({
+      snapshot: [
+        { state: src({}), data: chars },
+        { state: state('hsr.tier.beebom'), data: list('Beebom', ['Overall', 'Boss']) }
+      ]
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Tier list' }))
+    await screen.findByText('Beebom Overall')
+    const [[emit]] = hub.onSource.mock.calls as unknown as [[(s: SourceState, data: unknown) => void]]
+    const { act } = await import('@testing-library/react')
+    return (id, data) => act(() => emit(state(id), data))
+  }
+
+  it('one that comes first in the order does not take the place of the one on screen', async () => {
+    const arrive = await open()
+    arrive('hsr.tier.game8', list('Game8', ['DPS']))
+    expect(pressed('Beebom')).toBe('true')
+    expect(screen.getByText('Beebom Overall')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Game8' }))
+    expect(screen.getByText('Game8 DPS')).toBeTruthy()
+  })
+  it('the mode stays the same when the fresh list has them in another order, or one more', async () => {
+    const arrive = await open()
+    fireEvent.click(screen.getByRole('button', { name: 'Boss' }))
+    arrive('hsr.tier.game8', list('Game8', ['DPS']))
+    arrive('hsr.tier.beebom', list('Beebom', ['New', 'Boss', 'Overall']))
+    expect(screen.getByText('Beebom Boss')).toBeTruthy()
+    arrive('hsr.tier.beebom', list('Beebom', ['New', 'Overall']))
+    expect(screen.getByText('Beebom New')).toBeTruthy()
+  })
+  it('also the first mode, when it was not chosen', async () => {
+    const arrive = await open()
+    arrive('hsr.tier.beebom', list('Beebom', ['New', 'Overall']))
+    expect(screen.getByText('Beebom Overall')).toBeTruthy()
+  })
+})
+
 describe('music in the shell', () => {
   it('the player stays the same through tabs, settings and themes', async () => {
     const hub = await mount({ settings: { music: { enabled: true, volume: 50, dir: '', source: {}, customPlaylists: {} } } })
