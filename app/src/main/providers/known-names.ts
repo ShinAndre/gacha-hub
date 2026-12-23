@@ -18,26 +18,29 @@ export function knownNames(chars: Character[], aliases: Record<string, string>):
 
 /**
  * Ids of the characters a text names, whatever its case and punctuation. Whole words only ("December" does not name
- * Ember), and the longest name wins ("Robin Summeretto" does not name Robin).
+ * Ember), and the longest name wins ("Robin Summeretto" does not name Robin), but no name goes across a separator
+ * ("Robin, Summeretto" does).
  */
 export function charactersIn(text: string, known: KnownNames): Set<string> {
   const longest = Math.max(0, ...[...known.keys()].map((k) => k.length))
-  const words = text
-    .split(/[^\p{L}\p{N}\p{M}]+/u)
-    .map(normalizeName)
-    .filter(Boolean)
   const found = new Set<string>()
-  for (let at = 0; at < words.length; ) {
-    let next = at + 1
-    let id: string | undefined
-    for (let end = at, joined = ''; end < words.length && joined.length <= longest; end++) {
-      joined += words[end]
-      if (!known.has(joined)) continue
-      id = known.get(joined)
-      next = end + 1
+  for (const part of text.split(/[,;/|]/)) {
+    const words = part
+      .split(/[^\p{L}\p{N}\p{M}]+/u)
+      .map(normalizeName)
+      .filter(Boolean)
+    for (let at = 0; at < words.length; ) {
+      let next = at + 1
+      let id: string | undefined
+      for (let end = at, joined = ''; end < words.length && joined.length <= longest; end++) {
+        joined += words[end]
+        if (!known.has(joined)) continue
+        id = known.get(joined)
+        next = end + 1
+      }
+      if (id !== undefined) found.add(id)
+      at = next
     }
-    if (id !== undefined) found.add(id)
-    at = next
   }
   return found
 }

@@ -5,7 +5,7 @@ import type { TierList } from '../../../shared/types'
 import { readGame8Tables, type Game8Table } from '../game8-tier'
 import { readPageDate, requireEntries } from '../page-date'
 import type { KnownNames } from '../known-names'
-import { distinctNames, orderTiers } from '../tier-label'
+import { distinctNames, orderTiers, type AcceptNote } from '../tier-label'
 import type { Provider } from '../types'
 
 const SOURCE_URL = 'https://game8.co/games/Zenless-Zone-Zero/archives/435685'
@@ -21,8 +21,8 @@ const TABLES = [
 ]
 
 /** Game8 ZZZ tier list page -> TierList. Throws when a table has lost many agents, so the old cache is kept. */
-export function parseZzzGame8Tier(html: string, known?: KnownNames): TierList {
-  const modes = orderTiers('zzz', 'Game8', readGame8Tables(html, TABLES, known))
+export function parseZzzGame8Tier(html: string, known?: KnownNames, acceptNote?: AcceptNote): TierList {
+  const modes = orderTiers('zzz', 'Game8', readGame8Tables(html, TABLES, known, acceptNote))
   for (const m of modes) requireEntries(`Game8 (${m.mode})`, distinctNames(m.entries), MIN_ENTRIES[m.mode])
   const $ = cheerio.load(html)
   const sourceUpdated = readPageDate(html)
@@ -44,5 +44,5 @@ export const zzzTierGame8: Provider<TierList> = {
   label: 'Game8',
   sourceUrl: SOURCE_URL,
   schema: TierListSchema,
-  fetch: async (known) => parseZzzGame8Tier(await fetchText(SOURCE_URL), known)
+  fetch: async (known, acceptNote) => parseZzzGame8Tier(await fetchText(SOURCE_URL), known, acceptNote)
 }

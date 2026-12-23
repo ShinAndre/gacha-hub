@@ -114,6 +114,15 @@ describe.each(ALL)('%s', (theme) => {
     expect(fading.filter((s) => note.closest(s))).toEqual([])
   })
 
+  it('a refused list is called incomplete, with the reason as tooltip', () => {
+    const list: TierList = { source: 'Game8', sourceUrl: 'https://x.test', modes: [{ mode: 'Overall', tiers: ['S'], entries: [{ characterId: '1', sourceName: 'Alpha', tier: 'S' }] }] }
+    const refused: SourceState = { ...state('Game8'), state: 'saved', error: 'The new list lost 14 characters', errorCode: 'layout' }
+    const { container } = render(<TierListView tiers={[list]} characters={[alpha]} owned={new Set()} sources={[refused]} onOpen={() => {}} />)
+    const badge = container.querySelector('.source-badge')!
+    expect(badge.textContent).toBe('Game8 Copy from 10/12/2026. The new data looks incomplete')
+    expect(badge.getAttribute('title')).toBe('The new list lost 14 characters')
+  })
+
   it('the teams show their source and its date', () => {
     const build: Build = {
       characterId: '1',

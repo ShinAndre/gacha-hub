@@ -2,6 +2,7 @@ import * as cheerio from 'cheerio'
 import { fetchText } from '../../http'
 import { TierListSchema } from '../../../shared/schemas'
 import type { TierList } from '../../../shared/types'
+import { charactersIn, type KnownNames } from '../known-names'
 import { readPageDate, requireEntries } from '../page-date'
 import {
   distinctNames,
@@ -11,7 +12,7 @@ import {
   requireEmptyTier,
   requireNames,
   requireTier,
-  requireWholeTables
+  requireWholeTable
 } from '../tier-label'
 import type { Provider } from '../types'
 
@@ -20,7 +21,7 @@ const SOURCE_URL = 'https://www.pocketgamer.com/arknights-endfield/tier-list/'
 const MIN_ENTRIES = 27
 /** Columns the page always had; others may come and go. */
 const ROLES = ['DPS', 'Sub-DPS', 'Support', 'Tank']
-/** A picture used this often in one column stands for characters without a picture yet. */
+/** A picture used this often that names no known character stands for characters without a picture yet. */
 const PLACEHOLDER_USES = 3
 
 const clean = (s: string): string => s.replace(/\s+/g, ' ').trim()
@@ -42,12 +43,12 @@ export function nameFromFile(src: string): string {
  * no known character stays in the list under that name. Throws with fewer than 27 names, or when a tier
  * or one of the four roles cannot be read, so the old cache is kept.
  */
-export function parseEfPocketgamerTier(html: string): TierList {
-  requireWholeTables('PocketGamer', html)
-  const $ = cheerio.load(html)
+export function parseEfPocketgamerTier(html: string, known?: KnownNames): TierList {
+  const $ = cheerio.load(html, { sourceCodeLocationInfo: true })
   const table = $('table')
     .toArray()
     .find((t) => /^Tier .*\bDPS\b/.test($(t).find('tr').first().children().toArray().map((c) => clean($(c).text())).join(' ')))
+  requireWholeTable('PocketGamer', table)
   const [head, ...rows] = table ? $(table).find('tr').toArray() : []
   const columns: TierList['modes'] = $(head)
     .children()
@@ -77,11 +78,11 @@ export function parseEfPocketgamerTier(html: string): TierList {
       mode.entries.push(...names.map((sourceName) => ({ characterId: null, sourceName, tier })))
     }
   }
-  for (const { entries } of columns) {
-    const uses = (name: string): number => entries.filter((e) => e.sourceName === name).length
-    const placeholders = new Set(entries.map((e) => e.sourceName).filter((name) => uses(name) >= PLACEHOLDER_USES))
-    for (const e of entries) if (placeholders.has(e.sourceName)) e.sourceName = MISSING_NAME
-  }
+  const entries = columns.flatMap((m) => m.entries)
+  const uses = Map.groupBy(entries, (e) => e.sourceName)
+  for (const [name, same] of uses)
+    if (same.length >= PLACEHOLDER_USES && !(known && charactersIn(name, known).size > 0))
+      for (const e of same) e.sourceName = MISSING_NAME
   requireNames('PocketGamer', columns)
   const modes = orderTiers('ef', 'PocketGamer', columns.filter((m) => m.entries.length > 0))
   requireEntries('PocketGamer', distinctNames(modes.flatMap((m) => m.entries)), MIN_ENTRIES)
@@ -107,5 +108,5 @@ export const efTierPocketgamer: Provider<TierList> = {
   label: 'PocketGamer',
   sourceUrl: SOURCE_URL,
   schema: TierListSchema,
-  fetch: async () => parseEfPocketgamerTier(await fetchText(SOURCE_URL))
+  fetch: async (known) => parseEfPocketgamerTier(await fetchText(SOURCE_URL), known)
 }

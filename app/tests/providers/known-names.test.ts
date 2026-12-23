@@ -16,6 +16,9 @@ describe('charactersIn', () => {
     ['SUMMERETTO, robin', ['2', '3']],
     ["Ember's kit; splash-queen", ['1', '6']],
     ['December 12, 2026: size, silver, gone', []],
+    ['Robin, Summeretto', ['2', '3']],
+    ['Dr; Ratio', []],
+    ['Splash / Queen | Dr', []],
     ['', []]
   ])('%s', (text, ids) => expect(find(text)).toEqual(ids))
 })

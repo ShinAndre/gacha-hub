@@ -100,6 +100,15 @@ describe('PocketGamer', () => {
     const rows = pgPage.split(/(?=<tr)/).map((r, i) => (i < 2 ? r : r.replace(/<td>(?:(?!<td)[\s\S])*<\/td>(?=\s*<\/tr>)/, '<td></td>')))
     expect(() => parseEfPocketgamerTier(rows.join(''))).toThrow(/PocketGamer.*Tank/)
   })
+  it('a known character may be used three times, a placeholder is counted over the whole table', () => {
+    const known = knownNames(chars, GAME_DATA.ef.aliases)
+    const flow = pgPage.replace(/pg-arknights-endfield-ch-si\.jpg|rossi-[\w-]+\.jpg/g, 'pg-arknights-endfield-ch-flow.jpg')
+    expect(parseEfPocketgamerTier(flow, known).modes[0].entries.filter((e) => e.sourceName === 'Flow')).toHaveLength(3)
+    const rows = pgPage.split(/(?=<td)/)
+    let left = 3
+    const spread = rows.map((c) => (/src="[^"]+"/.test(c) && left-- > 0 ? c.replace(/src="[^"]+"/, 'src="coming-soon.jpg"') : c))
+    expect(() => parseEfPocketgamerTier(spread.join(''), known)).toThrow(/PocketGamer: 3 characters without a name/)
+  })
   it('a file used three times in a column is a placeholder, not a character', () => {
     const page = pgPage.replace(/pg-arknights-endfield-ch-(flow|si)\.jpg|rossi-[\w-]+\.jpg/g, 'coming-soon.jpg')
     expect(() => parseEfPocketgamerTier(page)).toThrow(/PocketGamer: 3 characters without a name/)

@@ -1,3 +1,4 @@
+import type { Element } from 'domhandler'
 import { normalizeName } from '../../shared/names'
 import { tierOrdinal } from '../../shared/tiers'
 import type { GameId, TierEntry, TierList } from '../../shared/types'
@@ -41,18 +42,28 @@ export function requireEmptyTier(source: string, tier: string, cell: string): vo
   throw new Error(`${source}: tier "${tier}" has ${what} (layout changed?)`)
 }
 
-/** Throws when a table of the page is not closed: the page was cut off, or its rows are not where they seem. */
-export function requireWholeTables(source: string, html: string): void {
-  const page = html.replace(/<!--[\s\S]*?-->|<(script|style)\b[\s\S]*?<\/\1>/gi, '')
-  const [open, closed] = [/<table[\s>]/gi, /<\/table\s*>/gi].map((tag) => page.match(tag)?.length ?? 0)
-  if (open !== closed) throw new Error(`${source}: ${open} tables opened, ${closed} closed (page cut off?)`)
+/** Throws when the tier table is not closed: the page was cut off. Needs a page loaded with `sourceCodeLocationInfo`. */
+export function requireWholeTable(source: string, table: Element | undefined): void {
+  if (table && !table.sourceCodeLocation?.endTag) throw new Error(`${source}: the tier table has no end (page cut off?)`)
 }
 
-/** Tiers of every mode from the best to the worst on the scale of the source; unknown ones last. */
+/**
+ * Tiers of every mode from the best to the worst on the scale of the source. A mode with a tier that is not on the
+ * scale keeps the order of the page.
+ */
 export function orderTiers(game: GameId, source: string, modes: TierList['modes']): TierList['modes'] {
-  const level = (tier: string): number => tierOrdinal(game, source, tier) ?? -1
-  return modes.map((m) => ({ ...m, tiers: [...m.tiers].sort((a, b) => level(b) - level(a)) }))
+  return modes.map((m) => {
+    const level = new Map(m.tiers.map((tier) => [tier, tierOrdinal(game, source, tier)]))
+    if ([...level.values()].includes(null)) return m
+    return { ...m, tiers: [...m.tiers].sort((a, b) => level.get(b)! - level.get(a)!) }
+  })
 }
+
+/** The new list is readable but looks incomplete. Refused only for a while (see refusals.ts), unlike other failures. */
+export class RefusedError extends Error {}
+
+/** Whether a note that names a character without a tier may be skipped. */
+export type AcceptNote = (note: string) => boolean
 
 const itemsOf = (text: string): string[] =>
   text
@@ -61,23 +72,46 @@ const itemsOf = (text: string): string[] =>
     .filter((n) => normalizeName(n))
 
 /**
+ * Logs the rows, as their cells, that are no part of the list, but throws when one names a character that no entry
+ * has: that character would be lost. `acceptNote` can let such a row through, so that a lasting note cannot block a
+ * source for ever. Without the roster nothing tells a name from other text, so two or more items separated by commas
+ * always throw.
+ */
+export function skipNotes(
+  source: string,
+  rows: string[][],
+  entries: TierEntry[],
+  known?: KnownNames,
+  acceptNote: AcceptNote = () => false
+): void {
+  const rated = new Set(entries.map((e) => known?.get(normalizeName(e.sourceName))))
+  for (const row of rows) {
+    const cells = row.map((text) => text.replace(/\s+/g, ' ').trim()).filter(Boolean)
+    if (cells.length === 0) continue
+    const note = cells.join(' | ')
+    const lost = cells.some((text) =>
+      known ? [...charactersIn(text, known)].some((id) => !rated.has(id)) : itemsOf(text).length > 1
+    )
+    if (lost && !(known && acceptNote(note.toLowerCase())))
+      throw new RefusedError(`${source}: unreadable tier label or column at "${note.slice(0, 60)}" (layout changed?)`)
+    console.warn(`${source}: "${note.slice(0, 60)}" skipped${lost ? ', characters may be missing' : ' as a note'}`)
+  }
+}
+
+/**
  * Tier rows whose characters are text, as their cells: label, then names separated by commas. A name listed again
- * keeps its first tier. What is anywhere else (a row whose label is no tier, a row of one cell, a third column) is
- * skipped and logged, but throws when it names a character that no tier has: that character would be lost.
- * Without the roster nothing tells a name from other text, so two or more items separated by commas throw.
- * `lenient` only logs a row that names an unrated known character, so that a lasting note cannot block a source for
- * ever; without the roster it changes nothing.
+ * keeps its first tier. What is anywhere else (a row whose label is no tier, a row of one cell, a third column) goes
+ * to skipNotes.
  */
 export function readTextRows(
   source: string,
   rows: string[][],
   known?: KnownNames,
-  lenient = false
+  acceptNote?: AcceptNote
 ): Pick<TierList['modes'][number], 'tiers' | 'entries'> {
   const tiers: string[] = []
   const entries: TierEntry[] = []
   const seen = new Set<string>()
-  const rated = new Set<string>()
   const unread: string[][] = []
   for (const row of rows) {
     const [label = '', text = '', ...rest] = row
@@ -88,7 +122,6 @@ export function readTextRows(
     unread.push(rest)
     const names = itemsOf(text)
     if (names.length === 0) requireEmptyTier(source, label, text)
-    if (known) for (const id of charactersIn(text, known)) rated.add(id)
     for (const sourceName of names) {
       const key = normalizeName(sourceName)
       if (seen.has(key)) continue
@@ -97,14 +130,6 @@ export function readTextRows(
       entries.push({ characterId: null, sourceName, tier: label })
     }
   }
-  for (const cells of unread.map((c) => c.filter((text) => text.trim()))) {
-    if (cells.length === 0) continue
-    const what = `"${cells.join(' | ').slice(0, 60)}"`
-    const lost = cells.some((text) =>
-      known ? [...charactersIn(text, known)].some((id) => !rated.has(id)) : itemsOf(text).length > 1
-    )
-    if (lost && !(known && lenient)) throw new Error(`${source}: unreadable tier label or column at ${what} (layout changed?)`)
-    console.warn(`${source}: ${what} in the tier list skipped${lost ? ', characters may be missing' : ' as a note'}`)
-  }
+  skipNotes(source, unread, entries, known, acceptNote)
   return { tiers, entries }
 }

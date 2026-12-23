@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import * as cheerio from 'cheerio'
 import { knownNames } from '../../src/main/providers/known-names'
 import {
   distinctNames,
@@ -6,7 +7,7 @@ import {
   orderTiers,
   readTextRows,
   requireNames,
-  requireWholeTables
+  requireWholeTable
 } from '../../src/main/providers/tier-label'
 import { GAME_DATA } from '../../src/shared/game-data'
 import { resolveTier } from '../../src/shared/tiers'
@@ -94,15 +95,20 @@ describe('readTextRows', () => {
     expect(() => unknown(['Note', 'Updated Weekly'])).not.toThrow()
   })
 
-  it.each(harmful.map((r) => [r.join(' | '), r]))('when lenient, skips and logs "%s"', (_, row) => {
-    expect(readTextRows('X', [...good, row as string[]], known, true).entries).toHaveLength(4)
+  it.each(harmful.map((r) => [r.join(' | '), r]))('when accepted, skips and logs "%s"', (_, row) => {
+    expect(readTextRows('X', [...good, row as string[]], known, () => true).entries).toHaveLength(4)
     expect(warn).toHaveBeenCalledOnce()
   })
-  it('stays strict without the roster when lenient', () => {
-    expect(() => readTextRows('X', [...good, ['Best', 'Seele, Blade']], undefined, true)).toThrow(/unreadable/)
+  it('never accepts a note without the roster', () => {
+    expect(() => readTextRows('X', [...good, ['Best', 'Seele, Blade']], undefined, () => true)).toThrow(/unreadable/)
   })
-  it('stays strict about a tier with a blank cell when lenient', () => {
-    expect(() => readTextRows('X', [...good, ['B', '']], known, true)).toThrow(/blank/)
+  it('never accepts a tier with a blank cell', () => {
+    expect(() => readTextRows('X', [...good, ['B', '']], known, () => true)).toThrow(/blank/)
+  })
+
+  it('a character is rated by a whole item, not by a word in another one', () => {
+    const rows = [['S', 'Kafka, Team of Seele'], ['Best', 'Seele']]
+    expect(() => readTextRows('X', rows, known)).toThrow(/X.*unreadable/)
   })
 
   it.each([['B', ''], ['B'], ['B', '', 'Seele']])('throws when a tier has a blank cell', (...row) => {
@@ -111,18 +117,27 @@ describe('readTextRows', () => {
 })
 
 describe('orderTiers', () => {
-  it('puts the tiers in the order of the scale, unknown ones last', () => {
-    const [mode] = orderTiers('hsr', 'Game8', [{ mode: 'M', tiers: ['A', '?', 'SS', 'S+', 'S'], entries: [] }])
-    expect(mode.tiers).toEqual(['SS', 'S+', 'S', 'A', '?'])
+  it('puts the tiers in the order of the scale; a mode with an unknown one keeps the order of the page', () => {
+    const mode = (...tiers: string[]): TierList['modes'][number] => ({ mode: 'M', tiers, entries: [] })
+    const sorted = orderTiers('hsr', 'Game8', [mode('A', 'SS', 'S+', 'S'), mode('SSS', 'A', 'SS')])
+    expect(sorted.map((m) => m.tiers)).toEqual([['SS', 'S+', 'S', 'A'], ['SSS', 'A', 'SS']])
   })
 })
 
-describe('requireWholeTables', () => {
-  it('throws when a table is not closed, whatever scripts and comments contain', () => {
-    const page = '<table><tr></tr></table><script>"<table>"</script><!-- <table> -->'
-    expect(() => requireWholeTables('X', page)).not.toThrow()
-    expect(() => requireWholeTables('X', `${page}<TABLE class="a"><tr>`)).toThrow(/X.*2.*1/)
+describe('requireWholeTable', () => {
+  const check = (html: string): void => {
+    const $ = cheerio.load(html, { sourceCodeLocationInfo: true })
+    requireWholeTable('X', $('table').get(0))
+  }
+  const whole = '<table title="a <table> b"><tr><td>S</td></tr><!-- <table> --><script>"<table>"</script></table>'
+  it('accepts a closed table, whatever follows it', () => {
+    check(whole)
+    check(`${whole}<div title="<table>"></div><table><tr>`)
   })
+  it.each(['<table><tr><td>S', '<table><tr><td>S</td></tr><table><tr></tr></table>', '<table><tr><td><table></td></tr></table>'])(
+    'throws for %s',
+    (html) => expect(() => check(html)).toThrow(/X.*cut off/)
+  )
 })
 
 describe('distinctNames', () => {

@@ -47,14 +47,14 @@ describe('parseBeebomTier', () => {
     expect(() => parseBeebomTier(page('<tr><td>Kafka</td></tr>'), known)).toThrow(/Beebom/)
     expect(() => parseBeebomTier(page('<tr><td>A</td><td>-</td><td>Kafka</td></tr>'), known)).toThrow(/Beebom/)
   })
-  it('when lenient, skips the row of a character no tier has, but never goes below the minimum', () => {
+  it('when accepted, skips the row of a character no tier has, but never goes below the minimum', () => {
     const page = (n: number, note: string): string => `<table><tr><th>Tier</th><th>Characters</th></tr>
       <tr><td>S</td><td>${Array.from({ length: n }, (_, i) => `Name ${i}`).join(', ')}</td></tr>
       <tr><td>Note</td><td>${note}</td></tr></table>`
     const known = knownNames(chars, HSR_ALIASES)
     expect(() => parseBeebomTier(page(68, 'Kafka coming soon'), known)).toThrow(/unreadable/)
-    expect(parseBeebomTier(page(68, 'Kafka coming soon'), known, true).modes[0].entries).toHaveLength(68)
-    expect(() => parseBeebomTier(page(67, 'Kafka coming soon'), known, true)).toThrow(/at least 68/)
+    expect(parseBeebomTier(page(68, 'Kafka coming soon'), known, () => true).modes[0].entries).toHaveLength(68)
+    expect(() => parseBeebomTier(page(67, 'Kafka coming soon'), known, () => true)).toThrow(/at least 68/)
   })
   it.each(['', 'Best'])('throws when the label over names is "%s"', (label) => {
     const page = (tier: string): string => `<table><tr><th>Tier</th><th>Characters</th></tr>
