@@ -1,8 +1,9 @@
 import { askWorker } from '../../ask-worker'
-import { fetchBuffer } from '../../http'
+import { fetchBuffer, HttpError } from '../../http'
 import { CharacterListSchema } from '../../../shared/schemas'
 import type { Character } from '../../../shared/types'
 import type { Provider } from '../types'
+import type { Answer } from './characters.worker'
 
 /** Every unit of the global version: over 20 MB of JSON, less than 1 MB on the way. */
 const TABLE_URL =
@@ -14,7 +15,10 @@ async function fetchCharacters(): Promise<Character[]> {
   const bytes = await fetchBuffer(TABLE_URL, { timeoutMs: TABLE_TIMEOUT })
   // Imported only here: outside the build (tests) the import would run the worker's code on this thread.
   const { default: createWorker } = await import('./characters.worker?nodeWorker')
-  return askWorker<Character[]>(createWorker({ workerData: bytes, transferList: [bytes.buffer as ArrayBuffer] }))
+  const worker = createWorker({ workerData: bytes, transferList: [bytes.buffer as ArrayBuffer] })
+  const answer = await askWorker<Answer>(worker)
+  if ('invalidJson' in answer) throw new HttpError(`invalid JSON from ${TABLE_URL}`, TABLE_URL, 200)
+  return answer.characters
 }
 
 export const akCharacters: Provider<Character[]> = {

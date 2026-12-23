@@ -12,15 +12,17 @@ export function tierOrdinal(game: GameId, source: string, tier: string): number 
 
 /**
  * "Chongyue Utage": two names with no separator between them. Only when both halves are the own names of
- * characters, and in one way; else null.
+ * characters that are not in `listed`, and in one way; else null. Brackets hold another name of the same character.
  */
-function splitJoined(name: string, find: ReturnType<typeof characterFinder>): [string, string] | null {
+function splitJoined(name: string, find: ReturnType<typeof characterFinder>, listed: Set<string>): [string, string] | null {
+  if (/[()[\]]/.test(name)) return null
   const words = name.trim().split(/\s+/)
   const splits = words
     .slice(1)
     .map((_, i): [string, string] => [words.slice(0, i + 1).join(' '), words.slice(i + 1).join(' ')])
     .filter((halves) => halves.every((h) => find(h)?.other === false))
-  return splits.length === 1 ? splits[0] : null
+  if (splits.length !== 1) return null
+  return splits[0].some((h) => listed.has(find(h)!.character.id)) ? null : splits[0]
 }
 
 /**
@@ -30,9 +32,14 @@ function splitJoined(name: string, find: ReturnType<typeof characterFinder>): [s
 export function resolveTier(tl: TierList, chars: Character[], game: GameId): TierList {
   const find = characterFinder(chars, GAME_DATA[game].aliases)
   const findOwnName = characterFinder(chars)
-  const separate = (e: TierEntry): TierEntry[] => {
-    const halves = e.characterId || find(e.sourceName) ? null : splitJoined(e.sourceName, findOwnName)
-    return halves ? halves.map((sourceName) => ({ ...e, sourceName })) : [e]
+  const separate = (entries: TierEntry[]): TierEntry[] => {
+    if (!GAME_DATA[game].joinedNames) return entries
+    const idOf = (e: TierEntry): string | undefined => e.characterId ?? find(e.sourceName)?.character.id
+    const listed = new Set(entries.flatMap((e) => idOf(e) ?? []))
+    return entries.flatMap((e) => {
+      const halves = idOf(e) ? null : splitJoined(e.sourceName, findOwnName, listed)
+      return halves ? halves.map((sourceName) => ({ ...e, sourceName })) : [e]
+    })
   }
   const resolve = ({ sourceIcon, ...e }: TierEntry): TierEntry => {
     const found = e.characterId ? null : find(e.sourceName)
@@ -53,7 +60,7 @@ export function resolveTier(tl: TierList, chars: Character[], game: GameId): Tie
         const [x, y] = [tierOrdinal(game, tl.source, a), tierOrdinal(game, tl.source, b)]
         return x !== null && y !== null ? x > y : position(a) < position(b)
       }
-      const entries = m.entries.flatMap(separate).map(resolve)
+      const entries = separate(m.entries).map(resolve)
       const best = new Map<string, TierEntry>()
       for (const e of entries) {
         const kept = e.characterId && best.get(e.characterId)

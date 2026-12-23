@@ -168,6 +168,25 @@ describe.each([
       ['Aa One', 'Bb', 'Cc', 'Mr. Dd', 'Dr. Ee', 'Mrs. Ff', 'Ms. Gg', 'Miss. Hh'])
     expect(added(medicRow('<strong>Aa</strong> <a href="#">One</a>'))).toEqual(['Aa One'])
   })
+  it.each(['h4', 'section', 'article', 'blockquote', 'dt', 'dd', 'figure', 'pre'])('separates names in <%s>', (tag) => {
+    expect(added(medicRow(`<${tag}>Aa</${tag}><${tag}>Bb</${tag}>`))).toEqual(['Aa', 'Bb'])
+  })
+  it('separates names at a line across the cell', () => {
+    expect(added(medicRow('Aa<hr>Bb'))).toEqual(['Aa', 'Bb'])
+  })
+  it('knows titles in any case', () => {
+    expect(added(medicRow('mr. Aa, MISS. Bb, DR. Cc'))).toEqual(['mr. Aa', 'MISS. Bb', 'DR. Cc'])
+  })
+  it('keeps names in other scripts, each counted', () => {
+    expect(added(medicRow('Лето, 能天使, É'))).toEqual(['Лето', '能天使', 'É'])
+    const few = count(Math.floor(smallest * 0.75) - 2)
+    expect(() => parse(medicsOnly([...few, 'Лето', '能天使']))).not.toThrow()
+  })
+  it('takes characters without width for nothing', () => {
+    expect(() => parse(medicRow('&#8203;&#65279;'))).toThrow(/Medic: tier "S" has no operators/)
+    expect(added(medicRow('A\u200ba, \u200d, Bb\ufeff'))).toEqual(['Aa', 'Bb'])
+    expect(parse(damageMedics((t) => t.replace(cell, '<td>\u200bB</td>')))).toEqual(parse(page))
+  })
   it('fails when several names are missing', () => {
     expect(() => parse(medicRow('`k, `a, ?'))).toThrow(new RegExp(`${source}: \\d operators without a name`))
   })

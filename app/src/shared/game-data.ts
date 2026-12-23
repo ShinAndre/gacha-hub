@@ -6,6 +6,8 @@ export interface GameInfo {
   aliases: Record<string, string>
   /** source -> tier -> level on the scale shared by the sources of the game; higher = better */
   scales: Record<string, Record<string, number>>
+  /** a list of this game writes names one after the other without a separator ("Chongyue Utage") */
+  joinedNames?: true
   features: { builds: boolean; codes: boolean; account: boolean }
 }
 
@@ -77,6 +79,7 @@ export const GAME_DATA: Record<GameId, GameInfo> = {
   },
   ak: {
     aliases: AK_ALIASES,
+    joinedNames: true,
     // Pocket Tactics grades more strictly: the same letter is worth one level more there.
     scales: {
       PocketGamer: { SS: 5, S: 4, A: 3, B: 2, C: 1 },

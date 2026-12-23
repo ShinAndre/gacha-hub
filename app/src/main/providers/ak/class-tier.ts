@@ -18,11 +18,17 @@ export const MISSING_NAME = 'Name missing at the source'
 /** More are no slip of the page but a changed layout. */
 const MAX_MISSING = 2
 
-export const clean = (s: string): string => s.replace(/\s+/g, ' ').trim()
+/** One space between words; characters without width are removed. */
+export const clean = (s: string): string =>
+  s
+    .replace(/[\u200b-\u200d\ufeff]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
 
 /** A comma, a semicolon, or a full stop that does not belong to a title ("Mr. Nothing"). */
-const SEPARATOR = /[,;]|(?<!\b(?:Mr|Ms|Mrs|Miss|Dr))\.\s+/
-const BLOCKS = 'p, div, li, ul, ol'
+const SEPARATOR = /[,;]|(?<!\b(?:Mr|Ms|Mrs|Miss|Dr))\.\s+/i
+const BLOCKS =
+  'p, div, li, ul, ol, h1, h2, h3, h4, h5, h6, section, article, blockquote, dl, dt, dd, figure, pre'
 
 /**
  * Names of a cell, typed by hand. What is left of a name after a slip ("`k", a lone small letter; "W" is an
@@ -33,7 +39,7 @@ function namesOf(cell: string): string[] {
     .split(SEPARATOR)
     .map(clean)
     .filter((name) => name && !/^[-–—]$/.test(name))
-    .map((name) => (/^\W*[a-z]?$/.test(name) ? MISSING_NAME : name))
+    .map((name) => (/^[^\p{L}\p{N}]*[a-z]?$/u.test(name) ? MISSING_NAME : name))
 }
 
 /**
@@ -50,7 +56,7 @@ export function readClassTables(html: string, { source, min }: ClassTableOptions
   const $ = cheerio.load(html.slice(Math.max(0, html.search(/<h1[\s>]/i)), html.toLowerCase().lastIndexOf('</table>') + 8))
   const cellText = (cell: Parameters<typeof $>[0]): string => {
     const copy = $(cell).clone()
-    copy.find('br').replaceWith(';')
+    copy.find('br, hr').replaceWith(';')
     copy.find(BLOCKS).before(';').after(';')
     return clean(copy.text())
   }
@@ -89,7 +95,7 @@ export function readClassTables(html: string, { source, min }: ClassTableOptions
   for (const [i, m] of modes.entries()) {
     m.tiers.sort((a, b) => known[b] - known[a])
     const names = m.entries.map((e) => e.sourceName).filter((n) => n !== MISSING_NAME)
-    const count = new Set(names.map(normalizeName)).size
+    const count = new Set(names.map((n) => normalizeName(n) || n)).size
     requireEntries(`${source}, ${m.mode}`, count, min[CLASSES[i]])
     total += count
     missing += m.entries.length - names.length
