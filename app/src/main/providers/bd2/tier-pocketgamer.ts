@@ -1,4 +1,3 @@
-import * as cheerio from 'cheerio'
 import { fetchText } from '../../http'
 import { TierListSchema } from '../../../shared/schemas'
 import { normalizeName } from '../../../shared/names'
@@ -7,6 +6,7 @@ import type { KnownNames } from '../known-names'
 import { headingTier, pocketgamerList, requireAllTiers } from '../pocketgamer'
 import { clean, requireClosed, requireEmptyTier, skipNotes, type AcceptNote } from '../tier-label'
 import type { Provider } from '../types'
+import { loadPage } from '../load-page'
 
 const SOURCE_URL = 'https://www.pocketgamer.com/brown-dust-2/tier-list/'
 const MIN_ENTRIES = 83
@@ -42,7 +42,7 @@ const isCostumeRow = (row: string[], width: number): boolean =>
  * no tier, or a row whose cells do not fit the header, has other characters (see skipNotes), so the old cache is kept.
  */
 export function parseBd2PocketgamerTier(html: string, known?: KnownNames, acceptNote?: AcceptNote): TierList {
-  const $ = cheerio.load(html, { sourceCodeLocationInfo: true })
+  const $ = loadPage(html, { sourceCodeLocationInfo: true })
   const tiers: string[] = []
   const entries: TierEntry[] = []
   const unread: string[][] = []

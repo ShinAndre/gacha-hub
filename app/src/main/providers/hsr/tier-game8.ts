@@ -1,4 +1,3 @@
-import * as cheerio from 'cheerio'
 import { fetchText } from '../../http'
 import { TierListSchema } from '../../../shared/schemas'
 import type { TierList } from '../../../shared/types'
@@ -7,6 +6,7 @@ import type { Provider } from '../types'
 import { readPageDate, requireEntries } from '../page-date'
 import type { KnownNames } from '../known-names'
 import { distinctNames, orderTiers, type AcceptNote } from '../tier-label'
+import { loadPage } from '../load-page'
 
 const SOURCE_URL = 'https://game8.co/games/Honkai-Star-Rail/archives/409604'
 const MIN_ENTRIES = 70
@@ -17,7 +17,7 @@ export function parseGame8Tier(html: string, known?: KnownNames, acceptNote?: Ac
     { header: /^Tier Characters$/, mode: 'Overall', nameFromAlt: (alt) => alt.replace(/^Star Rail\s*-\s*/i, '') }
   ], known, acceptNote))
   requireEntries('Game8', distinctNames(modes[0].entries), MIN_ENTRIES)
-  const $ = cheerio.load(html)
+  const $ = loadPage(html)
   const out: TierList = { source: 'Game8', sourceUrl: SOURCE_URL, modes }
   const sourceUpdated = readPageDate(html)
   if (sourceUpdated) out.sourceUpdated = sourceUpdated

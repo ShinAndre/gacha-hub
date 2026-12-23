@@ -1,4 +1,3 @@
-import * as cheerio from 'cheerio'
 import type { AnyNode, Element } from 'domhandler'
 import type { TierEntry, TierList } from '../../shared/types'
 import { charactersIn, type KnownNames } from './known-names'
@@ -13,6 +12,7 @@ import {
   skipNotes,
   type AcceptNote
 } from './tier-label'
+import { loadPage } from './load-page'
 
 export interface Game8Table {
   /** matches the text of the first row, e.g. "Tier Agents" */
@@ -38,7 +38,7 @@ export function readGame8Tables(
   known?: KnownNames,
   acceptNote?: AcceptNote
 ): TierList['modes'] {
-  const $ = cheerio.load(html, { sourceCodeLocationInfo: true })
+  const $ = loadPage(html, { sourceCodeLocationInfo: true })
   const idsIn = (name: string): Set<string> => (known ? charactersIn(name, known) : new Set())
   const rowsOf = (table: Element): Element[] => $(table).find('tr').toArray().slice(1)
 

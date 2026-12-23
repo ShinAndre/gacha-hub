@@ -1,4 +1,3 @@
-import * as cheerio from 'cheerio'
 import { fetchText } from '../../http'
 import { normalizeName } from '../../../shared/names'
 import { TierListSchema } from '../../../shared/schemas'
@@ -7,6 +6,7 @@ import type { KnownNames } from '../known-names'
 import { headingTier, pocketgamerList, requireAllTiers } from '../pocketgamer'
 import { clean, requireClosed, requireEmptyTier, skipNotes, type AcceptNote } from '../tier-label'
 import type { Provider } from '../types'
+import { loadPage } from '../load-page'
 
 const SOURCE_URL = 'https://www.pocketgamer.com/chaos-zero-nightmare/tier-list/'
 const MIN_ENTRIES = 29
@@ -18,7 +18,7 @@ const MIN_ENTRIES = 29
  * so the old cache is kept.
  */
 export function parseCznPocketgamerTier(html: string, known?: KnownNames, acceptNote?: AcceptNote): TierList {
-  const $ = cheerio.load(html, { sourceCodeLocationInfo: true })
+  const $ = loadPage(html, { sourceCodeLocationInfo: true })
   const tiers: string[] = []
   const entries: TierEntry[] = []
   const unread: string[][] = []

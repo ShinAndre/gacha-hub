@@ -80,6 +80,13 @@ describe('provider errors through refresh', () => {
     expect(r.state.state).toBe('error')
     expect(buildErrorMessage(r.state.errorCode)).toBe('Page format changed')
   })
+  it('a hostile page keeps the saved copy', async () => {
+    const data = { Kafka: 'https://x.test/kafka' }
+    await writeCache(dir, { providerId: hsrBuildIndexGame8.id, sourceUrl: 'https://x.test', fetchedAt: '2026-12-01T00:00:00.000Z', data })
+    stubFetch(async () => new Response(`<html>${'<b>'.repeat(50_000)}</html>`))
+    const r = await runProvider(hsrBuildIndexGame8, dir)
+    expect(r).toMatchObject({ state: { state: 'saved', errorCode: 'layout' }, data })
+  })
 })
 
 describe('getBuild errors', () => {

@@ -1,4 +1,3 @@
-import * as cheerio from 'cheerio'
 import { fetchText } from '../../http'
 import { TierListSchema } from '../../../shared/schemas'
 import type { TierList } from '../../../shared/types'
@@ -15,6 +14,7 @@ import {
   type AcceptNote
 } from '../tier-label'
 import type { Provider } from '../types'
+import { loadPage } from '../load-page'
 
 const SOURCE_URL = 'https://www.pocketgamer.com/arknights-endfield/tier-list/'
 /** About 75% of the 36 different names of December 2026. */
@@ -45,7 +45,7 @@ export function nameFromFile(src: string): string {
  * or one of the four roles cannot be read, so the old cache is kept.
  */
 export function parseEfPocketgamerTier(html: string, known?: KnownNames, acceptNote?: AcceptNote): TierList {
-  const $ = cheerio.load(html, { sourceCodeLocationInfo: true })
+  const $ = loadPage(html, { sourceCodeLocationInfo: true })
   const table = $('table')
     .toArray()
     .find((t) => /^Tier .*\bDPS\b/.test($(t).find('tr').first().children().toArray().map((c) => clean($(c).text())).join(' ')))

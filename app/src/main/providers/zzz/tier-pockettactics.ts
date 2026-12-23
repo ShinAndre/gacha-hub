@@ -1,4 +1,3 @@
-import * as cheerio from 'cheerio'
 import { fetchText } from '../../http'
 import { TierListSchema } from '../../../shared/schemas'
 import type { TierList } from '../../../shared/types'
@@ -6,6 +5,7 @@ import { readPageDate, requireEntries } from '../page-date'
 import type { KnownNames } from '../known-names'
 import { distinctNames, orderTiers, readTextTable, type AcceptNote } from '../tier-label'
 import type { Provider } from '../types'
+import { loadPage } from '../load-page'
 
 const SOURCE_URL = 'https://www.pockettactics.com/zenless-zone-zero/tier-list'
 const MIN_ENTRIES = 47
@@ -16,7 +16,7 @@ const MIN_ENTRIES = 47
  * cannot be read (see readTextRows), so the old cache is kept.
  */
 export function parseZzzPocketTacticsTier(html: string, known?: KnownNames, acceptNote?: AcceptNote): TierList {
-  const $ = cheerio.load(html, { sourceCodeLocationInfo: true })
+  const $ = loadPage(html, { sourceCodeLocationInfo: true })
   const overall = { mode: 'Overall', ...readTextTable('Pocket Tactics', $, /^Rank\|Characters?$/, known, acceptNote) }
   requireEntries('Pocket Tactics', distinctNames(overall.entries), MIN_ENTRIES)
   const sourceUpdated = readPageDate(html)

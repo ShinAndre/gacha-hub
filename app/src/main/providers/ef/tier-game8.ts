@@ -1,4 +1,3 @@
-import * as cheerio from 'cheerio'
 import { fetchText } from '../../http'
 import { TierListSchema } from '../../../shared/schemas'
 import type { TierList } from '../../../shared/types'
@@ -7,6 +6,7 @@ import { readPageDate, requireEntries } from '../page-date'
 import type { KnownNames } from '../known-names'
 import { distinctNames, orderTiers, type AcceptNote } from '../tier-label'
 import type { Provider } from '../types'
+import { loadPage } from '../load-page'
 
 const SOURCE_URL = 'https://game8.co/games/Arknights-Endfield/archives/530563'
 const MIN_ENTRIES = 27
@@ -22,7 +22,7 @@ export function parseEfGame8Tier(html: string, known?: KnownNames, acceptNote?: 
   ], known, acceptNote))
   requireEntries('Game8', distinctNames(modes[0].entries), MIN_ENTRIES)
   const sourceUpdated = readPageDate(html)
-  const version = /Tier List for (\d+\.\d+)/i.exec(cheerio.load(html)('h2').text())?.[1]
+  const version = /Tier List for (\d+\.\d+)/i.exec(loadPage(html)('h2').text())?.[1]
   return {
     source: 'Game8',
     sourceUrl: SOURCE_URL,

@@ -1,10 +1,11 @@
-import * as cheerio from 'cheerio'
+import type * as cheerio from 'cheerio'
 import type { AnyNode, Element } from 'domhandler'
 import { fetchText } from '../../http'
 import { outsideArticle, requireWholePage } from '../page-date'
 import type { CodeReport } from '../../../shared/codes'
 import type { Provider } from '../types'
 import { CodeReportSchema } from '../../../shared/schemas'
+import { loadPage } from '../load-page'
 
 const SOURCE_URL = 'https://www.pocketgamer.com/honkai-star-rail/codes/'
 const SOURCE_NAME = 'PocketGamer'
@@ -16,7 +17,7 @@ const SOURCE_NAME = 'PocketGamer'
  */
 export function parsePocketgamerCodes(html: string): CodeReport {
   requireWholePage(SOURCE_NAME, html)
-  const $ = cheerio.load(html)
+  const $ = loadPage(html)
   const section = (re: RegExp): cheerio.Cheerio<Element> | null => {
     const h = $('h2, h3').filter((_, e) => re.test($(e).text())).first()
     return h.length ? h : null

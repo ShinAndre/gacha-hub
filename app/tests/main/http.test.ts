@@ -1,7 +1,7 @@
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fetchBuffer, fetchText, HttpError } from '../../src/main/http'
+import { fetchBuffer, fetchJson, fetchText, HttpError } from '../../src/main/http'
 
 const ok = (body: string): Response => new Response(body, { status: 200 })
 
@@ -189,5 +189,55 @@ describe('redirects', () => {
     const { port } = server.address() as AddressInfo
     expect(await fetchText(`http://127.0.0.1:${port}/x`)).toBe('there')
     await new Promise((r) => server.close(r))
+  })
+})
+
+describe('size limit', () => {
+  const MB = 1024 * 1024
+  /** Sends one MB at a time and counts them. */
+  const endless = (sent: { mb: number; cancelled: boolean }, headers: Record<string, string> = {}): Response =>
+    new Response(
+      new ReadableStream({
+        pull(c) {
+          sent.mb++
+          c.enqueue(new Uint8Array(MB).fill(97))
+        },
+        cancel() {
+          sent.cancelled = true
+        }
+      }),
+      { headers }
+    )
+  it('stops a text that never ends, without trying again', async () => {
+    const sent = { mb: 0, cancelled: false }
+    const fetchMock = vi.fn(async () => endless(sent))
+    vi.stubGlobal('fetch', fetchMock)
+    await expect(fetchText('https://size.test/a')).rejects.toThrow('more than 10 MB')
+    expect(sent.mb).toBeLessThan(15)
+    expect(sent.cancelled).toBe(true)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+  it('does not even start one that says it is too large', async () => {
+    const sent = { mb: 0, cancelled: false }
+    vi.stubGlobal('fetch', vi.fn(async () => endless(sent, { 'content-length': String(11 * MB) })))
+    await expect(fetchJson('https://size.test/b')).rejects.toThrow('more than 10 MB')
+    expect(sent.mb).toBeLessThan(3)
+  })
+  it('lets the largest file of the sources through, 21 MB for Arknights', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(Buffer.alloc(30 * MB))))
+    expect((await fetchBuffer('https://size.test/c')).length).toBe(30 * MB)
+    vi.stubGlobal('fetch', vi.fn(async () => endless({ mb: 0, cancelled: false })))
+    await expect(fetchBuffer('https://size.test/d')).rejects.toThrow('more than 64 MB')
+  })
+  it('reads text as before: characters across two pieces, and no byte order mark', async () => {
+    const bytes = Buffer.from('\ufeffé€😀')
+    const pieces = new ReadableStream({
+      start(c) {
+        for (const b of bytes) c.enqueue(Uint8Array.of(b))
+        c.close()
+      }
+    })
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(pieces)))
+    expect(await fetchText('https://size.test/e')).toBe('é€😀')
   })
 })

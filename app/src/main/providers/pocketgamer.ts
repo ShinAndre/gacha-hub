@@ -1,8 +1,8 @@
-import * as cheerio from 'cheerio'
 import { GAME_DATA } from '../../shared/game-data'
 import type { GameId, TierList } from '../../shared/types'
 import { readPageDate, requireEntries, requireWholePage } from './page-date'
 import { clean, distinctNames, isTier, orderTiers, RefusedError, requireNames, type AcceptNote } from './tier-label'
+import { loadPage } from './load-page'
 
 const SOURCE = 'PocketGamer'
 
@@ -20,7 +20,7 @@ export function headingTier(heading: string): string | undefined {
 export function pocketgamerFacts(html: string): Pick<TierList, 'sourceUpdated' | 'version'> {
   const sourceUpdated = readPageDate(html)
   const version = [...html.matchAll(/Updated on/gi)]
-    .map(({ index }) => clean(cheerio.load(html.slice(index, index + 400)).text()))
+    .map(({ index }) => clean(loadPage(html.slice(index, index + 400)).text()))
     .map((text) => /^Updated on[^.]{0,60}?Version:?\s*(\d+(?:\.\d+)+)/i.exec(text)?.[1])
     .find(Boolean)
   return { ...(sourceUpdated ? { sourceUpdated } : {}), ...(version ? { version } : {}) }

@@ -1,4 +1,3 @@
-import * as cheerio from 'cheerio'
 import { fetchText } from '../../http'
 import { TierListSchema } from '../../../shared/schemas'
 import type { TierList } from '../../../shared/types'
@@ -6,6 +5,7 @@ import type { KnownNames } from '../known-names'
 import { pocketgamerList } from '../pocketgamer'
 import { readTextTable, type AcceptNote } from '../tier-label'
 import type { Provider } from '../types'
+import { loadPage } from '../load-page'
 
 const SOURCE_URL = 'https://www.pocketgamer.com/silver-palace/tier-list/'
 const MIN_ENTRIES = 15
@@ -16,7 +16,7 @@ const MIN_ENTRIES = 15
  * cache is kept.
  */
 export function parseSpPocketgamerTier(html: string, known?: KnownNames, acceptNote?: AcceptNote): TierList {
-  const overall = readTextTable('PocketGamer', cheerio.load(html, { sourceCodeLocationInfo: true }), /^Tier\|(Name|Character)s?$/, known, acceptNote)
+  const overall = readTextTable('PocketGamer', loadPage(html, { sourceCodeLocationInfo: true }), /^Tier\|(Name|Character)s?$/, known, acceptNote)
   return pocketgamerList('sp', html, { sourceUrl: SOURCE_URL, modes: [{ mode: 'Overall', ...overall }], min: MIN_ENTRIES })
 }
 

@@ -1,6 +1,7 @@
-import * as cheerio from 'cheerio'
+import type * as cheerio from 'cheerio'
 import type { Element } from 'domhandler'
 import { parseSourceDate } from '../../shared/freshness'
+import { loadPage } from './load-page'
 
 type Json = Record<string, unknown>
 const isRecord = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -50,7 +51,7 @@ function ldAddress(node: Json): string | undefined {
  * Dates in comments, related articles or the body text do not count.
  */
 export function readPageDate(html: string): string | undefined {
-  const $ = cheerio.load(html)
+  const $ = loadPage(html)
   const canonical = $('link[rel="canonical"]').attr('href')
   const nodes = $('script[type="application/ld+json"]')
     .toArray()
@@ -82,7 +83,7 @@ export function readPageDate(html: string): string | undefined {
 function labelDate(page: string): string | undefined {
   const start = page.search(/<h1[\s>]/i)
   if (start < 0) return undefined
-  const head = cheerio.load(page.slice(start).split(/<h2[\s>]/i)[0]).text()
+  const head = loadPage(page.slice(start).split(/<h2[\s>]/i)[0]).text()
   const label = /Updated(?:\s+on\s*:?|\s*:)\s*([A-Za-z]+\.? \d{1,2}(?:st|nd|rd|th)?,? \d{4})/i
   return parseSourceDate(label.exec(head)?.[1])
 }

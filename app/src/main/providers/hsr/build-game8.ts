@@ -1,4 +1,4 @@
-import * as cheerio from 'cheerio'
+import type * as cheerio from 'cheerio'
 import type { AnyNode, Element } from 'domhandler'
 import { z } from 'zod'
 import { fetchText } from '../../http'
@@ -6,6 +6,7 @@ import type { Build, BuildVariant } from '../../../shared/types'
 import type { Provider } from '../types'
 import { readPageDate, requireWholePage } from '../page-date'
 import { BUILD_INDEX_URL } from '../../../shared/sources'
+import { loadPage } from '../load-page'
 
 export const GAME8_BUILDS_INDEX_URL = BUILD_INDEX_URL.hsr as string
 const BASE = 'https://game8.co'
@@ -19,7 +20,7 @@ const clean = (s: string): string => s.replace(/\s+/g, ' ').trim()
  * Returns {} when the table is missing (the provider turns that into an error).
  */
 export function parseGame8BuildIndex(html: string): Record<string, string> {
-  const $ = cheerio.load(html)
+  const $ = loadPage(html)
   const out: Record<string, string> = {}
   $('table').each((_, table) => {
     if (clean($(table).find('tr').first().text()) !== 'Character Build') return
@@ -93,7 +94,7 @@ function parseSkillPriority($: cheerio.CheerioAPI): string | null {
  * the top-level weapons/sets/planars/mainStats/subStats mirror variants[0].
  */
 export function parseGame8Build(html: string, characterId: string, url: string): Build {
-  const $ = cheerio.load(html)
+  const $ = loadPage(html)
   const variants: BuildVariant[] = []
 
   const prefix = clean($('h2').filter((_, h) => /Best Builds$/i.test(clean($(h).text()))).first().text())

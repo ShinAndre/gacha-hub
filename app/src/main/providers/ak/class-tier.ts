@@ -1,4 +1,3 @@
-import * as cheerio from 'cheerio'
 import type { TierList } from '../../../shared/types'
 import type { KnownNames } from '../known-names'
 import { requireEntries } from '../page-date'
@@ -14,6 +13,7 @@ import {
   skipNotes,
   type AcceptNote
 } from '../tier-label'
+import { loadPage } from '../load-page'
 
 /** Classes by their names in the game, in its order: the modes of both lists, which are compared mode by mode. */
 const CLASSES = ['Vanguard', 'Guard', 'Defender', 'Sniper', 'Caster', 'Medic', 'Supporter', 'Specialist'] as const
@@ -55,7 +55,7 @@ export function readClassTables(html: string, { source, min, known, acceptNote }
   const lower = html.toLowerCase()
   const end = lower.lastIndexOf('</table>') + 8
   const part = html.slice(Math.max(0, html.search(/<h1[\s>]/i)), lower.includes('<table', end) ? undefined : end)
-  const $ = cheerio.load(part, { sourceCodeLocationInfo: true })
+  const $ = loadPage(part, { sourceCodeLocationInfo: true })
   const cellText = (cell: Parameters<typeof $>[0]): string => {
     const copy = $(cell).clone()
     copy.find('br, hr').replaceWith(';')

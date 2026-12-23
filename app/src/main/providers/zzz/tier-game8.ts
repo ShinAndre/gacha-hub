@@ -1,4 +1,3 @@
-import * as cheerio from 'cheerio'
 import { fetchText } from '../../http'
 import { TierListSchema } from '../../../shared/schemas'
 import type { TierList } from '../../../shared/types'
@@ -7,6 +6,7 @@ import { readPageDate, requireEntries } from '../page-date'
 import type { KnownNames } from '../known-names'
 import { distinctNames, orderTiers, type AcceptNote } from '../tier-label'
 import type { Provider } from '../types'
+import { loadPage } from '../load-page'
 
 const SOURCE_URL = 'https://game8.co/games/Zenless-Zone-Zero/archives/435685'
 /** About three quarters of what each table has: the lists only shrink when the page changes. */
@@ -24,7 +24,7 @@ const TABLES = [
 export function parseZzzGame8Tier(html: string, known?: KnownNames, acceptNote?: AcceptNote): TierList {
   const modes = orderTiers('zzz', 'Game8', readGame8Tables(html, TABLES, known, acceptNote))
   for (const m of modes) requireEntries(`Game8 (${m.mode})`, distinctNames(m.entries), MIN_ENTRIES[m.mode])
-  const $ = cheerio.load(html)
+  const $ = loadPage(html)
   const sourceUpdated = readPageDate(html)
   const version =
     /^\s*(\d+\.\d+)\b/.exec($('title').first().text())?.[1] ?? /Version (\d+\.\d+)/.exec($('h2').text())?.[1]

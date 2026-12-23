@@ -54,6 +54,13 @@ const RETRY_DELAY = 500
 /** Longest wait a server may ask for: the other requests to that host are waiting too. */
 const MAX_RETRY_AFTER = 10_000
 
+const MB = 1024 * 1024
+/**
+ * Largest answers, once decompressed. In December 2026 the largest page or JSON read as text has 0.6 MB, and the
+ * largest file, the Arknights table, 21 MB.
+ */
+const MAX_SIZE: Record<Body, number> = { text: 10 * MB, buffer: 64 * MB }
+
 const cancelBody = async (res: Response): Promise<void> => {
   await res.body?.cancel().catch(() => undefined)
 }
@@ -72,6 +79,31 @@ async function follow(url: string, signal: AbortSignal): Promise<Response> {
     if (hops === MAX_REDIRECTS) throw new HttpError(`too many redirects for ${url}`, url, res.status)
     at = next
   }
+}
+
+/** The whole body; stops receiving as soon as it is too large. */
+async function readBody(res: Response, url: string, max: number): Promise<Buffer> {
+  const tooLarge = (): HttpError => new HttpError(`more than ${max / MB} MB from ${url}`, url, res.status)
+  if (Number(res.headers.get('content-length')) > max) {
+    await cancelBody(res)
+    throw tooLarge()
+  }
+  const pieces: Uint8Array[] = []
+  let size = 0
+  // leaving the loop early cancels the download
+  for await (const piece of (res.body ?? []) as unknown as AsyncIterable<Uint8Array>) {
+    size += piece.length
+    if (size > max) throw tooLarge()
+    pieces.push(piece)
+  }
+  // memory of its own, not of Node's shared pool: the Arknights table is handed over to a worker
+  const whole = Buffer.alloc(size)
+  let at = 0
+  for (const piece of pieces) {
+    whole.set(piece, at)
+    at += piece.length
+  }
+  return whole
 }
 
 /** Milliseconds asked for by a Retry-After header (seconds or a date), if any. */
@@ -96,7 +128,8 @@ async function attempt<T extends string | Buffer>(
   try {
     const res = await follow(url, controller.signal)
     if (res.ok) {
-      const value = kind === 'text' ? await res.text() : Buffer.from(await res.arrayBuffer())
+      const bytes = await readBody(res, url, MAX_SIZE[kind])
+      const value = kind === 'text' ? new TextDecoder().decode(bytes) : bytes
       return { value: value as T, retry: false }
     }
     await cancelBody(res)

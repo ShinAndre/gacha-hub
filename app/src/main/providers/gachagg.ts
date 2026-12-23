@@ -1,7 +1,7 @@
-import * as cheerio from 'cheerio'
 import type { Character, GameId } from '../../shared/types'
 import { fetchText } from '../http'
 import { requireRoster } from './roster'
+import { loadPage } from './load-page'
 
 const SITE = 'https://www.gacha.gg'
 const SOURCE = 'gacha.gg'
@@ -50,7 +50,7 @@ function findChars(v: unknown): Json | undefined {
  * of the page show only part of it (no role, rarity as a colour).
  */
 function readPage(html: string): RosterPage {
-  const $ = cheerio.load(html)
+  const $ = loadPage(html)
   let text = ''
   for (const script of $('script').toArray()) {
     const args = /^self\.__next_f\.push\((\[[\s\S]*\])\)$/.exec($(script).text().trim())?.[1]
