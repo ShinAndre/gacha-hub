@@ -128,6 +128,8 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
   let lastFull = 0
   /** what did not answer the last time it was asked */
   let unreachable = new Set<string>()
+  /** the same for the linked account, which the page also asks for by itself: the end of a refresh must not undo it */
+  let accountUnreachable = false
   /** goes up when a source is switched on or off */
   let sourcesVersion = 0
   let startedWith = 0
@@ -271,7 +273,7 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
       ).finally(() => (showing = null))
       const providers = (await getProviders()).filter((p) => enabled(p) && (!only || only.has(p.id)))
       tellRefreshing(true)
-      const account = withAccount && (!only || only.has(ACCOUNT)) ? relinkAccount().then((state) => state && note(state)) : undefined
+      const account = withAccount && (!only || only.has(ACCOUNT)) ? relinkAccount() : undefined
       await refreshAll(games, s.lastGame, providers, cacheDir, (state, data) => {
         note(state)
         if (state.kind === 'characters' && state.state !== 'error' && Array.isArray(data))
@@ -304,8 +306,9 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
     if (sinceTry >= 0 && sinceTry < RETRY_UNREACHABLE) return
     // negative after the clock was put back
     const old = sinceTry < 0 || sinceFull < 0 || sinceFull >= OLD_REFRESH
-    if (!old && unreachable.size === 0) return
-    await refresh(old ? {} : { only: unreachable }).catch((e) => console.error('refresh not possible, trying again later', e))
+    const only = new Set([...unreachable, ...(accountUnreachable ? [ACCOUNT] : [])])
+    if (!old && only.size === 0) return
+    await refresh(old ? {} : { only }).catch((e) => console.error('refresh not possible, trying again later', e))
   }
   /** Goes on until the settings can be read and the providers loaded: a refresh fails only for them. */
   const startupRefresh = async (): Promise<void> => {
@@ -403,39 +406,45 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
     }
     return !replaced
   }
+  /** UID of the linked account, unless its source is switched off. */
+  const linkedUid = async (): Promise<string | undefined> => {
+    const s = await enqueueSettings(() => loadSettings(settingsFile))
+    return s.disabledProviders.includes(ACCOUNT) ? undefined : s.uid.hsr
+  }
   const linkAccount = async (game: GameId, uid: string): Promise<Result<Showcase>> => {
     const r = await readShowcase(game, uid)
-    if (r.state.state === 'fresh')
-      await inTurn(async () => {
+    await inTurn(async () => {
+      if (r.state.state === 'fresh') {
         await saveShowcase(game, r)
         publish(r.state, r.data)
-      })
+        accountUnreachable = false
+      } else if (r.state.errorCode === 'unreachable' && (await linkedUid().catch(() => undefined)) === uid)
+        accountUnreachable = true
+    })
     return r
   }
   /**
    * Downloads the showcase of the linked account again and shows how it went, unless another account has been linked
-   * meanwhile. Gives what it has shown.
+   * meanwhile.
    */
-  const relinkAccount = async (): Promise<SourceState | null> => {
+  const relinkAccount = async (): Promise<void> => {
     try {
       // one being linked by hand is the newest there can be
-      if ((await handLink?.catch(() => null))?.state.state === 'fresh') return null
-      const linked = async (): Promise<string | undefined> => {
-        const s = await enqueueSettings(() => loadSettings(settingsFile))
-        return s.disabledProviders.includes(ACCOUNT) ? undefined : s.uid.hsr
+      if ((await handLink?.catch(() => null))?.state.state === 'fresh') return
+      const uid = await linkedUid()
+      if (!uid) {
+        accountUnreachable = false
+        return
       }
-      const uid = await linked()
-      if (!uid) return null
       const r = await readShowcase('hsr', uid)
-      return await inTurn(async () => {
-        if ((await linked()) !== uid) return null
-        if (r.state.state === 'fresh' && !(await saveShowcase('hsr', r, true))) return null
+      await inTurn(async () => {
+        if ((await linkedUid()) !== uid) return
+        if (r.state.state === 'fresh' && !(await saveShowcase('hsr', r, true))) return
         publish(r.state, r.data)
-        return r.state
+        accountUnreachable = r.state.errorCode === 'unreachable'
       })
     } catch (e) {
       console.error('linked account not updated', e)
-      return null
     }
   }
   let clearing: Promise<void> | null = null
