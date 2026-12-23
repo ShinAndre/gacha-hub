@@ -11,7 +11,7 @@ interface MusicContextValue {
   skin: Theme['player']
   /** fold or play, when it was the last button pressed in the player */
   pressedRef: RefObject<string | null>
-  /** "Use the official playlist" has the focus, or had it when it went away */
+  /** "Use the official playlist" was pressed or has the focus, or had it when it went away */
   officialRef: RefObject<boolean>
 }
 const MusicContext = createContext<MusicContextValue | null>(null)
@@ -103,6 +103,7 @@ function Controls({ place }: { place: PlayerPlace }): React.JSX.Element {
       aria-label="Music player"
       onClickCapture={(e) => {
         const button = (e.target as Element).closest('.player-play, .player-fold')
+        if ((e.target as Element).matches('.player-official')) officialRef.current = true
         pressedRef.current =
           button && (button.matches('.player-play') ? '.player-play' : '.player-fold')
       }}

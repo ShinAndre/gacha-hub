@@ -1505,6 +1505,14 @@ describe('personal playlist', () => {
       say('onStateChange', 1)
       expect(document.activeElement).toBe(document.body)
     })
+    it.each([true, false])('goes to Pause when it was pressed (collapsed: %s)', async (c) => {
+      await stall(c)
+      appear()
+      ;(document.activeElement as HTMLElement).blur()
+      // no focus event, as in a window that is not in front
+      await click(NAME)
+      expect(document.activeElement).toBe(button('Pause'))
+    })
     it('Tab follows what is seen: next to the video the button is the last one', async () => {
       await stall(true)
       appear()
