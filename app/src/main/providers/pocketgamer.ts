@@ -2,7 +2,7 @@ import * as cheerio from 'cheerio'
 import { GAME_DATA } from '../../shared/game-data'
 import type { GameId, TierList } from '../../shared/types'
 import { readPageDate, requireEntries, requireWholePage } from './page-date'
-import { clean, distinctNames, isTier, orderTiers, requireNames } from './tier-label'
+import { clean, distinctNames, isTier, orderTiers, RefusedError, requireNames, type AcceptNote } from './tier-label'
 
 const SOURCE = 'PocketGamer'
 
@@ -42,12 +42,22 @@ export function pocketgamerList(
 }
 
 /**
- * For a page with one section per tier: throws when a tier of the scale has none, because a section was lost. A tier
- * that is not on the scale can stand in for one: the site may have given it another name.
+ * For a page with one section per tier: refuses it when a tier of the scale has none, because a section was lost, until
+ * `acceptNote` lets it through. A heading for two tiers ("B/C") stands for both, and two headings for one of the scale.
+ * Any other tier that is not on the scale can stand in for a lost one: the site may have given it another name.
  */
-export function requireAllTiers(game: GameId, tiers: string[]): void {
+export function requireAllTiers(game: GameId, tiers: string[], acceptNote: AcceptNote = () => false): void {
   const scale = Object.keys(GAME_DATA[game].scales[SOURCE])
-  const lost = scale.filter((t) => !tiers.includes(t))
-  const others = new Set(tiers.filter((t) => !scale.includes(t))).size
-  if (lost.length > others) throw new Error(`${SOURCE}: no section for tier "${lost[0]}" (layout changed?)`)
+  const partsOf = (tier: string): string[] => tier.split('/')
+  const onPage = new Set(tiers.flatMap(partsOf))
+  const isThere = (tier: string): boolean => partsOf(tier).every((part) => onPage.has(part))
+  const found = new Set(scale.filter(isThere).flatMap(partsOf))
+  const others = tiers.filter((t) => !partsOf(t).some((part) => found.has(part))).length
+  const lost = scale.filter((t) => !isThere(t))
+  if (lost.length <= others) return
+  for (const tier of lost) {
+    const note = `no section for tier "${tier}"`
+    if (!acceptNote(note.toLowerCase())) throw new RefusedError(`${SOURCE}: ${note} (layout changed?)`)
+    console.warn(`${SOURCE}: ${note}, accepted`)
+  }
 }

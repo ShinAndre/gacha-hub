@@ -41,7 +41,7 @@ export function parseCznPocketgamerTier(html: string, known?: KnownNames, accept
     }
   }
   skipNotes('PocketGamer', unread, entries, known, acceptNote)
-  requireAllTiers('czn', tiers)
+  requireAllTiers('czn', tiers, acceptNote)
   return pocketgamerList('czn', html, { sourceUrl: SOURCE_URL, modes: [{ mode: 'Overall', tiers, entries }], min: MIN_ENTRIES })
 }
 

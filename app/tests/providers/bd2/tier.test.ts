@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
 import { parseBd2Characters } from '../../../src/main/providers/bd2/characters'
 import { parseBd2PocketgamerTier } from '../../../src/main/providers/bd2/tier-pocketgamer'
+import { knownNames } from '../../../src/main/providers/known-names'
 import { providersFor } from '../../../src/main/providers/registry'
+import { RefusedError } from '../../../src/main/providers/tier-label'
+import { GAME_DATA } from '../../../src/shared/game-data'
 import { TierListSchema } from '../../../src/shared/schemas'
 import { KNOWN_SOURCES } from '../../../src/shared/sources'
 import { disagreements, resolveTier, tierOrdinal } from '../../../src/shared/tiers'
@@ -55,21 +58,76 @@ describe('PocketGamer', () => {
     expect(best.map((e) => e.tier)).toEqual([tier, tier])
     warn.mockRestore()
   })
-  it('throws when a row has more or fewer cells than the header', () => {
-    const [cell, first] = ['<td>Violent Student Kry</td>', 'Alec, Anastasia, Loen']
-    expect(pg.modes[0].entries.map((e) => e.sourceName)).toContain('Violent Student Kry')
-    for (const changed of [
-      page.replace(cell, ''),
-      page.replace(cell, `<td>1</td>${cell}`),
-      page.replace(first, `Fire</td><td>${first}`)
-    ]) {
-      expect(changed).not.toBe(page)
-      expect(() => parseBd2PocketgamerTier(changed)).toThrow(/PocketGamer.*cells/)
+  it('a tier merged into another one is not lost, a tier without a section is refused until it is accepted', () => {
+    const merged = page.replace('A tier - the', 'A/A- tier - the').replace('mention tier/A- tier', 'mention, A/A- tier')
+    expect(parseBd2PocketgamerTier(merged).modes[0].tiers).toEqual(['S', 'A/A-', 'B/C'])
+    const gone = page.replace('mention tier/A- tier', 'mention, A tier')
+    expect(gone).not.toBe(page)
+    expect(() => parseBd2PocketgamerTier(gone)).toThrow(RefusedError)
+    const acceptNote = vi.fn(() => true)
+    expect(parseBd2PocketgamerTier(gone, undefined, acceptNote).modes[0].entries).toHaveLength(pg.modes[0].entries.length)
+    expect(acceptNote).toHaveBeenCalledExactlyOnceWith('no section for tier "a-"')
+  })
+  it('"B" and "C" apart stand for "B/C"', () => {
+    const table = '<table><tr><td>Element</td><td>Characters</td></tr><tr><td>Fire</td><td>Roxy</td></tr></table>'
+    const apart = page.replace('B/C tier', 'B tier').replace('</body>', `<h3>C tier</h3>${table}</body>`)
+    expect(parseBd2PocketgamerTier(apart).modes[0].tiers).toEqual(['S', 'A', 'A-', 'B', 'C'])
+  })
+
+  describe('a row with other cells than the header', () => {
+    const known = knownNames(chars, GAME_DATA.bd2.aliases)
+    const row = /(?<=<td>Violent Student Kry<\/td>\s*)<td>Dark<\/td>\s*(<td>[^<]*<\/td>)/
+    const [cells, explanation] = row.exec(page)!
+    const name = '<td>Violent Student Kry</td>'
+    /** The page with that row changed. */
+    const withRow = (html: string): string => {
+      const at = page.indexOf(name)
+      return page.slice(0, at) + html + page.slice(page.indexOf(cells, at) + cells.length)
     }
-    // without its own start tag, as the page has had it, the row is still one
-    const bare = page.replace(`<tr>${cell}`, cell)
-    expect(bare).not.toBe(page)
-    expect(parseBd2PocketgamerTier(bare)).toEqual(pg)
+    const names = (html: string): string[] => parseBd2PocketgamerTier(html, known).modes[0].entries.map((e) => e.sourceName)
+    const all = pg.modes[0].entries.map((e) => e.sourceName)
+
+    it.each([
+      ['empty cells at the end', `${name}${cells}<td></td><td> </td>`],
+      ['no explanation', `${name}<td>Dark</td>`],
+      ['no explanation and two elements', `${name}<td>Phys/Dark</td>`],
+      ['an empty explanation', `${name}<td>Dark Magic</td><td></td>`]
+    ])('is read with %s', (_, html) => {
+      expect(parseBd2PocketgamerTier(withRow(html), known)).toEqual(pg)
+    })
+    it('is read without its own start tag, as the page has had it', () => {
+      const bare = page.replace(`<tr>${name}`, name)
+      expect(bare).not.toBe(page)
+      expect(parseBd2PocketgamerTier(bare)).toEqual(pg)
+    })
+    it.each([
+      ['name', cells],
+      ['name, and an empty one at the end', `${cells}<td></td>`]
+    ])('without its %s is a note: no character is called "Dark"', (_, html) => {
+      expect(names(withRow(html))).toEqual(all.filter((n) => n !== 'Violent Student Kry'))
+    })
+    it.each([
+      ['element', `<td>Brand New Kry</td>${explanation}`],
+      ['place, after a further one', `<td>1</td><td>Brand New Kry</td>${cells}`]
+    ])('without its %s is refused when it names a character no tier has, until it is accepted', (_, html) => {
+      // without her other row as well
+      const only = withRow(html).replace(/<td>Kry<\/td>/, '<td>Levia</td>')
+      expect(() => parseBd2PocketgamerTier(only, known)).toThrow(RefusedError)
+      const { entries } = parseBd2PocketgamerTier(only, known, () => true).modes[0]
+      expect(entries.filter((e) => /^(1|Dark)$|Kry/.test(e.sourceName))).toEqual([])
+    })
+    it('in a table by element is a note too', () => {
+      const first = 'Alec, Anastasia, Loen'
+      expect(() => parseBd2PocketgamerTier(page.replace(first, `x</td><td>${first}`), known)).toThrow(RefusedError)
+      expect(parseBd2PocketgamerTier(page.replace(/(Alec, Anastasia, Loen[^]*?<\/td>)/, '$1<td></td>'), known)).toEqual(pg)
+    })
+    it('a last column without a title, or an empty one more, changes nothing', () => {
+      expect(parseBd2PocketgamerTier(page.replace('Explanation', ''), known)).toEqual(pg)
+      const wider = page.replace(/(Explanation(?:\s|<\/\w+>)*?<\/td>)/, '$1<td></td>')
+      expect(wider).not.toBe(page)
+      expect(parseBd2PocketgamerTier(wider, known)).toEqual(pg)
+      expect(parseBd2PocketgamerTier(page.replace(/(<strong>Characters<\/strong><\/td>)/g, '$1<td></td>'), known)).toEqual(pg)
+    })
   })
   it('throws when the columns of a tier table change', () => {
     expect(() => parseBd2PocketgamerTier(page.replace(/Explanation/, 'Character'))).not.toThrow()

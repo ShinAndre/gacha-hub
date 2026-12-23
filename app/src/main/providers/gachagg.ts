@@ -107,13 +107,16 @@ export function requireFewSkipped(skipped: number, what: string): void {
 }
 
 /**
- * A character without one of its two pictures shows the other in both places. Throws when more than two need that: a
- * field was renamed, and every character would get the wrong picture.
+ * A character without one of its two pictures shows the other in both places. Throws when most of them lack the same
+ * one, as requireRoster does for the other fields: it was renamed, and every character would get the wrong picture.
  */
 function requireOwnPictures(raw: unknown[]): void {
-  const lacking = raw.filter((r) => isRecord(r) && !(picture(r.imageUrl) && picture(r.card))).length
-  if (lacking > MAX_SKIPPED) throw new Error(`${SOURCE}: ${lacking} characters without one of their pictures (format changed?)`)
-  if (lacking > 0) console.warn(`${SOURCE}: ${lacking} characters without one of their pictures`)
+  for (const field of ['imageUrl', 'card'] as const) {
+    const missing = raw.filter((r) => isRecord(r) && !picture(r[field])).length
+    if (missing * 2 > raw.length)
+      throw new Error(`${SOURCE}: ${missing} of ${raw.length} characters without ${field} (format changed?)`)
+    if (missing > 0) console.warn(`${SOURCE}: ${missing} characters without ${field}, shown with their other picture`)
+  }
 }
 
 /** Characters of all the pages of a roster. Throws unless they are as many as the pages announce, each once. */

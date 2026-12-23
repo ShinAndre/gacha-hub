@@ -3,6 +3,7 @@ import { parseCznCharacters } from '../../../src/main/providers/czn/characters'
 import { parseCznGame8Tier } from '../../../src/main/providers/czn/tier-game8'
 import { parseCznPocketgamerTier } from '../../../src/main/providers/czn/tier-pocketgamer'
 import { providersFor } from '../../../src/main/providers/registry'
+import { RefusedError } from '../../../src/main/providers/tier-label'
 import { TierListSchema } from '../../../src/shared/schemas'
 import { KNOWN_SOURCES } from '../../../src/shared/sources'
 import { disagreements, resolveTier, tierOrdinal, unratedCharacters } from '../../../src/shared/tiers'
@@ -82,6 +83,27 @@ describe('PocketGamer', () => {
     expect(parseCznPocketgamerTier(pgPage.replace('B Tier', 'D Tier')).modes[0].tiers).toEqual(['S', 'A', 'D', 'C'])
     const twice = pgPage.replace('<div class="list-entry">', '<div class="list-entry"><h3>S Tier</h3><ul><li>Rita</li></ul></div>$&')
     expect(parseCznPocketgamerTier(twice).modes[0].tiers).toEqual(['S', 'A', 'B', 'C'])
+  })
+  it('a heading for two tiers, like "B/C", stands for both of them', () => {
+    const parts = pgPage.split(/(?=<div class="list-entry">)/)
+    const items = /<li>[^]*<\/li>/.exec(parts.find((p) => p.includes('C Tier'))!)![0]
+    const merged = parts
+      .map((p) => (p.includes('B Tier') ? p.replace('B Tier', 'B/C Tier').replace('<li>', `${items}<li>`) : p))
+      .map((p) => (p.includes('C Tier') && !p.includes('B/C') ? p.slice(p.lastIndexOf('</div>') + 6) : p))
+      .join('')
+    const { modes } = parseCznPocketgamerTier(merged)
+    expect(modes[0].tiers).toEqual(['S', 'A', 'B/C'])
+    expect(modes[0].entries.map((e) => e.sourceName).sort()).toEqual(pg.modes[0].entries.map((e) => e.sourceName).sort())
+    // it does not stand for a third one
+    expect(() => parseCznPocketgamerTier(merged.replace('A Tier', 'S Tier'))).toThrow(/PocketGamer.*"A"/)
+  })
+  it('a lost tier is refused, until it is accepted', () => {
+    const parts = pgPage.split(/(?=<div class="list-entry">)/)
+    const lost = parts.filter((p) => !p.includes('B Tier')).join('')
+    expect(() => parseCznPocketgamerTier(lost)).toThrow(RefusedError)
+    const acceptNote = vi.fn(() => true)
+    expect(parseCznPocketgamerTier(lost, undefined, acceptNote).modes[0].tiers).toEqual(['S', 'A', 'C'])
+    expect(acceptNote).toHaveBeenCalledExactlyOnceWith('no section for tier "b"')
   })
   it('throws when a name is blank or a tier has no list, a dash is an empty tier', () => {
     const blank = pgPage.replace(/(<li>[^<]*(?:<\w+>)*\s*)Olga/, '$1')

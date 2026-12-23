@@ -55,8 +55,15 @@ describe('parseRosterPages', () => {
       const { [field]: value, ...rest } = raw(slug)
       return { ...rest, picture: value }
     })
-    expect(() => parseRosterPages([page(list)])).toThrow(/gacha\.gg: 3 characters without/)
-    expect(parseRosterPages([page(list.slice(1))])).toHaveLength(2)
+    expect(() => parseRosterPages([page(list)])).toThrow(new RegExp(`gacha\\.gg: 3 of 3 characters without ${field}`))
+    // up to half of them: these characters show their other picture
+    const some = parseRosterPages([page([...list, raw('d'), raw('e'), raw('f')])])
+    expect(some.map((c) => c.icon === c.art)).toEqual([true, true, true, false, false, false])
+    expect(() => parseRosterPages([page([...list, raw('d'), raw('e')])])).toThrow(/3 of 5/)
+  })
+  it('does not add up the two fields', () => {
+    const list = [raw('a', { card: null }), raw('b', { card: null }), raw('c', { imageUrl: null }), raw('d', { imageUrl: null })]
+    expect(parseRosterPages([page(list)])).toHaveLength(4)
   })
   it('takes "$undefined" for a missing value', () => {
     const none = '$undefined'
