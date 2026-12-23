@@ -27,13 +27,25 @@ Close Gacha Hub first: the script does nothing while it is running. The folder i
 - `Gacha Hub\user-data`: settings, saved data and pictures, never touched by an update.
 
 The whole `Gacha Hub` folder can be moved, to another disk too; the two folders inside must stay side by side. After a
-move, make a new shortcut to `app\Gacha Hub.exe`.
+move, tell the next update where it is; this also puts the shortcut right:
+
+```bash
+npm run install:local -- --target="D:\Gacha Hub"
+```
+
+- The script stops, and changes nothing, when it finds folders it did not make, a missing `user-data`, or a shortcut
+  "Gacha Hub" to another program. The message says what to do.
+- From a git worktree it installs only with `--target=`: a worktree is deleted later, with everything in it.
+- `git clean -fdx` in the main folder deletes `Gacha Hub` too, settings included: git ignores that folder. Add
+  `-e "Gacha Hub"` to keep it.
 
 Other commands: `npm run build:win` only builds, in `dist/win-unpacked`; `npm run icon` draws `build/icon.ico` again.
 
 ## Where things are kept
 
 - Installed: in `user-data`, as above. The first start copies what earlier versions saved in `%APPDATA%\gacha-hub`, or in
-  `%APPDATA%\app` when that is not there, and leaves those folders as they are.
+  `%APPDATA%\app` when that is not there, and leaves those folders as they are. Settings, data and pictures come from the
+  same folder; only when the copy from `app` to `gacha-hub` had not reached the settings are they taken from `app`. With
+  the earlier version open it asks to close it first.
 - `npm run dev`, or the program outside that layout: `%APPDATA%\gacha-hub`.
 - Your own music: `GachaHub` in the Windows Music folder, or the folder chosen in the settings.

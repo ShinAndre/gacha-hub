@@ -1,6 +1,15 @@
 import { execFile } from 'node:child_process'
-import { cp, mkdir, rename as realRename, rm, stat, writeFile } from 'node:fs/promises'
-import { dirname, join, resolve } from 'node:path'
+import {
+  cp,
+  mkdir,
+  readdir,
+  realpath,
+  rename as realRename,
+  rm,
+  stat,
+  writeFile
+} from 'node:fs/promises'
+import { basename, dirname, isAbsolute, join, resolve } from 'node:path'
 import { promisify } from 'node:util'
 import { INSTALLED } from '../src/main/home'
 
@@ -33,14 +42,53 @@ export async function isRunning(dir: string): Promise<boolean> {
   return count !== '0'
 }
 
+// Windows knows where the desktop is, also when OneDrive has moved it
+const SHORTCUT =
+  "$d=if($env:GH_FOLDER){$env:GH_FOLDER}else{[Environment]::GetFolderPath('Desktop')};" +
+  "if(-not $d){throw 'no desktop folder'};$p=Join-Path $d 'Gacha Hub.lnk';"
+
+const NOTHING_CHANGED = 'Nothing was changed.'
+
+const samePath = async (a: string, b: string): Promise<boolean> => {
+  const [x, y] = await Promise.all([a, b].map((p) => realpath(p).catch(() => resolve(p))))
+  return x.toLowerCase() === y.toLowerCase()
+}
+
+/**
+ * Where the shortcut that is there leads: 'lost' is a Gacha Hub that is not in its place any more. Throws when the
+ * shortcut must not be changed.
+ */
+async function lookAtShortcut(exe: string, folder: string): Promise<'none' | 'ours' | 'lost'> {
+  const found = await powershell(
+    `${SHORTCUT}if(Test-Path -LiteralPath $p){'at '+(New-Object -ComObject WScript.Shell).CreateShortcut($p).TargetPath}`,
+    { GH_FOLDER: folder }
+  )
+  if (!found) return 'none'
+  const path = found.slice(3)
+  if (path && (await samePath(path, exe))) return (await exists(path)) ? 'ours' : 'lost'
+  const dir = path && dirname(path)
+  if (path && basename(path).toLowerCase() === EXE.toLowerCase()) {
+    if (await marked(dir))
+      throw new Error(
+        `The shortcut "Gacha Hub" starts the one installed in ${dirname(dir)}.\n` +
+          `To update that one: npm run install:local -- --target="${dirname(dir)}"\n` +
+          `To install another one, rename or delete the shortcut first. ${NOTHING_CHANGED}`
+      )
+    if (basename(dir).toLowerCase() === 'app' && !(await exists(path))) return 'lost'
+  }
+  throw new Error(
+    `There is already a shortcut "Gacha Hub" to another program${path && ` (${path})`}. ` +
+      `Rename or delete it, then install again. ${NOTHING_CHANGED}`
+  )
+}
+
 /** Creates or updates the shortcut, on the desktop unless a folder is given; returns its path. */
-export function createShortcut(exe: string, folder = ''): Promise<string> {
+export async function createShortcut(exe: string, folder = ''): Promise<string> {
+  await lookAtShortcut(exe, folder)
   return powershell(
-    // Windows knows where the desktop is, also when OneDrive has moved it
-    "$d=if($env:GH_FOLDER){$env:GH_FOLDER}else{[Environment]::GetFolderPath('Desktop')};" +
-      "if(-not $d){throw 'no desktop folder'};$p=Join-Path $d 'Gacha Hub.lnk';" +
+    SHORTCUT +
       '$s=(New-Object -ComObject WScript.Shell).CreateShortcut($p);$s.TargetPath=$env:GH_EXE;' +
-      "$s.WorkingDirectory=$env:GH_WORK;$s.IconLocation=$env:GH_EXE+',0';" +
+      "$s.Arguments='';$s.WorkingDirectory=$env:GH_WORK;$s.IconLocation=$env:GH_EXE+',0';" +
       "$s.Description='Tier lists, characters and music of seven gacha games';$s.Save();$p",
     { GH_EXE: resolve(exe), GH_WORK: dirname(resolve(exe)), GH_FOLDER: folder }
   )
@@ -54,6 +102,17 @@ const exists = (path: string): Promise<boolean> =>
       throw e
     }
   )
+
+/** Made by install(): only such a folder may be replaced or deleted. */
+const marked = (dir: string): Promise<boolean> => exists(join(dir, INSTALLED))
+
+/** The mark goes last, so that what a deletion leaves behind is still known as ours. */
+async function removeOurs(dir: string): Promise<void> {
+  if (!(await exists(dir))) return
+  for (const name of await readdir(dir))
+    if (name !== INSTALLED) await rm(join(dir, name), { recursive: true, force: true })
+  await rm(dir, { recursive: true, force: true })
+}
 
 /** The antivirus holds new files for a moment. */
 async function patiently(task: () => Promise<void>): Promise<void> {
@@ -80,11 +139,75 @@ export interface InstallOptions {
   oldData: string
   isRunning?: (dir: string) => Promise<boolean>
   rename?: (from: string, to: string) => Promise<void>
+  copy?: (from: string, to: string) => Promise<void>
 }
 
-export async function refuseWhileRunning(target: string, running = isRunning): Promise<void> {
+/** `given` is the --target= of the command line; without it, "Gacha Hub" in the folder of the project. */
+export async function chooseTarget(root: string, given?: string): Promise<string> {
+  if (given !== undefined) {
+    if (!isAbsolute(given))
+      throw new Error(`--target= needs a whole path, such as --target="D:\\Gacha Hub"`)
+    return resolve(given)
+  }
+  const git = await stat(join(root, '.git')).catch(() => null)
+  if (git?.isFile())
+    throw new Error(
+      `${root} is a git worktree: the program and its data would be deleted together with it.\n` +
+        'Install from the main folder of the project, or say where with -- --target="..."'
+    )
+  return join(root, 'Gacha Hub')
+}
+
+/** Throws when what is in this folder forbids an installation. Changes nothing. */
+async function checkFolders(target: string): Promise<void> {
+  const [app, fresh, old] = ['app', 'app.new', 'app.old'].map((n) => join(target, n))
+  for (const dir of [app, old, fresh])
+    if ((await exists(dir)) && !(await marked(dir))) {
+      // interrupted between making the folder and marking it
+      if (dir === fresh && (await readdir(dir)).length === 0) continue
+      throw new Error(
+        `${dir} was not made by this installation (it has no ${INSTALLED}): is the target right? ${NOTHING_CHANGED}`
+      )
+    }
+  const data = join(target, 'user-data')
+  if (((await exists(app)) || (await exists(old))) && !(await exists(data)))
+    throw new Error(
+      `The data folder is missing: ${data}\nPut it back beside "app", then install again. To begin again ` +
+        `without the saved data, make an empty folder with that name. ${NOTHING_CHANGED}`
+    )
+}
+
+async function refuseWhileRunning(target: string, running = isRunning): Promise<void> {
   if (await running(join(target, 'app')))
-    throw new Error('Close Gacha Hub first, then install again. Nothing was changed.')
+    throw new Error(`Close Gacha Hub first, then install again. ${NOTHING_CHANGED}`)
+}
+
+export interface CheckOptions {
+  target: string
+  /** the target was given by hand */
+  given: boolean
+  shortcutFolder?: string
+  isRunning?: (dir: string) => Promise<boolean>
+}
+
+/** Before the build, which takes a while: all the reasons not to install. */
+export async function checkInstall({
+  target,
+  given,
+  shortcutFolder,
+  isRunning: running
+}: CheckOptions): Promise<void> {
+  await checkFolders(target)
+  await refuseWhileRunning(target, running)
+  const shortcut = await lookAtShortcut(join(target, 'app', EXE), shortcutFolder ?? '')
+  if (shortcut !== 'lost' || given) return
+  for (const name of ['app', 'app.old', 'user-data'])
+    if (await exists(join(target, name))) return
+  throw new Error(
+    'The shortcut "Gacha Hub" leads to a program that is not there any more. If its folder was moved, say where it ' +
+      'is now: npm run install:local -- --target="..."\n' +
+      `To install a new one in ${target}, delete the shortcut first. ${NOTHING_CHANGED}`
+  )
 }
 
 export async function install({
@@ -92,24 +215,28 @@ export async function install({
   target,
   oldData,
   isRunning: running,
-  rename = realRename
+  rename = realRename,
+  copy = (a, b) => cp(a, b, { recursive: true })
 }: InstallOptions): Promise<void> {
   const [app, fresh, old] = ['app', 'app.new', 'app.old'].map((n) => join(target, n))
+  await checkFolders(target)
   // an update was interrupted between its two steps
   if (!(await exists(app)) && (await exists(old))) await patiently(() => rename(old, app))
   await refuseWhileRunning(target, running)
   if (!(await exists(join(from, EXE))))
     throw new Error(`${join(from, EXE)} is missing: the build did not end well`)
 
-  await rm(fresh, { recursive: true, force: true })
-  await mkdir(target, { recursive: true })
-  await cp(from, fresh, { recursive: true, errorOnExist: true, force: false })
+  await removeOurs(fresh)
+  await mkdir(fresh, { recursive: true })
   await writeFile(join(fresh, INSTALLED), JSON.stringify({ oldData }, null, 2))
+  await copy(from, fresh)
 
-  await rm(old, { recursive: true, force: true })
-  // it may have been started during the copy
+  await removeOurs(old)
+  // it may have been started, or the folders changed, during the copy
+  await checkFolders(target)
   await refuseWhileRunning(target, running)
   const update = await exists(app)
+  if (!update) await mkdir(join(target, 'user-data'), { recursive: true })
   // Windows refuses while a file inside is in use
   if (update) await patiently(() => rename(app, old))
   try {
@@ -118,8 +245,7 @@ export async function install({
     if (update) await patiently(() => rename(old, app))
     throw e
   }
-  await mkdir(join(target, 'user-data'), { recursive: true })
-  await rm(old, { recursive: true, force: true }).catch(() =>
+  await removeOurs(old).catch(() =>
     console.warn(`${old} could not be deleted; the next update tries again`)
   )
 }

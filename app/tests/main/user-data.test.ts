@@ -16,7 +16,8 @@ import { firstTheme } from '../../src/main/first-theme'
 import { DEFAULT_SETTINGS, loadSettings, updateSettings, waitingForOldSettings } from '../../src/main/settings'
 import { resolveImage, toImgUrl } from '../../src/main/images'
 import { createHandlers } from '../../src/main/ipc'
-import { bringOldData, setOldFolders, stopBringing } from '../../src/main/user-data'
+import { askToCloseOldApp } from '../../src/main/old-app'
+import { bringOldData, oldAppOpen, setOldFolders, stopBringing } from '../../src/main/user-data'
 
 let base: string
 let user: string
@@ -265,6 +266,101 @@ describe('data beside the program', () => {
     await stopBringing(beside)
     expect(await readdir(join(beside, 'images'))).toEqual([nameOf(1)])
   })
+
+  const clear = (): Promise<void> =>
+    createHandlers({ userData: beside, getWindow: () => null, providers: [] }, async () => {}).clearCache()
+
+  it('settings and data come from the same folder, also when the newest has no settings', async () => {
+    await oldApp()
+    await put('gacha-hub/data/bd2.characters.json', '{"newest":1}')
+    await put('gacha-hub/old-data-copied', '')
+    setOldFolders(beside, [user, old])
+    await bringOldData(beside)
+    expect(await loadSettings(join(beside, 'settings.json'))).toEqual(DEFAULT_SETTINGS)
+    expect(await readdir(join(beside, 'data'))).toEqual(['bd2.characters.json'])
+  })
+
+  it('a folder that was still copying its settings gives the ones it was copying', async () => {
+    await oldApp()
+    await put('gacha-hub/data/bd2.characters.json', '{"newest":1}')
+    setOldFolders(beside, [user, old])
+    await bringOldData(beside)
+    expect(await loadSettings(join(beside, 'settings.json'))).toEqual(settings)
+    expect(await readdir(join(beside, 'data'))).toEqual(['bd2.characters.json'])
+  })
+
+  it('after "Clear cache" with settings in use, only they are copied later', async () => {
+    await oldApp()
+    await lock('app/settings.json')
+    setOldFolders(beside, [old])
+    await bringOldData(beside)
+    await clear()
+    await Promise.all(locks.splice(0).map((l) => l.close()))
+    await bringOldData(beside)
+    await vi.waitFor(() => stat(join(beside, 'old-data-copied')), 10_000)
+    expect(await loadSettings(join(beside, 'settings.json'))).toEqual(settings)
+    expect((await list(beside)).filter((f) => /characters|webp/.test(f))).toEqual([])
+  }, 20_000)
+
+  it('"Clear cache" before the copy has begun, or as it begins, is respected', async () => {
+    await oldApp()
+    setOldFolders(beside, [old])
+    await clear()
+    await bringOldData(beside)
+    await vi.waitFor(() => stat(join(beside, 'old-data-copied')), 10_000)
+    expect(await loadSettings(join(beside, 'settings.json'))).toEqual(settings)
+    expect((await list(beside)).filter((f) => /characters|webp/.test(f))).toEqual([])
+    const other = join(base, 'other')
+    await mkdir(other)
+    setOldFolders(other, [old])
+    const copying = bringOldData(other)
+    await stopBringing(other)
+    await Promise.all(['data', 'images'].map((d) => rm(join(other, d), { recursive: true, force: true })))
+    await copying
+    await new Promise((r) => setTimeout(r, 100))
+    expect((await list(other)).filter((f) => /characters|webp/.test(f))).toEqual([])
+  })
+
+  it('"Clear cache" leaves no note where there is nothing to copy', async () => {
+    await clear()
+    expect(await readdir(beside)).toEqual([])
+  })
+
+  it.runIf(process.platform === 'win32')(
+    'the earlier version still open is noticed, until its settings are copied',
+    async () => {
+      await oldApp()
+      setOldFolders(beside, [user, old])
+      expect(await oldAppOpen(beside)).toBe(false)
+      // left behind by a crash
+      await put('app/lockfile', '')
+      expect(await oldAppOpen(beside)).toBe(false)
+      await lock('app/lockfile')
+      expect(await oldAppOpen(beside)).toBe(true)
+      await put('user-data/settings.json', '{}')
+      expect(await oldAppOpen(beside)).toBe(false)
+    }
+  )
+
+  it.runIf(process.platform === 'win32')(
+    'asks to close it, again until it is closed or the user gives up',
+    async () => {
+      await oldApp()
+      setOldFolders(beside, [old])
+      await put('app/lockfile', '')
+      await lock('app/lockfile')
+      const quit = vi.fn(async () => false)
+      expect(await askToCloseOldApp(beside, quit)).toBe(false)
+      expect(quit).toHaveBeenCalledOnce()
+      let asked = 0
+      const again = async (): Promise<boolean> => {
+        if (++asked === 2) await Promise.all(locks.splice(0).map((l) => l.close()))
+        return true
+      }
+      expect(await askToCloseOldApp(beside, again)).toBe(true)
+      expect(asked).toBe(2)
+    }
+  )
 
   const here = join(__dirname, '../../node_modules')
   it.runIf(parse(here).root !== parse(tmpdir()).root)(
