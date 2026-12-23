@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { Build, Character, Code, GameId, Showcase, SourceState, TierList } from '../../shared/types'
-import { mergeCodes, type CodeReport } from '../../shared/codes'
+import { mergeCodes, type DatedReport } from '../../shared/codes'
 import { GAME_DATA } from '../../shared/game-data'
 import { KNOWN_SOURCES } from '../../shared/sources'
+import { normalizeName } from '../../shared/names'
 import { resolveTier } from '../../shared/tiers'
 import { applySource, useStore } from './store'
 
@@ -43,7 +44,7 @@ export function useGameData(game: GameId): GameData {
 
     const reports = states
       .filter((s) => s.kind === 'codes' && data[s.providerId])
-      .map((s) => data[s.providerId] as CodeReport)
+      .map((s): DatedReport => ({ ...(data[s.providerId] as DatedReport), fetchedAt: s.fetchedAt }))
 
     return {
       characters,
@@ -54,6 +55,24 @@ export function useGameData(game: GameId): GameData {
       sources: states
     }
   }, [sources, data, game, disabled, manual, showcase])
+}
+
+/** When something was last downloaded, and how many sources could not be, over all the games. */
+export function useLastUpdate(): { at: string | undefined; behind: number } {
+  const { sources, settings } = useStore()
+  const live = Object.values(sources).filter((s) => !settings?.disabledProviders.includes(s.providerId))
+  const at = live.flatMap((s) => s.fetchedAt ?? []).sort().at(-1)
+  return { at, behind: live.filter((s) => s.state !== 'fresh' && s.error).length }
+}
+
+/** Characters with the text in their name or in one of their other names. A blank text finds them all. */
+export function useSearch(characters: Character[], text: string): Character[] {
+  return useMemo(() => {
+    if (!text.trim()) return characters
+    const wanted = normalizeName(text)
+    if (!wanted) return []
+    return characters.filter((c) => [c.name, ...(c.aliases ?? [])].some((n) => normalizeName(n).includes(wanted)))
+  }, [characters, text])
 }
 
 export function useShowcase(game: GameId): { showcase: Showcase | null; state: SourceState | null } {

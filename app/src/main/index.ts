@@ -1,9 +1,10 @@
-import { app, shell, BrowserWindow, ipcMain, protocol, screen, session } from 'electron'
+import { app, dialog, shell, BrowserWindow, ipcMain, protocol, screen, session } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { THEME_BACKGROUND } from '../shared/theme-background'
 import { createBackend } from './backend'
 import { firstTheme } from './first-theme'
+import { keepDataBeside } from './home'
 import { registerImageProtocol } from './images'
 import { registerHub } from './hub'
 import { registerMusicProtocol } from './music'
@@ -104,7 +105,12 @@ const start = (): void => {
   void backend.start()
 }
 
-if (onlyInstance(app, () => mainWin)) app.whenReady().then(start)
+// First of all: the lock of the single instance is kept in the data folder too.
+const problem = keepDataBeside(app)
+if (problem) {
+  dialog.showErrorBox('Gacha Hub cannot start', problem)
+  app.exit(1)
+} else if (onlyInstance(app, () => mainWin)) app.whenReady().then(start)
 
 // Settings changed just before closing are still written.
 app.on(

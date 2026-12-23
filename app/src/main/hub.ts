@@ -2,19 +2,23 @@ import type { IpcMain } from 'electron'
 import type { Handlers } from './ipc'
 
 /** What the page may call. The type keeps the list complete. */
-const CHANNELS: Record<Exclude<keyof Handlers, 'startupRefresh'>, true> = {
+const CHANNELS: Record<Exclude<keyof Handlers, 'startupRefresh' | 'refreshIfOld'>, true> = {
   getSettings: true,
   getSettingsFile: true,
+  getWaitingForOldSettings: true,
   setSettings: true,
   setOwned: true,
   setSource: true,
   getImageProgress: true,
   getSources: true,
   getSourcesNotLoaded: true,
+  getRefreshing: true,
   refreshAll: true,
   getBuild: true,
   linkAccount: true,
   openExternal: true,
+  getCacheDir: true,
+  openCacheDir: true,
   clearCache: true,
   listTracks: true,
   checkVideo: true,

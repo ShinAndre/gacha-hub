@@ -13,10 +13,16 @@ export interface StoreState {
   saveFailed: boolean
   /** path of the settings file, once it could not be read a few times */
   unreadableSettings: string | null
+  /** defaults are shown: another program holds the settings of the earlier version */
+  oldSettingsInUse: boolean
   /** the code behind the page could not be loaded a few times */
   notLoaded: boolean
   /** only the code of the sources could not: the saved copies are there */
   sourcesNotLoaded: boolean
+  /** a refresh is running, whoever asked for it */
+  refreshing: boolean
+  /** the last one asked for here could not start */
+  refreshFailed: boolean
   /** "Clear cache" is at work */
   clearing: boolean
   /** how the last "Clear cache" went wrong */
@@ -30,8 +36,11 @@ let state: StoreState = {
   previewTheme: null,
   saveFailed: false,
   unreadableSettings: null,
+  oldSettingsInUse: false,
   notLoaded: false,
   sourcesNotLoaded: false,
+  refreshing: false,
+  refreshFailed: false,
   clearing: false,
   clearFailed: 'no'
 }
@@ -82,16 +91,26 @@ export function initStore(): () => void {
     live.add(s.providerId)
     applySource(s, data)
   })
-  let told = false
-  const offNotLoaded = window.hub.onSourcesNotLoaded((sourcesNotLoaded) => {
-    told = true
+  /** A value main tells the changes of; what it is now, unless a change arrives first. */
+  const follow = <T>(on: (cb: (value: T) => void) => () => void, get: () => Promise<T>, apply: (value: T) => void): (() => void) => {
+    let told = false
+    const stop = on((value) => {
+      told = true
+      apply(value)
+    })
+    void get().then(
+      (value) => {
+        if (!stopped && !told) apply(value)
+      },
+      () => undefined // nothing was loaded: readSettings says so
+    )
+    return stop
+  }
+  const offNotLoaded = follow(window.hub.onSourcesNotLoaded, window.hub.getSourcesNotLoaded, (sourcesNotLoaded) =>
     set({ ...state, sourcesNotLoaded })
-  })
-  void window.hub.getSourcesNotLoaded().then(
-    (sourcesNotLoaded) => {
-      if (!stopped && !told) set({ ...state, sourcesNotLoaded })
-    },
-    () => undefined // nothing was loaded: readSettings says so
+  )
+  const offRefreshing = follow(window.hub.onRefreshing, window.hub.getRefreshing, (refreshing) =>
+    set({ ...state, refreshing })
   )
   // Replay what main already emitted before we subscribed. An event received meanwhile is never older than it.
   void window.hub.getSources().then(
@@ -105,8 +124,12 @@ export function initStore(): () => void {
   const readSettings = async (attempt = 1): Promise<void> => {
     if (stopped) return
     try {
+      // asked before: settings that are freed in between are the real ones
+      const oldSettingsInUse = await window.hub.getWaitingForOldSettings()
+      if (oldSettingsInUse) setTimeout(() => void readSettings(), SETTINGS_RETRY)
+      if (oldSettingsInUse && state.oldSettingsInUse) return
       const settings = await window.hub.getSettings()
-      set({ ...state, settings, unreadableSettings: null, notLoaded: false })
+      set({ ...state, settings, oldSettingsInUse, unreadableSettings: null, notLoaded: false })
     } catch (e) {
       setTimeout(() => void readSettings(attempt + 1), SETTINGS_RETRY)
       if (attempt === 1) console.error('settings not read', e)
@@ -121,6 +144,7 @@ export function initStore(): () => void {
     stopped = true
     off()
     offNotLoaded()
+    offRefreshing()
   }
 }
 
@@ -135,6 +159,15 @@ async function save(change: () => Promise<Settings>): Promise<boolean> {
     set({ ...state, saveFailed: true })
     return false
   }
+}
+
+/** Downloads everything again. Fails only when it cannot start. */
+export async function updateAll(): Promise<void> {
+  set({ ...state, refreshFailed: false })
+  await window.hub.refreshAll().catch((e) => {
+    console.error('update not started', e)
+    set({ ...state, refreshFailed: true })
+  })
 }
 
 export async function clearCache(): Promise<void> {

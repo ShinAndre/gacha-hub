@@ -69,11 +69,13 @@ export function guardSession(session: Session, getWindow: () => BrowserWindow | 
   session.webRequest.onBeforeSendHeaders({ urls: [`${EMBED}*`] }, (details, callback) =>
     callback({ requestHeaders: identifyApp(details.requestHeaders) })
   )
+  const allowed = (permission: string, requestingUrl: string | undefined): boolean =>
+    allowPermission(permission, requestingUrl, getWindow()?.webContents.getURL() ?? '')
   session.setPermissionRequestHandler((_wc, permission, callback, details) =>
-    callback(
-      allowPermission(permission, details.requestingUrl, getWindow()?.webContents.getURL() ?? '')
-    )
+    callback(allowed(permission, details.requestingUrl))
   )
+  // Without it a page that only asks whether it may gets yes. A frame of another site comes without its address.
+  session.setPermissionCheckHandler((_wc, permission, _origin, details) => allowed(permission, details.requestingUrl))
 }
 
 export function guardWindow(win: BrowserWindow, openExternal: (url: string) => void): void {

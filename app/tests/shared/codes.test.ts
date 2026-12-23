@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { mergeCodes, type CodeReport } from '../../src/shared/codes'
+import { mergeCodes, type DatedReport as CodeReport } from '../../src/shared/codes'
 
 const NOW = '2026-12-15T10:00:00.000Z'
 const hoyo = (active: { code: string; rewards: string }[], expired: string[] = []): CodeReport => ({
   source: 'hoyo-codes',
   active,
-  expired
+  expired,
+  fetchedAt: NOW
 })
 const pg = (active: { code: string; rewards: string }[], expired: string[] = []): CodeReport => ({
   source: 'PocketGamer',
@@ -45,6 +46,19 @@ describe('mergeCodes', () => {
       NOW
     )
     expect(r.map((c) => c.code)).toEqual(['A', 'U'])
+  })
+  it('a code was seen when the newest source that lists it as active was read, not now', () => {
+    const at = (r: CodeReport, fetchedAt: string): CodeReport => ({ ...r, fetchedAt })
+    const [older, old] = ['2026-12-10T10:00:00.000Z', '2026-12-12T10:00:00.000Z']
+    const code = [{ code: 'A', rewards: '' }]
+    const seen = (reports: CodeReport[]): (string | undefined)[] => mergeCodes(reports, NOW).map((c) => c.lastSeen)
+    expect(seen([at(hoyo(code), old), at(pg(code), older)])).toEqual([old])
+    expect(seen([at(hoyo(code), older), at(pg([], ['A']), old)])).toEqual([older])
+  })
+  it('without a date of its own a source is as old as its copy', () => {
+    const copy = { ...hoyo([{ code: 'A', rewards: '' }]), fetchedAt: '2026-11-01T10:00:00.000Z' }
+    expect(mergeCodes([copy], NOW)).toEqual([])
+    expect(mergeCodes([{ ...copy, sourceUpdated: '2026-12-10' }], NOW)).toHaveLength(1)
   })
   it('no reports: empty', () => expect(mergeCodes([], NOW)).toEqual([]))
   it('retired source adds no active codes but can demote', () => {

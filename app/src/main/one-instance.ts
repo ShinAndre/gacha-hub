@@ -24,9 +24,7 @@ export function onlyInstance(
     } else if (closing && !again) {
       // the last settings are being written
       again = true
-      // the portable program runs from a temporary folder that is deleted when it ends
-      const execPath = process.env['PORTABLE_EXECUTABLE_FILE']
-      app.relaunch(execPath ? { execPath } : undefined)
+      app.relaunch()
     }
   })
   return true

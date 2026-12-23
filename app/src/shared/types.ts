@@ -1,8 +1,8 @@
 export type GameId = 'hsr' | 'zzz' | 'ak' | 'ef' | 'bd2' | 'sp' | 'czn'
 export type SourceKind = 'characters' | 'tier' | 'build' | 'codes' | 'account'
 
-/** `not-found`: the page is not there; `layout`: it is there but cannot be read any more. */
-export type SourceErrorCode = 'not-found' | 'layout' | 'disabled' | 'unreachable'
+/** `not-found`: the page is not there; `refused`: 403; `layout`: it is there but cannot be read any more. */
+export type SourceErrorCode = 'not-found' | 'refused' | 'layout' | 'disabled' | 'unreachable'
 
 export interface SourceState {
   providerId: string
@@ -93,7 +93,8 @@ export interface Code {
   status: 'active' | 'uncertain'
   seenActiveIn: string[]
   seenExpiredIn: string[]
-  lastSeen: string
+  /** when the newest source that lists it as active was read */
+  lastSeen?: string
 }
 
 export interface Stat {

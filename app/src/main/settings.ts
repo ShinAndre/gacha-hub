@@ -161,6 +161,14 @@ export async function loadSettings(file: string): Promise<Settings> {
   }
 }
 
+/** Whether loadSettings gives defaults only because another program holds the settings of the earlier version. */
+export function waitingForOldSettings(file: string): Promise<boolean> {
+  return readSettings(file).then(
+    () => false,
+    (e) => e instanceof OldSettingsInUse
+  )
+}
+
 function fromRaw(raw: unknown): Settings {
   const out = defaults()
   if (!isRecord(raw)) return out
@@ -216,8 +224,9 @@ export async function settingsSettled(): Promise<void> {
   } while (seen !== mainQueue.last)
 }
 
+/** Synced: the owned characters exist nowhere else. */
 export function saveSettings(file: string, s: Settings): Promise<void> {
-  return enqueueSettings(() => writeFileAtomic(file, JSON.stringify(s, null, 2)))
+  return enqueueSettings(() => writeFileAtomic(file, JSON.stringify(s, null, 2), true))
 }
 
 /** `over` on top of `base`; a key that is present but undefined changes nothing. */

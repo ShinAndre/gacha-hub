@@ -38,7 +38,8 @@ export function AccountView({
     setBusy(true)
     try {
       const r = await window.hub.linkAccount(game, v)
-      applySource(r.state, r.data)
+      // The error is about the UID just typed: the showcase on the page is still the one it was.
+      if (r.data || !showcase) applySource(r.state, r.data)
       if (r.state.state === 'fresh') dirty.current = false
       // also a fresh showcase has one, when it could not be saved
       if (r.state.error) setError(r.state.error)
@@ -73,7 +74,7 @@ export function AccountView({
       ) : (
         <>
           <p>
-            {showcase.nickname}, level {showcase.level}
+            {showcase.nickname} (UID {showcase.uid}), level {showcase.level}
           </p>
           <ul className="showcase-grid">
             {showcase.characters.map((c) => (

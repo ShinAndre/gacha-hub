@@ -3,7 +3,14 @@ import type { BrowserWindow } from 'electron'
 import { GAMES } from '../shared/games'
 import { KNOWN_SOURCES } from '../shared/sources'
 import type { Build, Character, GameId, Showcase, SourceErrorCode, SourceKind, SourceState } from '../shared/types'
-import { enqueueSettings, loadSettings, updateSettings, type Settings, type SettingsPatch } from './settings'
+import {
+  enqueueSettings,
+  loadSettings,
+  updateSettings,
+  waitingForOldSettings,
+  type Settings,
+  type SettingsPatch
+} from './settings'
 import { ensureGameFolders, listLocalTracks } from './music'
 import type { LocalTrack, VideoAnswer } from '../shared/music'
 import { isDiskStuck } from '../shared/disk'
@@ -25,6 +32,7 @@ import { mihomoUrl, mergeOwned, parseMihomo } from './providers/hsr/account-miho
 import { pendingDeletion, removeFolder } from './files'
 import { moveOldCache, readCache, writeCache } from './cache'
 import { characterImageUrls, forgetImageFailures, prefetchImages, type FetchBuf } from './images'
+import { stopBringing } from './user-data'
 
 export async function openExternalChecked(
   url: string,
@@ -67,21 +75,13 @@ export const SAVED_SOURCES: SavedSource[] = GAMES.flatMap(({ id: game }) =>
 /** Failed attempts at loading the providers before the page is told. */
 const LOAD_ATTEMPTS = 3
 
-type Result<T> = { state: SourceState; data: T | null }
+/** The app often stays open for the music: a refresh older than this is repeated, sooner when no source answered. */
+const OLD_REFRESH = 6 * 3_600_000
+const OLD_FAILED_REFRESH = 30 * 60_000
+/** How often the age is looked at; it also is when the window is used again. */
+const AGE_CHECK = 10 * 60_000
 
-// Stub: replaced by Task 10 (account).
-export function stubResult<T>(game: GameId, suffix: 'account'): Result<T> {
-  return {
-    state: {
-      providerId: `${game}.${suffix}`,
-      kind: suffix,
-      label: 'Unavailable',
-      state: 'error',
-      error: 'not implemented'
-    },
-    data: null
-  }
-}
+type Result<T> = { state: SourceState; data: T | null }
 
 export interface IpcDeps {
   userData: string
@@ -114,8 +114,14 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
   const imagesDir = join(deps.userData, 'images')
   const snapshot = new Map<string, { state: SourceState; data: unknown }>()
   let inflight: Promise<void> | null = null
-  /** refresh due after "Clear cache" */
-  let refill: Promise<void> | null = null
+  /** the refresh that follows the running one */
+  let next: Promise<void> | null = null
+  let lastRefresh: { at: number; answered: boolean } | null = null
+  /** goes up when a source is switched on or off */
+  let sourcesVersion = 0
+  let startedWith = 0
+  /** goes up when an account is linked by hand */
+  let links = 0
   /**
    * Image downloads with one progress count: every game adds a batch. It goes on until a refresh finds no
    * batch running, or "Clear cache" starts another.
@@ -130,11 +136,12 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
   const buildAttempted = new Set<string>() // characterIds done this launch (success or non-network failure)
   const buildInflight = new Map<string, Promise<Result<Build>>>()
   const putCache = deps.writeCache ?? writeCache
-  const emitImages = (): void =>
+  const send = (channel: string, ...values: unknown[]): void =>
     safeEmit(() => {
       const w = deps.getWindow()
-      if (w && !w.isDestroyed()) w.webContents.send('hub:images', imageProgress)
+      if (w && !w.isDestroyed()) w.webContents.send(channel, ...values)
     })
+  const emitImages = (): void => send('hub:images', imageProgress)
   // Background prefetch after the characters of a game arrive; never blocks or throws. http.ts keeps to one
   // request at a time per host, also when games share one.
   // Only what is being downloaded is left out: a finished game may have failed images to try again.
@@ -159,13 +166,18 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
       .catch((e) => console.error('image prefetch failed', e))
       .finally(() => mine.running.delete(batch))
   }
-  /** Keeps the state of a source for later and sends it to the page. */
+  /**
+   * Keeps the state of a source for later and sends it to the page. One that has nothing to give any more, not even a
+   * copy on disk, leaves what it had shown, with its date.
+   */
   const publish = (state: SourceState, data: unknown): void => {
-    snapshot.set(state.providerId, { state, data })
-    safeEmit(() => {
-      const w = deps.getWindow()
-      if (w && !w.isDestroyed()) w.webContents.send('hub:source', state, data)
-    })
+    const before = snapshot.get(state.providerId)
+    const shown =
+      data === null && before && before.data !== null
+        ? { state: { ...state, state: 'saved' as const, fetchedAt: before.state.fetchedAt }, data: before.data }
+        : { state, data }
+    snapshot.set(state.providerId, shown)
+    send('hub:source', shown.state, shown.data)
   }
   // Loaded when needed and not at the top: the parsers are the heaviest code of the app.
   const loadProviders =
@@ -176,10 +188,13 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
   const tellNotLoaded = (value: boolean): void => {
     if (value === sourcesNotLoaded) return
     sourcesNotLoaded = value
-    safeEmit(() => {
-      const w = deps.getWindow()
-      if (w && !w.isDestroyed()) w.webContents.send('hub:sourcesNotLoaded', value)
-    })
+    send('hub:sourcesNotLoaded', value)
+  }
+  let refreshing = false
+  const tellRefreshing = (value: boolean): void => {
+    if (value === refreshing) return
+    refreshing = value
+    send('hub:refreshing', value)
   }
   const getProviders = async (): Promise<Provider<unknown>[]> => {
     try {
@@ -211,8 +226,21 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
     (await enqueueSettings(() => loadSettings(settingsFile))).music.dir
   const defaultMusicDir = deps.defaultMusicDir ?? join(deps.userData, 'music')
   const getMusicDir = async (): Promise<string> => (await getPickedDir()) || defaultMusicDir
-  const refresh = (): Promise<void> => {
-    if (inflight) return inflight
+  /** Another refresh as soon as the running one, if any, has ended. */
+  const refreshAfter = (): Promise<void> =>
+    (next ??= (inflight ?? Promise.resolve())
+      .catch(() => undefined)
+      .then(() => {
+        const run = refresh()
+        next = null
+        return run
+      }))
+  /** Joins the running refresh, unless it began with other sources switched on. */
+  const refresh = (withAccount = true): Promise<void> => {
+    if (inflight) return startedWith === sourcesVersion ? inflight : refreshAfter()
+    startedWith = sourcesVersion
+    let answered = false
+    buildAttempted.clear()
     forgetImageFailures()
     if (round.running.size === 0) round = newRound()
     inflight = (async () => {
@@ -225,21 +253,36 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
         (deps.providers ?? SAVED_SOURCES).filter(enabled)
       ).finally(() => (showing = null))
       const providers = (await getProviders()).filter(enabled)
+      tellRefreshing(true)
+      const account = withAccount ? relinkAccount(s) : undefined
       await refreshAll(games, s.lastGame, providers, cacheDir, (state, data) => {
+        if (state.state === 'fresh') answered = true
         if (state.kind === 'characters' && state.state !== 'error' && Array.isArray(data))
           startPrefetch(data as Character[])
         publish(state, data)
       })
+      await account
     })().finally(() => {
       inflight = null
+      lastRefresh = { at: Date.now(), answered }
+      if (!next) tellRefreshing(false)
     })
     return inflight
+  }
+  /** Keeps an app that stays open up to date. Does nothing before the first refresh or while one runs. */
+  const refreshIfOld = async (): Promise<void> => {
+    if (!lastRefresh || inflight || next) return
+    const age = Date.now() - lastRefresh.at
+    // negative after the clock was put back
+    if (age >= 0 && age < (lastRefresh.answered ? OLD_REFRESH : OLD_FAILED_REFRESH)) return
+    await refresh().catch((e) => console.error('refresh not possible, trying again later', e))
   }
   /** Goes on until the settings can be read and the providers loaded: a refresh fails only for them. */
   const startupRefresh = async (): Promise<void> => {
     for (let first = true; ; first = false) {
       try {
-        return await refresh()
+        // the page itself asks for the account when its game is open
+        return await refresh(false)
       } catch (e) {
         if (first) console.error('refresh not possible yet, trying again', e)
         await new Promise((done) => setTimeout(done, deps.settingsRetry ?? 2000))
@@ -248,14 +291,7 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
   }
   /** Downloads again what was cleared; a refresh already running may have written part of it before. */
   const refillCache = (): void => {
-    refill ??= (inflight ?? Promise.resolve())
-      .catch(() => undefined)
-      .then(() => {
-        const run = refresh()
-        refill = null
-        return run
-      })
-      .catch((e) => console.error('refresh after clearing the cache failed', e))
+    void refreshAfter().catch((e) => console.error('refresh after clearing the cache failed', e))
   }
   /** Null when the settings cannot be read right now. */
   const isDisabled = (providerId: string): Promise<boolean | null> =>
@@ -266,8 +302,83 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
         return null
       }
     )
+  /** `unlessStale` runs once the showcase has arrived, before anything is saved: it throws when it is not wanted any more. */
+  const linkAccount = async (game: GameId, uid: string, unlessStale = (): void => {}): Promise<Result<Showcase>> => {
+    const providerId = `${game}.account`
+    const fail = (error: string, data: Showcase | null = null): Result<Showcase> => ({
+      state: { providerId, kind: 'account', label: 'Mihomo', state: 'error', error },
+      data
+    })
+    if (!GAMES.some((g) => g.id === game)) return fail('Unknown game.')
+    if (game !== 'hsr') return fail('Account linking is not available for this game.')
+    const disabled = await isDisabled(providerId)
+    if (disabled === null) return fail(SETTINGS_UNREADABLE)
+    if (disabled) return fail('Source disabled in Settings')
+    if (typeof uid !== 'string' || !/^\d{9,10}$/.test(uid))
+      return fail('Invalid UID: it must have 9 or 10 digits.')
+    const url = mihomoUrl(uid)
+    let message =
+      'Could not read the showcase: check the UID, that the showcase is public in the game and that Mihomo is reachable.'
+    let showcase: Showcase
+    try {
+      showcase = parseMihomo(await getJson<unknown>(url), uid)
+      if (showcase.characters.length === 0) {
+        message =
+          'Empty or private showcase: add characters to the in-game profile showcase and try again'
+        throw new Error('showcase has no characters')
+      }
+    } catch (e) {
+      console.error('account linking failed', e)
+      // Failed lookup: settings and cache stay untouched; hand back the cache for this uid if any.
+      const cached = await readCache(cacheDir, providerId, ShowcaseSchema)
+      if (cached && cached.data.uid === uid)
+        return {
+          state: {
+            providerId,
+            kind: 'account',
+            label: 'Mihomo',
+            state: 'saved',
+            fetchedAt: cached.fetchedAt,
+            error: message,
+            errorCode: sourceErrorCode(e)
+          },
+          data: cached.data
+        }
+      return fail(message)
+    }
+    unlessStale()
+    const fetchedAt = new Date().toISOString()
+    const state: SourceState = { providerId, kind: 'account', label: 'Mihomo', state: 'fresh', fetchedAt }
+    try {
+      // Cache first, settings last: a failed write leaves uid and owned unchanged.
+      await putCache(cacheDir, { providerId, sourceUrl: url, fetchedAt, data: showcase })
+      await updateSettings(settingsFile, (cur) => ({
+        uid: { [game]: uid },
+        owned: { [game]: mergeOwned(cur.owned[game] ?? [], showcase) }
+      }))
+    } catch (e) {
+      console.error('showcase not saved', e)
+      state.error = 'The showcase was read but could not be saved: link the account again later.'
+    }
+    return { state, data: showcase }
+  }
+  /** Downloads the showcase of the linked account again. One linked by hand meanwhile wins. */
+  const relinkAccount = async (s: Settings): Promise<void> => {
+    const uid = s.uid.hsr
+    if (!uid || s.disabledProviders.includes('hsr.account')) return
+    const mine = links
+    try {
+      const r = await linkAccount('hsr', uid, () => {
+        if (links !== mine) throw new Error('another account was linked meanwhile')
+      })
+      if (r.data && links === mine) publish(r.state, r.data)
+    } catch (e) {
+      console.error('linked account not updated', e)
+    }
+  }
   let clearing: Promise<void> | null = null
   const clearCache = async (): Promise<void> => {
+    await stopBringing(deps.userData)
     const removed = await Promise.allSettled([
       videos.clearing(() => removeFolder(cacheDir)),
       removeFolder(imagesDir)
@@ -284,6 +395,15 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
     else void Promise.allSettled(pending).then(refillCache)
     const reasons = removed.flatMap((r) => (r.status === 'rejected' ? [r.reason as unknown] : []))
     if (reasons.length > 0) throw reasons.find((e) => isDiskStuck(e)) ?? reasons[0]
+  }
+  const openFolder = async (dir: string): Promise<void> => {
+    const error = await deps.openPath?.(dir)
+    if (error) throw new Error(error)
+  }
+  /** After a change of the sources that are switched on. */
+  const sourcesChanged = (saved: Settings): Settings => {
+    sourcesVersion++
+    return saved
   }
   const SETTINGS_UNREADABLE = 'The settings could not be read. Try again shortly.'
   return {
@@ -302,14 +422,20 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
     openMusicDir: async (): Promise<void> => {
       const dir = await getMusicDir()
       await ensureGameFolders(dir)
-      const error = await deps.openPath?.(dir)
-      if (error) throw new Error(error)
+      await openFolder(dir)
     },
+    /** folder of `data` and `images` */
+    getCacheDir: async (): Promise<string> => deps.userData,
+    openCacheDir: (): Promise<void> => openFolder(deps.userData),
     getImageProgress: async (): Promise<{ done: number; total: number } | null> => imageProgress,
     /** the page is told of changes with hub:sourcesNotLoaded */
     getSourcesNotLoaded: async (): Promise<boolean> => sourcesNotLoaded,
+    /** the page is told of changes with hub:refreshing */
+    getRefreshing: async (): Promise<boolean> => refreshing,
     getSources: async (): Promise<{ state: SourceState; data: unknown }[]> => [...snapshot.values()],
     getSettings: (): Promise<Settings> => loadSettings(settingsFile),
+    /** getSettings gives defaults for now */
+    getWaitingForOldSettings: (): Promise<boolean> => waitingForOldSettings(settingsFile),
     /** for the message shown when they cannot be read */
     getSettingsFile: async (): Promise<string> => settingsFile,
     setSettings: async (patch: SettingsPatch): Promise<Settings> => {
@@ -317,6 +443,7 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
       if (patch?.music && 'dir' in patch.music) throw new Error('the music folder is chosen in the dialog')
       const saved = await updateSettings(settingsFile, patch)
       if (patch.theme) deps.onTheme?.(saved.theme)
+      if (patch.disabledProviders) sourcesChanged(saved)
       return saved
     },
     /** One character at a time, on the list as it is when saving: account linking may be adding others. */
@@ -330,9 +457,10 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
       updateSettings(settingsFile, (cur) => {
         const others = cur.disabledProviders.filter((id) => id !== providerId)
         return { disabledProviders: on ? others : [...others, providerId] }
-      }),
-    refreshAll: refresh,
+      }).then(sourcesChanged),
+    refreshAll: (): Promise<void> => refresh(),
     startupRefresh,
+    refreshIfOld,
     getBuild: async (game: GameId, characterId: string): Promise<Result<Build>> => {
       const providerId = `${game}.build.${characterId}`
       const fail = (error: string, errorCode?: SourceErrorCode): Result<Build> => ({
@@ -352,7 +480,7 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
         const readIndex = async (): Promise<Record<string, string> | undefined> =>
           (await readCache(cacheDir, 'hsr.buildindex.game8', BuildIndexSchema))?.data
         let [chars, index] = [await readChars(), await readIndex()]
-        const arriving = refill ?? inflight
+        const arriving = next ?? inflight
         if ((!chars || !index) && arriving) {
           await arriving.catch(() => undefined)
           ;[chars, index] = [await readChars(), await readIndex()]
@@ -410,62 +538,9 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
       buildInflight.set(characterId, run)
       return run
     },
-    linkAccount: async (game: GameId, uid: string): Promise<Result<Showcase>> => {
-      const providerId = `${game}.account`
-      const fail = (error: string, data: Showcase | null = null): Result<Showcase> => ({
-        state: { providerId, kind: 'account', label: 'Mihomo', state: 'error', error },
-        data
-      })
-      if (!GAMES.some((g) => g.id === game)) return fail('Unknown game.')
-      if (game !== 'hsr') return fail('Account linking is not available for this game.')
-      const disabled = await isDisabled(providerId)
-      if (disabled === null) return fail(SETTINGS_UNREADABLE)
-      if (disabled) return fail('Source disabled in Settings')
-      if (typeof uid !== 'string' || !/^\d{9,10}$/.test(uid))
-        return fail('Invalid UID: it must have 9 or 10 digits.')
-      const url = mihomoUrl(uid)
-      let message =
-        'Could not read the showcase: check the UID, that the showcase is public in the game and that Mihomo is reachable.'
-      let showcase: Showcase
-      try {
-        showcase = parseMihomo(await getJson<unknown>(url), uid)
-        if (showcase.characters.length === 0) {
-          message =
-            'Empty or private showcase: add characters to the in-game profile showcase and try again'
-          throw new Error('showcase has no characters')
-        }
-      } catch (e) {
-        console.error('account linking failed', e)
-        // Failed lookup: settings and cache stay untouched; hand back the cache for this uid if any.
-        const cached = await readCache(cacheDir, providerId, ShowcaseSchema)
-        if (cached && cached.data.uid === uid)
-          return {
-            state: {
-              providerId,
-              kind: 'account',
-              label: 'Mihomo',
-              state: 'saved',
-              fetchedAt: cached.fetchedAt,
-              error: message
-            },
-            data: cached.data
-          }
-        return fail(message)
-      }
-      const fetchedAt = new Date().toISOString()
-      const state: SourceState = { providerId, kind: 'account', label: 'Mihomo', state: 'fresh', fetchedAt }
-      try {
-        // Cache first, settings last: a failed write leaves uid and owned unchanged.
-        await putCache(cacheDir, { providerId, sourceUrl: url, fetchedAt, data: showcase })
-        await updateSettings(settingsFile, (cur) => ({
-          uid: { [game]: uid },
-          owned: { [game]: mergeOwned(cur.owned[game] ?? [], showcase) }
-        }))
-      } catch (e) {
-        console.error('showcase not saved', e)
-        state.error = 'The showcase was read but could not be saved: link the account again later.'
-      }
-      return { state, data: showcase }
+    linkAccount: (game: GameId, uid: string): Promise<Result<Showcase>> => {
+      links++
+      return linkAccount(game, uid)
     },
     openExternal: (url: string): Promise<void> => openExternalChecked(url, openExternal),
     /** Asked again meanwhile (the settings page was left and opened again), it is the same one. */
@@ -480,7 +555,7 @@ export function createAppHandlers(deps: IpcDeps): Handlers {
   // Loaded here and not at the top: the tests import this file in plain Node, without Electron.
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { app, dialog, shell } = require('electron') as typeof import('electron')
-  return createHandlers(
+  const handlers = createHandlers(
     {
       defaultMusicDir: join(app.getPath('music'), 'GachaHub'),
       openPath: (p) => shell.openPath(p),
@@ -498,4 +573,7 @@ export function createAppHandlers(deps: IpcDeps): Handlers {
     },
     (u) => shell.openExternal(u)
   )
+  app.on('browser-window-focus', () => void handlers.refreshIfOld())
+  setInterval(() => void handlers.refreshIfOld(), AGE_CHECK)
+  return handlers
 }
