@@ -33,13 +33,17 @@ export class NoBuildError extends Error {
   }
 }
 
-/** Address of a Game8 page, only when it is really one of that site. */
-export function game8Url(href: string | undefined): string | undefined {
+/** Address of a link of Game8, only when it stays on that site. */
+export function onGame8(href: string | undefined): string | undefined {
   if (!href || !URL.canParse(href, 'https://game8.co')) return undefined
   const url = new URL(href, 'https://game8.co')
-  return url.origin === 'https://game8.co' && /\/archives\/\d+$/.test(url.pathname)
-    ? `${url.origin}${url.pathname}`
-    : undefined
+  return url.origin === 'https://game8.co' ? url.href : undefined
+}
+
+/** The same, for a link to an article: "/archives/123". */
+export function game8Url(href: string | undefined): string | undefined {
+  const url = onGame8(href)
+  return url && /\/archives\/\d+$/.test(url) ? url : undefined
 }
 
 export interface FieldBuild {

@@ -6,7 +6,7 @@ import type { Build, BuildVariant } from '../../../shared/types'
 import type { Provider } from '../types'
 import { readPageDate, requireWholePage } from '../page-date'
 import { BUILD_SOURCES } from '../../../shared/sources'
-import { game8Url } from '../builds/shared'
+import { onGame8 } from '../builds/shared'
 import { loadPage } from '../load-page'
 
 export const GAME8_BUILDS_INDEX_URL = BUILD_SOURCES.hsr.url
@@ -32,7 +32,7 @@ export function parseGame8BuildIndex(html: string): Record<string, string> {
         const name =
           clean(a.text()) ||
           clean((a.find('img').attr('alt') ?? '').replace(/^Star Rail\s*-\s*/i, ''))
-        const page = game8Url(href)
+        const page = onGame8(href)
         if (!page || !name || Object.hasOwn(out, name)) return
         out[name] = page
       })

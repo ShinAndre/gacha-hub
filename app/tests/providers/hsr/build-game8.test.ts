@@ -115,6 +115,14 @@ describe('hsrBuildIndexGame8', () => {
       /69 build pages/
     )
   })
+  it('keeps every page of the site, also one without a number, and no other site', () => {
+    const row = (name: string, href: string): string =>
+      `<tr><td><a class="a-link" href="${href}">${name}</a></td><td>-</td></tr>`
+    const html = `<table><tr><th>Character </th><th>Build</th></tr>${row('Boothill', '/games/x/archives/Boothill-Best-Builds')}${row('Bad', '//evil.test/archives/1')}</table>`
+    expect(parseGame8BuildIndex(html)).toEqual({
+      Boothill: 'https://game8.co/games/x/archives/Boothill-Best-Builds'
+    })
+  })
   it('refuses an index that is cut off, even with enough entries', async () => {
     const rows = Array.from(
       { length: 80 },
