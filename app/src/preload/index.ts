@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { Build, GameId, Showcase, SourceState } from '../shared/types'
+import type { CatalogueGame, GamePreview } from '../shared/added-games'
+import type { AddedGameId, Build, GameId, Showcase, SourceState } from '../shared/types'
 import type { Squad, SquadStep, StageDetail } from '../shared/guides'
 import type { LocalTrack, VideoAnswer } from '../shared/music'
 import type { Settings, SettingsPatch } from '../main/settings'
@@ -60,6 +61,13 @@ const hub = {
   getImageProgress: (): Promise<{ done: number; total: number } | null> =>
     ipcRenderer.invoke('hub:getImageProgress'),
   refreshAll: (): Promise<void> => ipcRenderer.invoke('hub:refreshAll'),
+  /** games that can be added */
+  getCatalogue: (): Promise<CatalogueGame[]> => ipcRenderer.invoke('hub:getCatalogue'),
+  /** what the sources have about one of them; null when they have no characters */
+  previewGame: (id: AddedGameId): Promise<GamePreview | null> =>
+    ipcRenderer.invoke('hub:previewGame', id),
+  addGame: (id: AddedGameId): Promise<Settings> => ipcRenderer.invoke('hub:addGame', id),
+  removeGame: (id: AddedGameId): Promise<Settings> => ipcRenderer.invoke('hub:removeGame', id),
   /** the copy on disk, if any, to show while getBuild asks the source */
   getSavedBuild: (
     game: GameId,

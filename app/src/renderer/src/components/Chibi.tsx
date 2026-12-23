@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react'
+import { isAddedId } from '../../../shared/added-id'
+import { GAMES } from '../../../shared/games'
 import type { GameId } from '../../../shared/types'
 import './chibi.css'
 
@@ -29,6 +31,27 @@ const FRINGE =
   'M10.5 21C9 9 16 4.5 24 4.5S39.5 9 38 21c-1.2-3-2.6-5-4.6-6.6-.6 2-1.6 3.4-3 4.4-.2-2-.8-3.6-1.8-4.8-1.6 2.6-3.8 4.4-6.8 5.2.4-1.4.4-2.8 0-4-2.6 1.6-4.6 3.8-5.6 6.6-.8-1-1.2-2-1.4-3.2-2 1-3.4 1.6-4.3 2.400z'
 const TORSO = 'M19 31.500h10.500l2 10h-14.500z'
 const SKIRT = 'M18 39.500h12.500l3.5 6.500h-19.500z'
+
+/** For the added games, whose characters nobody has drawn: a traveller with a cape of the color of the game. */
+const traveller = (color: string): Look => ({
+  name: 'Traveller',
+  hair: '#8a6a52',
+  hairBack: '#6b503d',
+  eyes: ['#4f7f8f', '#4f7f8f'],
+  legs: '#4b4f63',
+  shoes: '#5b4032',
+  sleeve: color,
+  behind: <path d="M16 31C9 35 8 43 5 49l7-1 3 2 4-3h9l3-15z" fill={color} />,
+  body: (
+    <>
+      <path d={TORSO} fill="#f3ead9" />
+      <path d="M17.5 39.500h13.500l1.2 5h-16z" fill="#4b4f63" />
+      <path d="M17 38.400h15l.3 2.400h-15.600z" fill="#5b4032" />
+      <path d="M17 31h15l-2 4.500-5.5 1.500-5.5-1.500z" fill={color} />
+      <circle cx="24.5" cy="35" r="1.5" fill="#f2c14e" />
+    </>
+  )
+})
 
 const LOOKS: Record<string, Look> = {
   hsr: {
@@ -253,7 +276,8 @@ export function Chibi({
   game: GameId
   walking: boolean
 }): React.JSX.Element | null {
-  const look = Object.hasOwn(LOOKS, game) ? LOOKS[game] : null
+  const added = isAddedId(game) && GAMES.find((g) => g.id === game)
+  const look = Object.hasOwn(LOOKS, game) ? LOOKS[game] : added ? traveller(added.color) : null
   if (!look) return null
   const { skin = '#fde3d6', eyes } = look
   return (

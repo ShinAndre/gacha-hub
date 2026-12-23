@@ -6,10 +6,17 @@ import type { Settings } from '../../../main/settings'
 import { useLastUpdate } from '../hooks'
 import { updateAll, useStore } from '../store'
 import { CacheSettings } from './CacheSettings'
+import { GameSettings } from './GameSettings'
 import { MusicSettings } from './MusicSettings'
 import { SourceBadge } from './SourceBadge'
 import { ThemePicker } from './ThemePicker'
 import { updatedWhen } from './when'
+
+const KIND_NAMES: Partial<Record<SourceState['kind'], string>> = {
+  characters: 'characters',
+  tier: 'tier list',
+  codes: 'codes'
+}
 
 export function SettingsView({
   game,
@@ -17,7 +24,8 @@ export function SettingsView({
   theme,
   sources,
   onUpdate,
-  onSource
+  onSource,
+  onGame
 }: {
   game: GameId
   settings: Settings
@@ -28,6 +36,8 @@ export function SettingsView({
   onUpdate: (patch: Partial<Settings>) => Promise<boolean>
   /** switches one source, same result */
   onSource: (providerId: string, on: boolean) => Promise<boolean>
+  /** leaves the settings for a game */
+  onGame: (game: GameId) => void
 }): React.JSX.Element {
   const [hint, setHint] = useState(false)
   const { refreshing, refreshFailed } = useStore()
@@ -36,7 +46,11 @@ export function SettingsView({
   const rows = [
     ...known.map((k) => ({
       id: k.id,
-      label: k.label,
+      // one site may be several sources of a game: what each one gives tells them apart
+      label:
+        known.filter((o) => o.label === k.label).length > 1
+          ? `${k.label} (${KIND_NAMES[k.kind] ?? k.kind})`
+          : k.label,
       state: sources.find((s) => s.providerId === k.id) ?? null
     })),
     ...sources
@@ -53,6 +67,7 @@ export function SettingsView({
       <h2>Settings</h2>
       <h3 id="theme-heading">Theme</h3>
       <ThemePicker shown={theme} onSave={(t) => void onUpdate({ theme: t })} />
+      <GameSettings games={settings.games} onOpen={onGame} />
       <h3>Updates</h3>
       <p>
         All games are updated when Gacha Hub starts and every few hours while it stays open.

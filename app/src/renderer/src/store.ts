@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
+import { setAddedGames } from '../../shared/added-games'
 import { isDiskStuck } from '../../shared/disk'
-import type { GameId, SourceState } from '../../shared/types'
+import type { AddedGameId, GameId, SourceState } from '../../shared/types'
 import type { Settings, SettingsPatch } from '../../main/settings'
 
 export interface StoreState {
@@ -47,6 +48,8 @@ let state: StoreState = {
 const listeners = new Set<() => void>()
 
 function set(next: StoreState): void {
+  // before anyone draws: the lists of games and sources follow the settings
+  if (next.settings && next.settings !== state.settings) setAddedGames(next.settings.games ?? [])
   state = next
   listeners.forEach((l) => l())
 }
@@ -200,6 +203,18 @@ export async function updateSettings(patch: SettingsPatch): Promise<boolean> {
 
 export function saveOwned(game: GameId, characterId: string, owned: boolean): Promise<boolean> {
   return save(() => window.hub.setOwned(game, characterId, owned))
+}
+
+export function addGame(id: AddedGameId): Promise<boolean> {
+  return save(() => window.hub.addGame(id))
+}
+
+export async function removeGame(id: AddedGameId): Promise<boolean> {
+  if (!(await save(() => window.hub.removeGame(id)))) return false
+  const others = <T>(of: Record<string, T>): Record<string, T> =>
+    Object.fromEntries(Object.entries(of).filter(([key]) => !key.startsWith(`${id}.`)))
+  set({ ...state, sources: others(state.sources), data: others(state.data) })
+  return true
 }
 
 export function saveSource(providerId: string, on: boolean): Promise<boolean> {

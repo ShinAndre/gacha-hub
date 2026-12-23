@@ -1,4 +1,8 @@
-export type GameId = 'hsr' | 'zzz' | 'ak' | 'ef' | 'bd2' | 'sp' | 'czn'
+/** Games the app was made for. */
+export type OwnGameId = 'hsr' | 'zzz' | 'ak' | 'ef' | 'bd2' | 'sp' | 'czn'
+/** A game the person added: "x-" and its address on gacha.gg. */
+export type AddedGameId = `x-${string}`
+export type GameId = OwnGameId | AddedGameId
 export type SourceKind =
   | 'characters'
   | 'tier'

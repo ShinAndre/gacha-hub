@@ -1,0 +1,339 @@
+import type { AddedGame, CatalogueGame, GamePreview } from '../../../shared/added-games'
+import { slugOf } from '../../../shared/added-id'
+import type { FarmingGuide, GuideTopic } from '../../../shared/guides'
+import { isStale } from '../../../shared/freshness'
+import { characterFinder } from '../../../shared/names'
+import {
+  BuildIndexSchema,
+  CharacterListSchema,
+  CodeReportSchema,
+  FarmingGuideSchema,
+  TierListSchema
+} from '../../../shared/schemas'
+import type { AddedGameId, Build, Character } from '../../../shared/types'
+import { HttpError } from '../../http'
+import { NoBuildError } from '../builds/shared'
+import { parseGame8Codes } from '../codes-game8'
+import { parseGachaggCodes } from '../codes-gachagg'
+import { readGuide } from '../farming'
+import { gachaggUrl } from '../gachagg'
+import { loadPage } from '../load-page'
+import { requireWholePage } from '../page-date'
+import type { Provider } from '../types'
+import { parseGachaggBuild, parseGame8AnyBuild } from './build'
+import { getCatalogue, OWN } from './catalogue'
+import {
+  articleLinks,
+  characterPage,
+  gachaggPage,
+  game8Hub,
+  getPage,
+  isBuildsLink,
+  isCodesLink,
+  isTierLink,
+  mostLinked,
+  notThere,
+  type Hub
+} from './pages'
+import { addedCharacters, rosterEntries, samplesOf, toCharacters } from './roster'
+import { nameInAlt, parseGachaggTiers, parseGame8Tiers } from './tier'
+
+const roster = async (game: AddedGameId): Promise<Character[]> =>
+  toCharacters(game, await rosterEntries(game), null)
+
+async function hubOf({ id, name }: Pick<AddedGame, 'id' | 'name'>): Promise<Hub> {
+  const others = await getCatalogue().catch(() => [])
+  return game8Hub(id, name, [
+    ...others,
+    ...[...OWN].map((slug) => ({ id: `x-${slug}`, name: slug.replace(/-/g, ' ') }))
+  ])
+}
+
+/** The article of Game8 about something, or `notThere`. */
+async function articleOf(
+  game: Pick<AddedGame, 'id' | 'name'>,
+  what: string,
+  is: (text: string) => boolean
+): Promise<{ url: string; html: string }> {
+  const hub = await hubOf(game)
+  const url = mostLinked(hub.links, is)
+  if (!url) throw notThere(what, hub.url)
+  return { url, html: await getPage(url) }
+}
+
+/** "Aino", "Aemeath Best Build", "Shinku Build and Teams" -> the name */
+const buildOf = (text: string): string =>
+  nameInAlt(text)
+    .replace(/(?:'s)?\s+(?:Best\s+)?(?:Builds?|Guide)\b.*$/i, '')
+    .trim()
+
+/** Build pages of Game8 by the name of the character, from the page of all the builds and from the first page. */
+export function buildIndex(links: Hub['links'], chars: Character[]): Record<string, string> {
+  const find = characterFinder(chars, {})
+  const out: Record<string, string> = {}
+  // those that say "Build" first: a bare name may lead to another page about the character
+  const [sure, maybe] = [links.filter((l) => /\bbuilds?\b/i.test(l.text)), links]
+  for (const { text, url } of [...sure, ...maybe]) {
+    const found = find(buildOf(text))
+    if (found) out[found.character.name] ??= url
+  }
+  return out
+}
+
+const PREMIUM =
+  /primogem|astrite|annulith|jade|crystal|quartz|gems?\b|diamond|carat|pyroxene|skystone|plumule|prism|dust|fates?\b|tides?\b|pull|summon|free .*characters?|spend|currenc|best things to buy/i
+const FARMING =
+  /\bfarm(?:ing)?\b|\bstamina\b|\bcurrenc(?:y|ies)\b|\bspend(?:ing)?\b|\bdailies\b|^daily (?:quests|activities|commissions|tasks)|^all free characters$/i
+const NOT_FARMING =
+  /tier list|teams?\b|reroll|builds?\b|codes?\b|support|\bSS?R\b|increased|sale|maker|\.\.\.|artifact routes|guidelines|\bcup\b/i
+/** A page that nobody has changed for so long describes another state of the game. */
+const LEFT_DAYS = 365
+const MOST: Record<GuideTopic, number> = { premium: 3, resources: 4, routine: 1 }
+
+/** The articles about farming among the links of the first page, a few for each topic. */
+export function farmingEntries(
+  links: Hub['links']
+): [title: string, topic: GuideTopic, url: string][] {
+  const out: [string, GuideTopic, string][] = []
+  for (const { text, url } of links) {
+    if (!FARMING.test(text) || NOT_FARMING.test(text) || out.some((e) => e[2] === url)) continue
+    const topic: GuideTopic = /dailies|^daily/i.test(text)
+      ? 'routine'
+      : PREMIUM.test(text)
+        ? 'premium'
+        : 'resources'
+    if (out.filter((e) => e[1] === topic).length < MOST[topic]) out.push([text, topic, url])
+  }
+  return out
+}
+
+const GACHAGG_GUIDES: [title: string, topic: GuideTopic, page: string][] = [
+  ['Who to start with', 'premium', 'reroll'],
+  ['Progression', 'resources', 'progression'],
+  ['Game modes', 'routine', 'modes']
+]
+
+/** The page keeps its words apart with styles alone, and writes the numbers of its lists itself. */
+export const spaced = (html: string): string =>
+  html.replace(/(<li\b[^>]*>(?:\s*<[^>]+>)*\s*)\d{1,2}(?=\s*<\/)/g, '$1').replace(/></g, '> <')
+
+async function gachaggGuide(game: AddedGameId): Promise<FarmingGuide> {
+  const there: typeof GACHAGG_GUIDES = []
+  let missing: unknown
+  for (const entry of GACHAGG_GUIDES)
+    try {
+      await getPage(gachaggPage(game, entry[2]))
+      there.push(entry)
+    } catch (e) {
+      if (!(e instanceof HttpError) || e.status === undefined || e.status >= 500) throw e
+      missing = e
+    }
+  if (there.length === 0) throw missing
+  return readGuide(
+    { name: 'gacha.gg', base: gachaggPage(game, ''), root: 'main article' },
+    there,
+    async (url) => spaced(await getPage(url))
+  )
+}
+
+/** Every source an added game may have. Those the game is not on answer "not found". */
+export function addedProviders(game: Pick<AddedGame, 'id' | 'name'>): Provider<unknown>[] {
+  const { id } = game
+  const provider = <T>(p: Omit<Provider<T>, 'id' | 'game'> & { part: string }): Provider<T> => {
+    const { part, ...rest } = p
+    return { ...rest, id: `${id}.${part}`, game: id }
+  }
+  const tierUrl = gachaggPage(id, 'tier-list')
+  const codesUrl = gachaggPage(id, 'codes')
+  const game8 = 'https://game8.co/games'
+  return [
+    provider({
+      part: 'characters',
+      kind: 'characters',
+      label: 'gacha.gg',
+      sourceUrl: gachaggUrl(slugOf(id)),
+      schema: CharacterListSchema,
+      fetch: () => addedCharacters(id)
+    }),
+    provider({
+      part: 'tier.gachagg',
+      kind: 'tier',
+      label: 'gacha.gg',
+      sourceUrl: tierUrl,
+      schema: TierListSchema,
+      fetch: async () => parseGachaggTiers(await getPage(tierUrl), tierUrl)
+    }),
+    provider({
+      part: 'tier.game8',
+      kind: 'tier',
+      label: 'Game8',
+      sourceUrl: game8,
+      schema: TierListSchema,
+      fetch: async () => {
+        const { url, html } = await articleOf(game, 'Tier list', isTierLink)
+        const list = parseGame8Tiers(html, url, await roster(id))
+        // Game8 left some games years ago: better no list than one of then
+        if (isStale(list.sourceUpdated, new Date().toISOString(), LEFT_DAYS))
+          throw notThere('Up-to-date tier list', url)
+        return list
+      }
+    }),
+    provider({
+      part: 'builds',
+      kind: 'build',
+      label: 'gacha.gg and Game8 (builds)',
+      sourceUrl: game8,
+      schema: BuildIndexSchema,
+      fetch: async () => {
+        // the pages of gacha.gg need no index: only what Game8 adds is in it, and a game may not be there
+        const links = await (async () => {
+          const hub = await hubOf(game)
+          const pages = [isBuildsLink, isTierLink].map((is) => mostLinked(hub.links, is))
+          const found: Hub['links'] = []
+          for (const url of pages) {
+            if (!url) continue
+            const html = await getPage(url)
+            requireWholePage('Game8', html)
+            found.push(...articleLinks(loadPage(html), '.archive-style-wrapper'))
+          }
+          return [...found, ...hub.links]
+        })().catch((e): Hub['links'] => {
+          if (e instanceof HttpError && e.status === 404) return []
+          throw e
+        })
+        return buildIndex(links, await roster(id))
+      }
+    }),
+    provider({
+      part: 'codes.gachagg',
+      kind: 'codes',
+      label: 'gacha.gg',
+      sourceUrl: codesUrl,
+      schema: CodeReportSchema,
+      fetch: async () => parseGachaggCodes(await getPage(codesUrl))
+    }),
+    provider({
+      part: 'codes.game8',
+      kind: 'codes',
+      label: 'Game8',
+      sourceUrl: game8,
+      schema: CodeReportSchema,
+      fetch: async () => parseGame8Codes((await articleOf(game, 'Codes', isCodesLink)).html)
+    }),
+    provider({
+      part: 'farming.game8',
+      kind: 'farming',
+      label: 'Game8 (farming)',
+      sourceUrl: game8,
+      schema: FarmingGuideSchema,
+      fetch: async () => {
+        const hub = await hubOf(game)
+        const entries = farmingEntries(hub.links)
+        if (entries.length === 0) throw notThere('Farming guides', hub.url)
+        const guide = await readGuide(
+          { name: 'Game8', base: '', root: '.archive-style-wrapper' },
+          entries,
+          getPage
+        )
+        // nobody chose these pages: those with nothing to read, or left years ago, are not shown
+        const now = new Date().toISOString()
+        const pages = guide.pages.filter(
+          (p) => p.sections.length > 0 && !isStale(p.sourceUpdated, now, LEFT_DAYS)
+        )
+        if (pages.length === 0) throw notThere('Up-to-date farming guides', hub.url)
+        return { ...guide, pages }
+      }
+    }),
+    provider({
+      part: 'farming.gachagg',
+      kind: 'farming',
+      label: 'gacha.gg (guides)',
+      sourceUrl: gachaggPage(id, 'progression'),
+      schema: FarmingGuideSchema,
+      fetch: () => gachaggGuide(id)
+    })
+  ] as Provider<unknown>[]
+}
+
+/**
+ * Build of a character of an added game: that of gacha.gg or, where its page has none, that of Game8 (`other`, its page
+ * there).
+ */
+export async function addedBuild(
+  html: string,
+  character: Character,
+  url: string,
+  chars: Character[],
+  getText: (url: string) => Promise<string>,
+  other: string | undefined
+): Promise<Build> {
+  let build: Build
+  try {
+    build = parseGachaggBuild(html, character, url)
+  } catch (e) {
+    if (!(e instanceof NoBuildError) || !other) throw e
+    build = parseGame8AnyBuild(await getText(other), character, other, chars)
+  }
+  const find = characterFinder([character], {})
+  return { ...build, teams: build.teams.filter((t) => t.members.some((m) => find(m))) }
+}
+
+/** What the sources have about a game of the catalogue; null when they have no characters: there is nothing to add. */
+export async function previewGame(game: CatalogueGame): Promise<GamePreview | null> {
+  const providers = addedProviders(game)
+  const read = async (part: string): Promise<unknown> => {
+    try {
+      return await providers.find((p) => p.id === `${game.id}.${part}`)!.fetch()
+    } catch (e) {
+      // a site that does not answer now may tomorrow: only the characters are needed
+      console.warn(`${game.id}.${part}: ${e instanceof Error ? e.message : String(e)}`)
+      return null
+    }
+  }
+  let chars: Character[]
+  try {
+    chars = (await providers[0].fetch()) as Character[]
+  } catch (e) {
+    if (e instanceof HttpError && e.status === 404) return null
+    throw e
+  }
+  const [tierA, tierB, index, codesA, codesB, guidesA, guidesB, ownBuilds] = await Promise.all([
+    read('tier.gachagg'),
+    read('tier.game8'),
+    read('builds') as Promise<Record<string, string> | null>,
+    read('codes.gachagg') as Promise<{ active: { code: string }[] } | null>,
+    read('codes.game8') as Promise<{ active: { code: string }[] } | null>,
+    read('farming.game8') as Promise<FarmingGuide | null>,
+    read('farming.gachagg') as Promise<FarmingGuide | null>,
+    Promise.all(
+      samplesOf(chars).map(async (c) => {
+        const url = characterPage(game.id, c.id)
+        return getPage(url).then(
+          (html) => {
+            try {
+              return Boolean(parseGachaggBuild(html, c, url))
+            } catch {
+              return false
+            }
+          },
+          () => false
+        )
+      })
+    )
+  ])
+  const onGame8 = Object.keys(index ?? {}).length
+  const codes = [codesA, codesB].filter((c) => c !== null)
+  return {
+    characters: chars.length,
+    samples: chars.slice(0, 8).map(({ name, icon }) => ({ name, icon })),
+    tiers: [tierA && 'gacha.gg', tierB && 'Game8'].filter((s) => typeof s === 'string'),
+    builds: [
+      ...(ownBuilds.some(Boolean) ? [{ source: 'gacha.gg', characters: null }] : []),
+      ...(onGame8 > 0 ? [{ source: 'Game8', characters: onGame8 }] : [])
+    ],
+    codes: codes.length
+      ? new Set(codes.flatMap((c) => c.active.map((a) => a.code.toUpperCase()))).size
+      : null,
+    guides: [guidesB, guidesA].flatMap((g) => g?.pages.map((p) => p.title) ?? [])
+  }
+}

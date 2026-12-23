@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { GAME_DATA } from '../../shared/game-data'
+import { isAddedId } from '../../shared/added-id'
 import { GAMES } from '../../shared/games'
 import { LINKED_TIER_LIST } from '../../shared/sources'
 import { rankedNames } from '../../shared/tiers'
@@ -68,7 +69,8 @@ function App(): React.JSX.Element {
   } = useStore()
   const theme = previewTheme ?? settings?.theme
   const [picked, setPicked] = useState<GameId | null>(null)
-  const game = picked ?? settings?.lastGame
+  // one that was removed is not in the list any more
+  const game = GAMES.some((g) => g.id === picked) ? picked : settings?.lastGame
   const [tab, setTab] = useState<Tab>('characters')
   const [view, setView] = useState<'game' | 'settings'>('game')
   const [openId, setOpen] = useState<string | null>(null)
@@ -182,6 +184,7 @@ function App(): React.JSX.Element {
               setSearch={setSearch}
               keptViews={keptViews}
               guidePlaces={guidePlaces}
+              onGame={select}
             />
           </main>
           <PlayerSlot slot="bottom" />
@@ -189,6 +192,20 @@ function App(): React.JSX.Element {
       </div>
     </MusicPlayer>
   )
+}
+
+/** A source that has nothing about an added game, and never had. */
+const isAbsent = (s: SourceState): boolean =>
+  isAddedId(s.providerId.split('.')[0]) && s.state === 'error' && s.errorCode === 'not-found'
+const KIND: Partial<Record<Tab, SourceState['kind']>> = {
+  tier: 'tier',
+  guides: 'farming',
+  codes: 'codes'
+}
+/** All the sources of a tab have answered that they do not have the game. */
+const hasNothing = (sources: SourceState[], tab: Tab): boolean => {
+  const own = sources.filter((s) => s.kind === KIND[tab])
+  return own.length > 0 && own.every(isAbsent)
 }
 
 /** The large picture of a character page, in any theme. */
@@ -210,7 +227,8 @@ function GameArea({
   search,
   setSearch,
   keptViews,
-  guidePlaces
+  guidePlaces,
+  onGame
 }: {
   game: GameId
   theme: Settings['theme']
@@ -223,6 +241,7 @@ function GameArea({
   setSearch: (text: string) => void
   keptViews: Map<GameId, KeptView>
   guidePlaces: Map<GameId, GuidePlace>
+  onGame: (g: GameId) => void
 }): React.JSX.Element {
   const { settings, data: store } = useStore()
   const info = GAMES.find((g) => g.id === game)!
@@ -272,12 +291,17 @@ function GameArea({
         sources={data.sources}
         onUpdate={updateSettings}
         onSource={saveSource}
+        onGame={onGame}
       />
     )
   if (!info.implemented) return <p className="coming-soon">Coming soon</p>
 
-  const kindStates = (kind: string): SourceState[] => data.sources.filter((s) => s.kind === kind)
-  const tabs = TABS.filter((t) => t.id !== 'account' || GAME_DATA[game].account)
+  // of an added game every source is tried: one that does not cover it is no trouble to tell
+  const sources = data.sources.filter((s) => !isAbsent(s))
+  const kindStates = (kind: string): SourceState[] => sources.filter((s) => s.kind === kind)
+  const tabs = TABS.filter(
+    (t) => (t.id !== 'account' || GAME_DATA[game].account) && !hasNothing(data.sources, t.id)
+  )
   // the tab left open in another game may not exist here
   const tab = tabs.some((t) => t.id === picked) ? picked : 'characters'
   const shown = tab === 'characters' || tab === 'tier' ? open : undefined
@@ -319,6 +343,9 @@ function GameArea({
           {kindStates('characters').map((s) => (
             <SourceBadge key={s.providerId} source={s} />
           ))}
+          {isAddedId(game) && kindStates('characters').length === 0 && (
+            <p role="status">Looking for the characters…</p>
+          )}
           {data.characters.length > 0 && (
             <SearchField text={search} onChange={setSearch} found={found.length} />
           )}
@@ -362,7 +389,7 @@ function GameArea({
           key={game}
           game={game}
           guides={guides}
-          sources={data.sources}
+          sources={sources}
           characters={data.characters}
           owned={data.owned}
           place={guidePlace}

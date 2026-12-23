@@ -43,6 +43,7 @@ describe('settings', () => {
       owned: { hsr: ['1001', '1002'] },
       disabledProviders: ['hsr.codes.x'],
       lastGame: 'zzz',
+      games: [],
       music: {
         enabled: true,
         volume: 20,

@@ -135,6 +135,10 @@ h3 {
     transform: translateY(8px);
   }
 }
+main :is(.part-portrait, .coll-portrait, .cine-art, .tact-file > img)[data-wide] {
+  object-fit: cover;
+  object-position: center;
+}
 /* the picture of a card that becomes the portrait (App.tsx) */
 ::view-transition-group(figure) {
   animation-duration: 0.3s;

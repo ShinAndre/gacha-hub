@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { Build, Character, SourceState } from '../../../shared/types'
+import { isAddedId } from '../../../shared/added-id'
 import { buildErrorMessage } from '../../../shared/sourceErrors'
 import { BUILD_SOURCES } from '../../../shared/sources'
 
@@ -22,7 +23,8 @@ export function BuildGate({
 }): React.JSX.Element {
   if (build) return <>{children(build)}</>
   if (!buildState) return <p className={classes.loading}>Loading build…</p>
-  const { url } = BUILD_SOURCES[character.game]
+  const { url: list } = BUILD_SOURCES[character.game]
+  const url = isAddedId(character.game) ? `${list}/${encodeURIComponent(character.id)}` : list
   return (
     <div className={classes.missing}>
       <Title>Build unavailable</Title>

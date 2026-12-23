@@ -5,8 +5,10 @@ import {
   useRef,
   useState,
   type CSSProperties,
-  type RefObject
+  type RefObject,
+  type SyntheticEvent
 } from 'react'
+import { isAddedId } from '../../../shared/added-id'
 import type { Build, BuildVariant, Character, SourceState, TierList } from '../../../shared/types'
 import { buildVariants } from '../../../shared/builds'
 import { pictureCrop, portraitUrl } from '../../../shared/portrait'
@@ -47,17 +49,24 @@ export function usePortrait(character: Character): {
   src: string
   alt: string
   onError: () => void
+  onLoad: (e: SyntheticEvent<HTMLImageElement>) => void
   'data-game': string
   'data-crop'?: string
+  'data-wide'?: true
 } {
   const [failed, setFailed] = useState(false)
   const url = failed ? character.art : portraitUrl(character)
   const crop = pictureCrop(url)
+  const [wide, setWide] = useState(false)
   return {
     src: toImgUrl(url),
     alt: `Portrait of ${character.name}`,
     onError: () => setFailed(true),
+    // the figures of an added game may be in the middle of a landscape: the styles show that part of it
+    onLoad: ({ currentTarget: img }) =>
+      setWide(isAddedId(character.game) && img.naturalWidth > img.naturalHeight * 1.3),
     'data-game': character.game,
+    'data-wide': wide || undefined,
     'data-crop': crop && `${crop}-card`
   }
 }

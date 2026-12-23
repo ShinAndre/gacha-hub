@@ -8,6 +8,7 @@ import type {
   SourceState,
   TierList
 } from '../../shared/types'
+import { isAddedId } from '../../shared/added-id'
 import { mergeCodes, type DatedReport } from '../../shared/codes'
 import { GAME_DATA } from '../../shared/game-data'
 import type { FarmingGuide, MaterialGuide, StageIndex } from '../../shared/guides'
@@ -97,8 +98,24 @@ export function useGuides(game: GameId): GuideData {
     if (!id || settings?.disabledProviders.includes(id)) return null
     return (data[id] as T | null | undefined) ?? null
   }
-  return { farming: of('farming'), materials: of('materials'), stages: of('stages') }
+  /** An added game may have guides on two sites: one after the other. */
+  const farming = (): FarmingGuide | null => {
+    if (!isAddedId(game)) return of('farming')
+    const guides = (KNOWN_SOURCES[game] ?? [])
+      .filter((s) => s.kind === 'farming' && !settings?.disabledProviders.includes(s.id))
+      .flatMap((s) => (data[s.id] as FarmingGuide | null | undefined) ?? [])
+    if (guides.length < 2) return guides[0] ?? null
+    return {
+      source: guides[0].source,
+      pages: guides.flatMap((g) => g.pages.map((p) => ({ ...p, source: g.source })))
+    }
+  }
+  return { farming: farming(), materials: of('materials'), stages: of('stages') }
 }
+
+/** Of an added game every source is tried: one that does not have it is not late. */
+const missing = (s: SourceState): boolean =>
+  s.errorCode === 'not-found' && isAddedId(s.providerId.split('.')[0])
 
 /** When something was last downloaded, and how many sources could not be, over all the games. */
 export function useLastUpdate(): { at: string | undefined; behind: number } {
@@ -110,7 +127,7 @@ export function useLastUpdate(): { at: string | undefined; behind: number } {
     .flatMap((s) => s.fetchedAt ?? [])
     .sort()
     .at(-1)
-  return { at, behind: live.filter((s) => s.state !== 'fresh' && s.error).length }
+  return { at, behind: live.filter((s) => s.state !== 'fresh' && s.error && !missing(s)).length }
 }
 
 /** Characters with the text in their name or in one of their other names. A blank text finds them all. */

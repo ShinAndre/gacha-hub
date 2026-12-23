@@ -79,15 +79,30 @@ export function parseGame8Codes(html: string): CodeReport {
       return
     }
     const rows = $(table).find('tr')
-    if (!/^(?:Redeem )?Codes?$/i.test(clean(rows.first().children('th').first().text()))) return
-    const past = expiredFrom > 0
+    const title = clean(rows.first().children('th').first().text())
+    // one column with the code above its rewards: Wuthering Waves
+    const column = /^(?:All )?(Active|Expired) Codes?\b/i.exec(title)?.[1]
+    const stacked = column !== undefined && rows.first().children().length === 1
+    if (!stacked && !/^(?:Redeem )?Codes?$/i.test(title)) return
+    const past = expiredFrom > 0 || (stacked && /expired/i.test(column))
     if (!past) tables++
     rows.slice(1).each((__, row) => {
       const cells = $(row).children('td')
       const cell = cells.first().clone()
       const field = cell.find('input').first().attr('value')
+      if (stacked) {
+        const code = clean(field ?? cell.find('b').first().text())
+        if (!field) cell.find('b').first().remove()
+        cell.find('.a-clipboard__container, hr').remove()
+        if (!isCode(code)) return
+        if (past) expired.push(code)
+        else active.push({ code, rewards: lines(cell).join(', ') })
+        return
+      }
+      const link = clean(cell.children('a').first().text())
       cell.find('.a-clipboard__container, a').remove()
-      const words = clean(cell.text())
+      // alone in the cell, a link is the code itself: it leads to where it is redeemed
+      const words = clean(cell.text()) || (field === undefined ? link : '')
       const code = clean(field ?? words.split(' ')[0])
       const text = clean(words.startsWith(code) ? words.slice(code.length) : words)
       if (!isCode(code)) return

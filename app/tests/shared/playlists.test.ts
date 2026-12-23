@@ -79,7 +79,7 @@ it('isPlaylistId', () => {
 })
 
 it('every shipped playlist has a valid id', () => {
-  for (const p of Object.values(OFFICIAL_PLAYLISTS).flat())
+  for (const p of Object.values(OFFICIAL_PLAYLISTS).flatMap((list) => list ?? []))
     expect(isPlaylistId(p.playlistId)).toBe(true)
 })
 

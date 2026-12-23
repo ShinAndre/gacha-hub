@@ -1,11 +1,14 @@
 import { join } from 'node:path'
 import type { BrowserWindow } from 'electron'
 import type { z } from 'zod'
+import type { CatalogueGame, GamePreview } from '../shared/added-games'
+import { isAddedId } from '../shared/added-id'
 import { GAMES } from '../shared/games'
 import { KNOWN_SOURCES } from '../shared/sources'
 import type {
   Build,
   Character,
+  AddedGameId,
   GameId,
   Showcase,
   SourceErrorCode,
@@ -46,7 +49,7 @@ import { buildPage } from '../shared/builds'
 import { BUILD_SOURCES } from '../shared/sources'
 import { mihomoUrl, mergeOwned, parseMihomo } from './providers/hsr/account-mihomo'
 import { pendingDeletion, removeFolder } from './files'
-import { moveOldCache, readCache, writeCache } from './cache'
+import { moveOldCache, readCache, removeCacheOf, writeCache } from './cache'
 import { characterImageUrls, forgetImageFailures, prefetchImages, type FetchBuf } from './images'
 import { forgetOldData, stopBringing } from './user-data'
 import { createStageGuide } from './stage-guide'
@@ -85,12 +88,13 @@ const SAVED_SCHEMAS: Partial<Record<SourceKind, SavedSource['schema']>> = {
   stages: StageIndexSchema
 }
 /** What it takes to show the saved copies, also when the providers cannot be loaded. The account has its own way. */
-export const SAVED_SOURCES: SavedSource[] = GAMES.flatMap(({ id: game }) =>
-  (KNOWN_SOURCES[game] ?? []).flatMap((s) => {
-    const schema = SAVED_SCHEMAS[s.kind]
-    return schema ? [{ ...s, game, schema }] : []
-  })
-)
+export const savedSources = (): SavedSource[] =>
+  GAMES.flatMap(({ id: game }) =>
+    (KNOWN_SOURCES[game] ?? []).flatMap((s) => {
+      const schema = SAVED_SCHEMAS[s.kind]
+      return schema ? [{ ...s, game, schema }] : []
+    })
+  )
 
 /** Failed attempts at loading the providers before the page is told. */
 const LOAD_ATTEMPTS = 3
@@ -105,6 +109,21 @@ const AGE_CHECK = 10 * 60_000
 const WAKING = 30_000
 
 const ACCOUNT = 'hsr.account'
+const GAME8 = 'https://game8.co'
+
+/** Colors of the added games: none is that of a game of the app. */
+const COLORS = [
+  '#e8895a',
+  '#5ac8b8',
+  '#c98af0',
+  '#8fc45a',
+  '#f07aa8',
+  '#5a9cf0',
+  '#d8b84a',
+  '#8a94f5'
+]
+const freeColor = (games: { color: string }[]): string =>
+  COLORS.find((c) => !games.some((g) => g.color === c)) ?? COLORS[games.length % COLORS.length]
 
 type Result<T> = { state: SourceState; data: T | null }
 
@@ -141,6 +160,8 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
   let inflight: Promise<void> | null = null
   /** the refresh that follows the running one */
   let next: Promise<void> | null = null
+  /** the sources that one is about, null for all */
+  let nextOnly: Set<string> | null = null
   /** the running one is about some of the sources only */
   let partial = false
   /** when the last refresh ended, and the last one of all the sources; the second goes back to 0 when it could not start */
@@ -223,6 +244,9 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
    * copy on disk, leaves what it had shown, with its date.
    */
   const publish = (state: SourceState, data: unknown): void => {
+    // the game may have been removed while its sources were answering
+    const game = state.providerId.split('.')[0]
+    if (isAddedId(game) && !GAMES.some((g) => g.id === game)) return
     const before = snapshot.get(state.providerId)
     const shown =
       data === null && before && before.data !== null
@@ -292,19 +316,24 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
   const defaultMusicDir = deps.defaultMusicDir ?? join(deps.userData, 'music')
   const getMusicDir = async (): Promise<string> => (await getPickedDir()) || defaultMusicDir
   /** Another refresh as soon as the running one, if any, has ended. */
-  const refreshAfter = (): Promise<void> =>
-    (next ??= (inflight ?? Promise.resolve())
+  const refreshAfter = (only?: Set<string>): Promise<void> => {
+    if (!only) nextOnly = null
+    else if (!next) nextOnly = new Set(only)
+    else for (const id of only) nextOnly?.add(id)
+    return (next ??= (inflight ?? Promise.resolve())
       .catch(() => undefined)
       .then(() => {
-        const run = refresh()
+        const run = refresh(nextOnly ? { only: nextOnly } : {})
         next = null
         return run
       }))
+  }
   /** Joins the running refresh, unless that one is about other sources. `only`: ids of the sources to ask. */
   const refresh = ({
     withAccount = true,
     only
   }: { withAccount?: boolean; only?: Set<string> } = {}): Promise<void> => {
+    if (inflight && only) return refreshAfter(only)
     if (inflight) return startedWith === sourcesVersion && !partial ? inflight : refreshAfter()
     startedWith = sourcesVersion
     partial = only !== undefined
@@ -323,7 +352,7 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
       // Not waited for: a disk that does not answer must not hold the refresh. One at a time, for the same reason.
       showing ??= showSaved(
         [s.lastGame, ...games.filter((g) => g !== s.lastGame)],
-        (deps.providers ?? SAVED_SOURCES).filter(enabled)
+        (deps.providers ?? savedSources()).filter(enabled)
       ).finally(() => (showing = null))
       const providers = (await getProviders()).filter(
         (p) => enabled(p) && (!only || only.has(p.id))
@@ -566,12 +595,19 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
     sourcesVersion++
     return saved
   }
+  const catalogueGame = async (id: AddedGameId): Promise<CatalogueGame> => {
+    const { getCatalogue } = await import('./providers/added/catalogue')
+    const found = isAddedId(id) && (await getCatalogue()).find((g) => g.id === id)
+    if (!found) throw new Error('This game is not in the catalogue.')
+    return found
+  }
   const SETTINGS_UNREADABLE = 'The settings could not be read. Try again shortly.'
   return {
     getMusicDir,
     listTracks: async (game: GameId): Promise<LocalTrack[]> => {
-      if (!GAMES.some((g) => g.id === game)) return []
+      // reading the settings is what makes the added games known
       const picked = await getPickedDir()
+      if (!GAMES.some((g) => g.id === game)) return []
       // The default folder may not have been created yet; a picked one that is missing is an error.
       return listLocalTracks(picked || defaultMusicDir, game, picked !== '')
     },
@@ -605,6 +641,7 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
       // music:// serves what is in this folder, so only the native dialog may change it
       if (patch?.music && 'dir' in patch.music)
         throw new Error('the music folder is chosen in the dialog')
+      if (patch && 'games' in patch) throw new Error('games are added and removed one at a time')
       const saved = await updateSettings(settingsFile, patch)
       if (patch.theme) deps.onTheme?.(saved.theme)
       if (patch.disabledProviders) sourcesChanged(saved)
@@ -623,6 +660,50 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
         return { disabledProviders: on ? others : [...others, providerId] }
       }).then(sourcesChanged),
     refreshAll: (): Promise<void> => refresh(),
+    /** games that can be added */
+    getCatalogue: async (): Promise<CatalogueGame[]> => {
+      const { getCatalogue } = await import('./providers/added/catalogue')
+      return getCatalogue()
+    },
+    /** what the sources have about one of them; null when they have no characters */
+    previewGame: async (id: AddedGameId): Promise<GamePreview | null> => {
+      const { previewGame } = await import('./providers/added')
+      return previewGame(await catalogueGame(id))
+    },
+    addGame: async (id: AddedGameId): Promise<Settings> => {
+      const { name } = await catalogueGame(id)
+      const saved = await updateSettings(settingsFile, (cur) =>
+        cur.games.some((g) => g.id === id)
+          ? {}
+          : { games: [...cur.games, { id, name, color: freeColor(cur.games) }] }
+      )
+      await ensureGameFolders(await getMusicDir()).catch((e) =>
+        console.error('music folder of the game not created', e)
+      )
+      const only = new Set((KNOWN_SOURCES[id] ?? []).map((s) => s.id))
+      void refresh({ only }).catch((e) => console.error(`${id} not downloaded`, e))
+      return saved
+    },
+    /** What the person did with it (characters owned, playlist) stays, for when it is added again. */
+    removeGame: async (id: AddedGameId): Promise<Settings> => {
+      if (!isAddedId(id)) throw new Error('only an added game can be removed')
+      const saved = await updateSettings(settingsFile, (cur) => ({
+        games: cur.games.filter((g) => g.id !== id),
+        disabledProviders: cur.disabledProviders.filter((p) => !p.startsWith(`${id}.`)),
+        ...(cur.lastGame === id ? { lastGame: 'hsr' as const } : {})
+      }))
+      const forget = (): Promise<void> => {
+        if (GAMES.some((g) => g.id === id)) return Promise.resolve()
+        for (const key of [...snapshot.keys()]) if (key.startsWith(`${id}.`)) snapshot.delete(key)
+        for (const key of [...buildAnswers.keys()])
+          if (key.startsWith(`${id}.`)) buildAnswers.delete(key)
+        return removeCacheOf(cacheDir, id).catch((e) => console.error(`${id}: data not removed`, e))
+      }
+      await forget()
+      // a refresh that is running may still write some of it
+      void inflight?.catch(() => undefined).then(forget)
+      return saved
+    },
     startupRefresh,
     refreshIfOld,
     /** The copy on disk, to be shown while getBuild asks the source. */
@@ -641,7 +722,7 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
           state: {
             providerId,
             kind: 'build',
-            label,
+            label: isAddedId(game) ? cached.data.source : label,
             state: 'saved',
             fetchedAt: cached.fetchedAt
           },
@@ -653,6 +734,8 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
       const providerId = `${game}.build.${characterId}`
       const source = Object.hasOwn(BUILD_SOURCES, game) ? BUILD_SOURCES[game] : null
       const label = source?.label ?? ''
+      /** builds of an added game come from two sites */
+      const labelOf = (b: Build): string => (isAddedId(game) ? b.source : label)
       const fail = (error: string, errorCode?: SourceErrorCode): Result<Build> => ({
         state: {
           providerId,
@@ -698,7 +781,7 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
                 state: {
                   providerId,
                   kind: 'build',
-                  label,
+                  label: labelOf(cached.data),
                   state: 'saved',
                   fetchedAt: cached.fetchedAt,
                   ...(error ? { error, errorCode } : {})
@@ -710,7 +793,9 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
           buildAnswers.set(providerId, answer)
           return answer
         }
-        const url = buildPage(index ?? {}, char, chars, GAME_DATA[game].aliases)
+        const url = isAddedId(game)
+          ? `${source.url}/${encodeURIComponent(char.id)}`
+          : buildPage(index ?? {}, char, chars, GAME_DATA[game].aliases)
         if (!url) return saved() ?? fail(`No build on ${label} yet`, 'not-found')
         // the index comes from a page: it may only lead to the site of the source
         if (!URL.canParse(url) || new URL(url).origin !== new URL(source.url).origin)
@@ -740,17 +825,24 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
         try {
           const { parseBuild } = await import('./providers/builds')
           const { requireNoLostParts } = await import('./providers/builds/shared')
-          const build = await parseBuild(html, char, url, getPart, cached?.data)
+          let build: Build
+          if (isAddedId(game)) {
+            const { addedBuild } = await import('./providers/added')
+            const other = index?.[char.name]
+            const onGame8 = other && URL.canParse(other) && new URL(other).origin === GAME8
+            build = await addedBuild(html, char, url, chars, getPart, onGame8 ? other : undefined)
+          } else build = await parseBuild(html, char, url, getPart, cached?.data)
           BuildSchema.parse(build)
           const fetchedAt = new Date().toISOString()
           // after 30 days the page is believed: it may really have dropped something
-          if (cached && game !== 'hsr' && !isStale(cached.fetchedAt, fetchedAt))
+          const sameSource = cached?.data.source === build.source || !isAddedId(game)
+          if (cached && game !== 'hsr' && sameSource && !isStale(cached.fetchedAt, fetchedAt))
             requireNoLostParts(build, cached.data)
           await putCache(cacheDir, { providerId, sourceUrl: url, fetchedAt, data: build }).catch(
             (e) => console.error('build not saved in the cache', e)
           )
           const answer: Result<Build> = {
-            state: { providerId, kind: 'build', label, state: 'fresh', fetchedAt },
+            state: { providerId, kind: 'build', label: labelOf(build), state: 'fresh', fetchedAt },
             data: build
           }
           return partMissing ? answer : remember(answer)
@@ -758,8 +850,9 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
           const none = (e as Error).name === 'NoBuildError'
           if (!none) console.error('invalid build', e)
           const msg = `Could not update the build from ${label}: ${e instanceof Error ? e.message : String(e)}`
-          const code = none ? 'not-found' : 'layout'
-          return remember(saved(msg, code) ?? fail(msg, code))
+          const code = none ? 'not-found' : sourceErrorCode(e)
+          const answer = saved(msg, code) ?? fail(msg, code)
+          return partMissing ? answer : remember(answer)
         }
       })().finally(() => {
         buildInflight.delete(providerId)

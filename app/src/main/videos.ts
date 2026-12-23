@@ -42,7 +42,7 @@ type Entries = Record<string, z.infer<typeof EntrySchema>>
 
 const isExcluded = (video: VideoFacts): boolean =>
   !Object.values(OFFICIAL_PLAYLISTS)
-    .flat()
+    .flatMap((p) => p ?? [])
     .some((p) => isOfficialMusic(video, p))
 
 export interface VideoChecker {

@@ -55,7 +55,7 @@ function PlaylistField({
     setText(parsed.id)
     // Who sets a playlist wants to hear it, also in a game that has local files.
     await updateSettings({
-      music: { customPlaylists: { [id]: parsed.id }, source: { [id]: 'youtube' } }
+      music: { customPlaylists: { [id]: parsed.id }, source: { [id]: 'youtube' as const } }
     })
   }
   const remove = async (): Promise<void> => {

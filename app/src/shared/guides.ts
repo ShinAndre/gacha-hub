@@ -19,6 +19,8 @@ export interface GuidePage {
   picture?: string
   /** ISO date (UTC) the page says it was last updated */
   sourceUpdated?: string
+  /** when the pages of a guide are not all of its `source` */
+  source?: string
   /** none: the page could not be read, only its link is left */
   sections: GuideSection[]
 }

@@ -13,6 +13,7 @@ const baseSettings: Settings = {
   owned: {},
   disabledProviders: [],
   lastGame: 'hsr',
+  games: [],
   music: { enabled: false, volume: 50, dir: '', source: {}, customPlaylists: {} }
 }
 const ch = (id: string, name: string): Character => ({
