@@ -7,6 +7,8 @@ export interface TitleStyle {
   /** times the size of the title: some letters are wider than others */
   scale: number
   upper?: true
+  /** the mark behind it: times the usual height, and how far down as part of its own */
+  emblem: { height: number; down: number }
 }
 
 /**
@@ -19,7 +21,8 @@ export const TITLES: Record<string, TitleStyle> = {
     fontFamily: 'Bahnschrift, sans-serif',
     fontWeight: 600,
     letterSpacing: '0.02em',
-    scale: 1
+    scale: 1,
+    emblem: { height: 1.12, down: 0.02 }
   },
   zzz: {
     fontFamily: "'Kanit', sans-serif",
@@ -27,33 +30,44 @@ export const TITLES: Record<string, TitleStyle> = {
     fontStyle: 'italic',
     letterSpacing: '-0.01em',
     scale: 1,
-    upper: true
+    upper: true,
+    emblem: { height: 1, down: 0 }
   },
   ak: {
     fontFamily: "'Oswald', sans-serif",
     fontWeight: 700,
     letterSpacing: '0.06em',
     scale: 1.05,
-    upper: true
+    upper: true,
+    emblem: { height: 0.96, down: -0.12 }
   },
   ef: {
     fontFamily: "'Space Grotesk', sans-serif",
     fontWeight: 700,
     letterSpacing: '-0.03em',
-    scale: 1
+    scale: 1,
+    emblem: { height: 1.08, down: 0.04 }
   },
-  bd2: { fontFamily: "'Lato', sans-serif", fontWeight: 900, letterSpacing: '-0.01em', scale: 1.03 },
+  bd2: {
+    fontFamily: "'Lato', sans-serif",
+    fontWeight: 900,
+    letterSpacing: '-0.01em',
+    scale: 1.03,
+    emblem: { height: 1.2, down: 0.09 }
+  },
   sp: {
     fontFamily: "'Cinzel Decorative', serif",
     fontWeight: 700,
     letterSpacing: '0',
-    scale: 0.94
+    scale: 0.94,
+    emblem: { height: 1, down: 0 }
   },
   czn: {
     fontFamily: "'Pretendard', sans-serif",
     fontWeight: 900,
     letterSpacing: '0.08em',
     scale: 0.92,
-    upper: true
+    upper: true,
+    emblem: { height: 0.95, down: 0 }
   }
 }

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { Intro } from '../../src/renderer/src/components/Intro'
 import { GameIcon } from '../../src/renderer/src/components/GameIcon'
-import { GAME_ART, GAME_ICONS } from '../../src/renderer/src/components/gameIcons'
+import { GAME_ART, GAME_EMBLEMS, GAME_ICONS } from '../../src/renderer/src/components/gameIcons'
 import { TITLES } from '../../src/renderer/src/components/introTitles'
 import { GAMES } from '../../src/shared/games'
 
@@ -70,6 +70,8 @@ describe('animation of the start', () => {
     const style = document.querySelector<HTMLElement>('.intro-title')!.style
     expect(style.fontFamily).toBe(TITLES[id].fontFamily.replace(/'/g, ''))
     expect(document.querySelector('.intro-art')!.getAttribute('src')).toBe(GAME_ART[id])
+    const mark = document.querySelector('.intro-emblem')!
+    expect(mark.getAttribute('src')).toBe(GAME_EMBLEMS[id])
     const root = document.querySelector<HTMLElement>('.intro')!
     expect(root.style.getPropertyValue('--accent')).toBe(GAMES.find((g) => g.id === id)!.color)
   })
@@ -113,6 +115,7 @@ describe('logo of a game', () => {
     expect(Object.keys(GAME_ICONS).sort()).toEqual(own)
     expect(Object.keys(TITLES).sort()).toEqual(own)
     expect(Object.keys(GAME_ART).sort()).toEqual(own)
+    expect(Object.keys(GAME_EMBLEMS).sort()).toEqual(own)
   })
   it('of an added game comes from gacha.gg, and is its initials when there is none', () => {
     const { container } = render(<GameIcon id="x-blue-archive" name="Blue Archive" />)

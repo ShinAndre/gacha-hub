@@ -1,6 +1,6 @@
 import { isAddedId } from '../../../shared/added-id'
 import { GAMES } from '../../../shared/games'
-import { GAME_ART, GAME_ICONS } from './gameIcons'
+import { GAME_ART, GAME_EMBLEMS, GAME_ICONS } from './gameIcons'
 import { TITLES } from './introTitles'
 
 // Moments of the animation, in ms.
@@ -118,6 +118,9 @@ export function playIntro(root: HTMLElement, onEnd: () => void): () => void {
   const art = new Image()
   art.className = 'intro-art'
   art.src = GAME_ART[chosen]
+  const emblem = new Image()
+  emblem.className = 'intro-emblem'
+  emblem.src = GAME_EMBLEMS[chosen]
   const logos = GAMES.filter((g) => !isAddedId(g.id)).map((g) => {
     const img = new Image()
     img.src = GAME_ICONS[g.id]
@@ -141,7 +144,13 @@ export function playIntro(root: HTMLElement, onEnd: () => void): () => void {
     }
   })()
   void Promise.race([
-    Promise.allSettled([drawn, letters, art.decode(), ...logos.map((l) => l.img.decode())]),
+    Promise.allSettled([
+      drawn,
+      letters,
+      art.decode(),
+      emblem.decode(),
+      ...logos.map((l) => l.img.decode())
+    ]),
     timeout
   ]).then(() => {
     if (!stopped && !leaving) play()
@@ -216,11 +225,29 @@ export function playIntro(root: HTMLElement, onEnd: () => void): () => void {
       760
     )
 
+    // the title and, behind it, the mark of the same game, both around this line
+    const titleAt = `calc(50% + ${size * 1.42}px)`
+    const tall = Math.min(size * 2.35, H * 0.38) * title.emblem.height
+    emblem.style.top = titleAt
+    emblem.style.height = `${tall}px`
+    emblem.style.translate = `-50% ${(title.emblem.down - 0.5) * 100}%`
+    scene.append(emblem)
+    move(
+      emblem,
+      [
+        { opacity: 0, transform: 'scale(.35) rotate(-14deg)' },
+        { opacity: 1, transform: 'scale(1.06) rotate(1deg)', offset: 0.55 },
+        { opacity: 1, transform: 'none' }
+      ],
+      TITLE - 160,
+      720
+    )
+
     const middle = (logos.length - 1) / 2
     const cards = logos.map((g, i) => {
       const o = i - middle
       const x = o * size * 1.24
-      const y = o * o * size * 0.055 - H * 0.06
+      const y = o * o * size * 0.055 - H * 0.1
       const card = box('intro-card', scene, { '--size': `${size}px`, '--game': g.color })
       const glow = box('intro-glow', card)
       const float = box('intro-float', card)
@@ -285,7 +312,7 @@ export function playIntro(root: HTMLElement, onEnd: () => void): () => void {
       return { id: g.id, colour: g.color, card, glow, rest, x, y, turn }
     })
 
-    const name = box('intro-title', scene, { top: `calc(50% + ${size * 0.92}px)` })
+    const name = box('intro-title', scene, { top: titleAt })
     Object.assign(name.style, {
       fontFamily: title.fontFamily,
       fontWeight: String(title.fontWeight),
@@ -382,6 +409,17 @@ export function playIntro(root: HTMLElement, onEnd: () => void): () => void {
           'none'
         )
       })
+      move(
+        emblem,
+        [
+          { opacity: 1, transform: 'none' },
+          { opacity: 0, transform: 'scale(1.25)' }
+        ],
+        0,
+        300,
+        'ease-in',
+        'forwards'
+      )
       written.forEach((letter, i) =>
         move(
           letter,

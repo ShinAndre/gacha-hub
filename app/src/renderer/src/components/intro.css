@@ -135,6 +135,14 @@
   background: linear-gradient(105deg, transparent 38%, rgb(255 255 255 / 0.7) 50%, transparent 62%);
   transform: translateX(-110%);
 }
+.intro-emblem {
+  position: absolute;
+  left: 50%;
+  max-width: none;
+  filter: drop-shadow(0 4px 18px rgb(0 0 0 / 0.55));
+  /* its shadow is drawn once, not again at every size it goes through */
+  will-change: transform, opacity;
+}
 .intro-title {
   position: absolute;
   right: 0;
@@ -142,7 +150,13 @@
   display: flex;
   justify-content: center;
   line-height: 1;
-  text-shadow: 0 2px 18px rgb(0 0 0 / 0.6);
+  translate: 0 -50%;
+  /* readable on the mark, whatever its colours */
+  text-shadow:
+    0 2px 3px rgb(0 0 0 / 0.75),
+    0 0 22px rgb(0 0 0 / 0.7);
+  -webkit-text-stroke: 0.09em color-mix(in srgb, var(--accent) 22%, #0a0c16);
+  paint-order: stroke fill;
   white-space: pre;
 }
 .intro-title span {

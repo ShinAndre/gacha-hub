@@ -18,3 +18,7 @@ export const GAME_ICONS = byId(
 export const GAME_ART = byId(
   import.meta.glob<string>('../assets/intro/*.{webp,jpg}', { eager: true, import: 'default' })
 )
+/** The mark in the logo of each of them, without its words. */
+export const GAME_EMBLEMS = byId(
+  import.meta.glob<string>('../assets/emblems/*.webp', { eager: true, import: 'default' })
+)
