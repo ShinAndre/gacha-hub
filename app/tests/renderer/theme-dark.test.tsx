@@ -81,6 +81,7 @@ describe('dark themes in the settings', () => {
       onSourcesNotLoaded: vi.fn(() => () => {}),
       getRefreshing: vi.fn(async () => false),
       onRefreshing: vi.fn(() => () => {}),
+      onCleared: vi.fn(() => () => {}),
       getWaitingForOldSettings: vi.fn(async () => false),
       getCacheDir: vi.fn(async () => ''),
       getBuild: vi.fn(async () => ({ state: st(), data: null }))

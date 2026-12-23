@@ -39,6 +39,14 @@ const hub = {
       ipcRenderer.removeListener('hub:refreshing', listener)
     }
   },
+  /** The cache has been cleared: what was shown until now is gone. */
+  onCleared: (cb: () => void): (() => void) => {
+    const listener = (): void => cb()
+    ipcRenderer.on('hub:cleared', listener)
+    return () => {
+      ipcRenderer.removeListener('hub:cleared', listener)
+    }
+  },
   getRefreshing: (): Promise<boolean> => ipcRenderer.invoke('hub:getRefreshing'),
   onImages: (cb: (p: { done: number; total: number } | null) => void): (() => void) => {
     const listener = (_e: unknown, p: { done: number; total: number } | null): void => cb(p)

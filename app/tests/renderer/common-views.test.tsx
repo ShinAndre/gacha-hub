@@ -180,6 +180,16 @@ describe('AccountView', () => {
     expect((await screen.findByRole('alert')).textContent).toBe('wrong UID')
     expect(getState().sources['hsr.account']).toEqual(before)
   })
+  it('without a showcase the reason is shown, also in the badge when there is a copy', () => {
+    const error = 'Empty or private showcase: add characters'
+    const failed = state({ providerId: 'hsr.account', kind: 'account', label: 'Mihomo', state: 'error', fetchedAt: undefined, error })
+    const { unmount } = render(<AccountView game="hsr" showcase={null} state={failed} />)
+    expect(screen.getByText(error)).toBeTruthy()
+    expect(screen.queryByText('No account linked.')).toBeNull()
+    unmount()
+    render(<AccountView game="hsr" showcase={showcase} state={{ ...failed, state: 'saved', fetchedAt: '2026-12-10T10:00:00.000Z' }} />)
+    expect(screen.getByText(`Copy from 10/12/2026. ${error}`)).toBeTruthy()
+  })
   it('shows grid with badge and opens equip on click', async () => {
     render(<AccountView game="hsr" showcase={showcase} state={state({ label: 'Mihomo', kind: 'account' })} />)
     expect(screen.getByText('Mihomo')).toBeTruthy()
