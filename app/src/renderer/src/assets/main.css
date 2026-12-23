@@ -75,6 +75,19 @@ h3 {
   font-size: 12px;
 }
 
+/* A low window: the last update goes beside Settings when it fits, and the list gets its line. */
+@media (max-height: 640px) {
+  .sidebar-foot {
+    display: flex;
+    flex-flow: row-reverse wrap;
+    align-items: center;
+    justify-content: flex-end;
+  }
+  .sidebar-foot p {
+    margin-right: 0;
+  }
+}
+
 .sidebar button {
   text-align: left;
   padding: 8px 10px;

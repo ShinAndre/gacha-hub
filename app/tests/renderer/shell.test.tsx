@@ -58,6 +58,7 @@ async function mount(o: Opts = {}) {
     onSourcesNotLoaded: vi.fn<(cb: (notLoaded: boolean) => void) => () => void>(() => () => {}),
     getRefreshing: vi.fn(async () => false),
     onRefreshing: vi.fn<(cb: (refreshing: boolean) => void) => () => void>(() => () => {}),
+    onCleared: vi.fn<(cb: () => void) => () => void>(() => () => {}),
     getWaitingForOldSettings: vi.fn(async () => false),
     getCacheDir: vi.fn(async () => 'C:\\data\\gacha-hub'),
     openCacheDir: vi.fn(async () => {}),
@@ -198,8 +199,8 @@ describe('updating', () => {
       ]
     })
     const side = document.querySelector<HTMLElement>('.sidebar')!
-    expect(await within(side).findByText(/^Updated at \d{2}:\d{2}$/)).toBeTruthy()
-    expect(within(side).getByText('1 source not updated')).toBeTruthy()
+    expect(await within(side).findByText(/^Updated at/)).toBeTruthy()
+    expect(within(side).getByText(/^Updated at \d{2}:\d{2} · 1 source not updated$/)).toBeTruthy()
   })
 })
 
@@ -368,9 +369,19 @@ describe('shell', () => {
     expect(await screen.findByText('Coming soon')).toBeTruthy()
   })
 
+  it('after "Clear cache" nothing of before stays on the page', async () => {
+    const hub = await mount()
+    const { act } = await import('@testing-library/react')
+    await screen.findByRole('button', { name: 'Alpha, not owned' })
+    act(() => hub.onCleared.mock.calls[0][0]())
+    expect(screen.queryByRole('button', { name: 'Alpha, not owned' })).toBeNull()
+    expect(screen.queryByText(/^Updated/)).toBeNull()
+  })
+
   it('shows image progress in sidebar only while running', async () => {
     await mount({ progress: { done: 3, total: 10 } })
-    expect(await screen.findByText('Images: 3/10')).toBeTruthy()
+    // in the place of the last update: the list of games needs the room
+    expect((await screen.findByText('Images: 3/10')).closest('.sidebar-foot')!.querySelectorAll('p')).toHaveLength(1)
     cleanup()
     await mount({ progress: { done: 10, total: 10 } })
     await new Promise((r) => setTimeout(r, 10))
