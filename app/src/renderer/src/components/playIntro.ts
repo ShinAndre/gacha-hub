@@ -1,6 +1,6 @@
 import { isAddedId } from '../../../shared/added-id'
 import { GAMES } from '../../../shared/games'
-import { GAME_ICONS } from './gameIcons'
+import { GAME_ART, GAME_ICONS } from './gameIcons'
 import { TITLES } from './introTitles'
 
 // Moments of the animation, in ms.
@@ -109,9 +109,15 @@ export function playIntro(root: HTMLElement, onEnd: () => void): () => void {
   page.dataset.intro = ''
   window.addEventListener('keydown', onKey, true)
   root.addEventListener('click', skip)
-  box('intro-ground', root)
+  const ground = box('intro-ground', root)
   const ids = Object.keys(TITLES)
-  const title = TITLES[ids[Math.floor(Math.random() * ids.length)]]
+  // letters, picture and colours are all those of one game
+  const chosen = ids[Math.floor(Math.random() * ids.length)]
+  const title = TITLES[chosen]
+  root.style.setProperty('--accent', GAMES.find((g) => g.id === chosen)!.color)
+  const art = new Image()
+  art.className = 'intro-art'
+  art.src = GAME_ART[chosen]
   const logos = GAMES.filter((g) => !isAddedId(g.id)).map((g) => {
     const img = new Image()
     img.src = GAME_ICONS[g.id]
@@ -135,7 +141,7 @@ export function playIntro(root: HTMLElement, onEnd: () => void): () => void {
     }
   })()
   void Promise.race([
-    Promise.allSettled([drawn, letters, ...logos.map((l) => l.img.decode())]),
+    Promise.allSettled([drawn, letters, art.decode(), ...logos.map((l) => l.img.decode())]),
     timeout
   ]).then(() => {
     if (!stopped && !leaving) play()
@@ -147,7 +153,7 @@ export function playIntro(root: HTMLElement, onEnd: () => void): () => void {
     const H = root.clientHeight
     const size = Math.min(124, W / 9.4)
     const random = numbers(77)
-    const look = getComputedStyle(page)
+    const look = getComputedStyle(root)
     const [accent, ink] = ['--accent', '--ink'].map(
       (v) => look.getPropertyValue(v).trim() || '#fff'
     )
@@ -163,6 +169,22 @@ export function playIntro(root: HTMLElement, onEnd: () => void): () => void {
       playing.push(a)
       return a
     }
+
+    ground.append(art)
+    box('intro-shade', ground)
+    // appears in the flash, then keeps coming closer until the end
+    move(ground, [{ opacity: 0 }, { opacity: 1 }], 0, 200, 'ease')
+    move(art, [{ opacity: 0 }, { opacity: 1 }], HIT - 20, 260, 'ease')
+    move(
+      art,
+      [
+        { transform: 'scale(1.3)' },
+        { transform: 'scale(1.1)', offset: 0.25, easing: 'linear' },
+        { transform: 'scale(1.02)' }
+      ],
+      HIT - 20,
+      END - HIT
+    )
 
     const scene = box('intro-scene', root)
     const behind = document.createElement('canvas')
@@ -373,7 +395,6 @@ export function playIntro(root: HTMLElement, onEnd: () => void): () => void {
           'forwards'
         )
       )
-      const ground = root.querySelector('.intro-ground')!
       move(ground, [{ opacity: 1 }, { opacity: 0 }], 150, 450, 'ease', 'forwards')
       const main = document.querySelector('.shell-main')
       if (main)

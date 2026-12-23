@@ -1,6 +1,20 @@
+/** The files of a folder by the id they are named after. */
+const byId = (files: Record<string, string>): Record<string, string> =>
+  Object.fromEntries(
+    Object.entries(files).map(([path, url]) => [
+      path
+        .split('/')
+        .at(-1)!
+        .replace(/\.\w+$/, ''),
+      url
+    ])
+  )
+
 /** Logos of the games of the app, by id: files of the app, so that they are there from the first moment. */
-export const GAME_ICONS: Record<string, string> = Object.fromEntries(
-  Object.entries(
-    import.meta.glob<string>('../assets/games/*.webp', { eager: true, import: 'default' })
-  ).map(([path, url]) => [path.split('/').at(-1)!.replace('.webp', ''), url])
+export const GAME_ICONS = byId(
+  import.meta.glob<string>('../assets/games/*.webp', { eager: true, import: 'default' })
+)
+/** An official illustration of each of them, for the animation of the start. */
+export const GAME_ART = byId(
+  import.meta.glob<string>('../assets/intro/*.{webp,jpg}', { eager: true, import: 'default' })
 )

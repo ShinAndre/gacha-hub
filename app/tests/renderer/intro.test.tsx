@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { Intro } from '../../src/renderer/src/components/Intro'
 import { GameIcon } from '../../src/renderer/src/components/GameIcon'
-import { GAME_ICONS } from '../../src/renderer/src/components/gameIcons'
+import { GAME_ART, GAME_ICONS } from '../../src/renderer/src/components/gameIcons'
 import { TITLES } from '../../src/renderer/src/components/introTitles'
 import { GAMES } from '../../src/shared/games'
 
@@ -62,13 +62,16 @@ describe('animation of the start', () => {
     expect(document.documentElement.dataset.intro).toBeUndefined()
   })
 
-  it.each(own)('can write the title like %s', async (id) => {
+  it.each(own)('has letters, picture and colour of %s', async (id) => {
     const ids = Object.keys(TITLES)
     vi.spyOn(Math, 'random').mockReturnValue((ids.indexOf(id) + 0.5) / ids.length)
     render(<Intro />)
     await to(1800)
     const style = document.querySelector<HTMLElement>('.intro-title')!.style
     expect(style.fontFamily).toBe(TITLES[id].fontFamily.replace(/'/g, ''))
+    expect(document.querySelector('.intro-art')!.getAttribute('src')).toBe(GAME_ART[id])
+    const root = document.querySelector<HTMLElement>('.intro')!
+    expect(root.style.getPropertyValue('--accent')).toBe(GAMES.find((g) => g.id === id)!.color)
   })
 
   it.each([
@@ -109,6 +112,7 @@ describe('logo of a game', () => {
   it('is a file of the app for each of its own games', () => {
     expect(Object.keys(GAME_ICONS).sort()).toEqual(own)
     expect(Object.keys(TITLES).sort()).toEqual(own)
+    expect(Object.keys(GAME_ART).sort()).toEqual(own)
   })
   it('of an added game comes from gacha.gg, and is its initials when there is none', () => {
     const { container } = render(<GameIcon id="x-blue-archive" name="Blue Archive" />)
