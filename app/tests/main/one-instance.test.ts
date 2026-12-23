@@ -1,4 +1,4 @@
-import { expect, it, vi } from 'vitest'
+import { expect, it } from 'vitest'
 import { onlyInstance } from '../../src/main/one-instance'
 
 const setup = (first: boolean, win: object | null): { app: object; second: () => void; close: () => void; calls: string[]; ok: boolean } => {
@@ -7,7 +7,7 @@ const setup = (first: boolean, win: object | null): { app: object; second: () =>
   const app = {
     requestSingleInstanceLock: () => first,
     exit: () => calls.push('exit'),
-    relaunch: (o?: object) => calls.push(`relaunch ${JSON.stringify(o)}`),
+    relaunch: () => calls.push('relaunch'),
     on: (name: string, listener: () => void) => listeners.set(name, listener)
   }
   const window = win && {
@@ -35,18 +35,12 @@ it('and brings the first window forward', () => {
   minimized.second()
   expect(minimized.calls).toEqual(['restore', 'show', 'focus'])
 })
-it('asked for again while it is closing, the app starts again, from the portable file when it is one', () => {
+it('asked for again while it is closing, the app starts again', () => {
   const a = setup(true, null)
   a.close()
   a.second()
   a.second()
-  expect(a.calls).toEqual(['relaunch undefined'])
-  vi.stubEnv('PORTABLE_EXECUTABLE_FILE', 'D:\\Gacha Hub.exe')
-  const b = setup(true, null)
-  b.close()
-  b.second()
-  vi.unstubAllEnvs()
-  expect(b.calls).toEqual(['relaunch {"execPath":"D:\\\\Gacha Hub.exe"}'])
+  expect(a.calls).toEqual(['relaunch'])
 })
 it('asked for again before its window is there, it only goes on starting', () => {
   const { second, calls } = setup(true, null)

@@ -1,10 +1,22 @@
-import { mkdir, mkdtemp, open, readFile, readdir, rm, stat, writeFile, type FileHandle } from 'node:fs/promises'
+import {
+  mkdir,
+  mkdtemp,
+  open,
+  readFile,
+  readdir,
+  rm,
+  stat,
+  writeFile,
+  type FileHandle
+} from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { dirname, join, parse } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { firstTheme } from '../../src/main/first-theme'
 import { DEFAULT_SETTINGS, loadSettings, updateSettings } from '../../src/main/settings'
-import { bringOldData } from '../../src/main/user-data'
+import { resolveImage, toImgUrl } from '../../src/main/images'
+import { createHandlers } from '../../src/main/ipc'
+import { bringOldData, setOldFolders, stopBringing } from '../../src/main/user-data'
 
 let base: string
 let user: string
@@ -49,13 +61,19 @@ const lock = async (file: string): Promise<void> => {
   const O_EXLOCK = 0x10000000
   locks.push(await open(join(base, file), 0x0 | O_EXLOCK))
 }
-const list = async (dir: string): Promise<string[]> => (await readdir(dir, { recursive: true })).sort()
+/** The pictures go on after bringOldData has ended. */
+const bringAll = async (): Promise<void> => {
+  await bringOldData(user)
+  await vi.waitFor(() => stat(join(user, 'old-data-copied')))
+}
+const list = async (dir: string): Promise<string[]> =>
+  (await readdir(dir, { recursive: true })).sort()
 
 describe('data of the folder used before, "app"', () => {
   it('is copied: settings, data and images, only ours, and the old folder stays as it was', async () => {
     await oldApp()
     const before = await list(old)
-    await bringOldData(user)
+    await bringAll()
     expect(await loadSettings(join(user, 'settings.json'))).toEqual(settings)
     expect(await readFile(join(user, 'data/hsr.characters.json'), 'utf8')).toBe('{"old":1}')
     expect(await readFile(join(user, 'images', image), 'utf8')).toBe('picture')
@@ -66,7 +84,7 @@ describe('data of the folder used before, "app"', () => {
 
   it('is copied once: what is deleted later does not come back', async () => {
     await oldApp()
-    await bringOldData(user)
+    await bringAll()
     await rm(join(user, 'data'), { recursive: true })
     await rm(join(user, 'settings.json'))
     await bringOldData(user)
@@ -78,7 +96,7 @@ describe('data of the folder used before, "app"', () => {
     await oldApp()
     await put('gacha-hub/settings.json', JSON.stringify({ ...settings, theme: 'ruby' }))
     await put('gacha-hub/data/hsr.characters.json', '{"new":1}')
-    await bringOldData(user)
+    await bringAll()
     expect((await loadSettings(join(user, 'settings.json'))).theme).toBe('ruby')
     expect(await readFile(join(user, 'data/hsr.characters.json'), 'utf8')).toBe('{"new":1}')
     expect(await has(`gacha-hub/images/${image}`)).toBe(true)
@@ -105,28 +123,35 @@ describe('data of the folder used before, "app"', () => {
     expect(await readFile(join(user, 'settings.json'), 'utf8')).toBe('{"theme":')
   })
 
-  it.runIf(process.platform === 'win32')('settings in use: the app starts, saves nothing over them and gets them later', async () => {
-    await oldApp()
-    await lock('app/settings.json')
-    await bringOldData(user)
-    const file = join(user, 'settings.json')
-    expect(await loadSettings(file)).toEqual(DEFAULT_SETTINGS)
-    await expect(updateSettings(file, { theme: 'ruby' })).rejects.toThrow()
-    expect(await has('gacha-hub/settings.json')).toBe(false)
-    expect(await has('gacha-hub/data/hsr.characters.json')).toBe(true)
-    await locks.pop()!.close()
-    const saved = await updateSettings(file, { theme: 'ruby' })
-    expect(saved).toEqual({ ...settings, theme: 'ruby' })
-    expect(await loadSettings(file)).toEqual(saved)
-  }, 20_000)
+  it.runIf(process.platform === 'win32')(
+    'settings in use: the app starts, saves nothing over them and gets them later',
+    async () => {
+      await oldApp()
+      await lock('app/settings.json')
+      await bringOldData(user)
+      const file = join(user, 'settings.json')
+      expect(await loadSettings(file)).toEqual(DEFAULT_SETTINGS)
+      await expect(updateSettings(file, { theme: 'ruby' })).rejects.toThrow()
+      expect(await has('gacha-hub/settings.json')).toBe(false)
+      expect(await has('gacha-hub/data/hsr.characters.json')).toBe(true)
+      await locks.pop()!.close()
+      const saved = await updateSettings(file, { theme: 'ruby' })
+      expect(saved).toEqual({ ...settings, theme: 'ruby' })
+      expect(await loadSettings(file)).toEqual(saved)
+    },
+    20_000
+  )
 
-  it.runIf(process.platform === 'win32')('a data file in use is left out and the rest arrives', async () => {
-    await oldApp()
-    await lock('app/data/hsr.characters.json')
-    await bringOldData(user)
-    expect((await loadSettings(join(user, 'settings.json'))).theme).toBe('jade')
-    expect(await has(`gacha-hub/images/${image}`)).toBe(true)
-  })
+  it.runIf(process.platform === 'win32')(
+    'a data file in use is left out and the rest arrives',
+    async () => {
+      await oldApp()
+      await lock('app/data/hsr.characters.json')
+      await bringAll()
+      expect((await loadSettings(join(user, 'settings.json'))).theme).toBe('jade')
+      expect(await has(`gacha-hub/images/${image}`)).toBe(true)
+    }
+  )
 
   it('settings that cannot be written yet are read from the old folder', async () => {
     await oldApp()
@@ -140,4 +165,108 @@ describe('data of the folder used before, "app"', () => {
     await oldApp()
     expect(firstTheme(join(user, 'settings.json'))).toBe('jade')
   })
+})
+
+const PNG = Buffer.from('\x89PNG\r\n\x1a\n picture', 'latin1')
+const remote = (i: number): string => `https://x.test/${i}.png`
+const nameOf = (i: number): string => new URL(toImgUrl(remote(i))).pathname.slice(1)
+
+describe('data beside the program', () => {
+  let beside: string
+  beforeEach(async () => {
+    beside = join(base, 'user-data')
+    await mkdir(beside)
+  })
+
+  it('comes from the newest of the earlier folders, and from it alone', async () => {
+    await oldApp()
+    await put('gacha-hub/settings.json', JSON.stringify({ ...settings, theme: 'ruby' }))
+    await put('gacha-hub/data/bd2.characters.json', '{"newest":1}')
+    setOldFolders(beside, [user, old])
+    expect(firstTheme(join(beside, 'settings.json'))).toBe('ruby')
+    await bringOldData(beside)
+    expect((await loadSettings(join(beside, 'settings.json'))).theme).toBe('ruby')
+    expect(await readdir(join(beside, 'data'))).toEqual(['bd2.characters.json'])
+  })
+
+  it('comes from the older one when the newest is not there', async () => {
+    await oldApp()
+    setOldFolders(beside, [user, old])
+    expect(firstTheme(join(beside, 'settings.json'))).toBe('jade')
+    await bringOldData(beside)
+    expect(await loadSettings(join(beside, 'settings.json'))).toEqual(settings)
+  })
+
+  it('a picture still to be copied is taken from the earlier folder, not from the network', async () => {
+    await put('gacha-hub/settings.json', JSON.stringify(settings))
+    await mkdir(join(user, 'images'))
+    for (let i = 0; i < 300; i++) await writeFile(join(user, 'images', nameOf(i)), PNG)
+    setOldFolders(beside, [user])
+    await bringOldData(beside)
+    const fetched = vi.fn()
+    const images = join(beside, 'images')
+    const all = Array.from({ length: 300 }, (_, i) =>
+      resolveImage(images, remote(299 - i), fetched)
+    )
+    expect((await Promise.all(all)).every((r) => r.fromCache)).toBe(true)
+    expect(fetched).not.toHaveBeenCalled()
+    await vi.waitFor(async () => expect(await has('user-data/old-data-copied')).toBe(true))
+    expect((await readdir(images)).filter((n) => n.endsWith('.tmp'))).toEqual([])
+  })
+
+  it('half copies of an interrupted start are removed, other files are not', async () => {
+    await oldApp()
+    const uuid = '01234567-89ab-cdef-0123-456789abcdef'
+    await put(`user-data/images/${image}.${uuid}.tmp`, 'pic')
+    await put(`user-data/data/hsr.tier.x.json.${uuid}.tmp`, '{')
+    await put('user-data/images/mine.tmp', 'keep')
+    setOldFolders(beside, [old])
+    await bringOldData(beside)
+    await vi.waitFor(async () => expect(await has('user-data/old-data-copied')).toBe(true))
+    expect((await list(beside)).filter((f) => f.endsWith('.tmp'))).toEqual([
+      join('images', 'mine.tmp')
+    ])
+  })
+
+  it('"Clear cache" during the copy stops it, and nothing comes back', async () => {
+    await put('gacha-hub/settings.json', JSON.stringify(settings))
+    await mkdir(join(user, 'images'))
+    for (let i = 0; i < 300; i++) await writeFile(join(user, 'images', nameOf(i)), PNG)
+    setOldFolders(beside, [user])
+    await bringOldData(beside)
+    const h = createHandlers(
+      { userData: beside, getWindow: () => null, providers: [] },
+      async () => {}
+    )
+    await h.clearCache()
+    await new Promise((r) => setTimeout(r, 100))
+    expect(await readdir(join(beside, 'images')).catch(() => [])).toEqual([])
+    const fetched = vi.fn(async () => PNG)
+    await resolveImage(join(beside, 'images'), remote(1), fetched)
+    expect(fetched).toHaveBeenCalledOnce()
+    await bringOldData(beside)
+    await stopBringing(beside)
+    expect(await readdir(join(beside, 'images'))).toEqual([nameOf(1)])
+  })
+
+  const here = join(__dirname, '../../node_modules')
+  it.runIf(parse(here).root !== parse(tmpdir()).root)(
+    'is really copied from another disk',
+    async () => {
+      await oldApp()
+      const far = await mkdtemp(join(here, '.gh-user-'))
+      try {
+        setOldFolders(far, [old])
+        await bringOldData(far)
+        await vi.waitFor(async () =>
+          expect(await readFile(join(far, 'images', image), 'utf8')).toBe('picture')
+        )
+        await vi.waitFor(() => stat(join(far, 'old-data-copied')))
+        expect(await loadSettings(join(far, 'settings.json'))).toEqual(settings)
+        expect((await stat(join(old, 'images', image))).nlink).toBe(1)
+      } finally {
+        await rm(far, { recursive: true, force: true })
+      }
+    }
+  )
 })
