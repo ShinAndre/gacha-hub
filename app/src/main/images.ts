@@ -7,7 +7,7 @@ import { portraitUrl } from '../shared/portrait'
 import type { Character } from '../shared/types'
 import { isDiskStuck } from '../shared/disk'
 import { CACHE_LIMIT, within, writeCacheFile } from './files'
-import { fetchOnScreen, HttpError, hurry, isNetworkError } from './http'
+import { fetchOnScreen, HttpError, hurry, isNetworkError, USER_AGENT } from './http'
 import { bringImage } from './user-data'
 
 export type FetchBuf = (url: string) => Promise<Buffer>
@@ -27,9 +27,6 @@ function fileName(remote: string): string {
 export function toImgUrl(remote: string): string {
   return `img://cache/${fileName(remote)}?src=${encodeURIComponent(remote)}`
 }
-
-/** Folder of the animations of the skills: "Clear cache" leaves it, they are gigabytes that never change. */
-export const CLIPS_DIR = 'animations'
 
 const HEAD_BYTES = 1024
 
@@ -179,9 +176,7 @@ export async function prefetchImages(
   cacheDir: string,
   remotes: string[],
   fetchBuf: FetchBuf,
-  onProgress?: (done: number, total: number, failed: number) => void,
-  /** asked before every image: true leaves the rest */
-  stop: () => boolean = () => false
+  onProgress?: (done: number, total: number) => void
 ): Promise<{ downloaded: number; failed: number }> {
   const unique = [...new Set(remotes)]
   const total = unique.length
@@ -203,7 +198,6 @@ export async function prefetchImages(
     [...byHost.values()].map(async (list) => {
       let noAnswer = 0
       for (const [i, r] of list.entries()) {
-        if (stop()) return
         try {
           const res = await resolveImage(cacheDir, r, fetchBuf)
           if (!res.fromCache) {
@@ -212,25 +206,52 @@ export async function prefetchImages(
           }
         } catch (e) {
           failed++
-          // a disk that is full or does not answer is the same: no point in downloading
-          const noUse = isNetworkError(e) || !(e instanceof HttpError)
-          noAnswer = noUse ? noAnswer + 1 : 0
+          noAnswer = isNetworkError(e) ? noAnswer + 1 : 0
           const left = list.length - i - 1
           if (noAnswer === HOST_DOWN && left > 0) {
             failed += left
             done += left + 1
-            onProgress?.(done, total, failed)
+            onProgress?.(done, total)
             return
           }
         }
-        onProgress?.(++done, total, failed)
+        onProgress?.(++done, total)
       }
     })
   )
   return { downloaded, failed }
 }
 
-export function registerImageProtocol(cacheDir: string, clipsDir: string): void {
+const CLIP_ANSWER = 20_000
+
+/**
+ * An animation of a skill, straight from its source while it arrives: up to 21 MB each, so none is saved. Leaving it
+ * stops the download.
+ */
+export async function streamClip(remote: string): Promise<Response> {
+  const { protocol, hostname } = new URL(remote)
+  if (protocol !== 'https:' || !hostname.endsWith('.hoyoverse.com'))
+    throw new Error(`not an animation of the wiki: ${remote}`)
+  const controller = new AbortController()
+  // only for the beginning of the answer: a slow line may take longer for the rest
+  const timer = setTimeout(() => controller.abort(), CLIP_ANSWER)
+  try {
+    const res = await fetch(remote, {
+      headers: { 'User-Agent': USER_AGENT },
+      redirect: 'error',
+      signal: controller.signal
+    })
+    if (!res.ok) {
+      await res.body?.cancel()
+      throw new HttpError(`HTTP ${res.status} for ${remote}`, remote, res.status)
+    }
+    return new Response(res.body, { headers: { 'Content-Type': 'image/gif' } })
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+export function registerImageProtocol(cacheDir: string): void {
   // Electron imported lazily so the pure functions above stay testable in node.
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { protocol, net } = require('electron') as typeof import('electron')
@@ -239,7 +260,8 @@ export function registerImageProtocol(cacheDir: string, clipsDir: string): void 
       const { host, searchParams } = new URL(request.url)
       const src = searchParams.get('src')
       if (!src) return new Response(null, { status: 404 })
-      const { path } = await showImage(host === 'clips' ? clipsDir : cacheDir, src)
+      if (host === 'clips') return await streamClip(src)
+      const { path } = await showImage(cacheDir, src)
       return net.fetch(pathToFileURL(path).toString())
     } catch {
       return new Response(null, { status: 404 })

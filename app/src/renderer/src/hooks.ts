@@ -14,7 +14,7 @@ import { GAME_DATA } from '../../shared/game-data'
 import type { FarmingGuide, MaterialGuide, StageIndex } from '../../shared/guides'
 import { BUILD_SOURCES, KNOWN_SOURCES } from '../../shared/sources'
 import { normalizeName } from '../../shared/names'
-import { skillsOf, type ClipProgress, type SkillBook, type SkillEntry } from '../../shared/skills'
+import { skillsOf, type SkillBook, type SkillEntry } from '../../shared/skills'
 import { resolveTier } from '../../shared/tiers'
 import { applySource, useStore } from './store'
 
@@ -206,34 +206,24 @@ export function useBuild(
     : { build: null, state: null }
 }
 
-/** How far a download in the background is, from when the page opens. */
-function useProgress<T>(
-  get: () => Promise<T | null>,
-  on: (cb: (p: T | null) => void) => () => void
-): T | null {
-  const [p, setP] = useState<T | null>(null)
+export function useImageProgress(): { done: number; total: number } | null {
+  const [p, setP] = useState<{ done: number; total: number } | null>(null)
   useEffect(() => {
     let alive = true
-    void get().then(
+    void window.hub.getImageProgress().then(
       (v) => {
         if (alive) setP((cur) => cur ?? v)
       },
       () => undefined // the next image sends it
     )
-    const off = on(setP)
+    const off = window.hub.onImages(setP)
     return () => {
       alive = false
       off()
     }
-  }, [get, on])
+  }, [])
   return p
 }
-
-export const useImageProgress = (): { done: number; total: number } | null =>
-  useProgress(window.hub.getImageProgress, window.hub.onImages)
-
-export const useClipProgress = (): ClipProgress | null =>
-  useProgress(window.hub.getClipProgress, window.hub.onClips)
 
 /** What is known of the skills of the open character, unless its source is switched off. */
 export function useSkills(

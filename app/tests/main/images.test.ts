@@ -18,6 +18,7 @@ import {
   resolveImage,
   prefetchImages,
   showImage,
+  streamClip,
   toImgUrl
 } from '../../src/main/images'
 
@@ -107,7 +108,7 @@ describe('images', () => {
     const r = await prefetchImages(dir, [cached, ok, bad], fetchBuf, progress)
     expect(r).toEqual({ downloaded: 1, failed: 1 })
     expect(fetchBuf).toHaveBeenCalledTimes(2)
-    expect(progress).toHaveBeenLastCalledWith(3, 3, 1)
+    expect(progress).toHaveBeenLastCalledWith(3, 3)
   })
 
   it.each([
@@ -179,7 +180,7 @@ describe('images', () => {
         downloaded: 0,
         failed: 1
       })
-      expect(progress).toHaveBeenLastCalledWith(1, 1, 1)
+      expect(progress).toHaveBeenLastCalledWith(1, 1)
       restart()
     }
     expect(fetchBuf).toHaveBeenCalledTimes(1)
@@ -218,19 +219,6 @@ describe('images', () => {
     expect(fetchBuf).toHaveBeenCalledTimes(1)
   })
 
-  it('prefetch can be stopped, and gives up when the images cannot be written', async () => {
-    const urls = [1, 2, 3, 4, 5].map((n) => `https://stop.test/${n}.png`)
-    const fetchBuf = vi.fn(async () => png)
-    await prefetchImages(dir, urls, fetchBuf, undefined, () => fetchBuf.mock.calls.length === 2)
-    expect(fetchBuf).toHaveBeenCalledTimes(2)
-
-    // a file where the folder should be: nothing can be saved
-    const noFolder = join(dir, 'file')
-    writeFileSync(noFolder, 'x')
-    fetchBuf.mockClear()
-    expect(await prefetchImages(noFolder, urls, fetchBuf)).toEqual({ downloaded: 0, failed: 5 })
-    expect(fetchBuf).toHaveBeenCalledTimes(3)
-  })
   it('prefetch leaves a host that does not answer, and tries it again next time', async () => {
     const down = Array.from({ length: 10 }, (_, i) => `https://down.test/${i}.png`)
     const up = Array.from({ length: 10 }, (_, i) => `https://up.test/${i}.png`)
@@ -246,10 +234,27 @@ describe('images', () => {
       failed: 15
     })
     expect(fetchBuf.mock.calls.filter(([u]) => u.includes('down'))).toHaveLength(3)
-    expect(progress).toHaveBeenLastCalledWith(20, 20, 15)
+    expect(progress).toHaveBeenLastCalledWith(20, 20)
     forgetImageFailures()
     fetchBuf.mockImplementation(async () => png)
     expect(await prefetchImages(dir, down, fetchBuf)).toEqual({ downloaded: 10, failed: 0 })
+  })
+
+  it('an animation of a skill comes as it arrives, only from the wiki, and is not saved', async () => {
+    const url = 'https://act-upload.hoyoverse.com/a.gif'
+    const fetched = vi.fn(async () => new Response('GIF89a'))
+    vi.stubGlobal('fetch', fetched)
+    const res = await streamClip(url)
+    expect(res.headers.get('Content-Type')).toBe('image/gif')
+    expect(await res.text()).toBe('GIF89a')
+    await streamClip(url)
+    expect(fetched).toHaveBeenCalledTimes(2)
+    for (const other of ['http://a.hoyoverse.com/a.gif', 'https://hoyoverse.com.test/a.gif'])
+      await expect(streamClip(other)).rejects.toThrow('not an animation')
+    expect(fetched).toHaveBeenCalledTimes(2)
+    fetched.mockResolvedValue(new Response('no', { status: 404 }))
+    await expect(streamClip(url)).rejects.toThrow('HTTP 404')
+    vi.unstubAllGlobals()
   })
 
   it('toImgUrl format', () => {

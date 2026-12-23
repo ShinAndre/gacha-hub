@@ -44,7 +44,6 @@ describe('settings', () => {
       uid: { hsr: '800000000' },
       owned: { hsr: ['1001', '1002'] },
       disabledProviders: ['hsr.codes.x'],
-      skillClips: ['hsr'],
       lastGame: 'zzz',
       games: [],
       music: {

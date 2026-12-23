@@ -14,7 +14,6 @@ const baseSettings: Settings = {
   uid: {},
   owned: {},
   disabledProviders: [],
-  skillClips: ['hsr'],
   lastGame: 'hsr',
   games: [],
   music: { enabled: false, volume: 50, dir: '', source: {}, customPlaylists: {} }
@@ -74,8 +73,6 @@ async function mount(o: Opts = {}) {
     getSources: vi.fn(async () => o.snapshot ?? [{ state: src({}), data: chars }]),
     onSource: vi.fn<(cb: (s: SourceState, data: unknown) => void) => () => void>(() => () => {}),
     getImageProgress: vi.fn(async () => o.progress ?? null),
-    getClipProgress: vi.fn(async () => null),
-    onClips: vi.fn(() => () => undefined),
     onImages: vi.fn(() => () => {}),
     getSourcesNotLoaded: vi.fn(async () => false),
     onSourcesNotLoaded: vi.fn<(cb: (notLoaded: boolean) => void) => () => void>(() => () => {}),

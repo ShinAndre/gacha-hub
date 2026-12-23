@@ -1,6 +1,6 @@
 import { GAME_DATA } from './game-data'
 import { characterFinder, normalizeName } from './names'
-import type { Character, GameId } from './types'
+import type { Character } from './types'
 
 /** An animation of a skill: a GIF at the source. */
 export interface SkillClip {
@@ -38,23 +38,6 @@ export interface SkillBook {
   /** pages looked at to find new characters: the last one there is, and those before it that did not exist */
   pages?: { last: number; absent: number[] }
 }
-
-export interface ClipProgress {
-  /** the failed ones too */
-  done: number
-  total: number
-  failed: number
-}
-
-/** Games with an animation for each skill, and what one weighs on average (December 2026). */
-export const CLIP_GAMES: Partial<Record<GameId, { averageMB: number }>> = {
-  hsr: { averageMB: 5.3 },
-  zzz: { averageMB: 14.3 }
-}
-
-export const clipUrls = (book: SkillBook): string[] => [
-  ...new Set(book.entries.flatMap((e) => e.skills.flatMap((s) => s.clips.map((c) => c.url))))
-]
 
 const wordsOf = (name: string): string[] =>
   name

@@ -35,8 +35,6 @@ export interface Settings {
   uid: Partial<Record<GameId, string>>
   owned: Partial<Record<GameId, string[]>>
   disabledProviders: string[]
-  /** games whose skill animations are all downloaded in advance; those of the others when they are played */
-  skillClips: GameId[]
   lastGame: GameId
   /** games added to those of the app */
   games: AddedGame[]
@@ -53,7 +51,6 @@ export const DEFAULT_SETTINGS: Settings = {
   uid: {},
   owned: {},
   disabledProviders: [],
-  skillClips: ['hsr'],
   lastGame: 'hsr',
   games: [],
   music: { enabled: false, volume: 50, dir: '', source: {}, customPlaylists: {} }
@@ -84,7 +81,6 @@ const fields = {
   uid: z.record(game, z.string()),
   owned: z.record(game, z.array(z.string())),
   disabledProviders: z.array(z.string()),
-  skillClips: z.array(game),
   lastGame: game,
   games: z.array(addedGame),
   music: z.object(musicFields).partial().strict()

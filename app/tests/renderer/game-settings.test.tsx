@@ -13,7 +13,6 @@ const settings: Settings = {
   uid: {},
   owned: {},
   disabledProviders: [],
-  skillClips: ['hsr'],
   lastGame: 'hsr',
   games: [],
   music: { enabled: false, volume: 50, dir: '', source: {}, customPlaylists: {} }
@@ -53,8 +52,6 @@ async function mount(over: Partial<Settings> = {}, sources: SourceState[] = []) 
     setSettings: vi.fn(async (p: Partial<Settings>) => (saved = { ...saved, ...p })),
     getSources: vi.fn(async () => sources.map((state) => ({ state, data: null }))),
     getImageProgress: vi.fn(async () => null),
-    getClipProgress: vi.fn(async () => null),
-    onClips: vi.fn(() => () => undefined),
     getSourcesNotLoaded: vi.fn(async () => false),
     getRefreshing: vi.fn(async () => false),
     onSource: nothing,

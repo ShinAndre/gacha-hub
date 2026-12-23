@@ -31,7 +31,7 @@ export function toImgUrl(remote: string): string {
   return `img://cache/image?src=${encodeURIComponent(remote)}`
 }
 
-/** The same for an animation of a skill, kept in a folder of its own. */
+/** The same for an animation of a skill, which is never saved. */
 export const toClipUrl = (remote: string): string =>
   `img://clips/image?src=${encodeURIComponent(remote)}`
 

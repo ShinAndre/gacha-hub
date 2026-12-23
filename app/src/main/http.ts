@@ -108,10 +108,6 @@ const MB = 1024 * 1024
  */
 const MAX_SIZE: Record<Body, number> = { text: 8 * MB, buffer: 64 * MB }
 
-/** The animations of the skills weigh up to 21 MB. */
-const ANIMATION_TIMEOUT = 120_000
-const isAnimation = (url: string): boolean => /\.gif(\?|$)/i.test(url)
-
 const cancelBody = async (res: Response): Promise<void> => {
   await res.body?.cancel().catch(() => undefined)
 }
@@ -220,7 +216,7 @@ function fetchBody<T extends string | Buffer>(
   kind: Body,
   rank: number
 ): Promise<T> {
-  const timeoutMs = opts.timeoutMs ?? (isAnimation(url) ? ANIMATION_TIMEOUT : 15_000)
+  const timeoutMs = opts.timeoutMs ?? 15_000
   const retries = opts.retries ?? 2
   return runSerialized(url, rank, async () => {
     let last: HttpError | undefined

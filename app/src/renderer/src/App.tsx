@@ -9,7 +9,6 @@ import type { Settings } from '../../main/settings'
 import {
   useAutoLink,
   useBuild,
-  useClipProgress,
   useGameData,
   useGuides,
   useImageProgress,
@@ -91,7 +90,6 @@ function App(): React.JSX.Element {
   /** the same for the guides */
   const [guidePlaces] = useState(() => new Map<GameId, GuidePlace>())
   const progress = useImageProgress()
-  const clips = useClipProgress()
 
   useEffect(() => initStore(), [])
   useEffect(() => {
@@ -146,7 +144,6 @@ function App(): React.JSX.Element {
             onSelect={select}
             onSettings={() => smoothly(() => setView('settings'))}
             progress={progress}
-            clips={clips}
           />
           <PlayerVideo />
           <PlayerSlot slot="sidebar" />

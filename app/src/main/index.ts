@@ -1,11 +1,12 @@
 import { app, dialog, shell, BrowserWindow, ipcMain, protocol, screen, session } from 'electron'
+import { rm } from 'node:fs/promises'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { THEME_BACKGROUND } from '../shared/theme-background'
 import { createBackend } from './backend'
 import { firstLook } from './first-look'
 import { keepDataBeside } from './home'
-import { CLIPS_DIR, registerImageProtocol } from './images'
+import { registerImageProtocol } from './images'
 import { registerHub } from './hub'
 import { registerMusicProtocol } from './music'
 import { askToCloseOldApp } from './old-app'
@@ -115,7 +116,9 @@ const start = async (): Promise<void> => {
   })
 
   const userData = app.getPath('userData')
-  registerImageProtocol(join(userData, 'images'), join(userData, CLIPS_DIR))
+  registerImageProtocol(join(userData, 'images'))
+  // the skill animations were saved here for a day: gigabytes nothing reads any more
+  void rm(join(userData, 'animations'), { recursive: true, force: true }).catch(() => undefined)
   registerHub(ipcMain, backend.get)
   registerMusicProtocol(async () => (await backend.get()).getMusicDir())
   guardSession(session.defaultSession, () => mainWin)

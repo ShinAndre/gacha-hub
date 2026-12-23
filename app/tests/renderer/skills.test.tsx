@@ -2,8 +2,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { SkillsView } from '../../src/renderer/src/components/SkillsView'
-import { ClipSettings } from '../../src/renderer/src/components/ClipSettings'
-import { applySource } from '../../src/renderer/src/store'
 import type { SkillEntry } from '../../src/shared/skills'
 
 const clip = (n: string): string => `https://act.test/${n}.gif`
@@ -22,9 +20,7 @@ const entry: SkillEntry = {
   ]
 }
 const hub = {
-  openExternal: vi.fn(async () => {}),
-  getClipProgress: vi.fn(async () => ({ done: 2, total: 2, failed: 1 })),
-  onClips: vi.fn(() => () => {})
+  openExternal: vi.fn(async () => {})
 }
 beforeEach(() => {
   window.hub = hub as unknown as typeof window.hub
@@ -76,19 +72,4 @@ it('the official video starts only when asked, and a character without anything 
   )
   rerender(<SkillsView entry={{ name: 'Mi Fu', url: '', skills: [] }} />)
   expect(container.textContent).toBe('')
-})
-
-it('the settings say how many there are and how much they weigh', async () => {
-  applySource(
-    { providerId: 'hsr.skills.hoyowiki', kind: 'skills', label: 'HoYoWiki', state: 'fresh' },
-    { source: 'HoYoWiki', entries: [entry] }
-  )
-  const onUpdate = vi.fn(async () => true)
-  render(<ClipSettings chosen={['hsr']} onUpdate={onUpdate} />)
-  expect(
-    screen.getByRole('checkbox', { name: 'Honkai Star Rail (3 animations, about 0.0 GB)' })
-  ).toBeTruthy()
-  fireEvent.click(screen.getByRole('checkbox', { name: 'Zenless Zone Zero' }))
-  expect(onUpdate).toHaveBeenCalledWith({ skillClips: ['hsr', 'zzz'] })
-  expect(await screen.findByText(/^1 of 2 downloaded\. The missing ones/)).toBeTruthy()
 })

@@ -3,7 +3,7 @@ import { HttpError } from '../../src/main/http'
 import { parseWikiPage, readWiki } from '../../src/main/providers/skills-hoyowiki'
 import { parseSkillVideos } from '../../src/main/providers/skills-youtube'
 import { SkillBookSchema } from '../../src/shared/schemas'
-import { clipUrls, skillsOf, type SkillBook } from '../../src/shared/skills'
+import { skillsOf, type SkillBook } from '../../src/shared/skills'
 import type { Character, GameId } from '../../src/shared/types'
 
 const gif = (n: string): string => `https://act.test/${n}.gif`
@@ -254,10 +254,5 @@ describe('skillsOf', () => {
     const chars = who('hsr', 'Trailblazer (Destruction)', 'Trailblazer (Harmony)')
     const names = ['Trailblazer - The Destruction', 'Trailblazer - The Harmony']
     expect(match(chars, book(...names))).toEqual(names)
-  })
-  it('counts an animation once', () => {
-    const skill = { name: 'x', type: '', text: '', clips: [{ url: gif('a') }] }
-    const b = { source: '', entries: [{ name: 'x', url: '', skills: [skill, skill] }] }
-    expect(clipUrls(b)).toEqual([gif('a')])
   })
 })
