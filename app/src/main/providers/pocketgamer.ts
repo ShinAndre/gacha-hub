@@ -1,45 +1,39 @@
 import * as cheerio from 'cheerio'
 import { GAME_DATA } from '../../shared/game-data'
-import type { GameId, TierEntry, TierList } from '../../shared/types'
+import type { GameId, TierList } from '../../shared/types'
 import { readPageDate, requireEntries } from './page-date'
-import { distinctNames, orderTiers, requireWholeTables } from './strict-list'
-import { requireNames } from './tier-label'
+import { clean, distinctNames, orderTiers, requireNames } from './tier-label'
 
 const SOURCE = 'PocketGamer'
 
-export const clean = (s: string): string => s.replace(/\s+/g, ' ').trim()
-
 /**
  * Tier in the heading of a section: "1 S Tier - the Proteges", "Honourable mention tier/A- tier", "3 B/C tier".
- * Throws when it is not on the scale of the game: its characters would be lost or end up under a wrong tier.
+ * Undefined when it is not on the scale of the game: what is under it belongs to skipNotes.
  */
-export function headingTier(game: GameId, heading: string): string {
+export function headingTier(game: GameId, heading: string): string | undefined {
   const tier = /(?:^|[\s/])([A-Z][+-]?(?:\/[A-Z][+-]?)*) [Tt]ier\b/.exec(heading)?.[1]
-  if (!tier || !Object.hasOwn(GAME_DATA[game].scales[SOURCE], tier))
-    throw new Error(`${SOURCE}: characters under "${heading.slice(0, 40)}", which is no known tier (layout changed?)`)
-  return tier
+  return tier && Object.hasOwn(GAME_DATA[game].scales[SOURCE], tier) ? tier : undefined
 }
 
-/** The one list of a page. Throws when it has fewer than `min` different names or a table that is not closed. */
+/** Date and version a page of the site declares. Only the text after "Updated on" is read: the pages are long. */
+export function pocketgamerFacts(html: string): Pick<TierList, 'sourceUpdated' | 'version'> {
+  const sourceUpdated = readPageDate(html)
+  const version = [...html.matchAll(/Updated on/gi)]
+    .map(({ index }) => clean(cheerio.load(html.slice(index, index + 400)).text()))
+    .map((text) => /^Updated on[^.]{0,60}?Version:?\s*(\d+(?:\.\d+)+)/i.exec(text)?.[1])
+    .find(Boolean)
+  return { ...(sourceUpdated ? { sourceUpdated } : {}), ...(version ? { version } : {}) }
+}
+
+/** List of a page of the site. Throws when it has fewer than `min` different names or too many without a name. */
 export function pocketgamerList(
   game: GameId,
   html: string,
-  { sourceUrl, tiers, entries, min }: { sourceUrl: string; tiers: string[]; entries: TierEntry[]; min: number }
+  { sourceUrl, modes, min }: { sourceUrl: string; modes: TierList['modes']; min: number }
 ): TierList {
-  requireWholeTables(SOURCE, html)
-  const modes = orderTiers(game, SOURCE, [{ mode: 'Overall', tiers, entries }])
-  requireEntries(SOURCE, distinctNames(entries), min)
   requireNames(SOURCE, modes)
-  const sourceUpdated = readPageDate(html)
-  const text = clean(cheerio.load(html)('body').text())
-  const version = /Updated on[^.]{0,60}?Version:?\s*(\d+(?:\.\d+)+)/i.exec(text)?.[1]
-  return {
-    source: SOURCE,
-    sourceUrl,
-    modes,
-    ...(sourceUpdated ? { sourceUpdated } : {}),
-    ...(version ? { version } : {})
-  }
+  requireEntries(SOURCE, distinctNames(modes.flatMap((m) => m.entries)), min)
+  return { source: SOURCE, sourceUrl, modes: orderTiers(game, SOURCE, modes), ...pocketgamerFacts(html) }
 }
 
 /** For a page with one section per tier: throws when a tier of the scale has none, because a section was lost. */

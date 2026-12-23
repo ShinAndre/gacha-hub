@@ -90,7 +90,7 @@ describe('readGame8Tables', () => {
   it('throws when the page ends inside the table, not when it ends later', () => {
     const page = table('All', row('S Tier', ['A']))
     const read = (html: string): unknown => readGame8Tables(html, [spec(/^Tier All$/, 'Overall')])
-    expect(() => read(page.replace('</table>', ''))).toThrow(/Game8.*table/)
+    expect(() => read(page.replace('</table>', ''))).toThrow(/Game8.*not closed/)
     expect(read(`${page}<table><tr>`)).toEqual(read(page))
   })
 

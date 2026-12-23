@@ -100,14 +100,31 @@ describe('PocketGamer', () => {
     const rows = pgPage.split(/(?=<tr)/).map((r, i) => (i < 2 ? r : r.replace(/<td>(?:(?!<td)[\s\S])*<\/td>(?=\s*<\/tr>)/, '<td></td>')))
     expect(() => parseEfPocketgamerTier(rows.join(''))).toThrow(/PocketGamer.*Tank/)
   })
-  it('a known character may be used three times, a placeholder is counted over the whole table', () => {
-    const known = knownNames(chars, GAME_DATA.ef.aliases)
-    const flow = pgPage.replace(/pg-arknights-endfield-ch-si\.jpg|rossi-[\w-]+\.jpg/g, 'pg-arknights-endfield-ch-flow.jpg')
-    expect(parseEfPocketgamerTier(flow, known).modes[0].entries.filter((e) => e.sourceName === 'Flow')).toHaveLength(3)
-    const rows = pgPage.split(/(?=<td)/)
-    let left = 3
-    const spread = rows.map((c) => (/src="[^"]+"/.test(c) && left-- > 0 ? c.replace(/src="[^"]+"/, 'src="coming-soon.jpg"') : c))
-    expect(() => parseEfPocketgamerTier(spread.join(''), known)).toThrow(/PocketGamer: 3 characters without a name/)
+  /** The page with the first pictures of some columns replaced by one file. */
+  const withFile = (file: string, perColumn: number[]): string => {
+    const cells = pgPage.split(/(?=<img)/)
+    const names = perColumn.flatMap((n, i) => pg.modes[i].entries.slice(0, n).map((e) => e.sourceName))
+    const used = new Set<number>()
+    for (const name of names) {
+      const at = cells.findIndex((c, i) => !used.has(i) && nameFromFile(/src="([^"]+)"/.exec(c)?.[1] ?? '') === name)
+      expect(at).toBeGreaterThan(0)
+      used.add(at)
+      cells[at] = cells[at].replace(/src="[^"]+"/, `src="${file}"`)
+    }
+    return cells.join('')
+  }
+  const roster = knownNames(chars, GAME_DATA.ef.aliases)
+  it.each([undefined, roster])('a new operator may be in three columns, with or without the roster', (known) => {
+    const { modes } = parseEfPocketgamerTier(withFile('ch-everywhere.jpg', [1, 1, 1]), known)
+    expect(modes.map((m) => m.entries.filter((e) => e.sourceName === 'Everywhere').length)).toEqual([1, 1, 1, 0])
+  })
+  it.each([undefined, roster])('a file used three times, twice in one column, is a placeholder', (known) => {
+    expect(() => parseEfPocketgamerTier(withFile('coming-soon.jpg', [2, 1]), known)).toThrow(/PocketGamer: 3 characters without a name/)
+    expect(() => parseEfPocketgamerTier(withFile('coming-soon.jpg', [2]), known)).not.toThrow()
+  })
+  it('a known character is never a placeholder', () => {
+    const { modes } = parseEfPocketgamerTier(withFile('ch-flow.jpg', [2, 1]), roster)
+    expect(modes[1].entries.map((e) => e.sourceName)).toContain('Flow')
   })
   it('a file used three times in a column is a placeholder, not a character', () => {
     const page = pgPage.replace(/pg-arknights-endfield-ch-(flow|si)\.jpg|rossi-[\w-]+\.jpg/g, 'coming-soon.jpg')

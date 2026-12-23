@@ -1,7 +1,9 @@
 import { fetchText } from '../../http'
 import { TierListSchema } from '../../../shared/schemas'
 import type { TierList } from '../../../shared/types'
+import type { KnownNames } from '../known-names'
 import { readPageDate } from '../page-date'
+import type { AcceptNote } from '../tier-label'
 import type { Provider } from '../types'
 import { readClassTables } from './class-tier'
 
@@ -24,8 +26,8 @@ const MIN = {
  * Pocket Tactics Arknights tier list page -> TierList, one mode per class; the page has no overall list.
  * It does not say which game version it is about.
  */
-export function parseAkPocketTacticsTier(html: string): TierList {
-  const modes = readClassTables(html, { source: 'Pocket Tactics', min: MIN })
+export function parseAkPocketTacticsTier(html: string, known?: KnownNames, acceptNote?: AcceptNote): TierList {
+  const modes = readClassTables(html, { source: 'Pocket Tactics', min: MIN, known, acceptNote })
   const sourceUpdated = readPageDate(html)
   return {
     source: 'Pocket Tactics',
@@ -42,5 +44,5 @@ export const akTierPocketTactics: Provider<TierList> = {
   label: 'Pocket Tactics',
   sourceUrl: SOURCE_URL,
   schema: TierListSchema,
-  fetch: async () => parseAkPocketTacticsTier(await fetchText(SOURCE_URL))
+  fetch: async (known, acceptNote) => parseAkPocketTacticsTier(await fetchText(SOURCE_URL), known, acceptNote)
 }

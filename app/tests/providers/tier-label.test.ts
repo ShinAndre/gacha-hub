@@ -6,8 +6,9 @@ import {
   MISSING_NAME,
   orderTiers,
   readTextRows,
-  requireNames,
-  requireWholeTable
+  requireClosed,
+  requireEmptyTier,
+  requireNames
 } from '../../src/main/providers/tier-label'
 import { GAME_DATA } from '../../src/shared/game-data'
 import { resolveTier } from '../../src/shared/tiers'
@@ -44,6 +45,12 @@ describe('readTextRows', () => {
   const good = [['S', 'Kafka, Dr. Ratio, March 7th'], ['A', 'Topaz & Numby, Kafka']]
   const read = (row: string[], names: typeof known | undefined = known): ReturnType<typeof readTextRows> =>
     readTextRows('X', [...good, row], names)
+
+  it('keeps names in other scripts, each counted, and ignores characters without width', () => {
+    const { entries } = readTextRows('X', [['S', 'Лето, 能天使; \u200bKafka, \u200b']])
+    expect(entries.map((e) => e.sourceName)).toEqual(['Лето', '能天使', 'Kafka'])
+    expect(distinctNames(entries)).toBe(3)
+  })
 
   it('splits the names and keeps the first tier of a name listed again; "-" is an empty tier', () => {
     const { tiers, entries } = readTextRows('X', [...good, ['B', '-'], ['', ''], []], known)
@@ -124,10 +131,18 @@ describe('orderTiers', () => {
   })
 })
 
-describe('requireWholeTable', () => {
+describe('requireEmptyTier', () => {
+  it('only a dash says that a tier is empty', () => {
+    expect(() => requireEmptyTier('X', 'S', ' - ')).not.toThrow()
+    expect(() => requireEmptyTier('X', 'S', ' ')).toThrow(/blank cell/)
+    expect(() => requireEmptyTier('X', 'S', 'soon')).toThrow(/text instead/)
+  })
+})
+
+describe('requireClosed', () => {
   const check = (html: string): void => {
     const $ = cheerio.load(html, { sourceCodeLocationInfo: true })
-    requireWholeTable('X', $('table').get(0))
+    requireClosed('X', $('table').get(0)!)
   }
   const whole = '<table title="a <table> b"><tr><td>S</td></tr><!-- <table> --><script>"<table>"</script></table>'
   it('accepts a closed table, whatever follows it', () => {

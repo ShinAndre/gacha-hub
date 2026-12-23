@@ -3,7 +3,7 @@ import { CharacterListSchema } from '../shared/schemas'
 import { requireNoLoss } from './guard'
 import { sourceErrorCode } from './http'
 import { readCache, writeCache } from './cache'
-import { isPatienceOver, readRefusals, writeRefusals } from './refusals'
+import { isPatienceOver, readRefusals, withRefusal, writeRefusals } from './refusals'
 import { knownNames, type KnownNames } from './providers/known-names'
 import { RefusedError } from './providers/tier-label'
 import type { Provider } from './providers/types'
@@ -42,14 +42,14 @@ export async function runProvider<T>(
     // Without a copy on disk the data is still good for this session.
     try {
       await writeCache(cacheDir, { providerId: p.id, sourceUrl: p.sourceUrl, fetchedAt, data })
-      if (refusals.refusedSince) await writeRefusals(cacheDir, p.id, { acceptedNotes: [...acceptedNotes] })
+      if (refusals.refusedSince) await writeRefusals(cacheDir, p.id, { refusedOn: [], acceptedNotes: [...acceptedNotes] })
     } catch (e) {
       console.error(`${p.id} not saved in the cache`, e)
     }
     return { state: { ...base, state: 'fresh', fetchedAt }, data }
   } catch (e) {
     if (e instanceof RefusedError)
-      await writeRefusals(cacheDir, p.id, { ...refusals, refusedSince: refusals.refusedSince ?? started.toISOString() }).catch((err) =>
+      await writeRefusals(cacheDir, p.id, withRefusal(refusals, started)).catch((err) =>
         console.error(`${p.id}: refusal not recorded`, err)
       )
     const failed = { error: msg(e), errorCode: sourceErrorCode(e) }

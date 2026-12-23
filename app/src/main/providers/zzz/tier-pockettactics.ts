@@ -4,13 +4,11 @@ import { TierListSchema } from '../../../shared/schemas'
 import type { TierList } from '../../../shared/types'
 import { readPageDate, requireEntries } from '../page-date'
 import type { KnownNames } from '../known-names'
-import { distinctNames, orderTiers, readTextRows, requireWholeTable, type AcceptNote } from '../tier-label'
+import { distinctNames, orderTiers, readTextTable, type AcceptNote } from '../tier-label'
 import type { Provider } from '../types'
 
 const SOURCE_URL = 'https://www.pockettactics.com/zenless-zone-zero/tier-list'
 const MIN_ENTRIES = 47
-
-const clean = (s: string): string => s.replace(/\s+/g, ' ').trim()
 
 /**
  * Pocket Tactics ZZZ tier list page -> TierList: the table "Rank | Character", names separated by commas.
@@ -19,17 +17,7 @@ const clean = (s: string): string => s.replace(/\s+/g, ' ').trim()
  */
 export function parseZzzPocketTacticsTier(html: string, known?: KnownNames, acceptNote?: AcceptNote): TierList {
   const $ = cheerio.load(html, { sourceCodeLocationInfo: true })
-  const cellsOf = (row: Parameters<typeof $>[0]): string[] =>
-    $(row)
-      .children()
-      .toArray()
-      .map((c) => clean($(c).text()))
-  const table = $('table')
-    .toArray()
-    .find((t) => /^Rank\|Characters?$/.test(cellsOf($(t).find('tr').first()).join('|')))
-  requireWholeTable('Pocket Tactics', table)
-  const rows = table ? $(table).find('tr').toArray().slice(1).map(cellsOf) : []
-  const overall = { mode: 'Overall', ...readTextRows('Pocket Tactics', rows, known, acceptNote) }
+  const overall = { mode: 'Overall', ...readTextTable('Pocket Tactics', $, /^Rank\|Characters?$/, known, acceptNote) }
   requireEntries('Pocket Tactics', distinctNames(overall.entries), MIN_ENTRIES)
   const sourceUpdated = readPageDate(html)
   return {

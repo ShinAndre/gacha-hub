@@ -2,8 +2,9 @@ import { fetchText } from '../../http'
 import { TierListSchema } from '../../../shared/schemas'
 import type { TierList } from '../../../shared/types'
 import { readGame8Tables, type Game8Table } from '../game8-tier'
+import type { KnownNames } from '../known-names'
 import { readPageDate, requireEntries } from '../page-date'
-import { distinctNames, orderTiers, prepareGame8Page } from '../strict-list'
+import { distinctNames, orderTiers, type AcceptNote } from '../tier-label'
 import type { Provider } from '../types'
 
 const SOURCE_URL = 'https://game8.co/games/Silver-Palace/archives/649878'
@@ -22,8 +23,8 @@ const TABLES = [
 ]
 
 /** Game8 Silver Palace tier list page -> TierList. The page does not say which game version it is about. */
-export function parseSpGame8Tier(html: string): TierList {
-  const modes = orderTiers('sp', 'Game8', readGame8Tables(prepareGame8Page(html, TABLES), TABLES))
+export function parseSpGame8Tier(html: string, known?: KnownNames, acceptNote?: AcceptNote): TierList {
+  const modes = orderTiers('sp', 'Game8', readGame8Tables(html, TABLES, known, acceptNote))
   for (const m of modes) requireEntries(`Game8 (${m.mode})`, distinctNames(m.entries), MIN_ENTRIES[m.mode])
   const sourceUpdated = readPageDate(html)
   return { source: 'Game8', sourceUrl: SOURCE_URL, modes, ...(sourceUpdated ? { sourceUpdated } : {}) }
@@ -36,5 +37,5 @@ export const spTierGame8: Provider<TierList> = {
   label: 'Game8',
   sourceUrl: SOURCE_URL,
   schema: TierListSchema,
-  fetch: async () => parseSpGame8Tier(await fetchText(SOURCE_URL))
+  fetch: async (known, acceptNote) => parseSpGame8Tier(await fetchText(SOURCE_URL), known, acceptNote)
 }

@@ -115,6 +115,18 @@ describe('a refusal', () => {
     expect(await stateOf(short, at(17))).toBe('fresh')
     expect(warn).toHaveBeenCalledOnce()
   })
+  it('needs three days on which it was seen: a week with the app closed does not count', async () => {
+    await save('sp.tier.new', tierList(names(20)))
+    for (const day of [1, 9, 9]) expect(await stateOf(short, at(day))).toBe('saved')
+    expect(await readRecord()).toEqual({ refusedSince: at(1)().toISOString(), refusedOn: ['2026-12-01', '2026-12-09'], acceptedNotes: [] })
+    expect(await stateOf(short, at(10))).toBe('fresh')
+    expect(await readRecord()).toEqual({ refusedOn: [], acceptedNotes: [] })
+  })
+  it('does not count days in the future, from a wrong clock', async () => {
+    await save('sp.tier.new', tierList(names(20)))
+    await writeFile(join(dir, record), JSON.stringify({ refusedSince: at(1)().toISOString(), refusedOn: ['2026-12-01', '2027-01-01'], acceptedNotes: [] }))
+    expect(await stateOf(short, at(9))).toBe('saved')
+  })
   it('is forgotten after a good list, not after a failed download', async () => {
     await save('sp.tier.new', tierList(names(20)))
     const offline = tier(tierList([]), { fetch: async () => Promise.reject(new Error('offline')) })
@@ -133,7 +145,7 @@ describe('a refusal', () => {
     expect(await readRecord()).toMatchObject({ refusedSince: at(10)().toISOString() })
     await writeFile(join(dir, record), JSON.stringify({ refusedSince: '2027-12-08T10:00:00.000Z', acceptedNotes: [] }))
     expect(await stateOf(tier(tierList(names(20))), at(11))).toBe('fresh')
-    expect(await readRecord()).toEqual({ acceptedNotes: [] })
+    expect(await readRecord()).toEqual({ refusedOn: [], acceptedNotes: [] })
   })
   it.each(['', '{', '[]', '{"refusedSince":"yesterday","acceptedNotes":[]}', '{"refusedSince":5}'])(
     'with the damaged record "%s" counts as the first',
@@ -141,7 +153,7 @@ describe('a refusal', () => {
       await save('sp.tier.new', tierList(names(20)))
       await writeFile(join(dir, record), text)
       expect(await stateOf(short, at(10))).toBe('saved')
-      expect(await readRecord()).toEqual({ refusedSince: at(10)().toISOString(), acceptedNotes: [] })
+      expect(await readRecord()).toEqual({ refusedSince: at(10)().toISOString(), refusedOn: ['2026-12-10'], acceptedNotes: [] })
     }
   )
   it('writes no record when nothing was ever refused', async () => {
@@ -161,6 +173,7 @@ describe('a refusal', () => {
     it('ends after 7 days, also without a saved list, and for that note never starts again', async () => {
       await save('sp.characters', known)
       expect(await stateOf(noted('Kafka coming soon'), at(1))).toBe('error')
+      expect(await stateOf(noted('Kafka coming soon'), at(4))).toBe('error')
       expect(await stateOf(noted('Kafka coming soon'), at(8))).toBe('fresh')
       expect(await stateOf(noted('Kafka coming  SOON'), at(9))).toBe('fresh')
       expect(await stateOf(tier(tierList(['Name 1'])), at(10))).toBe('fresh')

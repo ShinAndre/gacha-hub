@@ -1,3 +1,4 @@
+import type { CheerioAPI } from 'cheerio'
 import type { Element } from 'domhandler'
 import { normalizeName } from '../../shared/names'
 import { tierOrdinal } from '../../shared/tiers'
@@ -6,6 +7,13 @@ import { charactersIn, type KnownNames } from './known-names'
 
 /** "SS", "S+", "A-", "T0", "T1+", "T0.5" */
 const TIER_LABEL = /^(?:S{1,3}|[A-F])[+-]?$|^T\d(?:\.\d)?\+?$/
+
+/** One space between words; characters without width are removed. */
+export const clean = (s: string | undefined): string =>
+  (s ?? '')
+    .replace(/[\u200b-\u200d\ufeff]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
 
 export const isTier = (label: string): boolean => TIER_LABEL.test(label)
 
@@ -29,9 +37,12 @@ export function requireNames(source: string, modes: TierList['modes']): void {
   if (missing > 0) console.warn(`${source}: ${missing} characters without a name in the tier list`)
 }
 
+/** The same for every spelling of a name; names in other scripts stay as they are. */
+const keyOf = (name: string): string => normalizeName(name) || name
+
 /** Characters with a name, each counted once: what the minimum of a list is about. */
 export const distinctNames = (entries: TierEntry[]): number =>
-  new Set(entries.filter((e) => e.sourceName !== MISSING_NAME).map((e) => normalizeName(e.sourceName))).size
+  new Set(entries.filter((e) => e.sourceName !== MISSING_NAME).map((e) => keyOf(e.sourceName))).size
 
 /**
  * For a tier without characters: a dash says so, a blank cell or other text means that they could not be read.
@@ -42,9 +53,12 @@ export function requireEmptyTier(source: string, tier: string, cell: string): vo
   throw new Error(`${source}: tier "${tier}" has ${what} (layout changed?)`)
 }
 
-/** Throws when the tier table is not closed: the page was cut off. Needs a page loaded with `sourceCodeLocationInfo`. */
-export function requireWholeTable(source: string, table: Element | undefined): void {
-  if (table && !table.sourceCodeLocation?.endTag) throw new Error(`${source}: the tier table has no end (page cut off?)`)
+/**
+ * Throws when the end tag of an element with tiers (a table, a section) is missing: the page was cut off. Needs a
+ * page loaded with `sourceCodeLocationInfo`.
+ */
+export function requireClosed(source: string, element: Element): void {
+  if (!element.sourceCodeLocation?.endTag) throw new Error(`${source}: the tier list is not closed (page cut off?)`)
 }
 
 /**
@@ -67,9 +81,9 @@ export type AcceptNote = (note: string) => boolean
 
 const itemsOf = (text: string): string[] =>
   text
-    .split(',')
-    .map((n) => n.replace(/\s+/g, ' ').trim())
-    .filter((n) => normalizeName(n))
+    .split(/[,;]/)
+    .map(clean)
+    .filter((n) => /[\p{L}\p{N}]/u.test(n))
 
 /**
  * Logs the rows, as their cells, that are no part of the list, but throws when one names a character that no entry
@@ -86,7 +100,7 @@ export function skipNotes(
 ): void {
   const rated = new Set(entries.map((e) => known?.get(normalizeName(e.sourceName))))
   for (const row of rows) {
-    const cells = row.map((text) => text.replace(/\s+/g, ' ').trim()).filter(Boolean)
+    const cells = row.map(clean).filter(Boolean)
     if (cells.length === 0) continue
     const note = cells.join(' | ')
     const lost = cells.some((text) =>
@@ -123,7 +137,7 @@ export function readTextRows(
     const names = itemsOf(text)
     if (names.length === 0) requireEmptyTier(source, label, text)
     for (const sourceName of names) {
-      const key = normalizeName(sourceName)
+      const key = keyOf(sourceName)
       if (seen.has(key)) continue
       seen.add(key)
       if (!tiers.includes(label)) tiers.push(label)
@@ -132,4 +146,26 @@ export function readTextRows(
   }
   skipNotes(source, unread, entries, known, acceptNote)
   return { tiers, entries }
+}
+
+/**
+ * The first table with this header (its cells joined by "|") and with names, read by readTextRows. Empty without one.
+ */
+export function readTextTable(
+  source: string,
+  $: CheerioAPI,
+  header: RegExp,
+  known?: KnownNames,
+  acceptNote?: AcceptNote
+): ReturnType<typeof readTextRows> {
+  for (const table of $('table').toArray()) {
+    const [head = [], ...rows] = $(table)
+      .find('tr')
+      .toArray()
+      .map((row) => $(row).children().toArray().map((c) => clean($(c).text())))
+    if (!header.test(head.join('|')) || !rows.some(([, names]) => names)) continue
+    requireClosed(source, table)
+    return readTextRows(source, rows, known, acceptNote)
+  }
+  return { tiers: [], entries: [] }
 }

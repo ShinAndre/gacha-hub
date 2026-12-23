@@ -28,7 +28,9 @@ describe('Game8', () => {
     expect(() => parseCznGame8Tier(g8Page.replace('alt="SS Rank"', 'alt=""'))).toThrow(/Game8.*tier label/)
     expect(() => parseCznGame8Tier(g8Page.replace('Overall Tier List', 'Tiers'))).toThrow(/Game8/)
     expect(() => parseCznGame8Tier(g8Page.replace(/(alt="C Rank"[\s\S]*?<td>)[\s\S]*?<\/td>/, '$1</td>'))).toThrow(/Game8.*blank cell/)
-    expect(() => parseCznGame8Tier(g8Page.replace(/<\/table>\s*<\/body>/, '</body>'))).toThrow(/Game8.*closed/)
+    expect(() => parseCznGame8Tier(g8Page.replace(/(alt="C Rank"[\s\S]*?)<\/table>/, '$1'))).toThrow(/Game8.*closed/)
+    // a later table without its end leaves the list whole
+    expect(parseCznGame8Tier(g8Page.replace(/<\/table>\s*<\/body>/, '</body>'))).toEqual(game8)
     const rows = g8Page.split(/(?=<tr)/)
     const lost = rows.filter((r) => !/^<tr[^>]*>\s*<th[^>]*>\s*<img alt="(S\+|B) Rank"/.test(r)).join('')
     expect(() => parseCznGame8Tier(lost)).toThrow(/26 entries/)
@@ -67,6 +69,9 @@ describe('PocketGamer', () => {
       parts.map((p) => (p.includes('C Tier') ? p.replace(/<li>[\s\S]*<\/li>/, items) : p)).join('')
     expect(() => parseCznPocketgamerTier(cTier(''))).toThrow(/PocketGamer.*"C".*blank cell/)
     expect(parseCznPocketgamerTier(cTier('<li>-</li>')).modes[0].entries).toHaveLength(35)
+  })
+  it('throws when the page breaks off inside a section', () => {
+    expect(() => parseCznPocketgamerTier(pgPage.slice(0, pgPage.lastIndexOf('</li>')))).toThrow(/PocketGamer.*not closed/)
   })
   it('throws below 29 entries', () => {
     let left = 12

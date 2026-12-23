@@ -3,12 +3,13 @@ import type { AnyNode, Element } from 'domhandler'
 import type { TierEntry, TierList } from '../../shared/types'
 import { charactersIn, type KnownNames } from './known-names'
 import {
+  clean,
   isTier,
   MISSING_NAME,
   requireEmptyTier,
   requireNames,
   requireTier,
-  requireWholeTable,
+  requireClosed,
   skipNotes,
   type AcceptNote
 } from './tier-label'
@@ -20,8 +21,6 @@ export interface Game8Table {
   nameFromAlt: (alt: string) => string
 }
 
-const clean = (s: string | undefined): string => (s ?? '').replace(/\s+/g, ' ').trim()
-
 /** "SS Tier" and "A Rank" are "SS" and "A"; "Tier 1+" is "T1+". */
 const tierLabel = (s: string): string => s.replace(/\s*(Tier|Rank)$/i, '').replace(/^Tier\s*(?=\d)/i, 'T').trim()
 
@@ -30,7 +29,7 @@ const tierLabel = (s: string): string => s.replace(/\s*(Tier|Rank)$/i, '').repla
  * the tier, or text), the characters as pictures. The first table with that header and with characters counts; with
  * the roster (`known`) at least one of them must be a known one.
  * Throws when a mode has none, when a row with characters has no readable tier or a tier has a blank cell, and when
- * requireWholeTable, requireNames or, for the rows of text, skipNotes does.
+ * requireClosed, requireNames or, for the rows of text, skipNotes does.
  * No sourceIcon: the pictures are on img.game8.co (see isBlockedImage).
  */
 export function readGame8Tables(
@@ -108,7 +107,7 @@ export function readGame8Tables(
           .some((img) => !known || idsIn(altOf(img, spec)).size > 0)
       )
     if (!table) throw new Error(`Game8: no characters for "${spec.mode}" in the tier list (layout changed?)`)
-    requireWholeTable('Game8', table)
+    requireClosed('Game8', table)
     return read(table, spec)
   })
   requireNames('Game8', modes)

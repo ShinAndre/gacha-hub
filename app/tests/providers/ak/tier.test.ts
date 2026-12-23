@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { MISSING_NAME } from '../../../src/main/providers/ak/class-tier'
 import { parseAkCharacters } from '../../../src/main/providers/ak/parse-characters'
 import { parseAkPocketgamerTier } from '../../../src/main/providers/ak/tier-pocketgamer'
 import { parseAkPocketTacticsTier } from '../../../src/main/providers/ak/tier-pockettactics'
+import { knownNames } from '../../../src/main/providers/known-names'
+import { MISSING_NAME } from '../../../src/main/providers/tier-label'
 import { providersFor } from '../../../src/main/providers/registry'
 import { GAME_DATA } from '../../../src/shared/game-data'
 import { matchCharacter } from '../../../src/shared/names'
@@ -101,12 +102,14 @@ describe.each([
   ])('fails when the tier of a row is %s', (_, label) => {
     const damaged = damageMedics((t) => t.replace(cell, label))
     expect(damaged).not.toBe(page)
-    expect(() => parse(damaged)).toThrow(new RegExp(`${source}, Medic: .*not a known tier`))
+    expect(() => parse(damaged)).toThrow(new RegExp(`${source}, Medic: unreadable tier`))
   })
-  it('fails when a row has operators in a further cell', () => {
-    expect(() => parse(damageMedics((t) => t.replace('</tr>', '</tr><tr><td>S</td><td>Lumen</td><td>Ansel</td></tr>')))).toThrow(
-      /Medic: .*not a known tier/
-    )
+  it('fails when a row has operators in a further cell that no tier has', () => {
+    const known = knownNames(chars, GAME_DATA.ak.aliases)
+    const further = (name: string): string => damageMedics((t) => t.replace('</tr>', `</tr><tr><td>S</td><td>Lumen</td><td>${name}</td></tr>`))
+    expect(() => parse(further('Aphrissa'), known)).toThrow(/Medic: unreadable tier/)
+    expect(() => parse(further('Ansel'), known)).not.toThrow()
+    expect(() => parse(further('Ansel, Gavial'))).toThrow(/Medic: unreadable tier/)
   })
   it.each([
     ['empty', ''],
@@ -118,7 +121,7 @@ describe.each([
     expect(() => parse(damageMedics(() => '<table>'))).toThrow(new RegExp(`${source}, Medic: 0 entries`))
   })
   it('fails when a row has a tier but no operators, unless a dash says so', () => {
-    expect(() => parse(medicRow(' '))).toThrow(new RegExp(`${source}, Medic: tier "S" has no operators`))
+    expect(() => parse(medicRow(' '))).toThrow(new RegExp(`${source}, Medic: tier "S" has a blank cell`))
     expect(parse(medicRow('-'))).toEqual(parse(page))
   })
   it('skips a legend and any other table under the heading of a class', () => {
@@ -183,12 +186,12 @@ describe.each([
     expect(() => parse(medicsOnly([...few, 'Лето', '能天使']))).not.toThrow()
   })
   it('takes characters without width for nothing', () => {
-    expect(() => parse(medicRow('&#8203;&#65279;'))).toThrow(/Medic: tier "S" has no operators/)
+    expect(() => parse(medicRow('&#8203;&#65279;'))).toThrow(/Medic: tier "S" has a blank cell/)
     expect(added(medicRow('A\u200ba, \u200d, Bb\ufeff'))).toEqual(['Aa', 'Bb'])
     expect(parse(damageMedics((t) => t.replace(cell, '<td>\u200bB</td>')))).toEqual(parse(page))
   })
   it('fails when several names are missing', () => {
-    expect(() => parse(medicRow('`k, `a, ?'))).toThrow(new RegExp(`${source}: \\d operators without a name`))
+    expect(() => parse(medicRow('`k, `a, ?'))).toThrow(new RegExp(`${source}: \\d characters without a name`))
   })
   it('leaves a table about something else alone', () => {
     const extra = '<h2>Best teams</h2><table><tr><td>Tier</td><td>Team</td></tr><tr><td>S</td><td>Any</td></tr></table>'

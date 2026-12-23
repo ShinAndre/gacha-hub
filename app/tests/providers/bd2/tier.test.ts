@@ -43,7 +43,7 @@ describe('PocketGamer', () => {
     // the heading alone is lost: its table must not count for the tier above
     const headless = page.replace(/<h3>[^<]*Honourable[^<]*(?:<(?!\/h3)[^>]*>[^<]*)*<\/h3>/, '<h3>More</h3>')
     expect(headless).not.toBe(page)
-    expect(() => parseBd2PocketgamerTier(headless)).toThrow(/PocketGamer.*"More"/)
+    expect(() => parseBd2PocketgamerTier(headless)).toThrow(/PocketGamer.*"More \|/)
     expect(() => parseBd2PocketgamerTier('<html></html>')).toThrow(/PocketGamer/)
   })
   it('throws when the columns of a tier table change', () => {
@@ -62,7 +62,7 @@ describe('PocketGamer', () => {
   })
   it('throws when the page is cut off', () => {
     const last = page.lastIndexOf('</table>')
-    expect(() => parseBd2PocketgamerTier(page.slice(0, last))).toThrow(/PocketGamer.*5 tables opened, 4 closed/)
+    expect(() => parseBd2PocketgamerTier(page.slice(0, last))).toThrow(/PocketGamer.*not closed/)
   })
   it('throws below 83 different names, however often they are repeated', () => {
     let left = 40
