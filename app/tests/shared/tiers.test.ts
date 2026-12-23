@@ -23,6 +23,25 @@ const tl = (source: string, tiers: string[], entries: [string, string][]): TierL
   modes: [{ mode: 'Overall', tiers, entries: entries.map(([n, t]) => ({ characterId: null, sourceName: n, tier: t })) }]
 })
 
+describe('two names without a separator', () => {
+  const resolved = (name: string, list = chars): [string, string | null][] =>
+    resolveTier(tl('Game8', ['S'], [[name, 'S']]), list, 'hsr').modes[0].entries.map((e) => [e.sourceName, e.characterId])
+
+  it('are two characters when both halves are names of the roster', () => {
+    expect(resolved('Alpha Beta')).toEqual([['Alpha', '1'], ['Beta', '2']])
+    expect(resolved('Dan Heng Beta', [...chars, ch('4', 'Dan Heng')])).toEqual([['Dan Heng', '4'], ['Beta', '2']])
+  })
+  it('stay one unmatched name when a half is unknown or the split is not clear', () => {
+    expect(resolved('Alpha Omega')).toEqual([['Alpha Omega', null]])
+    expect(resolved('Omega')).toEqual([['Omega', null]])
+    const unclear = [ch('5', 'A'), ch('6', 'B C'), ch('7', 'A B'), ch('8', 'C')]
+    expect(resolved('A B C', unclear)).toEqual([['A B C', null]])
+  })
+  it('stay one name when it is a character of its own', () => {
+    expect(resolved('Alpha Beta', [...chars, ch('9', 'Alpha Beta')])).toEqual([['Alpha Beta', '9']])
+  })
+})
+
 describe('tierOrdinal', () => {
   it('maps both sources onto a common scale', () => {
     expect(tierOrdinal('hsr', 'Game8', 'SS')).toBe(tierOrdinal('hsr', 'Beebom', 'SS'))

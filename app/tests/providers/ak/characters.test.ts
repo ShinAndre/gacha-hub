@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { characterImageUrls } from '../../../src/main/images'
-import { akCharacters, parseAkCharacters } from '../../../src/main/providers/ak/characters'
+import { akCharacters } from '../../../src/main/providers/ak/characters'
+import { parseAkCharacters } from '../../../src/main/providers/ak/parse-characters'
 import { CLASSES, json } from './ak'
 
 const table = json('characters.json') as Record<string, Record<string, unknown>>
@@ -32,6 +33,12 @@ describe('parseAkCharacters', () => {
     expect([...new Set(list.map((c) => c.rarity))].sort()).toEqual([1, 2, 3, 4, 5, 6])
     const wang = list.find((c) => c.name === 'Wang')
     expect([wang?.rarity, wang?.path]).toEqual([6, 'Specialist'])
+  })
+  it('has the highest rarity first, otherwise the order of the file', () => {
+    expect(list.map((c) => c.rarity)).toEqual(list.map((c) => c.rarity).sort((a, b) => b - a))
+    const file = Object.keys(table)
+    for (let i = 1; i < list.length; i++)
+      if (list[i].rarity === list[i - 1].rarity) expect(file.indexOf(list[i].id)).toBeGreaterThan(file.indexOf(list[i - 1].id))
   })
   it('leaves out summons, traps and units that cannot be obtained', () => {
     expect(list.every((c) => c.id.startsWith('char_'))).toBe(true)

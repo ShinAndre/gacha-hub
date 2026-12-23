@@ -11,11 +11,29 @@ export function tierOrdinal(game: GameId, source: string, tier: string): number 
 }
 
 /**
+ * "Chongyue Utage": two names with no separator between them. Only when both halves are the own names of
+ * characters, and in one way; else null.
+ */
+function splitJoined(name: string, find: ReturnType<typeof characterFinder>): [string, string] | null {
+  const words = name.trim().split(/\s+/)
+  const splits = words
+    .slice(1)
+    .map((_, i): [string, string] => [words.slice(0, i + 1).join(' '), words.slice(i + 1).join(' ')])
+    .filter((halves) => halves.every((h) => find(h)?.other === false))
+  return splits.length === 1 ? splits[0] : null
+}
+
+/**
  * Fills characterId on every entry by name matching; unmatched entries keep null and are all kept.
  * A character listed more than once in a mode keeps its best tier.
  */
 export function resolveTier(tl: TierList, chars: Character[], game: GameId): TierList {
   const find = characterFinder(chars, GAME_DATA[game].aliases)
+  const findOwnName = characterFinder(chars)
+  const separate = (e: TierEntry): TierEntry[] => {
+    const halves = e.characterId || find(e.sourceName) ? null : splitJoined(e.sourceName, findOwnName)
+    return halves ? halves.map((sourceName) => ({ ...e, sourceName })) : [e]
+  }
   const resolve = ({ sourceIcon, ...e }: TierEntry): TierEntry => {
     const found = e.characterId ? null : find(e.sourceName)
     return {
@@ -35,7 +53,7 @@ export function resolveTier(tl: TierList, chars: Character[], game: GameId): Tie
         const [x, y] = [tierOrdinal(game, tl.source, a), tierOrdinal(game, tl.source, b)]
         return x !== null && y !== null ? x > y : position(a) < position(b)
       }
-      const entries = m.entries.map(resolve)
+      const entries = m.entries.flatMap(separate).map(resolve)
       const best = new Map<string, TierEntry>()
       for (const e of entries) {
         const kept = e.characterId && best.get(e.characterId)

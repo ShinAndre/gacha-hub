@@ -23,6 +23,7 @@ const AK_ALIASES: Record<string, string> = {
   lapplandalt: 'lapplandthedecadenza',
   hoshigumaalt: 'hoshigumathebreacher',
   silverashalter: 'silverashthereignfrost',
+  amiyacaster: 'amiya',
   amiyaguard: 'amiya',
   amiyamedic: 'amiya',
   togawasakiko: 'sakikotogawa',
@@ -35,6 +36,8 @@ const AK_ALIASES: Record<string, string> = {
   greyythelightningbear: 'greyythelightningbearer',
   skadithecorruptingheeart: 'skadithecorruptingheart',
   sandreckone: 'sandreckoner',
+  // PocketGamer has it among the Vanguards, like other operators of other classes. One letter off, while the next
+  // closest name is five off; Lutonada is missing among its Defenders.
   lutomada: 'lutonada',
   fiametta: 'fiammetta'
 }
