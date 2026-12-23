@@ -4,10 +4,13 @@ import { TierListSchema } from '../../../shared/schemas'
 import type { TierList } from '../../../shared/types'
 import { readGame8Tables, type Game8Table } from '../game8-tier'
 import { readPageDate, requireEntries } from '../page-date'
+import type { KnownNames } from '../known-names'
+import { distinctNames, orderTiers, type AcceptNote } from '../tier-label'
 import type { Provider } from '../types'
 
 const SOURCE_URL = 'https://game8.co/games/Zenless-Zone-Zero/archives/435685'
-const MIN_OVERALL = 40
+/** About three quarters of what each table has: the lists only shrink when the page changes. */
+const MIN_ENTRIES: Record<string, number> = { Overall: 48, DPS: 28, Stun: 10, Supporter: 13 }
 
 const table = (header: RegExp, mode: string): Game8Table => ({ header, mode, nameFromAlt: (alt) => alt })
 const TABLES = [
@@ -17,10 +20,10 @@ const TABLES = [
   table(/^Tier Supporter Agents$/, 'Supporter')
 ]
 
-/** Game8 ZZZ tier list page -> TierList. Throws with fewer than 40 agents in Overall, so the old cache is kept. */
-export function parseZzzGame8Tier(html: string): TierList {
-  const modes = readGame8Tables(html, TABLES)
-  requireEntries('Game8', modes.find((m) => m.mode === 'Overall')?.entries.length ?? 0, MIN_OVERALL)
+/** Game8 ZZZ tier list page -> TierList. Throws when a table has lost many agents, so the old cache is kept. */
+export function parseZzzGame8Tier(html: string, known?: KnownNames, acceptNote?: AcceptNote): TierList {
+  const modes = orderTiers('zzz', 'Game8', readGame8Tables(html, TABLES, known, acceptNote))
+  for (const m of modes) requireEntries(`Game8 (${m.mode})`, distinctNames(m.entries), MIN_ENTRIES[m.mode])
   const $ = cheerio.load(html)
   const sourceUpdated = readPageDate(html)
   const version =
@@ -41,5 +44,5 @@ export const zzzTierGame8: Provider<TierList> = {
   label: 'Game8',
   sourceUrl: SOURCE_URL,
   schema: TierListSchema,
-  fetch: async () => parseZzzGame8Tier(await fetchText(SOURCE_URL))
+  fetch: async (known, acceptNote) => parseZzzGame8Tier(await fetchText(SOURCE_URL), known, acceptNote)
 }

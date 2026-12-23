@@ -1,46 +1,24 @@
 import * as cheerio from 'cheerio'
 import { fetchText } from '../../http'
 import { TierListSchema } from '../../../shared/schemas'
-import type { TierEntry, TierList } from '../../../shared/types'
+import type { TierList } from '../../../shared/types'
+import { readGame8Tables } from '../game8-tier'
 import type { Provider } from '../types'
-import { MIN_ENTRIES, readPageDate, requireEntries } from '../page-date'
+import { readPageDate, requireEntries } from '../page-date'
+import type { KnownNames } from '../known-names'
+import { distinctNames, orderTiers, type AcceptNote } from '../tier-label'
 
 const SOURCE_URL = 'https://game8.co/games/Honkai-Star-Rail/archives/409604'
+const MIN_ENTRIES = 70
 
-/**
- * Game8 HSR tier list page -> TierList.
- * One table (header "Tier | Characters"), one row per tier ("SS Tier", "S+ Tier", …),
- * characters as linked images whose alt is "Star Rail - <name>".
- * Throws when the layout is unrecognised or there are < 20 entries, so the old cache is kept.
- */
-export function parseGame8Tier(html: string): TierList {
+/** Game8 HSR tier list page -> TierList. Throws with fewer than 70 characters, so the old cache is kept. */
+export function parseGame8Tier(html: string, known?: KnownNames, acceptNote?: AcceptNote): TierList {
+  const modes = orderTiers('hsr', 'Game8', readGame8Tables(html, [
+    { header: /^Tier Characters$/, mode: 'Overall', nameFromAlt: (alt) => alt.replace(/^Star Rail\s*-\s*/i, '') }
+  ], known, acceptNote))
+  requireEntries('Game8', distinctNames(modes[0].entries), MIN_ENTRIES)
   const $ = cheerio.load(html)
-  const tiers: string[] = []
-  const entries: TierEntry[] = []
-
-  $('table').each((_, table) => {
-    const head = $(table).find('tr').first().text().replace(/\s+/g, ' ').trim()
-    if (!/^Tier Characters$/.test(head)) return
-    $(table)
-      .find('tr')
-      .slice(1)
-      .each((__, row) => {
-        const tier = $(row).children('th').first().text().replace(/\s+/g, ' ').replace(/\s*Tier$/i, '').trim()
-        if (!tier) return
-        if (!tiers.includes(tier)) tiers.push(tier)
-        $(row)
-          .find('a.a-link > img')
-          .each((___, img) => {
-            const sourceName = ($(img).attr('alt') ?? '').replace(/^Star Rail\s*-\s*/i, '').trim()
-            if (!sourceName) return
-            // no sourceIcon: the pictures are on img.game8.co (see isBlockedImage)
-            entries.push({ characterId: null, sourceName, tier })
-          })
-      })
-  })
-
-  requireEntries('Game8', entries.length, MIN_ENTRIES)
-  const out: TierList = { source: 'Game8', sourceUrl: SOURCE_URL, modes: [{ mode: 'Overall', tiers, entries }] }
+  const out: TierList = { source: 'Game8', sourceUrl: SOURCE_URL, modes }
   const sourceUpdated = readPageDate(html)
   if (sourceUpdated) out.sourceUpdated = sourceUpdated
   const version = /^\s*(\d+\.\d+)\b/.exec($('title').first().text())?.[1] ?? /Version (\d+\.\d+)/.exec($('h2').text())?.[1]
@@ -55,5 +33,5 @@ export const hsrTierGame8: Provider<TierList> = {
   label: 'Game8',
   sourceUrl: SOURCE_URL,
   schema: TierListSchema,
-  fetch: async () => parseGame8Tier(await fetchText(SOURCE_URL))
+  fetch: async (known, acceptNote) => parseGame8Tier(await fetchText(SOURCE_URL), known, acceptNote)
 }

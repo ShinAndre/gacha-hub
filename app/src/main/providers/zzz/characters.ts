@@ -4,7 +4,7 @@ import { enkaUrl, fetchEnka, lookup, parseEnka, str } from '../enka'
 import type { Provider } from '../types'
 
 const IMAGES = 'https://enka.network'
-const MIN_CHARACTERS = 40
+const MIN_CHARACTERS = 49
 
 // Internal names -> names shown in the game.
 const ELEMENTS: Record<string, string> = {

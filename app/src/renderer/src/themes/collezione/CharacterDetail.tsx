@@ -7,6 +7,7 @@ import { EquipPanel } from '../../components/EquipPanel'
 import { BuildGate } from '../../components/BuildGate'
 import { Switch } from '../../components/Switch'
 import { MemberIcon, Teams } from '../../components/Teams'
+import { RankedNames } from '../../components/TierView'
 import { characterTraits, elementStyle, MISSING, useBuildVariant, usePortrait } from '../../components/themeHooks'
 import { Card } from './Card'
 
@@ -118,7 +119,8 @@ function Panel({
   onToggleOwned,
   showcase,
   characters,
-  ownedSet
+  ownedSet,
+  rankedAs
 }: Omit<DetailProps, 'onOpen'>): React.JSX.Element {
   const chips = [...characterTraits(character), ...(showcase?.sets ?? []).map((s) => `${s.name} (${s.num})`)]
   const heading = useRef<HTMLHeadingElement>(null)
@@ -155,6 +157,7 @@ function Panel({
       ) : (
         <p className="coll-missing">{MISSING}</p>
       )}
+      <RankedNames rankedAs={rankedAs} />
       {showcase && (
         <section className="coll-equip" aria-label="Your equipment">
           <EquipPanel character={showcase} recommended={build} relicLayout="table" embedded />

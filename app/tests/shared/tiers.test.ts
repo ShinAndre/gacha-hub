@@ -8,6 +8,7 @@ import {
   disagreementNotes,
   disagreements,
   OTHER_TIER,
+  rankedNames,
   resolveTier,
   tierOrdinal,
   tierRows,
@@ -89,7 +90,7 @@ describe('resolveTier', () => {
     const [overall, dps] = resolveTier(list, [wil, chars[1]], 'hsr').modes
     expect(overall.entries).toEqual([
       { characterId: '2', sourceName: 'Beta', tier: 'A' },
-      { characterId: '1', sourceName: 'Rose', tier: 'S', note: 'Rose' },
+      { characterId: '1', sourceName: 'Rose', tier: 'S', note: ['Rose'] },
       { characterId: null, sourceName: 'Nobody', tier: 'S' },
       { characterId: null, sourceName: 'Nobody', tier: 'A' }
     ])
@@ -98,6 +99,30 @@ describe('resolveTier', () => {
   it('the scale wins over the order of the tiers on the page', () => {
     const r = resolveTier(tl('Game8', ['A', 'SS'], [['Alpha', 'A'], ['Alpha', 'SS']]), chars, 'hsr')
     expect(r.modes[0].entries.map((e) => e.tier)).toEqual(['SS'])
+  })
+  it('with a tier that is not on the scale the order of the page decides, for every tier', () => {
+    const best = (tiers: string[], ...own: string[]): string[] =>
+      resolveTier(tl('Game8', tiers, own.map((t) => ['Alpha', t])), chars, 'hsr').modes[0].entries.map((e) => e.tier)
+    const tiers = ['SS', 'SSS', 'S', 'A']
+    expect(best(tiers, 'S', 'SSS')).toEqual(['SSS'])
+    expect(best(tiers, 'SSS', 'SS')).toEqual(['SS'])
+    expect(best(['A', 'SSS', 'S'], 'S', 'SSS', 'A')).toEqual(['A'])
+  })
+  it('the note names everything that has the best tier, once, with the character itself when it is one of them', () => {
+    const wil = { ...chars[0], aliases: ['Splash Queen', 'Rose', 'Thorn'] }
+    const note = (...entries: [string, string][]): string[] | undefined => {
+      const { entries: found } = resolveTier(tl('Game8', ['S', 'A'], entries), [wil], 'hsr').modes[0]
+      expect(found).toHaveLength(1)
+      return found[0].note
+    }
+    expect(note(['Rose', 'S'], ['Splash Queen', 'S'], ['Thorn', 'A'], ['Rose', 'S'])).toEqual(['Rose', 'Splash Queen'])
+    expect(note(['Thorn', 'A'], ['Rose', 'S'], ['ALPHA', 'S'])).toEqual(['Rose', 'Alpha'])
+    expect(note(['Alpha', 'S'], ['Alpha', 'S'], ['Rose', 'A'])).toBeUndefined()
+  })
+  it('a list that is already resolved stays the same', () => {
+    const wil = { ...chars[0], aliases: ['Splash Queen', 'Rose'] }
+    const once = resolveTier(tl('Game8', ['S'], [['Rose', 'S'], ['Splash Queen', 'S'], ['Beta', 'S']]), [wil, chars[1]], 'hsr')
+    expect(resolveTier(once, [wil, chars[1]], 'hsr')).toEqual(once)
   })
   it('without a scale the order of the tiers on the page decides', () => {
     const r = resolveTier(tl('New', ['X', 'Y'], [['Alpha', '?'], ['Alpha', 'Y'], ['Alpha', 'X'], ['Alpha', 'Y']]), chars, 'zzz')
@@ -109,6 +134,26 @@ describe('resolveTier', () => {
     list.modes[0].entries[1].sourceIcon = 'https://x.test/a.png'
     const icons = resolveTier(list, chars, 'hsr').modes[0].entries.map((e) => e.sourceIcon)
     expect(icons).toEqual([undefined, 'https://x.test/a.png'])
+  })
+})
+
+describe('rankedNames', () => {
+  const list = (source: string, ...modes: (string[] | undefined)[]): TierList => ({
+    source,
+    sourceUrl: '',
+    modes: modes.map((note, i) => ({
+      mode: `M${i}`,
+      tiers: ['S'],
+      entries: [{ characterId: '1', sourceName: 'x', tier: 'S', ...(note ? { note } : {}) }, { characterId: null, sourceName: 'y', tier: 'S' }]
+    }))
+  })
+  it('gives each source with notes on the character, every name once over its modes', () => {
+    const lists = [list('One', ['Rose', 'Alpha'], undefined, ['Thorn', 'Rose']), list('Two', undefined), list('Three', ['Rose'])]
+    expect(rankedNames(lists, '1')).toEqual([
+      { source: 'One', names: ['Rose', 'Alpha', 'Thorn'] },
+      { source: 'Three', names: ['Rose'] }
+    ])
+    expect(rankedNames(lists, '2')).toEqual([])
   })
 })
 

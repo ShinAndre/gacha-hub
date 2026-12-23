@@ -1,10 +1,12 @@
 import { fetchJson } from '../../http'
 import { CharacterListSchema } from '../../../shared/schemas'
 import type { Character } from '../../../shared/types'
+import { requireRoster } from '../roster'
 import type { Provider } from '../types'
 
 export const SRH = 'https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/'
 const SOURCE_URL = `${SRH}index_new/en/characters.json`
+const MIN_CHARACTERS = 70
 
 interface RawEntry {
   id?: unknown
@@ -63,6 +65,10 @@ export function parseCharacters(json: unknown): Character[] {
   return out
 }
 
+/** The whole roster; throws when requireRoster does. */
+export const parseRoster = (json: unknown): Character[] =>
+  requireRoster('StarRailRes', parseCharacters(json), MIN_CHARACTERS)
+
 export const hsrCharacters: Provider<Character[]> = {
   id: 'hsr.characters',
   game: 'hsr',
@@ -70,5 +76,5 @@ export const hsrCharacters: Provider<Character[]> = {
   label: 'StarRailRes',
   sourceUrl: SOURCE_URL,
   schema: CharacterListSchema,
-  fetch: async () => parseCharacters(await fetchJson<unknown>(SOURCE_URL))
+  fetch: async () => parseRoster(await fetchJson<unknown>(SOURCE_URL))
 }

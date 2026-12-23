@@ -15,6 +15,8 @@ export interface DetailProps {
   showcase?: ShowcaseCharacter
   characters: Character[]
   ownedSet: Set<string>
+  /** what the tier lists rank for the character, when it is not just the character (see rankedNames) */
+  rankedAs?: { source: string; names: string[] }[]
   /** opens another character, for themes that keep the roster next to the detail */
   onOpen: (id: string) => void
 }

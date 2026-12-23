@@ -3,7 +3,7 @@ import type { Character } from '../../../shared/types'
 import type { GridProps } from '../themes/types'
 import { toImgUrl } from '../../../shared/imgUrl'
 import { DisagreementNote, RankedAs } from './TierView'
-import { elementStyle } from './themeHooks'
+import { cardLabel, elementStyle } from './themeHooks'
 
 /** What a theme's card receives; `size` is `tier` in the tier list. */
 export interface CardProps {
@@ -14,7 +14,7 @@ export interface CardProps {
   /** tier given by the other source when they disagree */
   note?: string
   /** what the source ranks, when it is not the character's own name */
-  rankedAs?: string
+  rankedAs?: string[]
 }
 
 /** Character card of the dark themes: picture, name and, with `mark`, one mark per rarity level. */
@@ -40,7 +40,7 @@ export function ArtCard({
         .filter(Boolean)
         .join(' ')}
       style={elementStyle(c.element)}
-      aria-label={[c.name, rankedAs, owned ? '' : 'not owned', note].filter(Boolean).join(', ')}
+      aria-label={cardLabel(c.name, owned, note, rankedAs)}
       onClick={() => onOpen(c.id)}
     >
       <span className="art-card-in">
@@ -52,7 +52,7 @@ export function ArtCard({
         )}
         <span className="art-card-name">
           {c.name}
-          <RankedAs name={rankedAs} />
+          <RankedAs names={rankedAs} />
         </span>
       </span>
       <DisagreementNote note={note} className="art-card-note" />

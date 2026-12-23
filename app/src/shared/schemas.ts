@@ -46,7 +46,7 @@ export const TierEntrySchema = z.object({
   sourceIcon: z.string().optional(),
   tier: TierLabelSchema,
   role: z.string().optional(),
-  note: z.string().optional()
+  note: z.array(z.string()).optional()
 })
 
 export const TierListSchema = z.object({

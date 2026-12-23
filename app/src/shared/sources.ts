@@ -25,6 +25,20 @@ export const KNOWN_SOURCES: Partial<Record<GameId, { id: string; kind: SourceKin
     { id: 'ef.characters', kind: 'characters', label: 'Enka.Network' },
     { id: 'ef.tier.game8', kind: 'tier', label: 'Game8' },
     { id: 'ef.tier.pocketgamer', kind: 'tier', label: 'PocketGamer' }
+  ],
+  bd2: [
+    { id: 'bd2.characters', kind: 'characters', label: 'gacha.gg' },
+    { id: 'bd2.tier.pocketgamer', kind: 'tier', label: 'PocketGamer' }
+  ],
+  sp: [
+    { id: 'sp.characters', kind: 'characters', label: 'gacha.gg' },
+    { id: 'sp.tier.game8', kind: 'tier', label: 'Game8' },
+    { id: 'sp.tier.pocketgamer', kind: 'tier', label: 'PocketGamer' }
+  ],
+  czn: [
+    { id: 'czn.characters', kind: 'characters', label: 'gacha.gg' },
+    { id: 'czn.tier.game8', kind: 'tier', label: 'Game8' },
+    { id: 'czn.tier.pocketgamer', kind: 'tier', label: 'PocketGamer' }
   ]
 }
 

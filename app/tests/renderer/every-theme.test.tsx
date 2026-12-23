@@ -80,15 +80,44 @@ describe.each(ALL)('%s', (theme) => {
     expect(screen.queryByText('Loading build…')).toBeNull()
   })
 
-  it('the tier list shows the name the source ranks, with the whole text as tooltip', () => {
+  it.each([
+    [['Splash Queen'], 'Splash Queen', undefined],
+    [['Splash Queen', 'Alpha'], 'Splash Queen', '+1'],
+    [['Splash Queen', 'Rose', 'Alpha'], 'Splash Queen', '+2']
+  ])('the tier list shows the first of %j and how many more, with all of them as tooltip', (note, first, more) => {
     const list: TierList = {
       source: 'PocketGamer',
       sourceUrl: 'https://x.test',
-      modes: [{ mode: 'Overall', tiers: ['S'], entries: [{ characterId: '1', sourceName: 'Splash Queen', tier: 'S', note: 'Splash Queen' }] }]
+      modes: [{ mode: 'Overall', tiers: ['S'], entries: [{ characterId: '1', sourceName: 'Splash Queen', tier: 'S', note }] }]
     }
     render(<TierListView tiers={[list]} characters={[bare]} owned={new Set()} onOpen={() => {}} />)
-    expect(screen.getByText('Splash Queen').getAttribute('title')).toBe('Splash Queen')
-    expect(screen.getByRole('button', { name: /Alpha.*Splash Queen/ })).toBeTruthy()
+    const line = screen.getByTitle(note.join(', '))
+    expect(line.textContent).toBe([first, more].filter(Boolean).join(' '))
+    // the count is a part of its own, so that only the name is cut
+    if (more) expect(screen.getByText(more)).not.toBe(screen.getByText(first))
+    expect(screen.getByRole('button', { name: `Alpha, ${note.join(', ')}, not owned` })).toBeTruthy()
+  })
+
+  it('the character page writes out everything the source ranks, and nothing without it', () => {
+    const detail = (rankedAs?: { source: string; names: string[] }[]): React.JSX.Element => (
+      <CharacterDetail
+        character={bare}
+        build={null}
+        buildState={null}
+        owned={false}
+        onToggleOwned={() => {}}
+        characters={[bare]}
+        ownedSet={new Set()}
+        onOpen={() => {}}
+        rankedAs={rankedAs}
+      />
+    )
+    const { container, rerender } = render(detail([{ source: 'PocketGamer', names: ['Splash Queen', 'Rose', 'Alpha'] }]))
+    expect(container.querySelector('.ranked-names')!.textContent).toBe('In the PocketGamer tier list: Splash Queen, Rose, Alpha')
+    rerender(detail([]))
+    expect(container.querySelector('.ranked-names')).toBeNull()
+    rerender(detail())
+    expect(container.querySelector('.ranked-names')).toBeNull()
   })
 
   it('the tier of the other source is not faded on a character not owned', () => {
@@ -112,6 +141,15 @@ describe.each(ALL)('%s', (theme) => {
     const fading = fadingSelectors(theme)
     expect(fading.some((s) => picture.closest(s))).toBe(true)
     expect(fading.filter((s) => note.closest(s))).toEqual([])
+  })
+
+  it('a refused list is called incomplete, with the reason as tooltip', () => {
+    const list: TierList = { source: 'Game8', sourceUrl: 'https://x.test', modes: [{ mode: 'Overall', tiers: ['S'], entries: [{ characterId: '1', sourceName: 'Alpha', tier: 'S' }] }] }
+    const refused: SourceState = { ...state('Game8'), state: 'saved', error: 'The new list lost 14 characters', errorCode: 'layout' }
+    const { container } = render(<TierListView tiers={[list]} characters={[alpha]} owned={new Set()} sources={[refused]} onOpen={() => {}} />)
+    const badge = container.querySelector('.source-badge')!
+    expect(badge.textContent).toBe('Game8 Copy from 10/12/2026. The new data looks incomplete')
+    expect(badge.getAttribute('title')).toBe('The new list lost 14 characters')
   })
 
   it('the teams show their source and its date', () => {

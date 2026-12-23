@@ -1,9 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { characterImageUrls } from '../../../src/main/images'
 import { efCharacters, parseEfCharacters } from '../../../src/main/providers/ef/characters'
 import { json } from './ef'
 
-const avatars = json('avatars.json') as Record<string, unknown>
+const avatars = json('avatars.json') as Record<string, Record<string, unknown>>
 const locs = json('locs.json')
 const list = parseEfCharacters(avatars, locs)
 const byName = (name: string): (typeof list)[number] => list.find((c) => c.name === name)!
@@ -43,9 +43,27 @@ describe('parseEfCharacters', () => {
   it('every picture is on https', () => {
     for (const url of characterImageUrls(list)) expect(url).toMatch(/^https:\/\/endfield\.wiki\.gg\/images\/[\w()]+\.png$/)
   })
-  it('throws below 25 operators', () => {
-    const few = Object.fromEntries(Object.entries(avatars).slice(0, 24))
-    expect(() => parseEfCharacters(few, locs)).toThrow(/22 characters, expected at least 25/)
+  it.each(['Element', 'Profession', 'Rarity', 'StrId', 'NameHash'])('throws when %s is renamed', (field) => {
+    const renamed = Object.fromEntries(
+      Object.entries(avatars).map(([id, { [field]: value, ...rest }]) => [id, { ...rest, [`${field}2`]: value }])
+    )
+    expect(() => parseEfCharacters(renamed, locs)).toThrow(/Enka/)
+  })
+  it('skips an operator without its own id and allows a few unknown values', () => {
+    const noId = { ...avatars['4'], StrId: undefined }
+    const odd = { ...avatars['6'], Element: 'Void', Profession: 'BARD', Rarity: 9 }
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const some = parseEfCharacters({ ...avatars, '4': noId, '6': odd }, locs)
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('Arclight'))
+    warn.mockRestore()
+    expect(some.map((c) => c.name)).not.toContain('Arclight')
+    expect(some.map((c) => c.id)).not.toContain('4')
+    const ember = some.find((c) => c.name === 'Ember')!
+    expect([ember.element, ember.path, ember.rarity]).toEqual([undefined, undefined, 0])
+  })
+  it('throws below 27 operators', () => {
+    const few = Object.fromEntries(Object.entries(avatars).slice(0, 28))
+    expect(() => parseEfCharacters(few, locs)).toThrow(/26 characters, expected at least 27/)
     expect(() => parseEfCharacters([], {})).toThrow()
   })
 })

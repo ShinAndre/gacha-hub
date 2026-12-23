@@ -1,5 +1,6 @@
 import { fetchJson } from '../http'
 import type { Character } from '../../shared/types'
+import { requireRoster } from './roster'
 
 /** Game data that EnkaNetwork publishes for its API: one folder per game. */
 const STORE = 'https://raw.githubusercontent.com/EnkaNetwork/API-docs/master/store'
@@ -19,7 +20,7 @@ export const lookup = <T>(table: Record<string, T>, key: unknown): T | undefined
 /**
  * Roster from avatars.json (object keyed by id) and locs.json (language -> text key -> text).
  * Entries without an English name are left out; of entries with the same name the first one is kept.
- * Throws below `min` characters, so that the old cache is kept.
+ * Throws when requireRoster does.
  */
 export function parseEnka(
   avatars: unknown,
@@ -35,9 +36,7 @@ export function parseEnka(
     const character = opts.toCharacter(id, name, raw)
     if (character) byName.set(name, character)
   }
-  if (byName.size < opts.min)
-    throw new Error(`Enka: ${byName.size} characters, expected at least ${opts.min} (format changed?)`)
-  return [...byName.values()]
+  return requireRoster('Enka', [...byName.values()], opts.min)
 }
 
 export async function fetchEnka(game: EnkaGame): Promise<{ avatars: unknown; locs: unknown }> {

@@ -296,6 +296,8 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
         let html: string
         try {
           html = await getText(url)
+          const { requireWholePage } = await import('./providers/page-date')
+          requireWholePage('Game8', html)
         } catch (e) {
           console.error('build download failed', e)
           // Network error or 5xx: a later call may retry. Other HTTP errors (403, 404) count as attempted.

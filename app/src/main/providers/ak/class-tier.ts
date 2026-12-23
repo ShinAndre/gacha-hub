@@ -1,8 +1,19 @@
 import * as cheerio from 'cheerio'
-import { GAME_DATA } from '../../../shared/game-data'
-import { normalizeName } from '../../../shared/names'
 import type { TierList } from '../../../shared/types'
+import type { KnownNames } from '../known-names'
 import { requireEntries } from '../page-date'
+import {
+  clean,
+  distinctNames,
+  isTier,
+  MISSING_NAME,
+  orderTiers,
+  requireClosed,
+  requireEmptyTier,
+  requireNames,
+  skipNotes,
+  type AcceptNote
+} from '../tier-label'
 
 /** Classes by their names in the game, in its order: the modes of both lists, which are compared mode by mode. */
 const CLASSES = ['Vanguard', 'Guard', 'Defender', 'Sniper', 'Caster', 'Medic', 'Supporter', 'Specialist'] as const
@@ -11,19 +22,9 @@ export interface ClassTableOptions {
   source: 'PocketGamer' | 'Pocket Tactics'
   /** fewest operators of each class and of the whole list, about 75% of what the page had in December 2026 */
   min: Record<(typeof CLASSES)[number] | 'total', number>
+  known?: KnownNames
+  acceptNote?: AcceptNote
 }
-
-/** Stands for an operator whose name cannot be read; same text as in the other tier lists. */
-export const MISSING_NAME = 'Name missing at the source'
-/** More are no slip of the page but a changed layout. */
-const MAX_MISSING = 2
-
-/** One space between words; characters without width are removed. */
-export const clean = (s: string): string =>
-  s
-    .replace(/[\u200b-\u200d\ufeff]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
 
 /** A comma, a semicolon, or a full stop that does not belong to a title ("Mr. Nothing"). */
 const SEPARATOR = /[,;]|(?<!\b(?:Mr|Ms|Mrs|Miss|Dr))\.\s+/i
@@ -44,16 +45,17 @@ function namesOf(cell: string): string[] {
 
 /**
  * Modes of a page with one table "Tier | names" under the heading of each class ("Casters tier list",
- * "Arknights caster tier list"). Throws, so that the old cache is kept, when operators cannot be placed (a row
- * without a known tier, a table without a class), when the page is cut off and when a class is missing or clearly
- * shortened.
+ * "Arknights caster tier list"). Throws, so that the old cache is kept, when operators cannot be placed (a table
+ * without a class, see skipNotes for a row without a tier), when the page is cut off and when a class is missing or
+ * clearly shortened.
  */
-export function readClassTables(html: string, { source, min }: ClassTableOptions): TierList['modes'] {
-  if (html.match(/<table[\s>]/gi)?.length !== html.match(/<\/table>/gi)?.length)
-    throw new Error(`${source}: the page is cut off inside a table`)
-  const known = GAME_DATA.ak.scales[source]
+export function readClassTables(html: string, { source, min, known, acceptNote }: ClassTableOptions): TierList['modes'] {
   // Only the part with the tables: the rest of these pages is many times larger and reading it holds up the window.
-  const $ = cheerio.load(html.slice(Math.max(0, html.search(/<h1[\s>]/i)), html.toLowerCase().lastIndexOf('</table>') + 8))
+  // A table without an end stays in it, for requireClosed.
+  const lower = html.toLowerCase()
+  const end = lower.lastIndexOf('</table>') + 8
+  const part = html.slice(Math.max(0, html.search(/<h1[\s>]/i)), lower.includes('<table', end) ? undefined : end)
+  const $ = cheerio.load(part, { sourceCodeLocationInfo: true })
   const cellText = (cell: Parameters<typeof $>[0]): string => {
     const copy = $(cell).clone()
     copy.find('br, hr').replaceWith(';')
@@ -63,6 +65,7 @@ export function readClassTables(html: string, { source, min }: ClassTableOptions
   const modes = CLASSES.map((mode): TierList['modes'][number] => ({ mode, tiers: [], entries: [] }))
   let current: TierList['modes'][number] | undefined
   let heading = ''
+  const unread = new Map<string, string[][]>(CLASSES.map((c) => [c, []]))
   for (const el of $('h2, h3, table').toArray()) {
     if (el.tagName !== 'table') {
       heading = clean($(el).text())
@@ -74,33 +77,27 @@ export function readClassTables(html: string, { source, min }: ClassTableOptions
     const header = $(head).children().toArray().map((c) => clean($(c).text()))
     if (!/^Tier\|(Operator|Character)s?$/.test(header.join('|'))) continue
     if (!current) throw new Error(`${source}: tier table without a class, under "${heading}" (layout changed?)`)
+    requireClosed(source, el)
     for (const row of rows) {
       const [first, second, ...rest] = $(row).children().toArray()
       const tier = first ? clean($(first).text()) : ''
       const cell = second ? cellText(second) : ''
-      const more = rest.some((c) => clean($(c).text()))
-      if (!tier && !cell && !more) continue
-      if (!Object.hasOwn(known, tier) || more)
-        throw new Error(`${source}, ${current.mode}: row "${tier.slice(0, 40)}" is not a known tier (layout changed?)`)
-      if (!cell.replace(/[,;\s]/g, ''))
-        throw new Error(`${source}, ${current.mode}: tier "${tier}" has no operators (layout changed?)`)
-      for (const sourceName of namesOf(cell)) {
+      const more = rest.map(cellText)
+      unread.get(current.mode)!.push(isTier(tier) ? more : [tier, cell, ...more])
+      if (!isTier(tier)) continue
+      const names = namesOf(cell)
+      if (names.length === 0) requireEmptyTier(`${source}, ${current.mode}`, tier, cell.replace(/[,;]/g, ''))
+      for (const sourceName of names) {
         if (!current.tiers.includes(tier)) current.tiers.push(tier)
         current.entries.push({ characterId: null, sourceName, tier })
       }
     }
   }
-  let total = 0
-  let missing = 0
-  for (const [i, m] of modes.entries()) {
-    m.tiers.sort((a, b) => known[b] - known[a])
-    const names = m.entries.map((e) => e.sourceName).filter((n) => n !== MISSING_NAME)
-    const count = new Set(names.map((n) => normalizeName(n) || n)).size
-    requireEntries(`${source}, ${m.mode}`, count, min[CLASSES[i]])
-    total += count
-    missing += m.entries.length - names.length
-  }
-  if (missing > MAX_MISSING) throw new Error(`${source}: ${missing} operators without a name (layout changed?)`)
-  requireEntries(source, total, min.total)
-  return modes
+  requireNames(source, modes)
+  const entries = modes.flatMap((m) => m.entries)
+  for (const [mode, rows] of unread) skipNotes(`${source}, ${mode}`, rows, entries, known, acceptNote)
+  const counts = modes.map((m) => distinctNames(m.entries))
+  for (const [i, mode] of CLASSES.entries()) requireEntries(`${source}, ${mode}`, counts[i], min[mode])
+  requireEntries(source, counts.reduce((a, b) => a + b), min.total)
+  return orderTiers('ak', source, modes)
 }

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
-import { hsrBuildIndexGame8, parseGame8Build, parseGame8BuildIndex } from '../../../src/main/providers/hsr/build-game8'
+import { hsrBuildIndexGame8, parseGame8Build, parseGame8BuildIndex, requireBuildIndex } from '../../../src/main/providers/hsr/build-game8'
 import { parseCharacters } from '../../../src/main/providers/hsr/characters'
 import { providersFor } from '../../../src/main/providers/registry'
 import type { Provider } from '../../../src/main/providers/types'
@@ -91,6 +91,18 @@ describe('hsrBuildIndexGame8', () => {
     expect(hsrBuildIndexGame8.id).toBe('hsr.buildindex.game8')
     expect(providersFor('hsr').map((p) => p.id)).toContain('hsr.buildindex.game8')
     expect(hsrBuildIndexGame8.schema.safeParse(index).success).toBe(true)
+    expect(requireBuildIndex(index)).toBe(index)
+    expect(() => requireBuildIndex(Object.fromEntries(Object.entries(index).slice(0, 69)))).toThrow(/69 build pages/)
+  })
+  it('refuses an index that is cut off, even with enough entries', async () => {
+    const rows = Array.from({ length: 80 }, (_, i) => `<tr><td><a class="a-link" href="/${i}">Name ${i}</a></td><td>-</td></tr>`)
+    const html = `<html><table><tr><th>Character </th><th>Build</th></tr>${rows.join('')}`
+    const answer = (body: string): unknown => vi.stubGlobal('fetch', async () => new Response(body, { status: 200 }))
+    answer(html)
+    await expect(hsrBuildIndexGame8.fetch()).rejects.toThrow(/Game8.*cut off/)
+    answer(`${html}</table></html>`)
+    expect(Object.keys(await hsrBuildIndexGame8.fetch())).toHaveLength(80)
+    vi.unstubAllGlobals()
   })
 })
 
@@ -260,6 +272,12 @@ describe('getBuild', () => {
     expect(r.state.fetchedAt).toBe(ok.state.fetchedAt)
     expect(r.state.error).toMatch(/layout/)
     expect(r.data).toEqual(ok.data)
+  })
+  it('a page that is cut off is no build, and a later call asks again', async () => {
+    const f = vi.fn().mockResolvedValueOnce(kafkaHtml.slice(0, kafkaHtml.lastIndexOf('</html>'))).mockResolvedValueOnce(kafkaHtml)
+    const h = await make(f)
+    expect((await h.getBuild('hsr', '1005')).state.error).toMatch(/cut off/)
+    expect((await h.getBuild('hsr', '1005')).state.state).toBe('fresh')
   })
   it('no characters cache: error, no network', async () => {
     const f = vi.fn()

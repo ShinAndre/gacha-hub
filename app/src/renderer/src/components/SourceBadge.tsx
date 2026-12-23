@@ -16,10 +16,12 @@ export function SourceBadge({
   sourceUpdated?: string
   now?: string
 }): React.JSX.Element {
+  // Only a page that could not be read, or a list that lost characters, has this code: the source did answer.
+  const problem = source.errorCode === 'layout' ? 'The new data looks incomplete' : `${source.label} is not responding`
   let text: string
   if (source.state === 'fresh') text = source.fetchedAt ? `Updated at ${fmtTime(source.fetchedAt)}` : 'Updated'
   else if (source.state === 'saved')
-    text = `Copy from ${source.fetchedAt ? fmtLocalDate(source.fetchedAt) : 'an unknown date'}${source.error ? `. ${source.label} is not responding` : ''}`
+    text = `Copy from ${source.fetchedAt ? fmtLocalDate(source.fetchedAt) : 'an unknown date'}${source.error ? `. ${problem}` : ''}`
   else text = `${source.label} unavailable`
   // a copy shown before the source has answered is no warning
   const look = source.state === 'saved' && !source.error ? 'copy' : source.state
