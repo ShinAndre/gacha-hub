@@ -1,5 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import type { SquadStep, StageDetail, StageIndex, StageRoute } from '../../../shared/guides'
+import {
+  readableRoutes,
+  type SquadStep,
+  type StageDetail,
+  type StageIndex,
+  type StageRoute
+} from '../../../shared/guides'
 import type { Character } from '../../../shared/types'
 import { toImgUrl } from '../../../shared/imgUrl'
 import { EnemyPicture, enemyPictures } from './EnemyPicture'
@@ -116,7 +122,8 @@ export function EnemyMap({
   const named = [...new Set(detail.routes.flatMap((r) => r.enemies))].filter(
     (e) => index.enemies[e]
   )
-  const routes = detail.routes.filter((r) => only === null || r.enemies.includes(only))
+  const all = detail.routes.filter((r) => only === null || r.enemies.includes(only))
+  const routes = readableRoutes(all)
   useEffect(() => {
     const drawing = svg.current?.ownerSVGElement
     if (playing) drawing?.unpauseAnimations?.()
@@ -164,6 +171,12 @@ export function EnemyMap({
           })}
         </g>
       </Tiles>
+      {routes.length < all.length && (
+        <p className="guide-dim">
+          {routes.length} of {all.length} paths shown, from every entrance first.
+          {only === null && ' Pick an enemy to see its own.'}
+        </p>
+      )}
       {routes.length > 0 && (
         <div className="map-tools">
           <button type="button" className="shell-button" onClick={() => setPlaying(!playing)}>

@@ -192,6 +192,22 @@ export const statsOf = (
   return base ? { ...base, ...changed } : null
 }
 
+/** The most ways a map can show and still be read. */
+export const MOST_ROUTES = 10
+
+/** When there are too many: first one for each pair of entrance and goal, then the others, up to what can be read. */
+export function readableRoutes(routes: StageRoute[]): StageRoute[] {
+  if (routes.length <= MOST_ROUTES) return routes
+  const seen = new Set<string>()
+  const [first, others]: [StageRoute[], StageRoute[]] = [[], []]
+  for (const r of routes) {
+    const ends = JSON.stringify([r.parts[0]?.[0], r.parts.at(-1)?.at(-1), r.flying])
+    ;(seen.has(ends) ? others : first).push(r)
+    seen.add(ends)
+  }
+  return [...first, ...others].slice(0, MOST_ROUTES)
+}
+
 /** From here on operators of the other damage type do clearly better. */
 export const HIGH_DEF = 800
 export const HIGH_RES = 50
