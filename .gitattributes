@@ -1,0 +1,5 @@
+# LF everywhere, in the repository and in the working copy, whatever core.autocrlf says.
+* text=auto eol=lf
+*.ico binary
+*.png binary
+*.woff2 binary
