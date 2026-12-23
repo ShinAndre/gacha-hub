@@ -13,6 +13,7 @@ import {
   useSearch,
   useShowcase
 } from './hooks'
+import { smoothly } from './smoothly'
 import { initStore, saveOwned, saveSource, updateSettings, useStore } from './store'
 import { Sidebar } from './components/Sidebar'
 import { SettingsView } from './components/SettingsView'
@@ -67,7 +68,8 @@ function App(): React.JSX.Element {
   const game = picked ?? settings?.lastGame
   const [tab, setTab] = useState<Tab>('characters')
   const [view, setView] = useState<'game' | 'settings'>('game')
-  const [openId, setOpenId] = useState<string | null>(null)
+  const [openId, setOpen] = useState<string | null>(null)
+  const setOpenId = useCallback((id: string | null): void => smoothly(() => setOpen(id)), [])
   const [search, setSearch] = useState('')
   /** the lists of each game as they were left; changed without drawing anything again */
   const [keptViews] = useState(() => new Map<GameId, KeptView>())
@@ -102,10 +104,12 @@ function App(): React.JSX.Element {
   if (!settings || !game || !theme) return <p className="startup-wait">Loading…</p>
 
   const select = (g: GameId): void => {
-    setPicked(g)
-    setView('game')
-    setOpenId(null)
-    if (g !== game) setSearch('')
+    smoothly(() => {
+      setPicked(g)
+      setView('game')
+      setOpen(null)
+      if (g !== game) setSearch('')
+    })
     void updateSettings({ lastGame: g })
   }
   return (
@@ -122,7 +126,7 @@ function App(): React.JSX.Element {
           <Sidebar
             current={game}
             onSelect={select}
-            onSettings={() => setView('settings')}
+            onSettings={() => smoothly(() => setView('settings'))}
             progress={progress}
           />
           <PlayerVideo />
@@ -154,7 +158,12 @@ function App(): React.JSX.Element {
               game={game}
               theme={theme}
               tab={tab}
-              setTab={setTab}
+              onTab={(t) =>
+                smoothly(() => {
+                  setTab(t)
+                  setOpen(null)
+                })
+              }
               view={view}
               openId={openId}
               setOpenId={setOpenId}
@@ -174,7 +183,7 @@ function GameArea({
   game,
   theme,
   tab: picked,
-  setTab,
+  onTab,
   view,
   openId,
   setOpenId,
@@ -185,7 +194,7 @@ function GameArea({
   game: GameId
   theme: Settings['theme']
   tab: Tab
-  setTab: (t: Tab) => void
+  onTab: (t: Tab) => void
   view: 'game' | 'settings'
   openId: string | null
   setOpenId: (id: string | null) => void
@@ -246,14 +255,7 @@ function GameArea({
   return (
     <>
       <h1>{info.name}</h1>
-      <Tabs
-        tabs={tabs}
-        current={tab}
-        onSelect={(t) => {
-          setTab(t)
-          setOpenId(null)
-        }}
-      />
+      <Tabs tabs={tabs} current={tab} onSelect={onTab} />
       {/* in the tab it was opened from, where Back returns */}
       {shown && (
         <>

@@ -376,8 +376,9 @@ describe('getBuild for the other games', () => {
     expect(a.state).toMatchObject({ state: 'fresh', label: 'Rhodes Field Guide' })
     expect(said(z.data!)['W-Engine']).toEqual(['Spectral Gaze'])
     expect(said(a.data!)['Train first']).toEqual(['S3: The Essence of Chaos'])
-    // the second time from the copy on disk, with all its fields
-    const again = await h.getBuild('zzz', '1361')
+    // at the next start from the copy on disk, with all its fields
+    const later = await make(async (url) => Promise.reject(new HttpError('HTTP 503', url, 503)))
+    const again = await later.getBuild('zzz', '1361')
     expect(again.state.state).toBe('saved')
     expect(again.data).toEqual(z.data)
   })

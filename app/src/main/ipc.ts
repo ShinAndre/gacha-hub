@@ -1,5 +1,6 @@
 import { join } from 'node:path'
 import type { BrowserWindow } from 'electron'
+import type { z } from 'zod'
 import { GAMES } from '../shared/games'
 import { KNOWN_SOURCES } from '../shared/sources'
 import type {
@@ -170,7 +171,8 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
   const getJson = deps.fetchJson ?? fetchJson
   const getText = deps.fetchText ?? fetchText
   const videos = createVideoChecker(cacheDir, getJson)
-  const buildAttempted = new Set<string>() // characterIds done this launch (success or non-network failure)
+  /** What the source answered since the last refresh, good or bad; one that did not answer is asked again. */
+  const buildAnswers = new Map<string, Result<Build>>()
   const buildInflight = new Map<string, Promise<Result<Build>>>()
   const putCache = deps.writeCache ?? writeCache
   const send = (channel: string, ...values: unknown[]): void =>
@@ -302,7 +304,7 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
     const note = (state: SourceState): void => {
       if (state.errorCode === 'unreachable') silent.add(state.providerId)
     }
-    buildAttempted.clear()
+    buildAnswers.clear()
     forgetImageFailures()
     if (round.running.size === 0) round = newRound()
     inflight = (async () => {
@@ -526,7 +528,7 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
     round = newRound()
     imageProgress = null
     emitImages()
-    buildAttempted.clear()
+    buildAnswers.clear()
     // While a deletion goes on nothing can be saved.
     const pending = [cacheDir, imagesDir].flatMap((dir) => pendingDeletion(dir) ?? [])
     if (pending.length === 0) refillCache()
@@ -604,6 +606,30 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
     refreshAll: (): Promise<void> => refresh(),
     startupRefresh,
     refreshIfOld,
+    /** The copy on disk, to be shown while getBuild asks the source. */
+    getSavedBuild: async (game: GameId, characterId: string): Promise<Result<Build> | null> => {
+      if (!Object.hasOwn(BUILD_SOURCES, game) || typeof characterId !== 'string') return null
+      const { index, label } = BUILD_SOURCES[game]
+      const roster = snapshot.get(`${game}.characters`)?.data as Character[] | null | undefined
+      if (!roster?.some((c) => c.id === characterId) || (await isDisabled(index)) !== false)
+        return null
+      const providerId = `${game}.build.${characterId}`
+      const answered = buildAnswers.get(providerId)
+      if (answered) return answered
+      const cached = await readCache(cacheDir, providerId, CachedBuildSchema)
+      return (
+        cached && {
+          state: {
+            providerId,
+            kind: 'build',
+            label,
+            state: 'saved',
+            fetchedAt: cached.fetchedAt
+          },
+          data: cached.data
+        }
+      )
+    },
     getBuild: async (game: GameId, characterId: string): Promise<Result<Build>> => {
       const providerId = `${game}.build.${characterId}`
       const source = Object.hasOwn(BUILD_SOURCES, game) ? BUILD_SOURCES[game] : null
@@ -627,10 +653,16 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
       const pending = buildInflight.get(providerId)
       if (pending) return pending
       const run = (async (): Promise<Result<Build>> => {
-        const readChars = async (): Promise<Character[] | undefined> =>
-          (await readCache(cacheDir, `${game}.characters`, CharacterListSchema))?.data
-        const readIndex = async (): Promise<Record<string, string> | undefined> =>
-          (await readCache(cacheDir, source.index, BuildIndexSchema))?.data
+        const answered = buildAnswers.get(providerId)
+        if (answered) return answered
+        // What the page shows goes first: on a full disk the copy is older, or missing.
+        const latest = async <T>(id: string, schema: z.ZodType<T>): Promise<T | undefined> =>
+          (snapshot.get(id)?.data as T | null | undefined) ??
+          (await readCache(cacheDir, id, schema))?.data
+        const readChars = (): Promise<Character[] | undefined> =>
+          latest(`${game}.characters`, CharacterListSchema)
+        const readIndex = (): Promise<Record<string, string> | undefined> =>
+          latest(source.index, BuildIndexSchema)
         let [chars, index] = [await readChars(), await readIndex()]
         const arriving = next ?? inflight
         if ((!chars || !index) && arriving) {
@@ -655,7 +687,10 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
                 data: cached.data
               }
             : null
-        if (buildAttempted.has(providerId)) return saved() ?? fail('Build unavailable right now.')
+        const remember = (answer: Result<Build>): Result<Build> => {
+          buildAnswers.set(providerId, answer)
+          return answer
+        }
         const url = buildPage(index ?? {}, char, chars, GAME_DATA[game].aliases)
         if (!url) return saved() ?? fail(`No build on ${label} yet`, 'not-found')
         // the index comes from a page: it may only lead to the site of the source
@@ -678,12 +713,11 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
           console.error('build download failed', e)
           // Network error or 5xx: a later call may retry. Other HTTP errors (403, 404) count as attempted.
           const status = (e as { status?: number }).status
-          if (status !== undefined && status < 500) buildAttempted.add(providerId)
           const msg = `Could not update the build from ${label}: ${e instanceof Error ? e.message : String(e)}`
           const code = sourceErrorCode(e)
-          return saved(msg, code) ?? fail(msg, code)
+          const answer = saved(msg, code) ?? fail(msg, code)
+          return status !== undefined && status < 500 ? remember(answer) : answer
         }
-        buildAttempted.add(providerId)
         try {
           const { parseBuild } = await import('./providers/builds')
           const { requireNoLostParts } = await import('./providers/builds/shared')
@@ -694,22 +728,19 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
           if (cached && game !== 'hsr' && !isStale(cached.fetchedAt, fetchedAt))
             requireNoLostParts(build, cached.data)
           await putCache(cacheDir, { providerId, sourceUrl: url, fetchedAt, data: build }).catch(
-            (e) => {
-              console.error('build not saved in the cache', e)
-              buildAttempted.delete(providerId) // no copy to show next time: download again
-            }
+            (e) => console.error('build not saved in the cache', e)
           )
-          if (partMissing) buildAttempted.delete(providerId)
-          return {
+          const answer: Result<Build> = {
             state: { providerId, kind: 'build', label, state: 'fresh', fetchedAt },
             data: build
           }
+          return partMissing ? answer : remember(answer)
         } catch (e) {
           const none = (e as Error).name === 'NoBuildError'
           if (!none) console.error('invalid build', e)
           const msg = `Could not update the build from ${label}: ${e instanceof Error ? e.message : String(e)}`
           const code = none ? 'not-found' : 'layout'
-          return saved(msg, code) ?? fail(msg, code)
+          return remember(saved(msg, code) ?? fail(msg, code))
         }
       })().finally(() => {
         buildInflight.delete(providerId)

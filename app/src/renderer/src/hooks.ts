@@ -10,7 +10,7 @@ import type {
 } from '../../shared/types'
 import { mergeCodes, type DatedReport } from '../../shared/codes'
 import { GAME_DATA } from '../../shared/game-data'
-import { KNOWN_SOURCES } from '../../shared/sources'
+import { BUILD_SOURCES, KNOWN_SOURCES } from '../../shared/sources'
 import { normalizeName } from '../../shared/names'
 import { resolveTier } from '../../shared/tiers'
 import { applySource, useStore } from './store'
@@ -117,7 +117,7 @@ export function useShowcase(game: GameId): {
   return { showcase: (data[id] as Showcase | undefined) ?? null, state: sources[id] ?? null }
 }
 
-/** Fetches (or reads from cache) the build when the character sheet opens, for the games that have builds. */
+/** The build of the open character. Asked for again after a refresh: the page may stay open for days. */
 export function useBuild(
   game: GameId,
   id: string | null
@@ -128,16 +128,43 @@ export function useBuild(
     state: SourceState | null
   } | null>(null)
   const key = id && `${game}:${id}`
+  const { sources } = useStore()
+  const refreshed = [`${game}.characters`, BUILD_SOURCES[game].index]
+    .map((source) => sources[source]?.fetchedAt)
+    .join()
   useEffect(() => {
     if (!id || !key) return
     let alive = true
-    void window.hub.getBuild(game, id).then((r) => {
-      if (alive) setRes({ key, build: r.data, state: r.state })
-    })
+    // the copy at once, unless the answer of the source is there first
+    void window.hub.getSavedBuild(game, id).then(
+      (r) => {
+        if (alive && r)
+          setRes((cur) => (cur?.key === key ? cur : { key, build: r.data, state: r.state }))
+      },
+      () => undefined // getBuild says what is wrong
+    )
+    void window.hub.getBuild(game, id).then(
+      (r) => {
+        if (alive) setRes({ key, build: r.data, state: r.state })
+      },
+      (e) => {
+        console.error('build not read', e)
+        const state: SourceState = {
+          providerId: `${game}.build.${id}`,
+          kind: 'build',
+          label: BUILD_SOURCES[game].label,
+          state: 'error',
+          error: 'The build could not be read. Try again shortly.'
+        }
+        // what is on screen stays
+        if (alive)
+          setRes((cur) => (cur?.key === key && cur.build ? cur : { key, build: null, state }))
+      }
+    )
     return () => {
       alive = false
     }
-  }, [game, id, key])
+  }, [game, id, key, refreshed])
   return res && res.key === key
     ? { build: res.build, state: res.state }
     : { build: null, state: null }

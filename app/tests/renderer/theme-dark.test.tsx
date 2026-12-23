@@ -84,6 +84,7 @@ describe('dark themes in the settings', () => {
       onCleared: vi.fn(() => () => {}),
       getWaitingForOldSettings: vi.fn(async () => false),
       getCacheDir: vi.fn(async () => ''),
+      getSavedBuild: vi.fn(async () => null),
       getBuild: vi.fn(async () => ({ state: st(), data: null }))
     })
     const { default: App } = await import('../../src/renderer/src/App')

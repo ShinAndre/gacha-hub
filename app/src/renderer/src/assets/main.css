@@ -111,6 +111,19 @@ h3 {
   padding: 16px 24px;
   /* views size themselves on the room the music player leaves (cqh) */
   container: page / size;
+  view-transition-name: page;
+}
+
+/* A change of view fades (smoothly.ts); menu and player stay as they are and nothing blocks the next click. */
+:root {
+  view-transition-name: none;
+}
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(page),
+::view-transition-new(page) {
+  animation-duration: 0.16s;
 }
 
 /* Pictures with empty margins (pictureCrop): only the part with the character counts. */

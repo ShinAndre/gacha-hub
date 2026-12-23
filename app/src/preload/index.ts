@@ -59,6 +59,12 @@ const hub = {
   getImageProgress: (): Promise<{ done: number; total: number } | null> =>
     ipcRenderer.invoke('hub:getImageProgress'),
   refreshAll: (): Promise<void> => ipcRenderer.invoke('hub:refreshAll'),
+  /** the copy on disk, if any, to show while getBuild asks the source */
+  getSavedBuild: (
+    game: GameId,
+    characterId: string
+  ): Promise<{ state: SourceState; data: Build | null } | null> =>
+    ipcRenderer.invoke('hub:getSavedBuild', game, characterId),
   getBuild: (
     game: GameId,
     characterId: string

@@ -64,6 +64,7 @@ beforeEach(() => {
       state: state({ providerId: 'hsr.account', kind: 'account', label: 'Mihomo' }),
       data: showcase
     })),
+    getSavedBuild: vi.fn(async () => null),
     getBuild: vi.fn(async () => ({ state: state({ kind: 'build' }), data: null }))
   }
   vi.stubGlobal('hub', hub)
