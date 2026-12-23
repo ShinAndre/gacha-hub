@@ -11,8 +11,12 @@ export interface CodeReport {
   retired?: boolean
 }
 
-function isUntrusted(r: CodeReport, now: string): boolean {
-  return r.retired === true || isStale(r.sourceUpdated, now)
+/** A report and when it was downloaded. */
+export type DatedReport = CodeReport & { fetchedAt?: string }
+
+/** Without a date of its own a source is as old as its copy. */
+function isUntrusted(r: DatedReport, now: string): boolean {
+  return r.retired === true || isStale(r.sourceUpdated ?? r.fetchedAt, now)
 }
 
 interface Acc {
@@ -20,6 +24,7 @@ interface Acc {
   rewards: string
   activeIn: string[]
   expiredIn: string[]
+  lastSeen?: string
 }
 
 /**
@@ -27,7 +32,7 @@ interface Acc {
  * active = active somewhere, expired nowhere; uncertain = active in one, expired in another;
  * expired-only codes are dropped. Retired or >30-day-old sources contribute only their expired list. Longest rewards text wins. Order: active, then uncertain.
  */
-export function mergeCodes(reports: CodeReport[], now: string): Code[] {
+export function mergeCodes(reports: DatedReport[], now: string): Code[] {
   const map = new Map<string, Acc>()
   const get = (code: string): Acc => {
     const key = code.trim().toUpperCase()
@@ -43,6 +48,7 @@ export function mergeCodes(reports: CodeReport[], now: string): Code[] {
     for (const c of stale ? [] : r.active) {
       const a = get(c.code)
       if (!a.activeIn.includes(r.source)) a.activeIn.push(r.source)
+      if (r.fetchedAt && r.fetchedAt > (a.lastSeen ?? '')) a.lastSeen = r.fetchedAt
       if (c.rewards.length > a.rewards.length) a.rewards = c.rewards
     }
     for (const code of r.expired) {
@@ -59,7 +65,7 @@ export function mergeCodes(reports: CodeReport[], now: string): Code[] {
       status: a.expiredIn.length === 0 ? 'active' : 'uncertain',
       seenActiveIn: a.activeIn,
       seenExpiredIn: a.expiredIn,
-      lastSeen: now
+      lastSeen: a.lastSeen
     })
   }
   return [...out.filter((c) => c.status === 'active'), ...out.filter((c) => c.status === 'uncertain')]

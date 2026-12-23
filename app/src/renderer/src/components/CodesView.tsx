@@ -37,12 +37,14 @@ function CopyButton({ code }: { code: string }): React.JSX.Element {
 export type CodeSource = SourceState & { sourceUpdated?: string; retired?: boolean }
 
 export function CodesView({ codes, sources }: { codes: Code[]; sources: CodeSource[] }): React.JSX.Element {
+  const now = new Date().toISOString()
   return (
     <section className="codes-view">
       {sources.map((s) => (
         <span key={s.providerId}>
           <SourceBadge source={s} sourceUpdated={s.sourceUpdated} />
-          {s.retired && !isStale(s.sourceUpdated, new Date().toISOString()) && (
+          {/* the badge itself only looks at the date the source declares */}
+          {(s.retired || isStale(s.sourceUpdated ?? s.fetchedAt, now)) && !isStale(s.sourceUpdated, now) && (
             <>
               {' '}
               <strong className="source-stale">Possibly outdated</strong>
@@ -64,7 +66,7 @@ export function CodesView({ codes, sources }: { codes: Code[]; sources: CodeSour
               )}
               <span className="code-rewards">{c.rewards || 'not listed by the source'}</span>
               <small className="code-meta">
-                Sources: {c.seenActiveIn.join(', ')} · checked on {fmtDate(c.lastSeen)}
+                Sources: {c.seenActiveIn.join(', ')}{c.lastSeen && ` · checked on ${fmtDate(c.lastSeen)}`}
               </small>
               <span className="code-actions">
                 <CopyButton code={c.code} />
