@@ -53,6 +53,10 @@ describe('shared shell styles', () => {
     expect(at('themes/tattico/views.css', '.tact-file > img')).toContain('var(--art-at, top)')
   })
 
+  it.each(['cinematico', 'astral', 'jade', 'ruby'])('%s is dark for scroll bars and native controls too', (theme) => {
+    expect(read(`themes/${theme}/tokens.css`)).toContain('color-scheme: dark;')
+  })
+
   it('shell buttons have hover and focus-visible states', () => {
     expect(main).toContain('.shell-button:hover')
     expect(main).toContain('.shell-button:focus-visible')

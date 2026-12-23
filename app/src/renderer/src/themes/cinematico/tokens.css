@@ -6,6 +6,7 @@
 @import '@fontsource/saira/600.css';
 
 [data-theme='cinematico'] {
+  color-scheme: dark;
   --bg: #100e1a;
   --surface: #1a1727;
   --ink: #f3f1fa;
