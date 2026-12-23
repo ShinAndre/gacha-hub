@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { mkdir, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
+import { DISK_STUCK } from '../shared/disk'
 
 /** Windows, while another program has the file open. */
 const IN_USE = ['EPERM', 'EACCES', 'EBUSY']
@@ -23,21 +24,50 @@ const ATTEMPTS = 5
 /** ENOENT: something removed the folder between two steps. */
 const PASSING = ['ENOENT', ...IN_USE]
 
+/** Longest waits of removeFolder, in ms: for the files being written, and for the deletion of a large folder. */
+export const CLEAR_LIMITS = { writes: 10_000, removal: 60_000 }
+
+/** Fails after `ms`. The operation itself cannot be stopped: it may still end later. */
+export async function within<T>(ms: number, what: string, operation: Promise<T>): Promise<T> {
+  let timer: NodeJS.Timeout | undefined
+  const limit = new Promise<never>((_, fail) => {
+    timer = setTimeout(() => fail(new Error(`${what}: ${DISK_STUCK}`)), ms)
+  })
+  try {
+    return await Promise.race([operation, limit])
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 /** By folder: writes in progress, and the removal that new writes wait for. */
 const writes = new Map<string, Set<Promise<void>>>()
 const removals = new Map<string, Promise<void>>()
+/** Folders being deleted right now, also when the removal has already given up waiting. */
+const deleting = new Set<string>()
+
+/** What is written during a deletion that hangs could be deleted by it later. */
+function refuseWhileDeleting(dir: string): void {
+  if (deleting.has(dir)) throw new Error(`${dir} is still being deleted: ${DISK_STUCK}`)
+}
 
 /**
  * Removes a folder of files written with writeFileAtomic. Windows refuses while files keep arriving, so
- * the writes in progress end first and later ones start after it, in a new folder.
+ * the writes in progress end first and later ones start after it, in a new folder. Never waits for ever:
+ * if a write hangs nothing is deleted.
  */
 export function removeFolder(dir: string): Promise<void> {
   const earlier = removals.get(dir)
   const run = (async () => {
     await earlier?.catch(() => undefined)
-    await Promise.allSettled(writes.get(dir) ?? [])
+    refuseWhileDeleting(dir)
+    await within(CLEAR_LIMITS.writes, `${dir} is still being written`, Promise.allSettled(writes.get(dir) ?? []))
+    deleting.add(dir)
     // a file may still be open for reading
-    await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
+    const removal = rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }).finally(() =>
+      deleting.delete(dir)
+    )
+    await within(CLEAR_LIMITS.removal, `${dir} is still being deleted`, removal)
   })()
   removals.set(dir, run)
   const end = (): void => {
@@ -51,6 +81,7 @@ export function removeFolder(dir: string): Promise<void> {
 export async function writeFileAtomic(path: string, data: string | Buffer): Promise<void> {
   const dir = dirname(path)
   for (let r = removals.get(dir); r; r = removals.get(dir)) await r.catch(() => undefined)
+  refuseWhileDeleting(dir)
   const current = writes.get(dir) ?? new Set()
   writes.set(dir, current)
   const run = writeAndRename(path, data)

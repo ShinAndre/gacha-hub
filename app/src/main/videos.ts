@@ -7,6 +7,7 @@ import {
   type VideoFacts
 } from '../shared/music'
 import { readCache, writeCache } from './cache'
+import { CLEAR_LIMITS, within } from './files'
 
 // Who uploaded a video and whether it is a Short, from YouTube's public oEmbed: one request per video, then saved.
 // The page youtube.com/shorts/<id> would be the direct test, but in Europe it answers with the consent page,
@@ -173,7 +174,7 @@ export function createVideoChecker(
     refused.clear()
     unclear.clear()
     pending.clear()
-    const removed = saving.then(remove)
+    const removed = within(CLEAR_LIMITS.writes, 'the facts about the videos are still being saved', saving).then(remove)
     // checks that start meanwhile wait, so they cannot read the old file
     entries = removed.then(read, read)
     return removed

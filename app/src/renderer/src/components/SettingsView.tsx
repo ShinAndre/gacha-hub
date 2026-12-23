@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { DISK_STUCK } from '../../../shared/disk'
 import { GAMES } from '../../../shared/games'
 import { KNOWN_SOURCES } from '../../../shared/sources'
 import type { GameId, SourceState } from '../../../shared/types'
@@ -26,7 +27,7 @@ export function SettingsView({
   onSource: (providerId: string, on: boolean) => Promise<boolean>
 }): React.JSX.Element {
   const [hint, setHint] = useState(false)
-  const [clearFailed, setClearFailed] = useState(false)
+  const [clearFailed, setClearFailed] = useState<'no' | 'partly' | 'stuck'>('no')
   const known = KNOWN_SOURCES[game] ?? []
   const rows = [
     ...known.map((k) => ({ id: k.id, label: k.label, state: sources.find((s) => s.providerId === k.id) ?? null })),
@@ -41,8 +42,8 @@ export function SettingsView({
   }
   const clear = async (): Promise<void> => {
     if (!window.confirm('Clear the cache? Data and images will be downloaded again.')) return
-    setClearFailed(false)
-    await window.hub.clearCache().catch(() => setClearFailed(true))
+    setClearFailed('no')
+    await window.hub.clearCache().catch((e) => setClearFailed(String(e).includes(DISK_STUCK) ? 'stuck' : 'partly'))
   }
   return (
     <section className="settings">
@@ -76,9 +77,10 @@ export function SettingsView({
       <button type="button" className="shell-button" onClick={() => void clear()}>
         Clear cache
       </button>
-      {clearFailed && (
+      {clearFailed !== 'no' && (
         <p className="form-error" role="alert">
           The cache could not be cleared completely.
+          {clearFailed === 'stuck' && ' The disk is not answering: close Gacha Hub, open it again and retry.'}
         </p>
       )}
     </section>

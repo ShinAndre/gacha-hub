@@ -4,6 +4,7 @@ import { StrictMode } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { Character, GameId, SourceState, TierList } from '../../src/shared/types'
 import type { Settings, SettingsPatch } from '../../src/main/settings'
+import { DISK_STUCK } from '../../src/shared/disk'
 import { CharacterListSchema, TierListSchema } from '../../src/shared/schemas'
 
 const baseSettings: Settings = {
@@ -437,6 +438,9 @@ describe('a change that cannot be saved', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Clear cache' }))
     expect(await screen.findByText('The cache could not be cleared completely.')).toBeTruthy()
+    hub.clearCache.mockRejectedValue(new Error(`Error invoking remote method 'hub:clearCache': Error: x: ${DISK_STUCK}`))
+    fireEvent.click(screen.getByRole('button', { name: 'Clear cache' }))
+    expect(await screen.findByText(/completely\. The disk is not answering: close Gacha Hub/)).toBeTruthy()
   })
 })
 
