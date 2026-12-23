@@ -12,7 +12,7 @@ const TABLE_TIMEOUT = 60_000
 
 /** The file is decoded and read in a worker thread: doing it here would hold up the window. */
 async function fetchCharacters(): Promise<Character[]> {
-  const bytes = await fetchBuffer(TABLE_URL, { timeoutMs: TABLE_TIMEOUT })
+  const bytes = await fetchBuffer(TABLE_URL, { timeoutMs: TABLE_TIMEOUT, source: true })
   // Imported only here: outside the build (tests) the import would run the worker's code on this thread.
   const { default: createWorker } = await import('./characters.worker?nodeWorker')
   const worker = createWorker({ workerData: bytes, transferList: [bytes.buffer as ArrayBuffer] })

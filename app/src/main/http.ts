@@ -5,6 +5,8 @@ export const USER_AGENT = 'GachaHub/0.1 (personal use)'
 export interface FetchOpts {
   timeoutMs?: number
   retries?: number
+  /** Data of a source, not a picture: goes before every picture. Text always does. */
+  source?: boolean
 }
 
 export class HttpError extends Error {
@@ -27,24 +29,60 @@ export function sourceErrorCode(e: unknown): SourceErrorCode {
   return e.status === 404 || e.status === 410 ? 'not-found' : 'unreachable'
 }
 
-// One tail promise per host: requests to the same host run one at a time.
-const hostQueues = new Map<string, Promise<unknown>>()
+interface Waiting {
+  url: string
+  /** The highest goes first; among equals, the one that came first. */
+  rank: number
+  start: () => void
+}
 
-function runSerialized<T>(url: string, task: () => Promise<T>): Promise<T> {
-  let host: string
+/** In advance: pictures nobody is looking at yet. On-screen ranks grow from here, pages and data go before them all. */
+const IN_ADVANCE = 0
+const SOURCE = Infinity
+/** Pictures asked for this close together belong to the same view and keep its order, top to bottom. */
+const SAME_VIEW_MS = 100
+
+let view = { rank: IN_ADVANCE, at: -Infinity }
+
+/** The view opened last goes before the one the person has left. */
+function onScreenRank(): number {
+  const now = performance.now()
+  view = { rank: now - view.at > SAME_VIEW_MS ? view.rank + 1 : view.rank, at: now }
+  return view.rank
+}
+
+// Requests to the same host run one at a time: a host is in the map while one runs, with those that wait.
+const hostQueues = new Map<string, Waiting[]>()
+
+function hostOf(url: string): string {
   try {
-    host = new URL(url).host
+    return new URL(url).host
   } catch {
-    host = url
+    return url
   }
-  const prev = hostQueues.get(host) ?? Promise.resolve()
-  const run = prev.then(task, task)
-  const tail = run.catch(() => undefined)
-  hostQueues.set(host, tail)
-  void tail.then(() => {
-    if (hostQueues.get(host) === tail) hostQueues.delete(host)
-  })
-  return run
+}
+
+async function runSerialized<T>(url: string, rank: number, task: () => Promise<T>): Promise<T> {
+  const host = hostOf(url)
+  const waiting = hostQueues.get(host)
+  if (waiting) await new Promise<void>((start) => waiting.push({ url, rank, start }))
+  else hostQueues.set(host, [])
+  try {
+    return await task()
+  } finally {
+    const queue = hostQueues.get(host) ?? []
+    const next = queue.reduce<Waiting | undefined>((best, w) => (!best || w.rank > best.rank ? w : best), undefined)
+    if (next) {
+      queue.splice(queue.indexOf(next), 1)
+      next.start()
+    } else hostQueues.delete(host)
+  }
+}
+
+/** Brings forward a picture that is already waiting, because it is on screen now. */
+export function hurry(url: string): void {
+  const found = hostQueues.get(hostOf(url))?.find((w) => w.url === url)
+  if (found) found.rank = Math.max(found.rank, onScreenRank())
 }
 
 type Body = 'text' | 'buffer'
@@ -150,10 +188,10 @@ async function attempt<T extends string | Buffer>(
   }
 }
 
-function fetchBody<T extends string | Buffer>(url: string, opts: FetchOpts, kind: Body): Promise<T> {
+function fetchBody<T extends string | Buffer>(url: string, opts: FetchOpts, kind: Body, rank: number): Promise<T> {
   const timeoutMs = opts.timeoutMs ?? 15_000
   const retries = opts.retries ?? 2
-  return runSerialized(url, async () => {
+  return runSerialized(url, rank, async () => {
     let last: HttpError | undefined
     for (let i = 0; i <= retries; i++) {
       const r = await attempt<T>(url, timeoutMs, kind)
@@ -168,11 +206,16 @@ function fetchBody<T extends string | Buffer>(url: string, opts: FetchOpts, kind
 }
 
 export function fetchText(url: string, opts: FetchOpts = {}): Promise<string> {
-  return fetchBody<string>(url, opts, 'text')
+  return fetchBody<string>(url, opts, 'text', SOURCE)
 }
 
 export function fetchBuffer(url: string, opts: FetchOpts = {}): Promise<Buffer> {
-  return fetchBody<Buffer>(url, opts, 'buffer')
+  return fetchBody<Buffer>(url, opts, 'buffer', opts.source ? SOURCE : IN_ADVANCE)
+}
+
+/** A picture the person is looking at. */
+export function fetchOnScreen(url: string): Promise<Buffer> {
+  return fetchBody<Buffer>(url, {}, 'buffer', onScreenRank())
 }
 
 export async function fetchJson<T>(url: string, opts?: FetchOpts): Promise<T> {

@@ -1,7 +1,7 @@
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fetchBuffer, fetchJson, fetchText, HttpError } from '../../src/main/http'
+import { fetchBuffer, fetchJson, fetchOnScreen, fetchText, hurry, HttpError } from '../../src/main/http'
 
 const ok = (body: string): Response => new Response(body, { status: 200 })
 
@@ -119,6 +119,64 @@ describe('http', () => {
     const got = await fetchBuffer('https://a.test/x')
     expect(Buffer.isBuffer(got)).toBe(true)
     expect(got).toEqual(bytes)
+  })
+})
+
+describe('order of the requests waiting for a host', () => {
+  /** Runs `ask` while a first request keeps the host busy; the paths in the order they were asked. */
+  async function order(ask: () => Promise<unknown>[] | Promise<Promise<unknown>[]>): Promise<string[]> {
+    const asked: string[] = []
+    let release: () => void = () => {}
+    const gate = new Promise<void>((r) => (release = r))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        asked.push(new URL(url).pathname.slice(1))
+        await gate
+        return url.endsWith('fails') ? new Response('', { status: 404 }) : ok('x')
+      })
+    )
+    const busy = fetchBuffer('https://a.test/busy')
+    const all = await ask()
+    release()
+    await Promise.allSettled([busy, ...all])
+    return asked
+  }
+  const later = (): Promise<void> => new Promise((r) => setTimeout(r, 150))
+  const at = (name: string): string => `https://a.test/${name}`
+
+  it('what is on screen goes before what is downloaded in advance, top to bottom', async () => {
+    expect(
+      await order(() => [fetchBuffer(at('advance')), fetchOnScreen(at('top')), fetchOnScreen(at('fails')), fetchOnScreen(at('bottom'))])
+    ).toEqual(['busy', 'top', 'fails', 'bottom', 'advance'])
+  })
+
+  it('the page opened last goes before the one left', async () => {
+    expect(
+      await order(async () => {
+        const list = [fetchOnScreen(at('list1')), fetchOnScreen(at('list2'))]
+        await later()
+        return [...list, fetchOnScreen(at('character'))]
+      })
+    ).toEqual(['busy', 'character', 'list1', 'list2'])
+  })
+
+  it('a picture already waiting comes forward when it is asked again, and is downloaded once', async () => {
+    expect(
+      await order(async () => {
+        const list = [fetchBuffer(at('advance')), fetchOnScreen(at('list1')), fetchOnScreen(at('list2'))]
+        await later()
+        hurry(at('list2'))
+        hurry(at('unknown'))
+        return list
+      })
+    ).toEqual(['busy', 'list2', 'list1', 'advance'])
+  })
+
+  it('pages and data of the sources go before every picture', async () => {
+    expect(await order(() => [fetchOnScreen(at('picture')), fetchText(at('page')), fetchBuffer(at('table'), { source: true })])).toEqual(
+      ['busy', 'page', 'table', 'picture']
+    )
   })
 })
 

@@ -7,7 +7,7 @@ import { portraitUrl } from '../shared/portrait'
 import type { Character } from '../shared/types'
 import { isDiskStuck } from '../shared/disk'
 import { CACHE_LIMIT, within, writeCacheFile } from './files'
-import { fetchBuffer, HttpError, isNetworkError } from './http'
+import { fetchOnScreen, HttpError, hurry, isNetworkError } from './http'
 
 export type FetchBuf = (url: string) => Promise<Buffer>
 
@@ -204,7 +204,8 @@ export function registerImageProtocol(cacheDir: string): void {
     try {
       const src = new URL(request.url).searchParams.get('src')
       if (!src) return new Response(null, { status: 404 })
-      const { path } = await resolveImage(cacheDir, src, fetchBuffer)
+      hurry(src)
+      const { path } = await resolveImage(cacheDir, src, fetchOnScreen)
       return net.fetch(pathToFileURL(path).toString())
     } catch {
       return new Response(null, { status: 404 })
