@@ -63,12 +63,17 @@ export function requireClosed(source: string, element: Element): void {
 
 /**
  * Tiers of every mode from the best to the worst on the scale of the source. A mode with a tier that is not on the
- * scale keeps the order of the page.
+ * scale keeps the order of the page, and that tier is logged: the scale needs it.
  */
 export function orderTiers(game: GameId, source: string, modes: TierList['modes']): TierList['modes'] {
   return modes.map((m) => {
     const level = new Map(m.tiers.map((tier) => [tier, tierOrdinal(game, source, tier)]))
-    if ([...level.values()].includes(null)) return m
+    const unknown = m.tiers.filter((tier) => level.get(tier) === null)
+    if (unknown.length > 0) {
+      const names = unknown.map((tier) => `"${tier}"`).join(', ')
+      console.warn(`${source}, ${m.mode}: tier ${names} is not on the scale of ${game}, the order of the page is kept`)
+      return m
+    }
     return { ...m, tiers: [...m.tiers].sort((a, b) => level.get(b)! - level.get(a)!) }
   })
 }

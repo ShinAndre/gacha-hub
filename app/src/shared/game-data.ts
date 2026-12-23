@@ -61,7 +61,7 @@ const BD2_ALIASES: Record<string, string> = {
   paletteshattereddream: 'shattereddreampalette',
   samaykindliberator: 'kindliberatorsamay',
   mamonirnightofdeath: 'nightofdeathmamonir',
-  // her costume of the event "Splash Queen"
+  // only the character is certain: no source says which of her costumes "Splash Queen" is
   willhelminasplashqueen: 'waterparkqueenwilhelmina',
   thedescendantofthegreatwitchcelia: 'descendantofthegreatwitchcelia',
   booghostgrnahildr: 'booghostgranhildr',

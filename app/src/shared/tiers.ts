@@ -27,7 +27,8 @@ function splitJoined(name: string, find: ReturnType<typeof characterFinder>, lis
 
 /**
  * Fills characterId on every entry by name matching; unmatched entries keep null and are all kept.
- * A character listed more than once in a mode keeps its best tier.
+ * A character listed more than once in a mode keeps its best tier: by the scale or, when the mode has a tier that is
+ * not on it, by the place on the page. `note` names all that the source ranks there, when it is not just the character.
  */
 export function resolveTier(tl: TierList, chars: Character[], game: GameId): TierList {
   const find = characterFinder(chars, GAME_DATA[game].aliases)
@@ -41,6 +42,7 @@ export function resolveTier(tl: TierList, chars: Character[], game: GameId): Tie
       return halves ? halves.map((sourceName) => ({ ...e, sourceName })) : [e]
     })
   }
+  const nameOf = new Map(chars.map((c) => [c.id, c.name]))
   const resolve = ({ sourceIcon, ...e }: TierEntry): TierEntry => {
     const found = e.characterId ? null : find(e.sourceName)
     return {
@@ -55,10 +57,11 @@ export function resolveTier(tl: TierList, chars: Character[], game: GameId): Tie
     ...tl,
     game,
     modes: tl.modes.map((m) => {
+      const onScale = m.tiers.every((tier) => tierOrdinal(game, tl.source, tier) !== null)
       const position = (tier: string): number => (m.tiers.includes(tier) ? m.tiers.indexOf(tier) : m.tiers.length)
       const better = (a: string, b: string): boolean => {
         const [x, y] = [tierOrdinal(game, tl.source, a), tierOrdinal(game, tl.source, b)]
-        return x !== null && y !== null ? x > y : position(a) < position(b)
+        return onScale && x !== null && y !== null ? x > y : position(a) < position(b)
       }
       const entries = separate(m.entries).map(resolve)
       const best = new Map<string, TierEntry>()
@@ -66,7 +69,12 @@ export function resolveTier(tl: TierList, chars: Character[], game: GameId): Tie
         const kept = e.characterId && best.get(e.characterId)
         if (e.characterId && (!kept || better(e.tier, kept.tier))) best.set(e.characterId, e)
       }
-      return { ...m, entries: entries.filter((e) => !e.characterId || best.get(e.characterId) === e) }
+      const withNote = (e: TierEntry): TierEntry => {
+        const same = entries.filter((o) => e.characterId && o.characterId === e.characterId && o.tier === e.tier)
+        if (!same.some((o) => o.note)) return e
+        return { ...e, note: [...new Set(same.map((o) => o.note ?? nameOf.get(o.characterId!) ?? o.sourceName))].join(', ') }
+      }
+      return { ...m, entries: entries.filter((e) => !e.characterId || best.get(e.characterId) === e).map(withNote) }
     })
   }
 }

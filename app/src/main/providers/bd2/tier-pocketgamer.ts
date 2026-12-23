@@ -15,8 +15,9 @@ const MIN_ENTRIES = 83
  * PocketGamer Browndust 2 tier list page -> TierList: under the heading of each tier there are tables, either
  * "Character | Element | Explanation" with a costume per row or "Element | Characters" with names separated by commas.
  * A character is there with several costumes: resolveTier keeps the best one. Throws with fewer than 83 different names,
- * when a cell is blank, when the table of a tier cannot be read, when a tier is missing or when a table that is under
- * no tier has other characters (see skipNotes), so the old cache is kept.
+ * when a cell is blank, when a row has more or fewer cells than the header, when the table of a tier cannot be read,
+ * when a tier is missing or when a table that is under no tier has other characters (see skipNotes), so the old cache
+ * is kept.
  */
 export function parseBd2PocketgamerTier(html: string, known?: KnownNames, acceptNote?: AcceptNote): TierList {
   const $ = cheerio.load(html, { sourceCodeLocationInfo: true })
@@ -45,7 +46,10 @@ export function parseBd2PocketgamerTier(html: string, known?: KnownNames, accept
       throw new Error(`PocketGamer: unknown table "${columns.slice(0, 40)}" under "${heading.slice(0, 40)}" (layout changed?)`)
     else continue
     requireClosed('PocketGamer', el)
-    const tier = headingTier('bd2', heading)
+    const odd = filled.find((row) => row.length !== head.length)
+    if (odd)
+      throw new Error(`PocketGamer: ${odd.length} cells instead of ${head.length} at "${odd.join(' | ').slice(0, 60)}" (layout changed?)`)
+    const tier = headingTier(heading)
     if (!tier) {
       unread.push([heading, cells.flatMap((c) => c.names).join(', ')])
       continue

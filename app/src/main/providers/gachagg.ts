@@ -28,7 +28,9 @@ interface RosterPage {
 
 type Json = Record<string, unknown>
 const isRecord = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v)
-const str = (v: unknown): string | undefined => (typeof v === 'string' && v.trim() ? v.trim() : undefined)
+/** Text of a field; "$undefined" is how the data of the page writes a missing value. */
+const str = (v: unknown): string | undefined =>
+  typeof v === 'string' && v.trim() && v.trim() !== '$undefined' ? v.trim() : undefined
 
 export const gachaggUrl = (slug: string): string => `${SITE}/${slug}/characters`
 
@@ -104,6 +106,16 @@ export function requireFewSkipped(skipped: number, what: string): void {
   if (skipped > 0) console.warn(`${SOURCE}: ${skipped} characters without ${what} skipped`)
 }
 
+/**
+ * A character without one of its two pictures shows the other in both places. Throws when more than two need that: a
+ * field was renamed, and every character would get the wrong picture.
+ */
+function requireOwnPictures(raw: unknown[]): void {
+  const lacking = raw.filter((r) => isRecord(r) && !(picture(r.imageUrl) && picture(r.card))).length
+  if (lacking > MAX_SKIPPED) throw new Error(`${SOURCE}: ${lacking} characters without one of their pictures (format changed?)`)
+  if (lacking > 0) console.warn(`${SOURCE}: ${lacking} characters without one of their pictures`)
+}
+
 /** Characters of all the pages of a roster. Throws unless they are as many as the pages announce, each once. */
 export function parseRosterPages(html: string[]): RosterEntry[] {
   const pages = html.map(readPage)
@@ -112,6 +124,7 @@ export function parseRosterPages(html: string[]): RosterEntry[] {
     if (raw.length !== total) throw new Error(`${SOURCE}: ${raw.length} of ${total} characters (incomplete roster)`)
   const entries = raw.map(toEntry).filter((e) => e !== null)
   requireFewSkipped(raw.length - entries.length, 'name or picture')
+  requireOwnPictures(raw)
   if (new Set(entries.map((e) => e.slug)).size !== entries.length)
     throw new Error(`${SOURCE}: the same character twice (incomplete roster)`)
   return entries

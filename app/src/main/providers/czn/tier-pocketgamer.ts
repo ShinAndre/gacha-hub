@@ -27,14 +27,14 @@ export function parseCznPocketgamerTier(html: string, known?: KnownNames, accept
     const heading = clean($(section).find('h2, h3').first().text())
     if (items.length === 0 && !/\btier\b/i.test(heading)) continue
     requireClosed('PocketGamer', section)
-    const tier = headingTier('czn', heading)
+    const tier = headingTier(heading)
     const names = items.map((li) => clean($(li).text()))
     if (!tier) {
       unread.push([heading, names.join(', ')])
       continue
     }
     if (names.length === 0) requireEmptyTier('PocketGamer', tier, '')
-    tiers.push(tier)
+    if (!tiers.includes(tier)) tiers.push(tier)
     for (const sourceName of names) {
       if (normalizeName(sourceName)) entries.push({ characterId: null, sourceName, tier })
       else requireEmptyTier('PocketGamer', tier, sourceName)

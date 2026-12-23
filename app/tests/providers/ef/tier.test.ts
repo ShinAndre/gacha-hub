@@ -135,7 +135,7 @@ describe('PocketGamer', () => {
   })
   it('throws below 27 names or without the table', () => {
     const rows = pgPage.split(/(?=<tr)/)
-    expect(() => parseEfPocketgamerTier(`${rows.slice(0, 3).join('')}</table>`)).toThrow(/14 entries/)
+    expect(() => parseEfPocketgamerTier(`${rows.slice(0, 3).join('')}</table></html>`)).toThrow(/14 entries/)
     expect(() => parseEfPocketgamerTier('<table><tr><td>Codes</td></tr></table>')).toThrow(/PocketGamer/)
   })
 })

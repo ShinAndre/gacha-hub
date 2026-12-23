@@ -1,7 +1,7 @@
 import * as cheerio from 'cheerio'
 import type { AnyNode, Element } from 'domhandler'
 import { fetchText } from '../../http'
-import { outsideArticle } from '../page-date'
+import { outsideArticle, requireWholePage } from '../page-date'
 import type { CodeReport } from '../../../shared/codes'
 import type { Provider } from '../types'
 import { CodeReportSchema } from '../../../shared/schemas'
@@ -12,9 +12,10 @@ const SOURCE_NAME = 'PocketGamer'
 /**
  * PocketGamer page -> CodeReport. Active codes: <li><strong>CODE -</strong> rewards</li> under the
  * heading containing "working"; expired codes: same shape under the "Expired" heading.
- * Throws when the active section is missing or empty (layout changed) so the old cache is kept.
+ * Throws when the active section is missing or empty (layout changed) or the page is cut off, so the old cache is kept.
  */
 export function parsePocketgamerCodes(html: string): CodeReport {
+  requireWholePage(SOURCE_NAME, html)
   const $ = cheerio.load(html)
   const section = (re: RegExp): cheerio.Cheerio<Element> | null => {
     const h = $('h2, h3').filter((_, e) => re.test($(e).text())).first()

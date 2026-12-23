@@ -2,6 +2,7 @@ import { fetchText } from '../../http'
 import { TierListSchema } from '../../../shared/schemas'
 import type { TierList } from '../../../shared/types'
 import type { KnownNames } from '../known-names'
+import { requireWholePage } from '../page-date'
 import { pocketgamerFacts } from '../pocketgamer'
 import type { AcceptNote } from '../tier-label'
 import type { Provider } from '../types'
@@ -25,6 +26,7 @@ const MIN = {
 /** PocketGamer Arknights tier list page -> TierList, one mode per class; the page has no overall list. */
 export function parseAkPocketgamerTier(html: string, known?: KnownNames, acceptNote?: AcceptNote): TierList {
   const modes = readClassTables(html, { source: 'PocketGamer', min: MIN, known, acceptNote })
+  requireWholePage('PocketGamer', html)
   return { source: 'PocketGamer', sourceUrl: SOURCE_URL, modes, ...pocketgamerFacts(html) }
 }
 

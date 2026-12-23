@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { fetchText } from '../../http'
 import type { Build, BuildVariant } from '../../../shared/types'
 import type { Provider } from '../types'
-import { readPageDate } from '../page-date'
+import { readPageDate, requireWholePage } from '../page-date'
 import { BUILD_INDEX_URL } from '../../../shared/sources'
 
 export const GAME8_BUILDS_INDEX_URL = BUILD_INDEX_URL.hsr as string
@@ -208,6 +208,8 @@ export const hsrBuildIndexGame8: Provider<Record<string, string>> = {
   sourceUrl: GAME8_BUILDS_INDEX_URL,
   schema: z.record(z.string(), z.string()),
   fetch: async () => {
-    return requireBuildIndex(parseGame8BuildIndex(await fetchText(GAME8_BUILDS_INDEX_URL)))
+    const html = await fetchText(GAME8_BUILDS_INDEX_URL)
+    requireWholePage('Game8', html)
+    return requireBuildIndex(parseGame8BuildIndex(html))
   }
 }

@@ -45,13 +45,17 @@ describe('parsePocketgamerCodes', () => {
     const codes = '<h2>Working codes</h2><ul><li><strong>ABC</strong> - 1</li></ul>'
     const upd = (d: number): string => `<p>Updated on December ${d}, 2026 - article retired</p>`
     const html = (head: string): string =>
-      `<div class="related">${upd(1)}</div><article><h1>Codes</h1>${head}</article><div>${codes.replace('<ul>', '<div><ul>').replace('</ul>', '</ul></div>')}${upd(2)}</div>`
+      `<div class="related">${upd(1)}</div><article><h1>Codes</h1>${head}</article><div>${codes.replace('<ul>', '<div><ul>').replace('</ul>', '</ul></div>')}${upd(2)}</div></html>`
     const elsewhere = `<aside>${upd(3)}</aside><div class="comments">${upd(4)}</div><div class="related">${upd(5)}</div>`
     expect(parsePocketgamerCodes(html(elsewhere)).sourceUpdated).toBeUndefined()
     expect(parsePocketgamerCodes(html(elsewhere)).retired).toBeUndefined()
     expect(parsePocketgamerCodes(html(elsewhere + upd(6)))).toMatchObject({ sourceUpdated: '2026-12-06', retired: true })
   })
   it('empty html throws', () => expect(() => parsePocketgamerCodes('')).toThrow())
+  it('throws when the page is cut off, whatever codes it still has', () => {
+    const page = fx('pocketgamer-codes.html')
+    expect(() => parsePocketgamerCodes(page.slice(0, page.lastIndexOf('</html>')))).toThrow(/PocketGamer.*cut off/)
+  })
   it('schema validates', () => expect(() => hsrCodesPocketgamer.schema.parse(r)).not.toThrow())
 })
 

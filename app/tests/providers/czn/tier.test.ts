@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { parseCznCharacters } from '../../../src/main/providers/czn/characters'
 import { parseCznGame8Tier } from '../../../src/main/providers/czn/tier-game8'
 import { parseCznPocketgamerTier } from '../../../src/main/providers/czn/tier-pocketgamer'
@@ -55,10 +55,33 @@ describe('PocketGamer', () => {
   })
   it('throws when a heading is no known tier or a tier is missing', () => {
     expect(() => parseCznPocketgamerTier(pgPage.replace('B Tier', 'Good ones'))).toThrow(/PocketGamer.*Good ones/)
-    expect(() => parseCznPocketgamerTier(pgPage.replace('B Tier', 'D Tier'))).toThrow(/PocketGamer.*D Tier/)
     const parts = pgPage.split(/(?=<div class="list-entry">)/)
     expect(() => parseCznPocketgamerTier(parts.filter((p) => !p.includes('B Tier')).join(''))).toThrow(/PocketGamer.*"B"/)
     expect(() => parseCznPocketgamerTier('<html></html>')).toThrow(/PocketGamer/)
+  })
+  it.each(['S+', 'SSS', 'SS'])('a tier "%s" that is not on the scale keeps its place on the page and is logged', (tier) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const added = (after: string): string => {
+      const parts = pgPage.split(/(?=<div class="list-entry">)/)
+      const at = parts.findIndex((p) => p.includes(after))
+      parts.splice(at, 0, `<div class="list-entry"><h3>9 ${tier} Tier</h3><ul><li>Olga</li><li>Rita</li></ul></div>`)
+      return parts.join('')
+    }
+    const read = parseCznPocketgamerTier(added('S Tier'))
+    expect(read.modes[0].tiers).toEqual([tier, 'S', 'A', 'B', 'C'])
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining(`"${tier}"`))
+    // the place on the page also says which of two tiers is the better one
+    const tiersOf = (page: string, name: string): string[] =>
+      resolveTier(parseCznPocketgamerTier(page), chars, 'czn').modes[0].entries.filter((e) => e.sourceName === name).map((e) => e.tier)
+    expect(tiersOf(added('S Tier'), 'Olga')).toEqual([tier])
+    expect(tiersOf(added('A Tier'), 'Olga')).toEqual(['S'])
+    expect(tiersOf(added('A Tier'), 'Tiphera')).toEqual(['S'])
+    warn.mockRestore()
+  })
+  it('a tier with another name does not count as a lost section, a second section of a tier adds no row', () => {
+    expect(parseCznPocketgamerTier(pgPage.replace('B Tier', 'D Tier')).modes[0].tiers).toEqual(['S', 'A', 'D', 'C'])
+    const twice = pgPage.replace('<div class="list-entry">', '<div class="list-entry"><h3>S Tier</h3><ul><li>Rita</li></ul></div>$&')
+    expect(parseCznPocketgamerTier(twice).modes[0].tiers).toEqual(['S', 'A', 'B', 'C'])
   })
   it('throws when a name is blank or a tier has no list, a dash is an empty tier', () => {
     const blank = pgPage.replace(/(<li>[^<]*(?:<\w+>)*\s*)Olga/, '$1')
@@ -72,6 +95,11 @@ describe('PocketGamer', () => {
   })
   it('throws when the page breaks off inside a section', () => {
     expect(() => parseCznPocketgamerTier(pgPage.slice(0, pgPage.lastIndexOf('</li>')))).toThrow(/PocketGamer.*not closed/)
+  })
+  it('throws wherever the page is cut off', () => {
+    for (let end = pgPage.indexOf('</h1>'); end < pgPage.lastIndexOf('</html>'); end += 11)
+      expect(() => parseCznPocketgamerTier(pgPage.slice(0, end)), `cut at ${end}`).toThrow(/PocketGamer/)
+    expect(() => parseCznPocketgamerTier(pgPage.replace('</html>', ''))).toThrow(/PocketGamer.*cut off/)
   })
   it('throws below 29 entries', () => {
     let left = 12

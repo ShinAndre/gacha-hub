@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { parseBd2Characters } from '../../../src/main/providers/bd2/characters'
 import { parseBd2PocketgamerTier } from '../../../src/main/providers/bd2/tier-pocketgamer'
 import { providersFor } from '../../../src/main/providers/registry'
@@ -36,7 +36,6 @@ describe('PocketGamer', () => {
   })
   it('throws when a heading is no known tier or a tier is missing', () => {
     expect(() => parseBd2PocketgamerTier(page.replace('A tier - the', 'Best - the'))).toThrow(/PocketGamer.*Best - the/)
-    expect(() => parseBd2PocketgamerTier(page.replace('A tier - the', 'D tier - the'))).toThrow(/PocketGamer.*D tier/)
     const parts = page.split(/(?=<div class="list-entry">)/)
     const lost = parts.filter((p) => !p.includes('Honourable')).join('')
     expect(() => parseBd2PocketgamerTier(lost)).toThrow(/PocketGamer.*"A"/)
@@ -45,6 +44,32 @@ describe('PocketGamer', () => {
     expect(headless).not.toBe(page)
     expect(() => parseBd2PocketgamerTier(headless)).toThrow(/PocketGamer.*"More \|/)
     expect(() => parseBd2PocketgamerTier('<html></html>')).toThrow(/PocketGamer/)
+  })
+  it.each(['S+', 'SSS', 'SS'])('a tier "%s" that is not on the scale keeps its place on the page and is logged', (tier) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const table = '<table><tr><td>Element</td><td>Characters</td></tr><tr><td>Fire</td><td>Roxy, Rigenette</td></tr></table>'
+    const read = parseBd2PocketgamerTier(page.replace('<div class="list-entry">', `<h3>0 ${tier} tier - the new ones</h3>${table}$&`))
+    expect(read.modes[0].tiers).toEqual([tier, 'S', 'A', 'A-', 'B/C'])
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining(`"${tier}"`))
+    const best = resolveTier(read, chars, 'bd2').modes[0].entries.filter((e) => /^(Roxy|Rigenette)$/.test(e.sourceName))
+    expect(best.map((e) => e.tier)).toEqual([tier, tier])
+    warn.mockRestore()
+  })
+  it('throws when a row has more or fewer cells than the header', () => {
+    const [cell, first] = ['<td>Violent Student Kry</td>', 'Alec, Anastasia, Loen']
+    expect(pg.modes[0].entries.map((e) => e.sourceName)).toContain('Violent Student Kry')
+    for (const changed of [
+      page.replace(cell, ''),
+      page.replace(cell, `<td>1</td>${cell}`),
+      page.replace(first, `Fire</td><td>${first}`)
+    ]) {
+      expect(changed).not.toBe(page)
+      expect(() => parseBd2PocketgamerTier(changed)).toThrow(/PocketGamer.*cells/)
+    }
+    // without its own start tag, as the page has had it, the row is still one
+    const bare = page.replace(`<tr>${cell}`, cell)
+    expect(bare).not.toBe(page)
+    expect(parseBd2PocketgamerTier(bare)).toEqual(pg)
   })
   it('throws when the columns of a tier table change', () => {
     expect(() => parseBd2PocketgamerTier(page.replace(/Explanation/, 'Character'))).not.toThrow()
@@ -64,6 +89,13 @@ describe('PocketGamer', () => {
     const last = page.lastIndexOf('</table>')
     expect(() => parseBd2PocketgamerTier(page.slice(0, last))).toThrow(/PocketGamer.*not closed/)
   })
+  it('throws wherever the page is cut off, also between two tables of a tier', () => {
+    for (let end = page.indexOf('</h1>'); end < page.lastIndexOf('</html>'); end += 41)
+      expect(() => parseBd2PocketgamerTier(page.slice(0, end)), `cut at ${end}`).toThrow(/PocketGamer/)
+    const last = page.lastIndexOf('</table>')
+    const between = page.slice(0, page.lastIndexOf('</table>', last - 1) + '</table>'.length)
+    expect(() => parseBd2PocketgamerTier(between)).toThrow(/PocketGamer.*cut off/)
+  })
   it('throws below 83 different names, however often they are repeated', () => {
     let left = 40
     const few = page.replace(/<tr>\s*<td>[\s\S]*?<\/tr>/g, (tr) =>
@@ -81,10 +113,10 @@ describe('by character', () => {
     expect(new Set(entries.map((e) => e.characterId)).size).toBe(entries.length)
     expect(disagreements([list]).size).toBe(0)
   })
-  it('a character has its best tier and the costume as note', () => {
+  it('a character has its best tier and every costume with that tier as note', () => {
     expect(entryOf('Aquila')).toEqual({ tier: 'S', note: 'Sealed Desires Aquila' })
-    expect(entryOf('Tyr')).toEqual({ tier: 'A', note: 'Innocent Bunny Tyr' })
-    expect(entryOf('Andrew')).toEqual({ tier: 'A', note: 'Specialist Andrew' })
+    expect(entryOf('Tyr')).toEqual({ tier: 'A', note: 'Innocent Bunny Tyr, Starlight Guardian Tyr' })
+    expect(entryOf('Andrew')).toEqual({ tier: 'A', note: 'Specialist Andrew, Andrew' })
     expect(entryOf('Roxy')).toEqual({ tier: 'S' })
     expect(entryOf('Rigenette')).toEqual({ tier: 'B/C' })
   })

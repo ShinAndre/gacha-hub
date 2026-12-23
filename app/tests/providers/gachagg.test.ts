@@ -50,6 +50,22 @@ describe('parseRosterPages', () => {
       ['b-card.webp', 'b-card.webp']
     ])
   })
+  it.each(['card', 'imageUrl'])('refuses a roster whose field "%s" is renamed, instead of using the other picture for all', (field) => {
+    const list = ['a', 'b', 'c'].map((slug) => {
+      const { [field]: value, ...rest } = raw(slug)
+      return { ...rest, picture: value }
+    })
+    expect(() => parseRosterPages([page(list)])).toThrow(/gacha\.gg: 3 characters without/)
+    expect(parseRosterPages([page(list.slice(1))])).toHaveLength(2)
+  })
+  it('takes "$undefined" for a missing value', () => {
+    const none = '$undefined'
+    const [a, b] = parseRosterPages([page([raw('a', { element: none, role: none, card: none }), raw('b', { name: none }), raw('c', { slug: none })])])
+    expect(b).toBeUndefined()
+    expect(a).not.toHaveProperty('element')
+    expect(a).not.toHaveProperty('role')
+    expect(a.art).toBe(a.icon)
+  })
   it('skips one or two characters without name or picture, and refuses more', () => {
     const bad = [raw('b', { name: '' }), raw('c', { imageUrl: null, card: 'https://elsewhere.test/c.webp' })]
     expect(parseRosterPages([page([raw('a'), ...bad])]).map((c) => c.slug)).toEqual(['a'])

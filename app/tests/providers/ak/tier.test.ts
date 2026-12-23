@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { parseAkCharacters } from '../../../src/main/providers/ak/parse-characters'
 import { parseAkPocketgamerTier } from '../../../src/main/providers/ak/tier-pocketgamer'
 import { parseAkPocketTacticsTier } from '../../../src/main/providers/ak/tier-pockettactics'
@@ -135,6 +135,21 @@ describe.each([
     })
     expect(mode(parse(turned), 'Medic').tiers).toEqual(mode(parse(page), 'Medic').tiers)
     expect(mode(parse(turned), 'Medic').entries).toHaveLength(smallest)
+  })
+  it.each(['S+', 'SSS'])('keeps a tier "%s" that is not on the scale at its place on the page and logs it', (tier) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const row = `<tr><td>${tier}</td><td>Lumen</td></tr>`
+    const { tiers } = mode(parse(page), 'Medic')
+    const first = parse(damageMedics((t) => t.replace('</tr>', `</tr>${row}`)))
+    expect(mode(first, 'Medic').tiers).toEqual([tier, ...tiers])
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining(`"${tier}"`))
+    const tierOfLumen = (l: TierList): string[] =>
+      mode(resolveTier(l, chars, 'ak'), 'Medic').entries.filter((e) => e.sourceName === 'Lumen').map((e) => e.tier)
+    expect(tierOfLumen(first)).toEqual([tier])
+    const last = parse(damageMedics((t) => `${t}${row}`))
+    expect(mode(last, 'Medic').tiers).toEqual([...tiers, tier])
+    expect(tierOfLumen(last)).toEqual(tierOfLumen(parse(page)))
+    warn.mockRestore()
   })
   it('gives the classes in the same order, whatever the order of the page', () => {
     const start = page.lastIndexOf('<h2', page.indexOf(medics))

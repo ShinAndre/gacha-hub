@@ -99,6 +99,30 @@ describe('resolveTier', () => {
     const r = resolveTier(tl('Game8', ['A', 'SS'], [['Alpha', 'A'], ['Alpha', 'SS']]), chars, 'hsr')
     expect(r.modes[0].entries.map((e) => e.tier)).toEqual(['SS'])
   })
+  it('with a tier that is not on the scale the order of the page decides, for every tier', () => {
+    const best = (tiers: string[], ...own: string[]): string[] =>
+      resolveTier(tl('Game8', tiers, own.map((t) => ['Alpha', t])), chars, 'hsr').modes[0].entries.map((e) => e.tier)
+    const tiers = ['SS', 'SSS', 'S', 'A']
+    expect(best(tiers, 'S', 'SSS')).toEqual(['SSS'])
+    expect(best(tiers, 'SSS', 'SS')).toEqual(['SS'])
+    expect(best(['A', 'SSS', 'S'], 'S', 'SSS', 'A')).toEqual(['A'])
+  })
+  it('the note names everything that has the best tier, once, with the character itself when it is one of them', () => {
+    const wil = { ...chars[0], aliases: ['Splash Queen', 'Rose', 'Thorn'] }
+    const note = (...entries: [string, string][]): string | undefined => {
+      const { entries: found } = resolveTier(tl('Game8', ['S', 'A'], entries), [wil], 'hsr').modes[0]
+      expect(found).toHaveLength(1)
+      return found[0].note
+    }
+    expect(note(['Rose', 'S'], ['Splash Queen', 'S'], ['Thorn', 'A'], ['Rose', 'S'])).toBe('Rose, Splash Queen')
+    expect(note(['Thorn', 'A'], ['Rose', 'S'], ['ALPHA', 'S'])).toBe('Rose, Alpha')
+    expect(note(['Alpha', 'S'], ['Alpha', 'S'], ['Rose', 'A'])).toBeUndefined()
+  })
+  it('a list that is already resolved stays the same', () => {
+    const wil = { ...chars[0], aliases: ['Splash Queen', 'Rose'] }
+    const once = resolveTier(tl('Game8', ['S'], [['Rose', 'S'], ['Splash Queen', 'S'], ['Beta', 'S']]), [wil, chars[1]], 'hsr')
+    expect(resolveTier(once, [wil, chars[1]], 'hsr')).toEqual(once)
+  })
   it('without a scale the order of the tiers on the page decides', () => {
     const r = resolveTier(tl('New', ['X', 'Y'], [['Alpha', '?'], ['Alpha', 'Y'], ['Alpha', 'X'], ['Alpha', 'Y']]), chars, 'zzz')
     expect(r.modes[0].entries.map((e) => e.tier)).toEqual(['X'])

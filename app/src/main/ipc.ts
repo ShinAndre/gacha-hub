@@ -11,6 +11,7 @@ import { providersFor } from './providers/registry'
 import type { Provider } from './providers/types'
 import { fetchBuffer, fetchJson, fetchText, sourceErrorCode } from './http'
 import { parseGame8Build } from './providers/hsr/build-game8'
+import { requireWholePage } from './providers/page-date'
 import { BuildSchema, CachedBuildSchema, CharacterListSchema, ShowcaseSchema } from '../shared/schemas'
 import { HSR_ALIASES, matchCharacter } from '../shared/names'
 import { mihomoUrl, mergeOwned, parseMihomo } from './providers/hsr/account-mihomo'
@@ -277,6 +278,7 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
         let html: string
         try {
           html = await getText(url)
+          requireWholePage('Game8', html)
         } catch (e) {
           console.error('build download failed', e)
           // Network error or 5xx: a later call may retry. Other HTTP errors (403, 404) count as attempted.
