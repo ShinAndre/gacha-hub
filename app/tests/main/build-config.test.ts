@@ -27,6 +27,9 @@ describe('main process', () => {
 })
 
 describe('packaging', () => {
+  it('cannot be sent to npm by accident', () => {
+    expect(JSON.parse(readFileSync(join(__dirname, '../../package.json'), 'utf8'))).toMatchObject({ private: true })
+  })
   it('makes a portable Windows program and publishes nowhere', () => {
     const yml = readFileSync(join(__dirname, '../../electron-builder.yml'), 'utf8')
     expect(yml).toMatch(/^ {2}target: portable$/m)
