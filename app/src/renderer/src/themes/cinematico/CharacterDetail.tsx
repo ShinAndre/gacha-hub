@@ -7,6 +7,7 @@ import { EquipPanel } from '../../components/EquipPanel'
 import { BuildGate } from '../../components/BuildGate'
 import { Switch } from '../../components/Switch'
 import { Teams } from '../../components/Teams'
+import { RankedNames } from '../../components/TierView'
 import { characterTraits, elementStyle, MISSING, useBuildVariant, usePortrait } from '../../components/themeHooks'
 
 function Chips({ items }: { items: string[] }): React.JSX.Element {
@@ -116,7 +117,8 @@ export function CharacterDetail({
   onToggleOwned,
   showcase,
   characters,
-  ownedSet
+  ownedSet,
+  rankedAs
 }: DetailProps): React.JSX.Element {
   const sub = characterTraits(character)
   return (
@@ -131,6 +133,7 @@ export function CharacterDetail({
         )}
         <h2 className="cine-name">{character.name}</h2>
         <p className="cine-sub">{sub.length ? sub.join(', ') : MISSING}</p>
+        <RankedNames rankedAs={rankedAs} />
         <button type="button" className="cine-own" aria-pressed={owned} onClick={onToggleOwned}>
           Owned
         </button>

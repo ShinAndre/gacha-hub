@@ -44,8 +44,8 @@ export interface TierEntry {
   sourceIcon?: string
   tier: string
   role?: string
-  /** what the source ranks, when it is one of the character's `aliases` */
-  note?: string
+  /** what the source ranks, when it is one of the character's `aliases`; several when they share the tier */
+  note?: string[]
 }
 
 export interface TierList {

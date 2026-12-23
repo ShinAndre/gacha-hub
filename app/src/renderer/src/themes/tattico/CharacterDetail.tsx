@@ -4,6 +4,7 @@ import { elementName, pathName } from '../../../../shared/elements'
 import { BuildGate } from '../../components/BuildGate'
 import { RecommendedBuild } from '../../components/RecommendedBuild'
 import { MemberIcon, Teams } from '../../components/Teams'
+import { RankedNames } from '../../components/TierView'
 import { elementStyle, MISSING, useOpenedHeading, usePortrait } from '../../components/themeHooks'
 import { Loadout, Relics } from './Equipment'
 import { Unit } from './Unit'
@@ -22,8 +23,9 @@ function File({
   character: c,
   showcase,
   owned,
-  onToggleOwned
-}: Pick<DetailProps, 'character' | 'showcase' | 'owned' | 'onToggleOwned'>): React.JSX.Element {
+  onToggleOwned,
+  rankedAs
+}: Pick<DetailProps, 'character' | 'showcase' | 'owned' | 'onToggleOwned' | 'rankedAs'>): React.JSX.Element {
   const { src, onError } = usePortrait(c)
   const heading = useOpenedHeading()
   const facts = [c.path && pathName(c.path, c.game), showcase && `Level ${showcase.level}, Eidolon ${showcase.rank}`]
@@ -48,6 +50,7 @@ function File({
             </span>
           )}
         </p>
+        <RankedNames rankedAs={rankedAs} />
         <button type="button" className="tact-button" aria-pressed={owned} onClick={onToggleOwned}>
           Owned
         </button>
@@ -80,11 +83,12 @@ function Dossier({
   onToggleOwned,
   showcase,
   characters,
-  ownedSet
+  ownedSet,
+  rankedAs
 }: Omit<DetailProps, 'onOpen'>): React.JSX.Element {
   return (
     <div className="tact-dossier" data-testid="dossier" style={elementStyle(character.element)}>
-      <File character={character} showcase={showcase} owned={owned} onToggleOwned={onToggleOwned} />
+      <File character={character} showcase={showcase} owned={owned} onToggleOwned={onToggleOwned} rankedAs={rankedAs} />
       <div className="tact-mid">
         {showcase && <Loadout worn={showcase} build={build} />}
         <BuildGate character={character} build={build} buildState={buildState} classes={gateClasses}>

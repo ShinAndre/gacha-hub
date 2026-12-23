@@ -2,7 +2,7 @@ import type { Character } from '../../../../shared/types'
 import type { TierProps } from '../types'
 import { toImgUrl } from '../../../../shared/imgUrl'
 import { DisagreementNote, RankedAs, TierView, type TierClasses } from '../../components/TierView'
-import { elementStyle } from '../../components/themeHooks'
+import { cardLabel, elementStyle } from '../../components/themeHooks'
 
 function Avatar({
   c,
@@ -15,18 +15,19 @@ function Avatar({
   owned: boolean
   onOpen: (id: string) => void
   note?: string
-  rankedAs?: string
+  rankedAs?: string[]
 }): React.JSX.Element {
   return (
     <button
       type="button"
       className={`cine-tier-entry${owned ? '' : ' not-owned'}`}
       style={elementStyle(c.element)}
+      aria-label={cardLabel(c.name, owned, note, rankedAs)}
       onClick={() => onOpen(c.id)}
     >
       <img src={toImgUrl(c.icon)} alt="" loading="lazy" />
       <span className="cine-tier-name">{c.name}</span>
-      <RankedAs name={rankedAs} />
+      <RankedAs names={rankedAs} />
       <DisagreementNote note={note} className="cine-gap" />
     </button>
   )

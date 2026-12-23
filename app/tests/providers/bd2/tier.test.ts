@@ -12,13 +12,13 @@ const chars = parseBd2Characters([fixture('characters-1.html'), fixture('charact
 const page = fixture('pocketgamer-tier.html')
 const pg = parseBd2PocketgamerTier(page)
 const list = resolveTier(pg, chars, 'bd2')
-const entryOf = (name: string): { tier: string; note?: string } | undefined => {
+const entryOf = (name: string): { tier: string; note?: string[] } | undefined => {
   const id = chars.find((c) => c.name === name)?.id
   const e = list.modes[0].entries.find((x) => x.characterId === id)
   return e && { tier: e.tier, ...(e.note ? { note: e.note } : {}) }
 }
 /** What a name written like this on the page becomes. */
-const read = (sourceName: string): { name?: string; note?: string } => {
+const read = (sourceName: string): { name?: string; note?: string[] } => {
   const one = { ...pg, modes: [{ mode: 'Overall', tiers: ['S'], entries: [{ characterId: null, sourceName, tier: 'S' }] }] }
   const e = resolveTier(one, chars, 'bd2').modes[0].entries[0]
   return { name: chars.find((c) => c.id === e.characterId)?.name, note: e.note }
@@ -114,9 +114,9 @@ describe('by character', () => {
     expect(disagreements([list]).size).toBe(0)
   })
   it('a character has its best tier and every costume with that tier as note', () => {
-    expect(entryOf('Aquila')).toEqual({ tier: 'S', note: 'Sealed Desires Aquila' })
-    expect(entryOf('Tyr')).toEqual({ tier: 'A', note: 'Innocent Bunny Tyr, Starlight Guardian Tyr' })
-    expect(entryOf('Andrew')).toEqual({ tier: 'A', note: 'Specialist Andrew, Andrew' })
+    expect(entryOf('Aquila')).toEqual({ tier: 'S', note: ['Sealed Desires Aquila'] })
+    expect(entryOf('Tyr')).toEqual({ tier: 'A', note: ['Innocent Bunny Tyr', 'Starlight Guardian Tyr'] })
+    expect(entryOf('Andrew')).toEqual({ tier: 'A', note: ['Specialist Andrew', 'Andrew'] })
     expect(entryOf('Roxy')).toEqual({ tier: 'S' })
     expect(entryOf('Rigenette')).toEqual({ tier: 'B/C' })
   })
@@ -134,7 +134,7 @@ describe('by character', () => {
     ['Loen (Avatar)', 'Loen', false],
     ['Nebris (Avatar)', 'Nebris', false]
   ])('"%s" is %s', (written, name, costume) => {
-    expect(read(written)).toEqual({ name, note: costume ? written : undefined })
+    expect(read(written)).toEqual({ name, note: costume ? [written] : undefined })
   })
   it('a name it does not know stays, without a character', () => {
     expect(read('Brand New Costume Somebody')).toEqual({ name: undefined, note: undefined })

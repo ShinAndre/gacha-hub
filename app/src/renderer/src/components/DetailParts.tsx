@@ -5,6 +5,7 @@ import { BuildGate } from './BuildGate'
 import { EquipPanel } from './EquipPanel'
 import { RecommendedBuild } from './RecommendedBuild'
 import { MemberIcon, Teams } from './Teams'
+import { RankedNames } from './TierView'
 import { MISSING, useOpenedHeading, usePortrait } from './themeHooks'
 
 // Pieces of the character detail in the dark themes. Each theme arranges and styles them on its own (parts.css has the basics).
@@ -28,8 +29,9 @@ export function Identity({
   showcase,
   owned,
   onToggleOwned,
+  rankedAs,
   mark
-}: Pick<DetailProps, 'character' | 'showcase' | 'owned' | 'onToggleOwned'> & {
+}: Pick<DetailProps, 'character' | 'showcase' | 'owned' | 'onToggleOwned' | 'rankedAs'> & {
   mark: string
 }): React.JSX.Element {
   const heading = useOpenedHeading()
@@ -49,6 +51,7 @@ export function Identity({
         {!c.element && !c.path && <span className="part-missing">{MISSING}</span>}
         {showcase && <span>{`Level ${showcase.level}, Eidolon ${showcase.rank}`}</span>}
       </p>
+      <RankedNames rankedAs={rankedAs} />
       <button
         type="button"
         className="part-button part-own"

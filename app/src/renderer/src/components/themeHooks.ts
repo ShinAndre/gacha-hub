@@ -21,6 +21,10 @@ export function characterTraits(c: Character): string[] {
   return [c.path ? pathName(c.path, c.game) : '', c.element ? elementName(c.element, c.game) : ''].filter(Boolean)
 }
 
+/** Accessible name of a character in a list. */
+export const cardLabel = (name: string, owned: boolean, note?: string, rankedAs: string[] = []): string =>
+  [name, ...rankedAs, owned ? '' : 'not owned', note].filter(Boolean).join(', ')
+
 /** Big portrait URL that falls back to `art` once the portrait fails to load. Remount (key) per character. */
 export function usePortrait(character: Character): { src: string; onError: () => void } {
   const [failed, setFailed] = useState(false)

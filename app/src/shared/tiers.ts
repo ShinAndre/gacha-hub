@@ -48,7 +48,7 @@ export function resolveTier(tl: TierList, chars: Character[], game: GameId): Tie
     return {
       ...e,
       characterId: e.characterId ?? found?.character.id ?? null,
-      ...(found?.other ? { note: e.sourceName } : {}),
+      ...(found?.other ? { note: [e.sourceName] } : {}),
       // caches of earlier versions still have pictures that may not be downloaded
       ...(sourceIcon && !isBlockedImage(sourceIcon) ? { sourceIcon } : {})
     }
@@ -72,11 +72,21 @@ export function resolveTier(tl: TierList, chars: Character[], game: GameId): Tie
       const withNote = (e: TierEntry): TierEntry => {
         const same = entries.filter((o) => e.characterId && o.characterId === e.characterId && o.tier === e.tier)
         if (!same.some((o) => o.note)) return e
-        return { ...e, note: [...new Set(same.map((o) => o.note ?? nameOf.get(o.characterId!) ?? o.sourceName))].join(', ') }
+        return { ...e, note: [...new Set(same.flatMap((o) => o.note ?? nameOf.get(o.characterId!) ?? o.sourceName))] }
       }
       return { ...m, entries: entries.filter((e) => !e.characterId || best.get(e.characterId) === e).map(withNote) }
     })
   }
+}
+
+/** What each list ranks for a character when it is not just the character (see `note`), over all its modes. */
+export function rankedNames(tiers: TierList[], id: string): { source: string; names: string[] }[] {
+  return tiers
+    .map(({ source, modes }) => ({
+      source,
+      names: [...new Set(modes.flatMap((m) => m.entries.flatMap((e) => (e.characterId === id && e.note) || [])))]
+    }))
+    .filter(({ names }) => names.length > 0)
 }
 
 type Rating = { tier: string; level: number }

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { GAME_DATA, type GameInfo } from '../../shared/game-data'
 import { GAMES } from '../../shared/games'
 import { LINKED_TIER_LIST } from '../../shared/sources'
+import { rankedNames } from '../../shared/tiers'
 import type { GameId, SourceState } from '../../shared/types'
 import type { Settings } from '../../main/settings'
 import { useAutoLink, useBuild, useGameData, useImageProgress, useShowcase } from './hooks'
@@ -146,6 +147,7 @@ function GameArea({
               showcase={showcase?.characters.find((c) => c.id === open.id)}
               characters={data.characters}
               ownedSet={data.owned}
+              rankedAs={rankedNames(data.tiers, open.id)}
               onOpen={setOpenId}
             />
           </>

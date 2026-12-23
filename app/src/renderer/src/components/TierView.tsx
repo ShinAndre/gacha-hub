@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { Character } from '../../../shared/types'
-import type { TierProps } from '../themes/types'
+import type { DetailProps, TierProps } from '../themes/types'
 import { toImgUrl } from '../../../shared/imgUrl'
 import { OTHER_TIER } from '../../../shared/tiers'
 import { SourceBadge } from './SourceBadge'
@@ -33,7 +33,7 @@ export function TierView({
 }: Pick<TierProps, 'tiers' | 'sources' | 'characters'> & {
   classes: TierClasses
   /** `note`: tier given by the other source when they disagree; `rankedAs`: see RankedAs */
-  renderCharacter: (c: Character, note?: string, rankedAs?: string) => ReactNode
+  renderCharacter: (c: Character, note?: string, rankedAs?: string[]) => ReactNode
 }): React.JSX.Element | null {
   const view = useTierView(tiers, sources, characters)
   if (!view) return null
@@ -98,13 +98,38 @@ export function TierView({
   )
 }
 
-/** What the source ranks (a costume, for example), on one line under the name of the character. */
-export function RankedAs({ name }: { name?: string }): React.JSX.Element | null {
-  if (!name) return null
+/**
+ * What the source ranks (a costume, for example), on one line under the name of the character: the first name, which
+ * may be cut, and how many more there are. The tooltip has them all.
+ */
+export function RankedAs({ names }: { names?: string[] }): React.JSX.Element | null {
+  if (!names?.length) return null
   return (
-    <small className="ranked-as" title={name}>
-      {name}
+    <small className="ranked-as" title={names.join(', ')}>
+      <span>
+        <span className="ranked-as-name">{names[0]}</span>
+        {names.length > 1 && (
+          <>
+            {' '}
+            <span className="ranked-as-more">+{names.length - 1}</span>
+          </>
+        )}
+      </span>
     </small>
+  )
+}
+
+/** The same on the page of the character, where it is written out for each source. */
+export function RankedNames({ rankedAs = [] }: Pick<DetailProps, 'rankedAs'>): React.JSX.Element | null {
+  if (rankedAs.length === 0) return null
+  return (
+    <div className="ranked-names">
+      {rankedAs.map(({ source, names }) => (
+        <p key={source}>
+          In the {source} tier list: <span>{names.join(', ')}</span>
+        </p>
+      ))}
+    </div>
   )
 }
 

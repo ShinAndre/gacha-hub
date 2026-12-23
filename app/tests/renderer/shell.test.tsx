@@ -155,6 +155,19 @@ describe('shell', () => {
     await waitFor(() => expect(hub.getBuild).toHaveBeenLastCalledWith('hsr', '2'))
   })
 
+  it('the page of a character says what the tier list ranks, in full', async () => {
+    const alpha = { ...chars[0], aliases: ['Splash Queen', 'Rose'] }
+    await mount({
+      snapshot: [
+        { state: src({}), data: [alpha, chars[1]] },
+        { state: src({ providerId: 'hsr.tier.game8', kind: 'tier', label: 'Game8' }), data: tierList('Game8', ['Splash Queen', 'Rose', 'Beta']) }
+      ]
+    })
+    fireEvent.click(await screen.findByRole('button', { name: 'Tier list' }))
+    fireEvent.click(await screen.findByRole('button', { name: /^Alpha, Splash Queen, Rose/ }))
+    expect(await screen.findByText('Splash Queen, Rose')).toBeTruthy()
+  })
+
   it('saved source shows "is not responding" and the date', async () => {
     await mount({ snapshot: [{ state: src({ state: 'saved', error: 'timeout' }), data: chars }] })
     const el = await screen.findByText(/is not responding/)
