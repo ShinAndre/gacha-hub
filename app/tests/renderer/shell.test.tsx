@@ -355,7 +355,7 @@ describe('data of earlier versions', () => {
     expect(await screen.findByRole('button', { name: 'Alpha, not owned' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Tier list' }))
     const sources = within(await screen.findByRole('group', { name: 'Source' })).getAllByRole('button')
-    expect(sources.map((b) => b.textContent)).toEqual(['Game8', 'Beebom'])
+    expect(sources.map((b) => b.textContent)).toEqual(['Game8', 'Beebom', 'Compare'])
     const row = screen.getByRole('region', { name: 'Tier S' })
     expect(within(row).getByText('Alpha')).toBeTruthy()
     expect(within(row).getByText('New One')).toBeTruthy()

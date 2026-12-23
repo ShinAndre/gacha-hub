@@ -292,7 +292,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 18px;
-  margin-bottom: 14px;
+  margin: 12px 0 14px;
 }
 .cine-tier-head .cine-switch {
   margin: 0;

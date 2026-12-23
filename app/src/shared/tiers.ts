@@ -89,16 +89,16 @@ export function rankedNames(tiers: TierList[], id: string): { source: string; na
     .filter(({ names }) => names.length > 0)
 }
 
-type Rating = { tier: string; level: number }
+export type Rating = { tier: string; level: number; mode: string }
 /** For each mode, the characters whose tier is on the scale. */
-type Ratings = { mode: string; byId: Map<string, Rating> }[]
+export type Ratings = { mode: string; byId: Map<string, Rating> }[]
 
-function ratings(tl: TierList): Ratings {
+export function ratings(tl: TierList): Ratings {
   return tl.modes.map(({ mode, entries }) => {
     const byId = new Map<string, Rating>()
     for (const { characterId, tier } of entries) {
       const level = tierOrdinal(tl.game ?? 'hsr', tl.source, tier)
-      if (characterId && level !== null && !byId.has(characterId)) byId.set(characterId, { tier, level })
+      if (characterId && level !== null && !byId.has(characterId)) byId.set(characterId, { tier, level, mode })
     }
     return { mode, byId }
   })
@@ -116,7 +116,7 @@ function overall(list: Ratings, id: string): Rating | undefined {
  * lists rate it. Lists without any mode in common are compared as a whole. Null when they share modes but
  * rate the character in different ones: those opinions are about different roles.
  */
-function comparable(a: Ratings, b: Ratings, id: string): [Rating, Rating] | null {
+export function comparable(a: Ratings, b: Ratings, id: string): [Rating, Rating] | null {
   let shared = false
   for (const m of a) {
     const other = b.find((n) => n.mode === m.mode)

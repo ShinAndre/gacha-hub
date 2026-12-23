@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import type { Build, BuildVariant, Character, SourceState, TierList } from '../../../shared/types'
 import { buildVariants } from '../../../shared/builds'
 import { pictureCrop, portraitUrl } from '../../../shared/portrait'
 import { toImgUrl } from '../../../shared/imgUrl'
 import { elementColor, elementName, onElementColor, pathName } from '../../../shared/elements'
+import { compareTiers } from '../../../shared/compare'
 import { disagreementNotes, tierRows, unratedCharacters } from '../../../shared/tiers'
 
 // Logic shared by the theme views; each theme only adds its own markup and styles.
@@ -99,5 +100,36 @@ export function useTierView(tiers: TierList[], sources: SourceState[] | undefine
     state: sources?.[sourceIndex],
     selectSource: (i: number) => setShown({ source: idOf(i), mode: tiers[i].modes[0]?.mode }),
     selectMode: (i: number) => setShown({ source, mode: list.modes[i].mode })
+  }
+}
+
+/** From here on the tier list has its label on the character too (see disagreementNotes). */
+export const FAR_APART = 2
+
+/** The two lists side by side, with the choices of mode and "Only differences"; null when there is nothing to compare. */
+// The return type is the list of what the comparison needs.
+// eslint-disable-next-line @typescript-eslint/explicit-function-return-type
+export function useComparison(tiers: TierList[], characters: Character[]) {
+  const [mode, setMode] = useState<string>()
+  const [onlyDifferences, setOnlyDifferences] = useState(false)
+  // No game has more than two tier lists.
+  const [a, b] = tiers.length === 2 ? tiers : []
+  const all = useMemo(() => (a && b ? compareTiers(a, b, characters) : null), [a, b, characters])
+  const shownMode = mode && all?.modes.includes(mode) ? mode : undefined
+  const rows = useMemo(
+    () => (a && b && shownMode ? compareTiers(a, b, characters, shownMode)?.rows : all?.rows) ?? [],
+    [a, b, characters, all, shownMode]
+  )
+  if (!all) return null
+  return {
+    lists: [a, b] as [TierList, TierList],
+    whole: all.whole,
+    sameLetter: all.sameLetter,
+    modes: all.modes,
+    mode: shownMode,
+    setMode,
+    onlyDifferences,
+    setOnlyDifferences,
+    rows: onlyDifferences ? rows.filter((r) => r.gap) : rows
   }
 }
