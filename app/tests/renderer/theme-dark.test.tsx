@@ -123,7 +123,7 @@ describe('dark themes in the settings', () => {
       )
       return await loadSettings(file)
     } finally {
-      rmSync(dir, { recursive: true, force: true })
+      rmSync(dir, { recursive: true, force: true, maxRetries: 5 })
     }
   }
 

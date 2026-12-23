@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { createHandlers, SAVED_SOURCES, type Handlers } from '../../src/main/ipc'
+import { createHandlers, savedSources, type Handlers } from '../../src/main/ipc'
 import { providersFor } from '../../src/main/providers/registry'
 import type { Provider } from '../../src/main/providers/types'
 import { GAMES } from '../../src/shared/games'
@@ -114,6 +114,6 @@ it('a saved copy is read as its source describes it', () => {
     label
   })
   const providers = GAMES.flatMap((g) => providersFor(g.id))
-  expect(SAVED_SOURCES.map(describe)).toEqual(providers.map(describe))
-  for (const [i, p] of providers.entries()) expect(SAVED_SOURCES[i].schema, p.id).toBe(p.schema)
+  expect(savedSources().map(describe)).toEqual(providers.map(describe))
+  for (const [i, p] of providers.entries()) expect(savedSources()[i].schema, p.id).toBe(p.schema)
 })

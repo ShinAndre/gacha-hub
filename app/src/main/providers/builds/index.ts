@@ -87,5 +87,7 @@ async function readPage(
       return parseSpBuild(html, id, url)
     case 'czn':
       return parseCznBuild(html, id, url, name)
+    default:
+      throw new Error(`no build reader for ${game}`)
   }
 }

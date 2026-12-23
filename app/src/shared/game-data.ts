@@ -10,8 +10,11 @@ export interface GameInfo {
   joinedNames?: true
   /** an account can be linked */
   account: boolean
-  /** where a code is redeemed: the official page, or the way to it for a game that only does it inside */
-  redeem: { url: (code: string) => string } | { inGame: string }
+  /**
+   * where a code is redeemed: the official page, the way to it for a game that only does it inside, or a page that
+   * explains it
+   */
+  redeem: { url: (code: string) => string } | { inGame: string } | { howTo: string }
 }
 
 // Game8 and Pocket Tactics shorten some names or write them in full.

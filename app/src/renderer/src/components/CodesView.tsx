@@ -68,6 +68,17 @@ export function CodesView({
       {'inGame' in redeem && codes.length > 0 && (
         <p>Codes are redeemed in the game: {redeem.inGame}.</p>
       )}
+      {'howTo' in redeem && codes.length > 0 && (
+        <p>
+          <button
+            type="button"
+            className="shell-button"
+            onClick={() => void window.hub.openExternal(redeem.howTo)}
+          >
+            How to redeem them (gacha.gg)
+          </button>
+        </p>
+      )}
       {codes.length === 0 ? (
         <p>No active codes</p>
       ) : (

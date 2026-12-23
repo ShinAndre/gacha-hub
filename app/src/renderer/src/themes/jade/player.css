@@ -13,6 +13,7 @@
 [data-theme='jade'] .player {
   --rail: 2px;
   --thumb: 10px;
+  --chibi-room: 32px;
   --player-rail: var(--line);
   width: 100%;
   border-top: 2px solid var(--accent);
@@ -25,11 +26,6 @@
 }
 [data-theme='jade'] .player-title {
   font: 700 15px/1.4 var(--font-display);
-}
-[data-theme='jade'] .player-seek {
-  display: block;
-  width: 100%;
-  margin-top: 4px;
 }
 /* a brush mark instead of a knob */
 [data-theme='jade'] .player-seek::-webkit-slider-thumb {

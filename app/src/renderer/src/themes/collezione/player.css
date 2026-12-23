@@ -10,6 +10,7 @@
 }
 [data-theme='collezione'] .player {
   --player-mark: var(--gold);
+  --chibi-room: 25px;
 }
 .coll-record {
   display: flex;

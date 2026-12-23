@@ -7,6 +7,8 @@
   --player-dim: var(--on-ink-dim);
   --rail: 8px;
   --thumb: 14px;
+  --chibi: 32px;
+  --chibi-room: 23px;
   border-bottom: 2px solid var(--accent);
   background: var(--ink);
 }
@@ -39,9 +41,8 @@
 .tact-meter .player-subtitle {
   flex: 1 1 0;
 }
-.tact-meter .player-seek {
+.tact-meter .player-course {
   flex: none;
-  width: 100%;
 }
 /* notches, cut out of rail and fill alike */
 .tact-meter .player-seek::-webkit-slider-runnable-track {

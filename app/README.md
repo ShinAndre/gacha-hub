@@ -4,6 +4,9 @@ A Windows program that shows tier lists, characters, builds, guides and codes of
 music: Honkai Star Rail, Zenless Zone Zero, Arknights, Arknights: Endfield, Browndust 2, Silver Palace and Chaos Zero
 Nightmare.
 
+Other gachas can be added in the app: Settings, Games, "Add a game". What they get depends on what gacha.gg and Game8 have
+about them; the preview says it before anything is added.
+
 For personal use only. It is never published or distributed: names, pictures and data belong to their owners.
 
 ## Run

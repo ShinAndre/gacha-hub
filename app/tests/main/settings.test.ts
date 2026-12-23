@@ -14,7 +14,7 @@ beforeEach(async () => {
   dir = await mkdtemp(join(tmpdir(), 'gh-settings-'))
 })
 afterEach(async () => {
-  await rm(dir, { recursive: true, force: true })
+  await rm(dir, { recursive: true, force: true, maxRetries: 5 })
 })
 
 describe('settings', () => {
@@ -43,6 +43,7 @@ describe('settings', () => {
       owned: { hsr: ['1001', '1002'] },
       disabledProviders: ['hsr.codes.x'],
       lastGame: 'zzz',
+      games: [],
       music: {
         enabled: true,
         volume: 20,
@@ -147,7 +148,7 @@ describe('queued reads', () => {
     const r = enqueueSettings(() => loadSettings(f))
     await w
     expect((await r).disabledProviders).toEqual(['x'])
-    await rm(d, { recursive: true, force: true })
+    await rm(d, { recursive: true, force: true, maxRetries: 5 })
   })
 })
 

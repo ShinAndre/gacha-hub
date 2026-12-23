@@ -33,5 +33,5 @@ it('settings are on the disk before they take the place of the old ones; the cac
   steps.length = 0
   await writeCacheFile(join(dir, 'x.json'), '{}')
   expect(steps).toEqual(['rename'])
-  await rm(dir, { recursive: true, force: true })
+  await rm(dir, { recursive: true, force: true, maxRetries: 5 })
 })

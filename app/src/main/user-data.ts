@@ -13,12 +13,15 @@ import {
   writeFile
 } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
+import { isAddedId } from '../shared/added-id'
 import { GAMES } from '../shared/games'
 import { THEME_BACKGROUND } from '../shared/theme-background'
 import { whileInUse } from './files'
 
 /** Names of the files in the data folder. */
-export const DATA_FILE = new RegExp(`^(${GAMES.map((g) => g.id).join('|')}|youtube)\\..+\\.json$`)
+export const DATA_FILE = new RegExp(
+  `^(${GAMES.map((g) => g.id).join('|')}|x-[a-z0-9-]+|youtube)\\..+\\.json$`
+)
 /** Pictures, and the notes about those the source does not have. */
 const IMAGE_FILE = /^[0-9a-f]{40}\.[a-z]{3,4}(\.missing)?$/
 /** End of the name of a file still being written. */
@@ -60,7 +63,7 @@ function isOurSettings(text: string): boolean {
     return (
       typeof s?.theme === 'string' &&
       Object.hasOwn(THEME_BACKGROUND, s.theme) &&
-      GAMES.some((g) => g.id === s.lastGame) &&
+      (GAMES.some((g) => g.id === s.lastGame) || isAddedId(s.lastGame)) &&
       typeof s.owned === 'object'
     )
   } catch {

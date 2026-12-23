@@ -59,7 +59,12 @@ export function FarmingView({
       )}
       {guide &&
         pages.map((p, i) => (
-          <Page key={p.url} page={p} source={guide.source} open={i === 0 && !materials} />
+          <Page
+            key={p.url}
+            page={p}
+            source={p.source ?? guide.source}
+            open={i === 0 && !materials}
+          />
         ))}
     </>
   )

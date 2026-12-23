@@ -52,6 +52,7 @@
     gap: 4px 16px;
   }
   .ruby-seek {
+    --chibi-room: 24px;
     order: 1;
     flex-basis: 100%;
   }

@@ -143,7 +143,7 @@ describe('hsrBuildIndexGame8', () => {
 describe('getBuild', () => {
   let dir = ''
   afterEach(async () => {
-    if (dir) await rm(dir, { recursive: true, force: true })
+    if (dir) await rm(dir, { recursive: true, force: true, maxRetries: 5 })
   })
   const make = async (
     fetchText: (u: string) => Promise<string>,

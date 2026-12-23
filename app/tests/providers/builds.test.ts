@@ -364,7 +364,7 @@ describe('getBuild for the other games', () => {
   })
   afterEach(() => {
     vi.restoreAllMocks()
-    rmSync(dir, { recursive: true, force: true })
+    rmSync(dir, { recursive: true, force: true, maxRetries: 5 })
   })
 
   it('reads the source of the game and keeps the builds of two games apart', async () => {

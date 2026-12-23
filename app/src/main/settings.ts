@@ -4,6 +4,9 @@ import { copyFile, readFile, readdir } from 'node:fs/promises'
 import { basename, dirname, isAbsolute, join } from 'node:path'
 import { z } from 'zod'
 import type { GameId } from '../shared/types'
+import { setAddedGames, type AddedGame } from '../shared/added-games'
+import { isAddedId } from '../shared/added-id'
+import { AddedGameIdSchema, GameIdSchema } from '../shared/schemas'
 import { isPlaylistId, type MusicSource } from '../shared/music'
 import { whileInUse, writeFileAtomic } from './files'
 import { OldSettingsInUse, readOldSettings } from './user-data'
@@ -29,6 +32,8 @@ export interface Settings {
   owned: Partial<Record<GameId, string[]>>
   disabledProviders: string[]
   lastGame: GameId
+  /** games added to those of the app */
+  games: AddedGame[]
   music: MusicSettings
 }
 
@@ -41,10 +46,16 @@ export const DEFAULT_SETTINGS: Settings = {
   owned: {},
   disabledProviders: [],
   lastGame: 'hsr',
+  games: [],
   music: { enabled: false, volume: 50, dir: '', source: {}, customPlaylists: {} }
 }
 
-const game = z.enum(['hsr', 'zzz', 'ak', 'ef', 'bd2', 'sp', 'czn'])
+const game = GameIdSchema
+const addedGame = z.object({
+  id: AddedGameIdSchema,
+  name: z.string().trim().min(1).max(80),
+  color: z.string().regex(/^#[0-9a-f]{6}$/i)
+})
 const defaults = (): Settings => structuredClone(DEFAULT_SETTINGS)
 
 const musicSource = z.enum(['local', 'youtube'])
@@ -53,16 +64,17 @@ const musicFields = {
   enabled: z.boolean(),
   volume: z.number().min(0).max(100),
   dir: z.string().refine((d) => d === '' || isAbsolute(d)),
-  source: z.partialRecord(game, musicSource),
-  customPlaylists: z.partialRecord(game, z.union([z.literal(''), playlistId]))
+  source: z.record(game, musicSource),
+  customPlaylists: z.record(game, z.union([z.literal(''), playlistId]))
 }
 
 const fields = {
   theme: z.enum(THEME_IDS),
-  uid: z.partialRecord(game, z.string()),
-  owned: z.partialRecord(game, z.array(z.string())),
+  uid: z.record(game, z.string()),
+  owned: z.record(game, z.array(z.string())),
   disabledProviders: z.array(z.string()),
   lastGame: game,
+  games: z.array(addedGame),
   music: z.object(musicFields).partial().strict()
 }
 const patchSchema = z.object(fields).partial().strict()
@@ -166,7 +178,9 @@ async function keepDamaged(file: string): Promise<void> {
  */
 export async function loadSettings(file: string): Promise<Settings> {
   try {
-    return fromRaw((await readSettings(file))?.raw)
+    const settings = fromRaw((await readSettings(file))?.raw)
+    setAddedGames(settings.games)
+    return settings
   } catch (e) {
     if (!(e instanceof OldSettingsInUse)) throw e
     console.error('defaults for now', e)
@@ -191,6 +205,14 @@ function fromRaw(raw: unknown): Settings {
     const r = fields[k].safeParse(raw[k])
     if (r.success) (out as unknown as Record<string, unknown>)[k] = r.data
   }
+  // game by game: one that cannot be read does not take the others with it
+  const games = (Array.isArray(raw.games) ? raw.games : []).flatMap((g) => {
+    const r = addedGame.safeParse(g)
+    return r.success ? [r.data] : []
+  })
+  out.games = games.filter((g, i) => games.findIndex((o) => o.id === g.id) === i)
+  if (isAddedId(out.lastGame) && !out.games.some((g) => g.id === out.lastGame))
+    out.lastGame = DEFAULT_SETTINGS.lastGame
   return out
 }
 
@@ -276,6 +298,7 @@ export async function updateSettings(
     // damaged old settings stay in the old folder anyway
     if (read?.damaged && !read.imported) await keepDamaged(file)
     await saveSettings(file, next)
+    setAddedGames(next.games)
     return next
   })
 }

@@ -48,7 +48,7 @@ it('settingsSettled resolves after every queued write, also those added meanwhil
   )
   await settingsSettled()
   expect(JSON.parse(await readFile(file, 'utf8')).music.volume).toBe(2)
-  await rm(dir, { recursive: true, force: true })
+  await rm(dir, { recursive: true, force: true, maxRetries: 5 })
 })
 
 it('the window that shows YouTube is sandboxed and isolated', () => {

@@ -1,9 +1,10 @@
 import { mkdirSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs'
+import { readdir, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { z } from 'zod'
 import { isDiskStuck } from '../shared/disk'
 import { CachedSchema } from '../shared/schemas'
-import type { Cached } from '../shared/types'
+import type { AddedGameId, Cached } from '../shared/types'
 import { readCacheFile, writeCacheFile } from './files'
 import { DATA_FILE } from './user-data'
 
@@ -65,6 +66,17 @@ export function moveOldCache(from: string, to: string): void {
       console.error(`${name} not moved, trying again at the next start`, e)
     }
   }
+}
+
+/** Deletes the files of a game that was removed. `game` is an id with nothing special in it. */
+export async function removeCacheOf(dir: string, game: AddedGameId): Promise<void> {
+  const names = await readdir(dir).catch((e: NodeJS.ErrnoException) => {
+    if (e.code === 'ENOENT') return []
+    throw e
+  })
+  for (const name of names)
+    if (name.startsWith(`${game}.`) && DATA_FILE.test(name))
+      await rm(join(dir, name), { force: true })
 }
 
 export async function writeCache<T>(dir: string, c: Cached<T>): Promise<void> {

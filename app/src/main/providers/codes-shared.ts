@@ -7,7 +7,7 @@ const DAY_MS = 24 * 3600 * 1000
 
 export const clean = (s: string): string => s.replace(/\s+/g, ' ').trim()
 
-export const isCode = (s: string): boolean => /^[A-Za-z0-9]{3,}$/.test(s)
+export const isCode = (s: string): boolean => /^(?=.{3})[A-Za-z0-9]+(?:_[A-Za-z0-9]+)*$/.test(s)
 
 /** Last moment of a day given as "31 Dec 2026", "December 31, 2026" or "12/31/2027" (month first), UTC. */
 export function endOfDay(text: string): string | undefined {

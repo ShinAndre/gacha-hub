@@ -1,4 +1,7 @@
+import { isAddedId } from '../../shared/added-id'
+import { GAMES } from '../../shared/games'
 import type { GameId } from '../../shared/types'
+import { addedProviders } from './added'
 import type { Provider } from './types'
 import { hsrCharacters } from './hsr/characters'
 import { hsrTierGame8 } from './hsr/tier-game8'
@@ -126,5 +129,9 @@ const PROVIDERS: Partial<Record<GameId, unknown[]>> = {
 }
 
 export function providersFor(game: GameId): Provider<unknown>[] {
+  if (isAddedId(game)) {
+    const name = GAMES.find((g) => g.id === game)?.name
+    return name === undefined ? [] : addedProviders({ id: game, name })
+  }
   return (PROVIDERS[game] ?? []) as Provider<unknown>[]
 }

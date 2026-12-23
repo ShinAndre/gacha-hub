@@ -14,7 +14,7 @@ beforeEach(async () => {
   await mkdir(join(dir, 'hsr'), { recursive: true })
 })
 afterEach(async () => {
-  await rm(base, { recursive: true, force: true })
+  await rm(base, { recursive: true, force: true, maxRetries: 5 })
 })
 const put = (rel: string, data = '0123456789'): Promise<void> => writeFile(join(dir, rel), data)
 

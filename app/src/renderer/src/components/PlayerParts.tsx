@@ -1,6 +1,7 @@
-import { useId, type CSSProperties } from 'react'
+import { useId, useState, type CSSProperties } from 'react'
 import type { MusicSource } from '../../../shared/music'
 import type { PlayerPlace } from '../themes'
+import { Chibi } from './Chibi'
 import type { Player } from './useMusic'
 
 // Pieces the player skins are built from: labelled native controls, looks in player.css and in the themes.
@@ -79,21 +80,39 @@ function clock(seconds: number): string {
 const fill = (value: number, max: number): CSSProperties =>
   ({ '--fill': `${max ? Math.min(100, (value / max) * 100) : 0}%` }) as CSSProperties
 
+/** The bar with the character of the game walking on it, always at the end of what has been played. */
 export function SeekSlider({ player }: P): React.JSX.Element {
   const { time, duration } = player
+  /** where the person has just put it: the character goes there at once instead of walking */
+  const [jump, setJump] = useState<number | null>(null)
+  const at = duration ? Math.min(1, time / duration) : 0
   return (
-    <input
-      type="range"
-      className="player-range player-seek"
-      aria-label="Seek"
-      aria-valuetext={`${clock(time)} of ${clock(duration)}`}
-      min={0}
-      max={duration || 1}
-      value={Math.min(time, duration)}
-      disabled={!duration}
-      style={fill(time, duration)}
-      onChange={(e) => player.seek(Number(e.target.value))}
-    />
+    <span className="player-course">
+      <input
+        type="range"
+        className="player-range player-seek"
+        aria-label="Seek"
+        aria-valuetext={`${clock(time)} of ${clock(duration)}`}
+        min={0}
+        max={duration || 1}
+        value={Math.min(time, duration)}
+        disabled={!duration}
+        style={fill(time, duration)}
+        onChange={(e) => {
+          const to = Number(e.target.value)
+          setJump(to)
+          player.seek(to)
+        }}
+      />
+      <span
+        key={`${player.game} ${player.title}`}
+        className="chibi-place"
+        data-smooth={time !== jump}
+        style={{ '--at': at } as CSSProperties}
+      >
+        <Chibi game={player.game} walking={player.playing} />
+      </span>
+    </span>
   )
 }
 

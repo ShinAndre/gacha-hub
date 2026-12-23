@@ -22,7 +22,7 @@ beforeEach(async () => {
   target = join(base, 'Gacha Hub')
   await build('new')
 })
-afterEach(() => rm(base, { recursive: true, force: true }))
+afterEach(() => rm(base, { recursive: true, force: true, maxRetries: 5 }))
 
 const build = async (version: string): Promise<void> => {
   await mkdir(join(from, 'resources'), { recursive: true })
