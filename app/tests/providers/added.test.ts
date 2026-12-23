@@ -10,7 +10,7 @@ import {
   mostLinked
 } from '../../src/main/providers/added/pages'
 import { addedProviders, buildIndex, farmingEntries, spaced } from '../../src/main/providers/added'
-import { figuresElsewhere, parseOuterpedia } from '../../src/main/providers/added/figures'
+import { extrasOf, parseOuterpedia } from '../../src/main/providers/added/elsewhere'
 import {
   findRule,
   samplesOf,
@@ -358,7 +358,7 @@ describe('whole figures', () => {
   })
 })
 
-describe('whole figures of another site', () => {
+describe('characters of another site', () => {
   const at = 'https://img.outerpedia.com/images/characters'
   const names = [
     "Holy Night's Blessing Dianne",
@@ -369,9 +369,11 @@ describe('whole figures of another site', () => {
     names
       .map(
         (n, i) =>
-          `<a href="/characters/${n.toLowerCase().replace(/'/g, '').replace(/ /g, '-')}">
+          `<span><a href="/characters/${n.toLowerCase().replace(/'/g, '').replace(/ /g, '-')}">
            <img src="${at}/portrait/CT_${2000 + i}.webp" alt="${n.split(' ').at(-1)}">
-           <img src="https://img.outerpedia.com/images/ui/star/s.webp" alt=""></a>`
+           <img src="https://img.outerpedia.com/images/ui/boss/CT_Class_Mage.webp" alt="">
+           <img src="https://img.outerpedia.com/images/ui/boss/CT_Element_${i ? 'Fire' : 'Odd'}.webp" alt=""></a>
+           <span title="${n}">${n}</span></span>`
       )
       .join('')
   )
@@ -395,17 +397,48 @@ describe('whole figures of another site', () => {
     )
   }
 
-  it('go on the cards and the portrait, the face stays the icon', () => {
+  it('give their whole figure to those of gacha.gg, whose face stays the icon', () => {
     const all = ['Holy Night’s Blessing Dianne', 'N0', 'N1', 'N2', 'Somebody New'].map(entry)
+    // element and class of gacha.gg may be swapped or missing
+    all[1] = { ...all[1], element: 'Healer', role: 'Fire' }
+    all[4] = { ...all[4], element: 'Water', role: 'Healer' }
     const chars = toCharacters('x-outerplane', all, null, parseOuterpedia(list))
-    expect(chars[0]).toMatchObject({
+    const of = (name: string): Character | undefined => chars.find((c) => c.name === name)
+    expect(of('Holy Night’s Blessing Dianne')).toMatchObject({
       icon: all[0].icon,
       art: `${at}/full/IMG_2000.webp`,
       portrait: `${at}/full/IMG_2000.webp`
     })
     // the two have the same name under their picture
-    expect(parseOuterpedia(list).get('dianne')).toBe(`${at}/full/IMG_2001.webp`)
-    expect(chars[4]).toMatchObject({ art: all[4].art, portrait: all[4].art })
+    expect(of('Dianne')?.art).toBe(`${at}/full/IMG_2001.webp`)
+    expect(of('N0')).toMatchObject({ element: 'Fire', path: 'Mage' })
+    // one that is only on gacha.gg stays as it is
+    expect(of('Somebody New')).toMatchObject({
+      art: all[4].art,
+      portrait: all[4].art,
+      element: 'Water',
+      path: 'Healer'
+    })
+  })
+  it('are added when gacha.gg does not have them, each once and by name', () => {
+    const all = ['Holy Night’s Blessing Dianne', 'N0', 'N1', 'N2', 'Somebody New'].map(entry)
+    const chars = toCharacters('x-outerplane', all, null, parseOuterpedia(list))
+    expect(chars).toHaveLength(61)
+    expect(new Set(chars.map((c) => c.id)).size).toBe(61)
+    expect(chars.map((c) => c.name)).toEqual(
+      chars.map((c) => c.name).sort((a, b) => a.localeCompare(b))
+    )
+    expect(chars.find((c) => c.name === 'Dianne')).toEqual({
+      id: 'dianne',
+      game: 'x-outerplane',
+      name: 'Dianne',
+      rarity: 0,
+      element: 'Fire',
+      path: 'Mage',
+      icon: `${at}/faceicon/FI_2001.png`,
+      art: `${at}/full/IMG_2001.webp`,
+      portrait: `${at}/full/IMG_2001.webp`
+    })
   })
   it('a page with almost nobody is refused', () =>
     expect(() => parseOuterpedia(page(''))).toThrow('format changed'))
@@ -416,13 +449,11 @@ describe('whole figures of another site', () => {
       { ...chars[0], art: `${at}/full/IMG_1.webp` },
       { ...chars[1], art: 'https://www.gacha.gg/b-icon.webp' }
     ]
-    expect([...(await figuresElsewhere('x-outerplane', async () => saved))]).toEqual([
-      ['aino', `${at}/full/IMG_1.webp`]
-    ])
+    expect([...(await extrasOf('x-outerplane', async () => saved))]).toEqual([['aino', saved[0]]])
   })
   it('are not looked for in the other games', async () => {
     answer(200)
-    expect((await figuresElsewhere('x-test-game')).size).toBe(0)
+    expect((await extrasOf('x-test-game')).size).toBe(0)
     expect(fetch).not.toHaveBeenCalled()
   })
 })

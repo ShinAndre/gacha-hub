@@ -217,9 +217,10 @@ Each phase ends with the app working and verified. The sources marked "to be ver
 
 ## Whole figures of OUTERPLANE (23 Dec 2026)
 
-- gacha.gg has the whole figure of 7 characters of OUTERPLANE out of 110, and only the face (122 px) of the others. All of them come from Outerpedia (`added/figures.ts`), matched by the address of the page (its names leave out the title: two are called "Astei"); its robots.txt allows it. The icon stays the face.
+- gacha.gg has the whole figure of 7 characters of OUTERPLANE out of 110, and only the face (122 px) of the others. All of them come from Outerpedia (`added/elsewhere.ts`), matched by the address of the page (its names leave out the title: two are called "Astei"); its robots.txt allows it. The icon stays the face.
 - The figures are shown from head to foot, never cut (`data-crop="whole-card"`).
 - When Outerpedia does not answer, the figures of the saved roster stay; a character it does not have keeps the picture of gacha.gg.
+- Outerpedia also has 22 characters gacha.gg does not: they are added to the roster, with its face as icon. Its element and class are used for the others too, because gacha.gg leaves 34 empty and swaps the two in 2. What gacha.gg has no page for has no build.
 
 ## Cover of the game behind its pages (23 Dec 2026)
 

@@ -53,7 +53,9 @@ export const ROSTER_ELSEWHERE: Record<string, 'Game8' | 'PocketGamer'> = {
 }
 /** Where the characters of a game come from. */
 export const rosterLabel = (id: AddedGameId): string =>
-  ['gacha.gg', ROSTER_ELSEWHERE[slugOf(id)]].filter(Boolean).join(' or ')
+  slugOf(id) === 'outerplane'
+    ? 'gacha.gg and Outerpedia'
+    : ['gacha.gg', ROSTER_ELSEWHERE[slugOf(id)]].filter(Boolean).join(' or ')
 
 export const GACHAGG = 'https://www.gacha.gg'
 
