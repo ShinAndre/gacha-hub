@@ -9,6 +9,7 @@ export default defineConfig({
     include: ['tests/**/*.test.{ts,tsx}'],
     environment: 'node',
     globalSetup: './tests/temp-folder.ts',
+    setupFiles: './tests/no-disk-wait.ts',
     env: { TEMP: temp, TMP: temp, TMPDIR: temp }
   }
 })

@@ -49,7 +49,12 @@ function File({
               {f}
             </span>
           ))}
-          {!c.element && !c.path && <span className="tact-missing">{MISSING}</span>}
+          {!c.element && !c.path && (
+            <span className="tact-missing">
+              {'Element and role '}
+              {MISSING}
+            </span>
+          )}
           {c.rarity > 0 && (
             <span className="tact-dim" role="img" aria-label={`${c.rarity} stars`}>
               {'★'.repeat(c.rarity)}

@@ -1,7 +1,9 @@
 import { slugOf } from '../../../shared/added-id'
 import type { AddedGameId, Character } from '../../../shared/types'
+import { HttpError } from '../../http'
 import { fetchRosterPages, parseRosterPages, type RosterEntry } from '../gachagg'
 import { characterPage, getPage, notThere } from './pages'
+import { rankedEntries } from './ranked'
 
 /** With fewer the page changed: no gacha has so few. */
 const MIN_CHARACTERS = 5
@@ -98,6 +100,8 @@ export const samplesOf = <T>(all: T[]): T[] =>
 async function figureRule(game: AddedGameId, entries: RosterEntry[]): Promise<FigureRule | null> {
   const known = rules.get(game)
   if (known !== undefined) return known
+  // the characters of a ranking have no page to look at
+  if (entries.some((e) => e.ranked)) return null
   const shape = shapeOf(entries.map((e) => e.art))
   if (!shape) return null
   try {
@@ -137,12 +141,20 @@ export function toCharacters(
   }))
 }
 
-export const rosterEntries = async (game: AddedGameId): Promise<RosterEntry[]> =>
-  parseRosterPages(await fetchRosterPages(slugOf(game), getPage, MAX_PAGES), true)
+/** The roster of gacha.gg or, for a game without one there, the characters somebody ranks. */
+export async function rosterEntries(game: AddedGameId): Promise<RosterEntry[]> {
+  try {
+    const entries = parseRosterPages(await fetchRosterPages(slugOf(game), getPage, MAX_PAGES), true)
+    // names alone, with nothing about them yet
+    if (entries.length > 0) return entries
+  } catch (e) {
+    if (!(e instanceof HttpError) || e.status !== 404) throw e
+  }
+  return rankedEntries(game)
+}
 
 export async function addedCharacters(game: AddedGameId): Promise<Character[]> {
   const entries = await rosterEntries(game)
-  // names alone, with nothing about them yet
   if (entries.length === 0) throw notThere('Characters', characterPage(game, ''))
   return toCharacters(game, entries, await figureRule(game, entries))
 }

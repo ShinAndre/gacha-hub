@@ -18,6 +18,8 @@ export interface RosterEntry {
   rarity: number
   element?: string
   role?: string
+  /** known from a tier list alone: it has no page */
+  ranked?: true
 }
 
 interface RosterPage {

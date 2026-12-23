@@ -40,7 +40,12 @@ export function Identity({
       <p className="part-facts">
         {c.element && <span className="part-element">{elementName(c.element, c.game)}</span>}
         {c.path && <span>{pathName(c.path, c.game)}</span>}
-        {!c.element && !c.path && <span className="part-missing">{MISSING}</span>}
+        {!c.element && !c.path && (
+          <span className="part-missing">
+            {'Element and role '}
+            {MISSING}
+          </span>
+        )}
         {showcase && <span>{`Level ${showcase.level}, Eidolon ${showcase.rank}`}</span>}
       </p>
       <RankedNames rankedAs={rankedAs} />

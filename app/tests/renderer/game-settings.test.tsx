@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import type { CatalogueGame, GamePreview } from '../../src/shared/added-games'
+import type { BuildCount, CatalogueGame, GamePreview } from '../../src/shared/added-games'
 import type { AddedGameId, SourceState } from '../../src/shared/types'
 import type { Settings } from '../../src/main/settings'
 
@@ -62,6 +62,11 @@ async function mount(over: Partial<Settings> = {}, sources: SourceState[] = []) 
     listTracks: vi.fn(async () => []),
     getCatalogue: vi.fn(async () => catalogue),
     previewGame: vi.fn(async (): Promise<GamePreview | null> => preview),
+    countBuilds: vi.fn(async (_: AddedGameId, from: number): Promise<BuildCount | null> => ({
+      pages: 12,
+      next: Math.min(from + 5, 12),
+      found: 3
+    })),
     addGame: vi.fn(async () => (saved = { ...saved, games: [added] })),
     removeGame: vi.fn(async () => (saved = { ...saved, games: [], lastGame: 'hsr' }))
   }
@@ -99,7 +104,9 @@ it('search, preview, add: the game opens and is in the list', async () => {
   press('Test Game')
   const panel = await screen.findByRole('region', { name: 'Test Game' })
   await within(panel).findByText('1,234 characters')
-  expect(within(panel).getByText('Game8 (12 characters)')).toBeTruthy()
+  // twelve pages, read a few at a time: nine have a build
+  await within(panel).findByText('Game8 (9 characters)')
+  expect(hub.countBuilds.mock.calls.map(([, from]) => from)).toEqual([0, 5, 10])
   expect(within(panel).getByText('None active now')).toBeTruthy()
   // what is missing is said before adding
   expect(within(panel).getByText('Guides').nextSibling?.textContent).toBe('Not found')
@@ -109,6 +116,31 @@ it('search, preview, add: the game opens and is in the list', async () => {
   expect(hub.addGame).toHaveBeenCalledWith(ID)
   expect(games()).toHaveLength(8)
   expect(games().at(-1)).toBe('Test Game')
+})
+
+it('while the builds are counted, or when they cannot be, the number is a limit', async () => {
+  const hub = await mount()
+  let fail: (e: Error) => void = () => {}
+  hub.countBuilds.mockResolvedValueOnce({ pages: 12, next: 5, found: 3 })
+  hub.countBuilds.mockReturnValueOnce(new Promise((_, no) => (fail = no)))
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  press('Settings')
+  press('Add a game')
+  fireEvent.click(await screen.findByRole('button', { name: 'Test Game' }))
+  await screen.findByText('Game8 (up to 12 characters, 5 checked)')
+  fail(new Error('offline'))
+  await screen.findByText('Game8 (up to 12 characters)')
+  expect(hub.countBuilds).toHaveBeenCalledTimes(2)
+})
+
+it('pages without a single build are no source of builds', async () => {
+  const hub = await mount()
+  hub.countBuilds.mockResolvedValue({ pages: 12, next: 12, found: 0 })
+  press('Settings')
+  press('Add a game')
+  fireEvent.click(await screen.findByRole('button', { name: 'Test Game' }))
+  const label = await screen.findByText('Builds')
+  await waitFor(() => expect(label.nextSibling?.textContent).toBe('Not found'))
 })
 
 it('a game without characters cannot be added', async () => {

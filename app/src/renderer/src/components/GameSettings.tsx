@@ -204,6 +204,19 @@ function AddGame({
 const count = (n: number, one: string): string =>
   `${n.toLocaleString('en-US')} ${one}${n === 1 ? '' : 's'}`
 
+type Counted =
+  { state: 'no' } | { state: 'reading'; next: number } | { state: 'done'; found: number }
+
+/** Characters with a page about their build: not all of them have one in it. */
+const atMost = (p: GamePreview | null): number =>
+  p?.builds.find((b) => b.characters !== null)?.characters ?? 0
+
+const buildsOf = (pages: number, counted: Counted): string =>
+  counted.state === 'done'
+    ? count(counted.found, 'character')
+    : `up to ${count(pages, 'character')}` +
+      (counted.state === 'reading' ? `, ${counted.next} checked` : '')
+
 /** What will be there and what will not, before anything is saved. */
 function Preview({
   game,
@@ -231,6 +244,29 @@ function Preview({
       alive = false
     }
   }, [game.id])
+  const [counted, setCounted] = useState<Counted>({ state: 'no' })
+  const pages = (preview.state === 'ready' && atMost(preview.value)) || 0
+  useEffect(() => {
+    if (pages === 0) return
+    let alive = true
+    void (async () => {
+      let [next, found] = [0, 0]
+      while (alive && next < pages) {
+        const part = await window.hub.countBuilds(game.id, next)
+        if (!alive) return
+        if (!part || part.next <= next) return setCounted({ state: 'no' })
+        next = part.next
+        found += part.found
+        setCounted(next < pages ? { state: 'reading', next } : { state: 'done', found })
+      }
+    })().catch((e) => {
+      console.error('builds not counted', e)
+      if (alive) setCounted({ state: 'no' })
+    })
+    return () => {
+      alive = false
+    }
+  }, [game.id, pages])
   const add = async (): Promise<void> => {
     setSaving('yes')
     if (await addGame(game.id)) onOpen(game.id)
@@ -244,8 +280,9 @@ function Preview({
         [
           'Builds',
           p.builds
+            .filter((b) => b.characters === null || counted.state !== 'done' || counted.found > 0)
             .map((b) =>
-              b.characters === null ? b.source : `${b.source} (${count(b.characters, 'character')})`
+              b.characters === null ? b.source : `${b.source} (${buildsOf(b.characters, counted)})`
             )
             .join(' and ') || null
         ],

@@ -71,7 +71,7 @@ describe.each(ALL)('%s', (theme) => {
   it('no element and no path shows no "undefined"', () => {
     const { container } = render(page(bare))
     expect(container.innerHTML).not.toMatch(/undefined|null|NaN/)
-    expect(screen.getAllByText('not listed by the source').length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/not listed by the source/).length).toBeGreaterThan(0)
   })
 
   it('a build with labelled fields shows them in its own words, and nothing of Star Rail', () => {

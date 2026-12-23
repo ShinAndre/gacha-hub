@@ -1,4 +1,11 @@
-import type { AddedGame, CatalogueGame, GamePreview } from '../../../shared/added-games'
+import {
+  ROSTER_ELSEWHERE,
+  rosterLabel,
+  type AddedGame,
+  type BuildCount,
+  type CatalogueGame,
+  type GamePreview
+} from '../../../shared/added-games'
 import { slugOf } from '../../../shared/added-id'
 import type { FarmingGuide, GuideTopic } from '../../../shared/guides'
 import { isStale } from '../../../shared/freshness'
@@ -11,7 +18,7 @@ import {
   TierListSchema
 } from '../../../shared/schemas'
 import type { AddedGameId, Build, Character } from '../../../shared/types'
-import { HttpError } from '../../http'
+import { fetchText, HttpError } from '../../http'
 import { NoBuildError } from '../builds/shared'
 import { parseGame8Codes } from '../codes-game8'
 import { parseGachaggCodes } from '../codes-gachagg'
@@ -35,6 +42,7 @@ import {
   notThere,
   type Hub
 } from './pages'
+import { rankingOf, withIdsOf } from './ranked'
 import { addedCharacters, rosterEntries, samplesOf, toCharacters } from './roster'
 import { nameInAlt, parseGachaggTiers, parseGame8Tiers } from './tier'
 
@@ -164,7 +172,7 @@ export function addedProviders(game: Pick<AddedGame, 'id' | 'name'>): Provider<u
     provider({
       part: 'characters',
       kind: 'characters',
-      label: 'gacha.gg',
+      label: rosterLabel(id),
       sourceUrl: gachaggUrl(slugOf(id)),
       schema: CharacterListSchema,
       fetch: () => addedCharacters(id)
@@ -184,15 +192,31 @@ export function addedProviders(game: Pick<AddedGame, 'id' | 'name'>): Provider<u
       sourceUrl: game8,
       schema: TierListSchema,
       fetch: async () => {
-        const { url, html } = await articleOf(game, 'Tier list', isTierLink)
         const chars = await roster(id)
-        const list = ifListed('Tier list', url, () => parseGame8Tiers(html, url, chars))
+        const ranking = ROSTER_ELSEWHERE[slugOf(id)] === 'Game8' ? await rankingOf(id) : null
+        let list = ranking && withIdsOf(ranking, chars)
+        if (!list) {
+          const { url, html } = await articleOf(game, 'Tier list', isTierLink)
+          list = ifListed('Tier list', url, () => parseGame8Tiers(html, url, chars))
+        }
         // Game8 left some games years ago: better no list than one of then
         if (isStale(list.sourceUpdated, new Date().toISOString(), LEFT_DAYS))
-          throw notThere('Up-to-date tier list', url)
+          throw notThere('Up-to-date tier list', list.sourceUrl)
         return list
       }
     }),
+    ...(ROSTER_ELSEWHERE[slugOf(id)] === 'PocketGamer'
+      ? [
+          provider({
+            part: 'tier.pocketgamer',
+            kind: 'tier',
+            label: 'PocketGamer',
+            sourceUrl: `https://www.pocketgamer.com/${slugOf(id)}/tier-list/`,
+            schema: TierListSchema,
+            fetch: async () => withIdsOf((await rankingOf(id))!, await roster(id))
+          })
+        ]
+      : []),
     provider({
       part: 'builds',
       kind: 'build',
@@ -296,6 +320,44 @@ export async function addedBuild(
   return { ...build, teams: build.teams.filter((t) => t.members.some((m) => find(m))) }
 }
 
+/** Build pages of the game looked at last, to count what is in them. */
+let counting: { id: AddedGameId; chars: Character[]; pages: [name: string, url: string][] } | null =
+  null
+/** Pages read before the count is told: when nobody waits for it any more, no others are. */
+const COUNTED_AT_ONCE = 5
+
+/**
+ * Builds in the next pages of Game8, from page `from`: some are about a character without a build yet. Null when another
+ * game is being looked at. Throws when a page does not answer: the count would be wrong.
+ */
+export async function countBuilds(id: AddedGameId, from: number): Promise<BuildCount | null> {
+  if (counting?.id !== id) return null
+  const { chars, pages } = counting
+  const some = pages.slice(from, from + COUNTED_AT_ONCE)
+  const found = await Promise.all(
+    some.map(async ([name, url]) => {
+      const c = chars.find((o) => o.name === name)
+      let html: string
+      try {
+        html = await fetchText(url)
+      } catch (e) {
+        if (e instanceof HttpError && e.status === 404) return false
+        throw e
+      }
+      try {
+        return Boolean(c && parseGame8AnyBuild(html, c, url, chars))
+      } catch {
+        return false
+      }
+    })
+  )
+  return {
+    pages: pages.length,
+    next: from + some.length,
+    found: found.filter(Boolean).length
+  }
+}
+
 /** What the sources have about a game of the catalogue; null when they have no characters: there is nothing to add. */
 export async function previewGame(game: CatalogueGame): Promise<GamePreview | null> {
   const providers = addedProviders(game)
@@ -315,30 +377,32 @@ export async function previewGame(game: CatalogueGame): Promise<GamePreview | nu
     if (e instanceof HttpError && e.status === 404) return null
     throw e
   }
-  const [tierA, tierB, index, codesA, codesB, guidesA, guidesB, ownBuilds] = await Promise.all([
-    read('tier.gachagg'),
-    read('tier.game8'),
-    read('builds') as Promise<Record<string, string> | null>,
-    read('codes.gachagg') as Promise<{ active: { code: string }[] } | null>,
-    read('codes.game8') as Promise<{ active: { code: string }[] } | null>,
-    read('farming.game8') as Promise<FarmingGuide | null>,
-    read('farming.gachagg') as Promise<FarmingGuide | null>,
-    Promise.all(
-      samplesOf(chars).map(async (c) => {
-        const url = characterPage(game.id, c.id)
-        return getPage(url).then(
-          (html) => {
-            try {
-              return Boolean(parseGachaggBuild(html, c, url))
-            } catch {
-              return false
-            }
-          },
-          () => false
-        )
-      })
-    )
-  ])
+  const [tierA, tierB, tierC, index, codesA, codesB, guidesA, guidesB, ownBuilds] =
+    await Promise.all([
+      read('tier.gachagg'),
+      read('tier.game8'),
+      ROSTER_ELSEWHERE[slugOf(game.id)] === 'PocketGamer' ? read('tier.pocketgamer') : null,
+      read('builds') as Promise<Record<string, string> | null>,
+      read('codes.gachagg') as Promise<{ active: { code: string }[] } | null>,
+      read('codes.game8') as Promise<{ active: { code: string }[] } | null>,
+      read('farming.game8') as Promise<FarmingGuide | null>,
+      read('farming.gachagg') as Promise<FarmingGuide | null>,
+      Promise.all(
+        samplesOf(chars).map(async (c) => {
+          const url = characterPage(game.id, c.id)
+          return getPage(url).then(
+            (html) => {
+              try {
+                return Boolean(parseGachaggBuild(html, c, url))
+              } catch {
+                return false
+              }
+            },
+            () => false
+          )
+        })
+      )
+    ])
   // a page about each character is not a build of each: some of them are read
   const pages = Object.entries(index ?? {})
   const readable = await Promise.all(
@@ -352,11 +416,14 @@ export async function previewGame(game: CatalogueGame): Promise<GamePreview | nu
     })
   )
   const onGame8 = readable.some(Boolean) ? pages.length : 0
+  counting = { id: game.id, chars, pages }
   const codes = [codesA, codesB].filter((c) => c !== null)
   return {
     characters: chars.length,
     samples: chars.slice(0, 8).map(({ name, icon }) => ({ name, icon })),
-    tiers: [tierA && 'gacha.gg', tierB && 'Game8'].filter((s) => typeof s === 'string'),
+    tiers: [tierA && 'gacha.gg', tierB && 'Game8', tierC && 'PocketGamer'].filter(
+      (s) => typeof s === 'string'
+    ),
     builds: [
       ...(ownBuilds.some(Boolean) ? [{ source: 'gacha.gg', characters: null }] : []),
       ...(onGame8 > 0 ? [{ source: 'Game8', characters: onGame8 }] : [])
