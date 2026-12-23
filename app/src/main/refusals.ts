@@ -1,7 +1,6 @@
-import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { z } from 'zod'
-import { writeFileAtomic } from './files'
+import { readCacheFile, writeCacheFile } from './files'
 
 /**
  * After refusing the lists of a source for this long, and on this many days, they are taken as they are, or it would
@@ -29,7 +28,7 @@ const fileFor = (dir: string, id: string): string => join(dir, `${id}.refusals.j
 /** A missing or damaged record means no refusal yet. A date in the future, from a wrong clock, becomes `now`. */
 export async function readRefusals(dir: string, id: string, now: Date): Promise<Refusals> {
   try {
-    const saved = RefusalsSchema.parse(JSON.parse(await readFile(fileFor(dir, id), 'utf8')))
+    const saved = RefusalsSchema.parse(JSON.parse(await readCacheFile(fileFor(dir, id))))
     if (saved.refusedSince && Date.parse(saved.refusedSince) > now.getTime()) saved.refusedSince = now.toISOString()
     return { ...saved, refusedOn: saved.refusedOn.filter((day) => day <= dayOf(now)) }
   } catch {
@@ -38,7 +37,7 @@ export async function readRefusals(dir: string, id: string, now: Date): Promise<
 }
 
 export async function writeRefusals(dir: string, id: string, refusals: Refusals): Promise<void> {
-  await writeFileAtomic(fileFor(dir, id), JSON.stringify(refusals))
+  await writeCacheFile(fileFor(dir, id), JSON.stringify(refusals))
 }
 
 /** The record with a refusal of today. */

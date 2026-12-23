@@ -6,6 +6,7 @@ import type { Build, Character, GameId, Showcase, SourceErrorCode, SourceState }
 import { enqueueSettings, loadSettings, updateSettings, type Settings, type SettingsPatch } from './settings'
 import { ensureGameFolders, listLocalTracks } from './music'
 import type { LocalTrack, VideoAnswer } from '../shared/music'
+import { DISK_STUCK } from '../shared/disk'
 import { createVideoChecker } from './videos'
 import { refreshAll } from './refresh'
 import type { Provider } from './providers/types'
@@ -13,7 +14,7 @@ import { fetchBuffer, fetchJson, fetchText, sourceErrorCode } from './http'
 import { BuildSchema, CachedBuildSchema, CharacterListSchema, ShowcaseSchema } from '../shared/schemas'
 import { HSR_ALIASES, matchCharacter } from '../shared/names'
 import { mihomoUrl, mergeOwned, parseMihomo } from './providers/hsr/account-mihomo'
-import { removeFolder } from './files'
+import { pendingDeletion, removeFolder } from './files'
 import { moveOldCache, readCache, writeCache } from './cache'
 import { characterImageUrls, forgetImageFailures, prefetchImages, type FetchBuf } from './images'
 
@@ -167,14 +168,13 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
         (await import('./providers/registry').then((r) => GAMES.flatMap((g) => r.providersFor(g.id))))
       const providers = all.filter((p) => !s.disabledProviders.includes(p.id))
       const games = GAMES.map((g) => g.id)
-      await Promise.all([
-        showSaved([s.lastGame, ...games.filter((g) => g !== s.lastGame)], providers),
-        refreshAll(games, s.lastGame, providers, cacheDir, (state, data) => {
-          if (state.kind === 'characters' && state.state !== 'error' && Array.isArray(data))
-            startPrefetch(data as Character[])
-          publish(state, data)
-        })
-      ])
+      // not waited for: a disk that does not answer must not hold the refresh
+      void showSaved([s.lastGame, ...games.filter((g) => g !== s.lastGame)], providers)
+      await refreshAll(games, s.lastGame, providers, cacheDir, (state, data) => {
+        if (state.kind === 'characters' && state.state !== 'error' && Array.isArray(data))
+          startPrefetch(data as Character[])
+        publish(state, data)
+      })
     })().finally(() => {
       inflight = null
     })
@@ -397,8 +397,12 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
       imageProgress = null
       emitImages()
       buildAttempted.clear()
-      refillCache()
-      for (const r of removed) if (r.status === 'rejected') throw r.reason
+      // While a deletion goes on nothing can be saved.
+      const pending = [cacheDir, imagesDir].flatMap((dir) => pendingDeletion(dir) ?? [])
+      if (pending.length === 0) refillCache()
+      else void Promise.allSettled(pending).then(refillCache)
+      const reasons = removed.flatMap((r) => (r.status === 'rejected' ? [r.reason as unknown] : []))
+      if (reasons.length > 0) throw reasons.find((e) => String(e).includes(DISK_STUCK)) ?? reasons[0]
     }
   }
 }

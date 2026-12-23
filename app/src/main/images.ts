@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url'
 import { isBlockedImage } from '../shared/imgUrl'
 import { portraitUrl } from '../shared/portrait'
 import type { Character } from '../shared/types'
-import { writeFileAtomic } from './files'
+import { writeCacheFile } from './files'
 import { fetchBuffer, HttpError, isNetworkError } from './http'
 
 export type FetchBuf = (url: string) => Promise<Buffer>
@@ -100,7 +100,7 @@ export function resolveImage(
     try {
       const buf = await fetchBuf(remote)
       if (!isImage(buf)) throw new HttpError(`not an image: ${remote}`, remote, 200)
-      await writeFileAtomic(path, buf)
+      await writeCacheFile(path, buf)
     } catch (error) {
       failures.set(path, { at: Date.now(), error })
       throw error
