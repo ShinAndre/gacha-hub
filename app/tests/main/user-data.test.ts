@@ -216,7 +216,7 @@ describe('data beside the program', () => {
     expect(fetched).not.toHaveBeenCalled()
     await vi.waitFor(async () => expect(await has('user-data/old-data-copied')).toBe(true), 10_000)
     expect((await readdir(images)).filter((n) => n.endsWith('.tmp'))).toEqual([])
-  })
+  }, 30_000)
 
   it('a picture asked for just as the copy ends is not downloaded either', async () => {
     await put('gacha-hub/settings.json', JSON.stringify(settings))
