@@ -1,11 +1,10 @@
 {
-  "name": "app",
+  "name": "gacha-hub",
   "version": "1.0.0",
   "private": true,
-  "description": "An Electron application with React and TypeScript",
+  "description": "Tier lists, characters and music of seven gacha games in one window, for personal use",
   "main": "./out/main/index.js",
-  "author": "example.com",
-  "homepage": "https://electron-vite.org",
+  "author": "Gacha Hub",
   "scripts": {
     "format": "prettier --write .",
     "lint": "eslint --cache .",
@@ -17,8 +16,9 @@
     "dev": "electron-vite dev",
     "build": "npm run typecheck && electron-vite build",
     "postinstall": "install-electron && electron-builder install-app-deps",
-    "build:unpack": "npm run build && electron-builder --dir",
-    "build:win": "npm run build && electron-builder --win",
+    "icon": "tsx scripts/make-icon.ts",
+    "build:unpack": "npm run build && electron-builder --dir --publish never",
+    "build:win": "npm run build && electron-builder --win --publish never",
     "test": "vitest run"
   },
   "dependencies": {

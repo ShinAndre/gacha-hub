@@ -27,13 +27,26 @@ describe('main process', () => {
 })
 
 describe('packaging', () => {
+  const pkg = JSON.parse(readFileSync(join(__dirname, '../../package.json'), 'utf8')) as {
+    name: string
+    productName?: string
+    scripts: Record<string, string>
+  }
   it('cannot be sent to npm by accident', () => {
     expect(JSON.parse(readFileSync(join(__dirname, '../../package.json'), 'utf8'))).toMatchObject({ private: true })
+  })
+  it('keeps the name the folder of the saved data is made of', () => {
+    // Electron takes productName before name; "Gacha Hub" would be a third folder
+    expect([pkg.name, pkg.productName]).toEqual(['gacha-hub', undefined])
+  })
+  it('unpacks in a folder of its own at each start: a second start would delete a shared one', () => {
+    expect(readFileSync(join(__dirname, '../../electron-builder.yml'), 'utf8')).toMatch(/^ {2}unpackDirName: true$/m)
   })
   it('makes a portable Windows program and publishes nowhere', () => {
     const yml = readFileSync(join(__dirname, '../../electron-builder.yml'), 'utf8')
     expect(yml).toMatch(/^ {2}target: portable$/m)
     expect(yml).toMatch(/^publish: null$/m)
+    for (const script of ['build:win', 'build:unpack']) expect(pkg.scripts[script]).toMatch(/ --publish never$/)
     expect(yml).not.toMatch(/https?:|provider|^(mac|dmg|linux|appImage|nsis|snap):/m)
   })
 })

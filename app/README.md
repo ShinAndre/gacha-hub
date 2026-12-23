@@ -1,28 +1,30 @@
-# app
+# Gacha Hub
 
-An Electron application with React and TypeScript
+A Windows program that shows tier lists, characters, builds and codes of seven gacha games in one window, with their
+music: Honkai Star Rail, Zenless Zone Zero, Arknights, Arknights: Endfield, Browndust 2, Silver Palace and Chaos Zero
+Nightmare.
 
-## Recommended IDE Setup
+For personal use only. It is never published or distributed: names, pictures and data belong to their owners.
 
-- [VSCode](https://code.visualstudio.com/) + [ESLint](https://marketplace.visualstudio.com/items?itemName=dbaeumer.vscode-eslint) + [Prettier](https://marketplace.visualstudio.com/items?itemName=esbenp.prettier-vscode)
-
-## Project Setup
-
-### Install
+## Run
 
 ```bash
-$ npm install
+npm install
+npm run dev
 ```
 
-### Development
+`npm test`, `npm run typecheck` and `npm run lint` check the code.
+
+## Build
 
 ```bash
-$ npm run dev
+npm run build:win      # dist/Gacha Hub.exe, one portable file; unpacks at each start, about 2 s
+npm run build:unpack   # dist/win-unpacked, a folder that opens in about a quarter of a second
+npm run icon           # draws build/icon.ico again
 ```
 
-### Build
+## Where things are kept
 
-```bash
-# One portable program for Windows
-$ npm run build:win
-```
+- Settings, saved data and pictures: `%APPDATA%\gacha-hub`. The first start copies them from `%APPDATA%\app`, the folder
+  of earlier versions, and leaves that one as it is.
+- Your own music: `GachaHub` in the Windows Music folder, or the folder chosen in the settings.
