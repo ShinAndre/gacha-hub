@@ -42,12 +42,13 @@ import {
   notThere,
   type Hub
 } from './pages'
+import { extrasOf } from './elsewhere'
 import { rankingOf, withIdsOf } from './ranked'
 import { addedCharacters, rosterEntries, samplesOf, toCharacters } from './roster'
 import { nameInAlt, parseGachaggTiers, parseGame8Tiers } from './tier'
 
 const roster = async (game: AddedGameId): Promise<Character[]> =>
-  toCharacters(game, await rosterEntries(game), null)
+  toCharacters(game, await rosterEntries(game), null, await extrasOf(game))
 
 async function hubOf({ id, name }: Pick<AddedGame, 'id' | 'name'>): Promise<Hub> {
   const others = await getCatalogue().catch(() => [])
