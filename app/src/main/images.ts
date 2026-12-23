@@ -144,9 +144,10 @@ export function resolveImage(
 }
 
 /** An image of the page. One that is already being downloaded in advance, or looked for on disk, comes forward. */
-export function showImage(cacheDir: string, remote: string): Promise<{ path: string; fromCache: boolean }> {
-  const answer = resolveImage(cacheDir, remote, fetchOnScreen)
+export async function showImage(cacheDir: string, remote: string): Promise<{ path: string; fromCache: boolean }> {
+  // first: it throws for an address that is no URL
   const path = join(cacheDir, fileName(remote))
+  const answer = resolveImage(cacheDir, remote, fetchOnScreen)
   if (inflight.has(path)) {
     onScreen.add(path)
     hurry(remote)
