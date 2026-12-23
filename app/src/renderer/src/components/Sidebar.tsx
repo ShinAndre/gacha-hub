@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { GAMES } from '../../../shared/games'
 import type { GameId } from '../../../shared/types'
 
@@ -13,13 +14,24 @@ export function Sidebar({
   progress: { done: number; total: number } | null
 }): React.JSX.Element {
   const showProgress = progress && progress.total > 0 && progress.done < progress.total
+  const nav = useRef<HTMLElement>(null)
+  // In a low window the list scrolls: the game being shown must not be out of sight.
+  useEffect(() => {
+    const list = nav.current
+    if (!list || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(() =>
+      list.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' })
+    )
+    observer.observe(list)
+    return () => observer.disconnect()
+  }, [current])
   return (
     <aside className="sidebar">
       {/* shown by the themes that have a place for it */}
       <p className="brand">
         Gacha <span>Hub</span>
       </p>
-      <nav aria-label="Games">
+      <nav ref={nav} aria-label="Games">
         {GAMES.map((g) => (
           <button
             key={g.id}

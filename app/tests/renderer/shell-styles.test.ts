@@ -41,6 +41,18 @@ describe('shared shell styles', () => {
     }
   })
 
+  // The art of Browndust 2 is empty in its upper third, Silver Palace has the face near the middle.
+  it('every theme that crops the portrait takes the point to keep from the game', () => {
+    expect(main).toMatch(/\[data-game='bd2'\] \{\s*--art-at: 50% 75%;/)
+    expect(main).toMatch(/\[data-game='sp'\] \{\s*--art-at: 50% 40%;/)
+    const at = (file: string, selector: string): string | undefined =>
+      read(file).replace(/\r/g, '').split(`\n${selector} {`)[1]?.split('}')[0]
+    expect(at('components/parts.css', '.part-portrait')).toContain('object-position: var(--art-at, top)')
+    expect(at('themes/ruby/views.css', '.ruby-figure .part-portrait')).toContain('var(--art-at, 50% 12%)')
+    expect(at('themes/collezione/views.css', '.coll-portrait')).toContain('var(--art-at, 50% 15%)')
+    expect(at('themes/tattico/views.css', '.tact-file > img')).toContain('var(--art-at, top)')
+  })
+
   it('shell buttons have hover and focus-visible states', () => {
     expect(main).toContain('.shell-button:hover')
     expect(main).toContain('.shell-button:focus-visible')

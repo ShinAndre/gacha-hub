@@ -199,7 +199,7 @@
   /* lower than the prototype's 430px in low windows, so the name stays on screen */
   height: clamp(280px, 50vh, 430px);
   object-fit: cover;
-  object-position: top;
+  object-position: var(--art-at, top);
   background: color-mix(in srgb, var(--el) 30%, var(--bg));
 }
 .tact-tag {

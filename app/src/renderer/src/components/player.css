@@ -240,6 +240,14 @@
     display: none;
   }
 }
+@media (max-height: 600px) {
+  .shell-side:has(> .player-sidebar[data-collapsed='false']) .sidebar button {
+    padding-block: 3px;
+  }
+  .shell-side:has(> .player-sidebar[data-collapsed='false']) .sidebar nav {
+    gap: 0;
+  }
+}
 /* Near the lowest window the games keep a few rows, and the lower controls are reached by scrolling them. The
    video keeps its size. */
 @media (max-height: 600px) {

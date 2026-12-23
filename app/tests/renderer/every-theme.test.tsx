@@ -98,6 +98,11 @@ describe.each(ALL)('%s', (theme) => {
     expect(screen.getByRole('button', { name: `Alpha, ${note.join(', ')}, not owned` })).toBeTruthy()
   })
 
+  it('the portrait says which game it is from, for the point its crop has to keep', () => {
+    render(page(bare))
+    expect(screen.getByRole('img', { name: 'Portrait of Alpha' }).dataset.game).toBe('zzz')
+  })
+
   it('the character page writes out everything the source ranks, and nothing without it', () => {
     const detail = (rankedAs?: { source: string; names: string[] }[]): React.JSX.Element => (
       <CharacterDetail

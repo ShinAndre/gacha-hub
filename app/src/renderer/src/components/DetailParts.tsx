@@ -16,6 +16,7 @@ export function Portrait({ character }: { character: Character }): React.JSX.Ele
   return (
     <img
       className="part-portrait"
+      data-game={character.game}
       src={src}
       alt={`Portrait of ${character.name}`}
       onError={onError}

@@ -31,7 +31,7 @@ function File({
   const facts = [c.path && pathName(c.path, c.game), showcase && `Level ${showcase.level}, Eidolon ${showcase.rank}`]
   return (
     <div className="tact-file">
-      <img src={src} alt={`Portrait of ${c.name}`} onError={onError} />
+      <img data-game={c.game} src={src} alt={`Portrait of ${c.name}`} onError={onError} />
       <div className="tact-tag">
         <h2 ref={heading} tabIndex={-1}>
           {c.name}

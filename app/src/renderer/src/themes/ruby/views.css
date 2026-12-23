@@ -137,7 +137,7 @@
   position: absolute;
   inset: 0;
   height: 100%;
-  object-position: 50% 12%;
+  object-position: var(--art-at, 50% 12%);
 }
 .ruby-cards {
   columns: 330px;
@@ -173,6 +173,11 @@
   }
   .ruby-figure {
     height: 260px;
+  }
+  /* wide and low: the whole picture, a crop would keep the hair only */
+  .ruby-figure .part-portrait {
+    object-fit: contain;
+    object-position: bottom;
   }
   .ruby-cards.no-showcase {
     columns: 1;

@@ -183,6 +183,11 @@
     position: static;
     margin-bottom: 24px;
   }
+  /* wide and low: the whole picture, a crop would keep the hair only */
+  .jade-scroll .part-portrait {
+    object-fit: contain;
+    object-position: bottom;
+  }
 }
 
 /* tier list: a ledger, icon and name on each line */

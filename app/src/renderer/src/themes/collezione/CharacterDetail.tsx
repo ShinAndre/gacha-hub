@@ -24,7 +24,7 @@ function Values({ items }: { items: string[] }): React.JSX.Element {
 
 function Portrait({ character }: { character: Character }): React.JSX.Element {
   const { src, onError } = usePortrait(character)
-  return <img className="coll-portrait" src={src} alt={`Portrait of ${character.name}`} onError={onError} />
+  return <img className="coll-portrait" data-game={character.game} src={src} alt={`Portrait of ${character.name}`} onError={onError} />
 }
 
 function BuildContent({ build, buildState }: { build: Build; buildState: SourceState | null }): React.JSX.Element {

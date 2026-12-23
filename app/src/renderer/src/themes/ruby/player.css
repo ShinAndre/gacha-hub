@@ -45,6 +45,17 @@
   gap: 8px;
   min-width: 0;
 }
+/* in a narrow window the seek bar has a row of its own */
+@media (max-width: 960px) {
+  .ruby-deck {
+    flex-wrap: wrap;
+    gap: 4px 16px;
+  }
+  .ruby-seek {
+    order: 1;
+    flex-basis: 100%;
+  }
+}
 /* rail and fill seen through a row of diamonds */
 [data-theme='ruby'] .player-seek::-webkit-slider-runnable-track {
   border-radius: 0;

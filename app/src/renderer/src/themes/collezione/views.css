@@ -156,7 +156,7 @@
   border-radius: 14px;
   background: color-mix(in srgb, var(--el) 22%, var(--surface));
   object-fit: cover;
-  object-position: 50% 15%;
+  object-position: var(--art-at, 50% 15%);
 }
 .coll-head {
   display: flex;

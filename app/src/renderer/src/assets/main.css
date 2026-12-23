@@ -95,6 +95,14 @@ h3 {
   container: page / size;
 }
 
+/* Where a cropped portrait has to be kept: this art is empty in its upper third, or has the face near the middle. */
+[data-game='bd2'] {
+  --art-at: 50% 75%;
+}
+[data-game='sp'] {
+  --art-at: 50% 40%;
+}
+
 .tabs {
   display: flex;
   gap: 8px;
@@ -104,6 +112,11 @@ h3 {
 .source-badge {
   font-size: 12px;
   color: var(--dim, #a7a3b8);
+}
+
+/* two sentences about two dates */
+.source-badge > :is(.source-label + span, .source-date, .source-stale)::before {
+  content: '· ' / '';
 }
 
 .source-stale,
