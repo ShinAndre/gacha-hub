@@ -213,7 +213,7 @@ describe('data beside the program', () => {
     )
     expect((await Promise.all(all)).every((r) => r.fromCache)).toBe(true)
     expect(fetched).not.toHaveBeenCalled()
-    await vi.waitFor(async () => expect(await has('user-data/old-data-copied')).toBe(true), 10_000)
+    await vi.waitFor(async () => expect(await has('user-data/old-data-copied')).toBe(true))
     expect((await readdir(images)).filter((n) => n.endsWith('.tmp'))).toEqual([])
   })
 
@@ -225,7 +225,7 @@ describe('data beside the program', () => {
     await put('user-data/images/mine.tmp', 'keep')
     setOldFolders(beside, [old])
     await bringOldData(beside)
-    await vi.waitFor(async () => expect(await has('user-data/old-data-copied')).toBe(true), 10_000)
+    await vi.waitFor(async () => expect(await has('user-data/old-data-copied')).toBe(true))
     expect((await list(beside)).filter((f) => f.endsWith('.tmp'))).toEqual([
       join('images', 'mine.tmp')
     ])
