@@ -1,10 +1,10 @@
 import { mkdirSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import type { z } from 'zod'
-import { GAMES } from '../shared/games'
 import { CachedSchema } from '../shared/schemas'
 import type { Cached } from '../shared/types'
 import { readCacheFile, writeCacheFile } from './files'
+import { DATA_FILE } from './user-data'
 
 const fileFor = (dir: string, id: string): string => join(dir, `${id}.json`)
 
@@ -17,8 +17,6 @@ export async function readCache<T>(dir: string, id: string, schema: z.ZodType<T>
   }
 }
 
-const OURS = new RegExp(`^(${GAMES.map((g) => g.id).join('|')})\\..+\\.json$`)
-
 /**
  * Brings to `to` the files that earlier versions kept in `from`, which on Windows is also Chromium's own
  * cache folder: only ours are touched. Runs at every start, before anything reads the cache, so it goes on
@@ -27,7 +25,7 @@ const OURS = new RegExp(`^(${GAMES.map((g) => g.id).join('|')})\\..+\\.json$`)
 export function moveOldCache(from: string, to: string): void {
   let names: string[]
   try {
-    names = readdirSync(from, { withFileTypes: true }).flatMap((f) => (f.isFile() && OURS.test(f.name) ? [f.name] : []))
+    names = readdirSync(from, { withFileTypes: true }).flatMap((f) => (f.isFile() && DATA_FILE.test(f.name) ? [f.name] : []))
   } catch {
     return // no old folder
   }

@@ -7,7 +7,9 @@ import { firstTheme } from './first-theme'
 import { registerImageProtocol } from './images'
 import { registerHub } from './hub'
 import { registerMusicProtocol } from './music'
+import { onlyInstance } from './one-instance'
 import { holdQuit } from './quit'
+import { bringOldData } from './user-data'
 import { followDisplay, windowSize } from './window-size'
 import { APP_ID, guardSession, guardWindow } from './youtube'
 
@@ -25,20 +27,24 @@ let mainWin: BrowserWindow | null = null
 let windowShown: () => void
 const shown = new Promise<void>((done) => (windowShown = done))
 
-const backend = createBackend(shown, async () =>
-  (await import('./ipc')).createAppHandlers({
-    userData: app.getPath('userData'),
+const backend = createBackend(shown, async () => {
+  const userData = app.getPath('userData')
+  await bringOldData(userData)
+  return (await import('./ipc')).createAppHandlers({
+    userData,
     getWindow: () => mainWin,
     // seen at the edges while the window is being enlarged
     onTheme: (theme) => mainWin?.setBackgroundColor(THEME_BACKGROUND[theme])
   })
-)
+})
 
 function createWindow(): void {
   const theme = firstTheme(join(app.getPath('userData'), 'settings.json'))
   const mainWindow = new BrowserWindow({
     ...windowSize(screen.getPrimaryDisplay().workArea),
     show: false,
+    // the packaged app has it in its exe
+    ...(app.isPackaged ? {} : { icon: join(__dirname, '../../build/icon.ico') }),
     autoHideMenuBar: true,
     backgroundColor: THEME_BACKGROUND[theme],
     webPreferences: {
@@ -79,7 +85,7 @@ function createWindow(): void {
   }
 }
 
-app.whenReady().then(() => {
+const start = (): void => {
   electronApp.setAppUserModelId(APP_ID)
 
   // F12 opens the DevTools in development; Ctrl+R does nothing in the packaged app.
@@ -96,7 +102,9 @@ app.whenReady().then(() => {
   createWindow()
   // Startup refresh: current game (settings.lastGame) first; results go to the renderer.
   void backend.start()
-})
+}
+
+if (onlyInstance(app, () => mainWin)) app.whenReady().then(start)
 
 // Settings changed just before closing are still written.
 app.on(

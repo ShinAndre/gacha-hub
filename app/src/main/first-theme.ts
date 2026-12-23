@@ -1,6 +1,8 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import { THEME_BACKGROUND } from '../shared/theme-background'
 import type { Settings } from './settings'
+import { oldFolder } from './user-data'
 
 /**
  * Theme for the first moments of the window, before the settings are loaded: only a look, so a file that
@@ -8,7 +10,8 @@ import type { Settings } from './settings'
  */
 export function firstTheme(settingsFile: string): Settings['theme'] {
   try {
-    const { theme } = JSON.parse(readFileSync(settingsFile, 'utf8')) as { theme?: unknown }
+    const old = existsSync(settingsFile) ? null : oldFolder(dirname(settingsFile))
+    const { theme } = JSON.parse(readFileSync(old ? join(old, 'settings.json') : settingsFile, 'utf8')) as { theme?: unknown }
     if (typeof theme === 'string' && Object.hasOwn(THEME_BACKGROUND, theme)) return theme as Settings['theme']
   } catch {
     // no settings yet, or not readable now

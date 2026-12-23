@@ -6,6 +6,7 @@ import { z } from 'zod'
 import type { GameId } from '../shared/types'
 import { isPlaylistId, type MusicSource } from '../shared/music'
 import { whileInUse, writeFileAtomic } from './files'
+import { OldSettingsInUse, readOldSettings } from './user-data'
 
 const THEME_IDS = ['cinematico', 'collezione', 'tattico', 'astral', 'jade', 'ruby'] as const
 
@@ -94,20 +95,27 @@ function loadMusic(raw: unknown): MusicSettings {
   return out
 }
 
-/** Null when the file does not exist. Any other failure is thrown: it must never pass for an empty file. */
-async function readSettings(file: string): Promise<{ raw: unknown; damaged: boolean } | null> {
+/**
+ * Null when the file does not exist, not even under the old name of the app (`imported`). Any other failure is thrown: it must
+ * never pass for an empty file.
+ */
+async function readSettings(file: string): Promise<{ raw: unknown; damaged: boolean; imported: boolean } | null> {
   let text: string
+  let imported = false
   try {
     text = await whileInUse(() => readFile(file, 'utf8'))
   } catch (e) {
-    if ((e as NodeJS.ErrnoException).code === 'ENOENT') return null
-    throw e
+    if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e
+    const old = await readOldSettings(dirname(file))
+    if (old === null) return null
+    text = old
+    imported = true
   }
   try {
     const raw: unknown = JSON.parse(text)
-    return { raw, damaged: !isRecord(raw) || hasInvalid(raw) }
+    return { raw, damaged: !isRecord(raw) || hasInvalid(raw), imported }
   } catch {
-    return { raw: null, damaged: true }
+    return { raw: null, damaged: true, imported }
   }
 }
 
@@ -140,10 +148,17 @@ async function keepDamaged(file: string): Promise<void> {
 
 /**
  * Per-field recovery: an invalid field falls back to its default, valid ones are kept.
- * Defaults for a missing or damaged file; throws when the file is there but cannot be read.
+ * Defaults for a missing or damaged file; throws when the file is there but cannot be read. Settings still to be
+ * copied from the old folder do not hold the app: defaults meanwhile, and updateSettings saves nothing over them.
  */
 export async function loadSettings(file: string): Promise<Settings> {
-  return fromRaw((await readSettings(file))?.raw)
+  try {
+    return fromRaw((await readSettings(file))?.raw)
+  } catch (e) {
+    if (!(e instanceof OldSettingsInUse)) throw e
+    console.error('defaults for now', e)
+    return defaults()
+  }
 }
 
 function fromRaw(raw: unknown): Settings {
@@ -236,7 +251,8 @@ export async function updateSettings(
     }
     for (const g of Object.keys(next.music.customPlaylists) as GameId[])
       if (!next.music.customPlaylists[g]) delete next.music.customPlaylists[g]
-    if (read?.damaged) await keepDamaged(file)
+    // damaged old settings stay in the old folder anyway
+    if (read?.damaged && !read.imported) await keepDamaged(file)
     await saveSettings(file, next)
     return next
   })
