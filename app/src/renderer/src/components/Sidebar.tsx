@@ -1,6 +1,9 @@
 import { useEffect, useRef } from 'react'
 import { GAMES } from '../../../shared/games'
 import type { GameId } from '../../../shared/types'
+import { useLastUpdate } from '../hooks'
+import { useStore } from '../store'
+import { updatedWhen } from './when'
 
 export function Sidebar({
   current,
@@ -13,6 +16,8 @@ export function Sidebar({
   onSettings: () => void
   progress: { done: number; total: number } | null
 }): React.JSX.Element {
+  const { refreshing } = useStore()
+  const { at, behind } = useLastUpdate()
   const showProgress = progress && progress.total > 0 && progress.done < progress.total
   const nav = useRef<HTMLElement>(null)
   // In a low window the list scrolls: the game being shown must not be out of sight.
@@ -47,6 +52,12 @@ export function Sidebar({
       </nav>
       <div className="sidebar-foot">
         {showProgress && <p className="image-progress">Images: {progress.done}/{progress.total}</p>}
+        {(refreshing || at) && <p>{refreshing ? 'Updating…' : `Updated ${updatedWhen(at!)}`}</p>}
+        {!refreshing && behind > 0 && (
+          <p>
+            {behind} {behind === 1 ? 'source' : 'sources'} not updated
+          </p>
+        )}
         <button type="button" onClick={onSettings}>
           Settings
         </button>

@@ -3,10 +3,13 @@ import { GAMES } from '../../../shared/games'
 import { KNOWN_SOURCES } from '../../../shared/sources'
 import type { GameId, SourceState } from '../../../shared/types'
 import type { Settings } from '../../../main/settings'
-import { clearCache, useStore } from '../store'
+import { useLastUpdate } from '../hooks'
+import { updateAll, useStore } from '../store'
+import { CacheSettings } from './CacheSettings'
 import { MusicSettings } from './MusicSettings'
 import { SourceBadge } from './SourceBadge'
 import { ThemePicker } from './ThemePicker'
+import { updatedWhen } from './when'
 
 export function SettingsView({
   game,
@@ -27,7 +30,8 @@ export function SettingsView({
   onSource: (providerId: string, on: boolean) => Promise<boolean>
 }): React.JSX.Element {
   const [hint, setHint] = useState(false)
-  const { clearing, clearFailed } = useStore()
+  const { refreshing, refreshFailed } = useStore()
+  const { at } = useLastUpdate()
   const known = KNOWN_SOURCES[game] ?? []
   const rows = [
     ...known.map((k) => ({ id: k.id, label: k.label, state: sources.find((s) => s.providerId === k.id) ?? null })),
@@ -38,18 +42,28 @@ export function SettingsView({
   const toggle = async (id: string, on: boolean): Promise<void> => {
     if (!(await onSource(id, on))) return
     setHint(on)
-    if (on) void window.hub.refreshAll()
-  }
-  const clear = (): void => {
-    if (window.confirm('Clear the cache? Data and images will be downloaded again.')) void clearCache()
+    if (on) void updateAll()
   }
   return (
     <section className="settings">
       <h2>Settings</h2>
       <h3 id="theme-heading">Theme</h3>
       <ThemePicker shown={theme} onSave={(t) => void onUpdate({ theme: t })} />
+      <h3>Updates</h3>
+      <p>
+        All games are updated when Gacha Hub starts and every few hours while it stays open.
+        {at && ` Last update ${updatedWhen(at)}.`}
+      </p>
+      <button type="button" className="shell-button" disabled={refreshing} onClick={() => void updateAll()}>
+        {refreshing ? 'Updating…' : 'Update all'}
+      </button>
+      {refreshFailed && (
+        <p className="form-error" role="alert">
+          The update could not start. Try again shortly.
+        </p>
+      )}
       <h3>Sources for {GAMES.find((g) => g.id === game)?.name}</h3>
-      {hint && <p className="source-hint">Source re-enabled: it applies at the next update.</p>}
+      {hint && <p className="source-hint">Source switched on: it is being downloaded.</p>}
       {rows.length === 0 && <p>No sources for this game.</p>}
       <ul className="source-list">
         {rows.map((r) => {
@@ -71,16 +85,7 @@ export function SettingsView({
         })}
       </ul>
       <MusicSettings game={game} music={settings.music} />
-      <h3>Cache</h3>
-      <button type="button" className="shell-button" disabled={clearing} onClick={clear}>
-        {clearing ? 'Clearing…' : 'Clear cache'}
-      </button>
-      {clearFailed !== 'no' && (
-        <p className="form-error" role="alert">
-          The cache could not be cleared completely.
-          {clearFailed === 'stuck' && ' The disk is not answering: close Gacha Hub, open it again and retry.'}
-        </p>
-      )}
+      <CacheSettings />
     </section>
   )
 }
