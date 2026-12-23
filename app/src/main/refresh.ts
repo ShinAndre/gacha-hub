@@ -1,6 +1,6 @@
 import { GAME_DATA } from '../shared/game-data'
 import { CharacterListSchema } from '../shared/schemas'
-import { requireNoLoss } from './guard'
+import { isOutdated, requireNoLoss } from './guard'
 import { sourceErrorCode } from './http'
 import { readCache, writeCache } from './cache'
 import { knownNames, type KnownNames } from './providers/known-names'
@@ -23,7 +23,8 @@ export async function runProvider<T>(
 ): Promise<{ state: SourceState; data: T | null }> {
   const base = { providerId: p.id, kind: p.kind, label: p.label }
   try {
-    const raw = await p.fetch(await rosterNames(p, cacheDir))
+    const before = p.kind === 'tier' ? await readCache(cacheDir, p.id, p.schema) : null
+    const raw = await p.fetch(await rosterNames(p, cacheDir), before !== null && isOutdated(before, now()))
     const data = p.schema.parse(raw)
     if (p.kind === 'tier' || p.kind === 'characters') {
       const saved = await readCache(cacheDir, p.id, p.schema)

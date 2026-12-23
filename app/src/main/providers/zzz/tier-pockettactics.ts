@@ -17,7 +17,7 @@ const clean = (s: string): string => s.replace(/\s+/g, ' ').trim()
  * The page does not say which game version it is about. Throws with fewer than 47 names or when a tier
  * cannot be read (see readTextRows), so the old cache is kept.
  */
-export function parseZzzPocketTacticsTier(html: string, known?: KnownNames): TierList {
+export function parseZzzPocketTacticsTier(html: string, known?: KnownNames, lenient = false): TierList {
   requireWholeTables('Pocket Tactics', html)
   const $ = cheerio.load(html)
   const cellsOf = (row: Parameters<typeof $>[0]): string[] =>
@@ -29,7 +29,7 @@ export function parseZzzPocketTacticsTier(html: string, known?: KnownNames): Tie
     .toArray()
     .find((t) => /^Rank\|Characters?$/.test(cellsOf($(t).find('tr').first()).join('|')))
   const rows = table ? $(table).find('tr').toArray().slice(1).map(cellsOf) : []
-  const overall = { mode: 'Overall', ...readTextRows('Pocket Tactics', rows, known) }
+  const overall = { mode: 'Overall', ...readTextRows('Pocket Tactics', rows, known, lenient) }
   requireEntries('Pocket Tactics', distinctNames(overall.entries), MIN_ENTRIES)
   const sourceUpdated = readPageDate(html)
   return {
@@ -47,5 +47,5 @@ export const zzzTierPocketTactics: Provider<TierList> = {
   label: 'Pocket Tactics',
   sourceUrl: SOURCE_URL,
   schema: TierListSchema,
-  fetch: async (known) => parseZzzPocketTacticsTier(await fetchText(SOURCE_URL), known)
+  fetch: async (known, lenient) => parseZzzPocketTacticsTier(await fetchText(SOURCE_URL), known, lenient)
 }

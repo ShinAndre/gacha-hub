@@ -1,5 +1,6 @@
 import * as cheerio from 'cheerio'
 import type { TierEntry, TierList } from '../../shared/types'
+import { charactersIn, type KnownNames } from './known-names'
 import { isTier, MISSING_NAME, requireEmptyTier, requireNames, requireTier, requireWholeTables } from './tier-label'
 
 export interface Game8Table {
@@ -21,17 +22,19 @@ const tierLabel = (s: string): string => s.replace(/\s*(Tier|Rank)$/i, '').repla
  * requireWholeTables or requireNames does.
  * No sourceIcon: the pictures are on img.game8.co (see isBlockedImage).
  */
-export function readGame8Tables(html: string, tables: Game8Table[]): TierList['modes'] {
+export function readGame8Tables(html: string, tables: Game8Table[], known?: KnownNames): TierList['modes'] {
   requireWholeTables('Game8', html)
   const $ = cheerio.load(html)
-  /** The name of a link is that of its first picture with a text: others can be badges ("NEW"). */
+  /** The name of a link: its first picture that names a known character, else its first with a text (not a "NEW" badge). */
   const namesIn = (row: (typeof found)[number]['rows'][number], nameFromAlt: Game8Table['nameFromAlt']): string[] => {
-    const pictures = new Map<unknown, string>()
+    const links = new Map<unknown, string[]>()
     for (const img of $(row).find('td img').toArray()) {
       const link = $(img).closest('a')[0] ?? img
-      pictures.set(link, pictures.get(link) || clean(nameFromAlt(clean($(img).attr('alt')))))
+      links.set(link, [...(links.get(link) ?? []), clean(nameFromAlt(clean($(img).attr('alt'))))])
     }
-    return [...pictures.values()].map((name) => name || MISSING_NAME)
+    return [...links.values()].map(
+      (names) => names.find((n) => known && charactersIn(n, known).size > 0) ?? names.find(Boolean) ?? MISSING_NAME
+    )
   }
   const found = $('table')
     .toArray()

@@ -96,9 +96,18 @@ describe('names of the saved roster', () => {
   it('reach the tier lists of the same game', async () => {
     const fetch = vi.fn(async () => tierList(names(3)))
     await runProvider(tier(tierList([]), { fetch }), dir, now)
-    expect(fetch).toHaveBeenLastCalledWith(undefined)
+    expect(fetch).toHaveBeenLastCalledWith(undefined, false)
     await save('sp.characters', [{ ...character('Red Rose'), aliases: ['Rosa'] }])
     await runProvider(tier(tierList([]), { fetch }), dir, now)
-    expect(fetch).toHaveBeenLastCalledWith(new Map([['redrose', 'Red Rose'], ['rosa', 'Red Rose']]))
+    expect(fetch).toHaveBeenLastCalledWith(new Map([['redrose', 'Red Rose'], ['rosa', 'Red Rose']]), false)
+  })
+  it.each([
+    ['fresh', '2026-12-14T10:00:00.000Z', false],
+    ['over 7 days old', '2026-12-08T09:59:59.000Z', true]
+  ])('come with leniency only when the saved list is too old: %s', async (_, fetchedAt, lenient) => {
+    await save('sp.tier.new', tierList(names(3)), fetchedAt)
+    const fetch = vi.fn(async () => tierList(names(3)))
+    await runProvider(tier(tierList([]), { fetch }), dir, now)
+    expect(fetch).toHaveBeenLastCalledWith(undefined, lenient)
   })
 })

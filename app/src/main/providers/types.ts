@@ -9,6 +9,9 @@ export interface Provider<T> {
   label: string
   sourceUrl: string
   schema: z.ZodType<T>
-  /** `known`: names of the saved roster of the game, for tier lists; missing until there is one */
-  fetch(known?: KnownNames): Promise<T>
+  /**
+   * For tier lists. `known`: names of the saved roster of the game, missing until there is one. `lenient`: the saved
+   * list is outdated, so a row that may be a note is skipped even if it names a known character that no tier has.
+   */
+  fetch(known?: KnownNames, lenient?: boolean): Promise<T>
 }

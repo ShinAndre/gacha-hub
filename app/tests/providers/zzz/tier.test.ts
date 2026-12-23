@@ -3,6 +3,8 @@ import { providersFor } from '../../../src/main/providers/registry'
 import { parseZzzCharacters } from '../../../src/main/providers/zzz/characters'
 import { parseZzzGame8Tier } from '../../../src/main/providers/zzz/tier-game8'
 import { parseZzzPocketTacticsTier } from '../../../src/main/providers/zzz/tier-pockettactics'
+import { knownNames } from '../../../src/main/providers/known-names'
+import { GAME_DATA } from '../../../src/shared/game-data'
 import { TierListSchema } from '../../../src/shared/schemas'
 import { KNOWN_SOURCES } from '../../../src/shared/sources'
 import { disagreements, resolveTier, tierOrdinal, unratedCharacters } from '../../../src/shared/tiers'
@@ -64,6 +66,13 @@ describe('Pocket Tactics', () => {
     const page = (rows: string): string => `<table><tr><td>Rank</td><td>Character</td></tr>${rows}</table>`
     expect(() => parseZzzPocketTacticsTier(page(row))).toThrow(/46 entries/)
     expect(parseZzzPocketTacticsTier(page(`${row}<tr><td>A</td><td>One more, -</td></tr>`)).modes[0].entries).toHaveLength(47)
+  })
+})
+
+describe('a badge in a Game8 link', () => {
+  it('before the picture of a known character is not its name', () => {
+    const page = fixture('game8-tier.html').replace('alt="Remielle"', 'alt="NEW"><img alt="Remielle"')
+    expect(parseZzzGame8Tier(page, knownNames(chars, GAME_DATA.zzz.aliases))).toEqual(game8)
   })
 })
 

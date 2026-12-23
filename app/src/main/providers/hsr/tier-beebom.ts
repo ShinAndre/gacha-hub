@@ -16,7 +16,7 @@ const MIN_ENTRIES = 68
  * See readTextRows for notes and names listed twice.
  * Throws when the layout is unrecognised, a tier cannot be read or there are < 68 entries, so the old cache is kept.
  */
-export function parseBeebomTier(html: string, known?: KnownNames): TierList {
+export function parseBeebomTier(html: string, known?: KnownNames, lenient = false): TierList {
   requireWholeTables('Beebom', html)
   const $ = cheerio.load(html)
   const clean = (t: string): string => t.replace(/\s+/g, ' ').trim()
@@ -32,7 +32,7 @@ export function parseBeebomTier(html: string, known?: KnownNames): TierList {
     .filter((t) => $(t).find('tr').first().text().replace(/\s+/g, '') === 'TierCharacters')
     .map(rowsOf)
     .find((r) => r.some(([, names]) => names))
-  const overall = { mode: 'Overall', ...readTextRows('Beebom', rows ?? [], known) }
+  const overall = { mode: 'Overall', ...readTextRows('Beebom', rows ?? [], known, lenient) }
 
   requireEntries('Beebom', distinctNames(overall.entries), MIN_ENTRIES)
   const out: TierList = { source: 'Beebom', sourceUrl: SOURCE_URL, modes: orderTiers('hsr', 'Beebom', [overall]) }
@@ -50,5 +50,5 @@ export const hsrTierBeebom: Provider<TierList> = {
   label: 'Beebom',
   sourceUrl: SOURCE_URL,
   schema: TierListSchema,
-  fetch: async (known) => parseBeebomTier(await fetchText(SOURCE_URL), known)
+  fetch: async (known, lenient) => parseBeebomTier(await fetchText(SOURCE_URL), known, lenient)
 }

@@ -3,6 +3,8 @@ import { parseEfCharacters } from '../../../src/main/providers/ef/characters'
 import { parseEfGame8Tier } from '../../../src/main/providers/ef/tier-game8'
 import { nameFromFile, parseEfPocketgamerTier } from '../../../src/main/providers/ef/tier-pocketgamer'
 import { providersFor } from '../../../src/main/providers/registry'
+import { knownNames } from '../../../src/main/providers/known-names'
+import { GAME_DATA } from '../../../src/shared/game-data'
 import { TierListSchema } from '../../../src/shared/schemas'
 import { KNOWN_SOURCES } from '../../../src/shared/sources'
 import { disagreements, resolveTier, tierOrdinal } from '../../../src/shared/tiers'
@@ -109,6 +111,13 @@ describe('PocketGamer', () => {
     const rows = pgPage.split(/(?=<tr)/)
     expect(() => parseEfPocketgamerTier(`${rows.slice(0, 3).join('')}</table>`)).toThrow(/14 entries/)
     expect(() => parseEfPocketgamerTier('<table><tr><td>Codes</td></tr></table>')).toThrow(/PocketGamer/)
+  })
+})
+
+describe('a badge in a Game8 link', () => {
+  it('before the picture of a known character is not its name', () => {
+    const page = fixture('game8-tier.html').replace('alt="Arknights Endfield - Arcane"', 'alt="NEW"><img alt="Arknights Endfield - Arcane"')
+    expect(parseEfGame8Tier(page, knownNames(chars, GAME_DATA.ef.aliases))).toEqual(game8)
   })
 })
 

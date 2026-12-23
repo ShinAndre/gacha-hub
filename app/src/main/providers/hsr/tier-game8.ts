@@ -5,16 +5,17 @@ import type { TierList } from '../../../shared/types'
 import { readGame8Tables } from '../game8-tier'
 import type { Provider } from '../types'
 import { readPageDate, requireEntries } from '../page-date'
+import type { KnownNames } from '../known-names'
 import { distinctNames, orderTiers } from '../tier-label'
 
 const SOURCE_URL = 'https://game8.co/games/Honkai-Star-Rail/archives/409604'
 const MIN_ENTRIES = 70
 
 /** Game8 HSR tier list page -> TierList. Throws with fewer than 70 characters, so the old cache is kept. */
-export function parseGame8Tier(html: string): TierList {
+export function parseGame8Tier(html: string, known?: KnownNames): TierList {
   const modes = orderTiers('hsr', 'Game8', readGame8Tables(html, [
     { header: /^Tier Characters$/, mode: 'Overall', nameFromAlt: (alt) => alt.replace(/^Star Rail\s*-\s*/i, '') }
-  ]))
+  ], known))
   requireEntries('Game8', distinctNames(modes[0].entries), MIN_ENTRIES)
   const $ = cheerio.load(html)
   const out: TierList = { source: 'Game8', sourceUrl: SOURCE_URL, modes }
@@ -32,5 +33,5 @@ export const hsrTierGame8: Provider<TierList> = {
   label: 'Game8',
   sourceUrl: SOURCE_URL,
   schema: TierListSchema,
-  fetch: async () => parseGame8Tier(await fetchText(SOURCE_URL))
+  fetch: async (known) => parseGame8Tier(await fetchText(SOURCE_URL), known)
 }

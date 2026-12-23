@@ -32,15 +32,20 @@ function lostCharacters(saved: unknown, fresh: unknown): number {
   return 0
 }
 
+/** Whether a saved copy is too old (or has an impossible date) to be preferred to a new one that looks incomplete. */
+export function isOutdated(saved: Cached<unknown>, now: Date): boolean {
+  const age = now.getTime() - Date.parse(saved.fetchedAt)
+  return !(age >= 0 && age <= TRUSTED_FOR)
+}
+
 /**
  * Compares a new roster or tier list with the saved one, whatever its source, and throws when characters disappeared:
- * a page read only in part looks like that. A saved copy over 7 days old (or with an impossible date) only logs it.
+ * a page read only in part looks like that. With an outdated saved copy it is only logged.
  */
 export function requireNoLoss<T>(id: string, saved: Cached<T>, fresh: T, now: Date): void {
   const lost = lostCharacters(saved.data, fresh)
   if (lost === 0) return
-  const age = now.getTime() - Date.parse(saved.fetchedAt)
-  if (age >= 0 && age <= TRUSTED_FOR)
+  if (!isOutdated(saved, now))
     throw new Error(`The new list lost ${lost} characters; showing the previous one`)
   console.warn(`${id}: the new list lost ${lost} characters, accepted because the saved one is from ${saved.fetchedAt}`)
 }

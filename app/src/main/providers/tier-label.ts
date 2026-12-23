@@ -65,11 +65,14 @@ const itemsOf = (text: string): string[] =>
  * keeps its first tier. What is anywhere else (a row whose label is no tier, a row of one cell, a third column) is
  * skipped and logged, but throws when it names a character that no tier has: that character would be lost.
  * Without the roster nothing tells a name from other text, so two or more items separated by commas throw.
+ * `lenient` only logs a row that names an unrated known character, so that a lasting note cannot block a source for
+ * ever; without the roster it changes nothing.
  */
 export function readTextRows(
   source: string,
   rows: string[][],
-  known?: KnownNames
+  known?: KnownNames,
+  lenient = false
 ): Pick<TierList['modes'][number], 'tiers' | 'entries'> {
   const tiers: string[] = []
   const entries: TierEntry[] = []
@@ -100,8 +103,8 @@ export function readTextRows(
     const lost = cells.some((text) =>
       known ? [...charactersIn(text, known)].some((id) => !rated.has(id)) : itemsOf(text).length > 1
     )
-    if (lost) throw new Error(`${source}: unreadable tier label or column at ${what} (layout changed?)`)
-    console.warn(`${source}: ${what} in the tier list skipped as a note`)
+    if (lost && !(known && lenient)) throw new Error(`${source}: unreadable tier label or column at ${what} (layout changed?)`)
+    console.warn(`${source}: ${what} in the tier list skipped${lost ? ', characters may be missing' : ' as a note'}`)
   }
   return { tiers, entries }
 }

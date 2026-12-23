@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { hsrTierGame8, parseGame8Tier } from '../../../src/main/providers/hsr/tier-game8'
+import { knownNames } from '../../../src/main/providers/known-names'
 import { parseCharacters } from '../../../src/main/providers/hsr/characters'
 import { providersFor } from '../../../src/main/providers/registry'
 import { HSR_ALIASES, matchCharacter } from '../../../src/shared/names'
@@ -56,6 +57,11 @@ describe('parseGame8Tier', () => {
     expect(two).toHaveLength(entries.length)
     expect(two.filter((e) => e.sourceName === 'Name missing at the source').map((e) => e.tier)).toEqual(['SS', 'SS'])
     expect(() => parseGame8Tier(blank(3))).toThrow(/Game8.*3/)
+  })
+  it('a badge before the picture of a known character is not its name', () => {
+    const page = html.replace('alt="Star Rail - Kafka"', 'alt="NEW"><img alt="Star Rail - Kafka"')
+    expect(page).not.toBe(html)
+    expect(parseGame8Tier(page, knownNames(chars, HSR_ALIASES))).toEqual(tl)
   })
   it('throws on empty html', () => {
     expect(() => parseGame8Tier('<html></html>')).toThrow()

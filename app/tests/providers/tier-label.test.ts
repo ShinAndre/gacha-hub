@@ -94,6 +94,17 @@ describe('readTextRows', () => {
     expect(() => unknown(['Note', 'Updated Weekly'])).not.toThrow()
   })
 
+  it.each(harmful.map((r) => [r.join(' | '), r]))('when lenient, skips and logs "%s"', (_, row) => {
+    expect(readTextRows('X', [...good, row as string[]], known, true).entries).toHaveLength(4)
+    expect(warn).toHaveBeenCalledOnce()
+  })
+  it('stays strict without the roster when lenient', () => {
+    expect(() => readTextRows('X', [...good, ['Best', 'Seele, Blade']], undefined, true)).toThrow(/unreadable/)
+  })
+  it('stays strict about a tier with a blank cell when lenient', () => {
+    expect(() => readTextRows('X', [...good, ['B', '']], known, true)).toThrow(/blank/)
+  })
+
   it.each([['B', ''], ['B'], ['B', '', 'Seele']])('throws when a tier has a blank cell', (...row) => {
     expect(() => read(row)).toThrow(/X.*"B".*blank/)
   })
