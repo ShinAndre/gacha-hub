@@ -87,8 +87,6 @@ function labelDate(page: string): string | undefined {
   return parseSourceDate(label.exec(head)?.[1])
 }
 
-export const MIN_ENTRIES = 20
-
 /** Throws when a tier list has too few entries, so that the old cache is kept. */
 export function requireEntries(source: string, count: number, min: number): void {
   if (count < min)

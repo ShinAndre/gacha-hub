@@ -1,5 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { MISSING_NAME, readTextRows, requireNames } from '../../src/main/providers/tier-label'
+import { knownNames } from '../../src/main/providers/known-names'
+import {
+  distinctNames,
+  MISSING_NAME,
+  orderTiers,
+  readTextRows,
+  requireNames,
+  requireWholeTables
+} from '../../src/main/providers/tier-label'
+import { GAME_DATA } from '../../src/shared/game-data'
 import { resolveTier } from '../../src/shared/tiers'
 import type { TierList } from '../../src/shared/types'
 
@@ -26,31 +35,87 @@ describe('requireNames', () => {
 })
 
 describe('readTextRows', () => {
-  const good: [string, string][] = [['S', 'Kafka, Dr. Ratio, March 7th'], ['A', 'Topaz & Numby, Kafka']]
-  const read = (label: string, text: string): ReturnType<typeof readTextRows> => readTextRows('X', [...good, [label, text]])
+  const roster = ['Kafka', 'Dr. Ratio', 'March 7th', 'Topaz & Numby', 'Seele', 'Blade', 'Ember', 'Dan Heng • Imbibitor Lunae']
+  const known = knownNames(
+    roster.map((name) => ({ id: name, game: 'hsr', name, rarity: 5, icon: '', art: '' })),
+    GAME_DATA.hsr.aliases
+  )
+  const good = [['S', 'Kafka, Dr. Ratio, March 7th'], ['A', 'Topaz & Numby, Kafka']]
+  const read = (row: string[], names: typeof known | undefined = known): ReturnType<typeof readTextRows> =>
+    readTextRows('X', [...good, row], names)
 
-  it('splits the names and keeps the first tier of a name listed again', () => {
-    const { tiers, entries } = readTextRows('X', [...good, ['B', '-'], ['', '']])
+  it('splits the names and keeps the first tier of a name listed again; "-" is an empty tier', () => {
+    const { tiers, entries } = readTextRows('X', [...good, ['B', '-'], ['', ''], []], known)
     expect(tiers).toEqual(['S', 'A'])
     expect(entries.map((e) => [e.sourceName, e.tier])).toEqual([
       ['Kafka', 'S'], ['Dr. Ratio', 'S'], ['March 7th', 'S'], ['Topaz & Numby', 'A']
     ])
   })
-  it.each([
-    ['Note', 'Ratings change, often'],
-    ['', 'We update this list after every patch.'],
-    ['Note', 'Kafka, Dr. Ratio, March 7th and others moved up, see below.'],
-    ['Changes', 'Kafka, March 7th']
-  ])('skips and logs the note "%s | %s"', (label, text) => {
-    expect(read(label, text).entries).toHaveLength(4)
+
+  const harmless = [
+    ['Note', 'Updated Weekly'],
+    ['Last Updated', 'December 12, 2026'],
+    ['Version', '4.1'],
+    ['Author', 'John Smith'],
+    ['', 'Advertisement'],
+    ['TBD', 'TBD'],
+    ['Unranked', 'N/A'],
+    ['Total', '91'],
+    ['Legend', 'S = Best, A = Good'],
+    ['Tier', 'Characters'],
+    ['Ratings change, often'],
+    ['Changes', 'Kafka, March 7th and others moved up'],
+    ['A', 'Kafka', 'updated']
+  ]
+  it.each(harmless.map((r) => [r.join(' | '), r]))('skips and logs "%s"', (_, row) => {
+    expect(read(row as string[]).entries).toHaveLength(4)
     expect(warn).toHaveBeenCalledOnce()
   })
-  it.each([
-    ['Best', 'Seele, Dan Heng Imbibitor Lunae, The Herta'],
-    ['', 'Seele, Blade'],
-    ['SS Tier', 'Seele'],
-    ['Best', 'Seele, Kafka, Blade, and more']
-  ])('throws for the tier "%s | %s", whose characters would be lost', (label, text) => {
-    expect(() => read(label, text)).toThrow(/X.*tier label/)
+
+  const harmful = [
+    ['Best', 'seele, blade'],
+    ['Best', 'Seele, moved up'],
+    ['Best', 'Seele'],
+    ['', 'Kafka, Seele'],
+    ['Top', 'Kafka - best with team, Seele - best with team'],
+    ['Best', 'imbibitor lunae'],
+    ['Seele, Blade'],
+    ['A', 'Kafka', 'Seele'],
+    ['Best', 'x', 'Blade']
+  ]
+  it.each(harmful.map((r) => [r.join(' | '), r]))('throws for "%s", whose characters would be lost', (_, row) => {
+    expect(() => read(row as string[])).toThrow(/X.*unreadable/)
+  })
+
+  it('without a roster only a row with two or more items counts as characters', () => {
+    const unknown = (row: string[]): unknown => readTextRows('X', [...good, row])
+    expect(() => unknown(['Best', 'Seele, Blade'])).toThrow(/X.*unreadable/)
+    expect(() => unknown(['Seele, Blade'])).toThrow(/X.*unreadable/)
+    expect(() => unknown(['Note', 'Updated Weekly'])).not.toThrow()
+  })
+
+  it.each([['B', ''], ['B'], ['B', '', 'Seele']])('throws when a tier has a blank cell', (...row) => {
+    expect(() => read(row)).toThrow(/X.*"B".*blank/)
+  })
+})
+
+describe('orderTiers', () => {
+  it('puts the tiers in the order of the scale, unknown ones last', () => {
+    const [mode] = orderTiers('hsr', 'Game8', [{ mode: 'M', tiers: ['A', '?', 'SS', 'S+', 'S'], entries: [] }])
+    expect(mode.tiers).toEqual(['SS', 'S+', 'S', 'A', '?'])
+  })
+})
+
+describe('requireWholeTables', () => {
+  it('throws when a table is not closed, whatever scripts and comments contain', () => {
+    const page = '<table><tr></tr></table><script>"<table>"</script><!-- <table> -->'
+    expect(() => requireWholeTables('X', page)).not.toThrow()
+    expect(() => requireWholeTables('X', `${page}<TABLE class="a"><tr>`)).toThrow(/X.*2.*1/)
+  })
+})
+
+describe('distinctNames', () => {
+  it('counts a character once, and one without a name not at all', () => {
+    expect(distinctNames(modes('Dr. Ratio', 'dr ratio', MISSING_NAME, 'Kafka')[0].entries)).toBe(2)
   })
 })

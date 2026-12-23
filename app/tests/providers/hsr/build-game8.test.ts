@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
-import { hsrBuildIndexGame8, parseGame8Build, parseGame8BuildIndex } from '../../../src/main/providers/hsr/build-game8'
+import { hsrBuildIndexGame8, parseGame8Build, parseGame8BuildIndex, requireBuildIndex } from '../../../src/main/providers/hsr/build-game8'
 import { parseCharacters } from '../../../src/main/providers/hsr/characters'
 import { providersFor } from '../../../src/main/providers/registry'
 import type { Provider } from '../../../src/main/providers/types'
@@ -91,6 +91,8 @@ describe('hsrBuildIndexGame8', () => {
     expect(hsrBuildIndexGame8.id).toBe('hsr.buildindex.game8')
     expect(providersFor('hsr').map((p) => p.id)).toContain('hsr.buildindex.game8')
     expect(hsrBuildIndexGame8.schema.safeParse(index).success).toBe(true)
+    expect(requireBuildIndex(index)).toBe(index)
+    expect(() => requireBuildIndex(Object.fromEntries(Object.entries(index).slice(0, 69)))).toThrow(/69 build pages/)
   })
 })
 

@@ -1,5 +1,6 @@
 import type { z } from 'zod'
 import type { GameId, SourceKind } from '../../shared/types'
+import type { KnownNames } from './known-names'
 
 export interface Provider<T> {
   id: string
@@ -8,5 +9,6 @@ export interface Provider<T> {
   label: string
   sourceUrl: string
   schema: z.ZodType<T>
-  fetch(): Promise<T>
+  /** `known`: names of the saved roster of the game, for tier lists; missing until there is one */
+  fetch(known?: KnownNames): Promise<T>
 }

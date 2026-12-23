@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { fetchText } from '../../http'
 import type { Build, BuildVariant } from '../../../shared/types'
 import type { Provider } from '../types'
-import { MIN_ENTRIES, readPageDate } from '../page-date'
+import { readPageDate } from '../page-date'
 import { BUILD_INDEX_URL } from '../../../shared/sources'
 
 export const GAME8_BUILDS_INDEX_URL = BUILD_INDEX_URL.hsr as string
@@ -190,6 +190,16 @@ export function parseGame8Build(html: string, characterId: string, url: string):
   return out
 }
 
+/** About 75% of the 93 pages of December 2026. */
+const MIN_PAGES = 70
+
+/** Throws when the index has lost many pages, so that the saved one is kept. */
+export function requireBuildIndex(index: Record<string, string>): Record<string, string> {
+  const n = Object.keys(index).length
+  if (n < MIN_PAGES) throw new Error(`Game8: ${n} build pages in the index, expected at least ${MIN_PAGES} (layout changed?)`)
+  return index
+}
+
 export const hsrBuildIndexGame8: Provider<Record<string, string>> = {
   id: 'hsr.buildindex.game8',
   game: 'hsr',
@@ -198,9 +208,6 @@ export const hsrBuildIndexGame8: Provider<Record<string, string>> = {
   sourceUrl: GAME8_BUILDS_INDEX_URL,
   schema: z.record(z.string(), z.string()),
   fetch: async () => {
-    const idx = parseGame8BuildIndex(await fetchText(GAME8_BUILDS_INDEX_URL))
-    const n = Object.keys(idx).length
-    if (n < MIN_ENTRIES) throw new Error(`Game8: ${n} build pages in the index, expected at least ${MIN_ENTRIES} (layout changed?)`)
-    return idx
+    return requireBuildIndex(parseGame8BuildIndex(await fetchText(GAME8_BUILDS_INDEX_URL)))
   }
 }

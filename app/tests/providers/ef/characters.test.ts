@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { characterImageUrls } from '../../../src/main/images'
 import { efCharacters, parseEfCharacters } from '../../../src/main/providers/ef/characters'
 import { json } from './ef'
@@ -52,7 +52,10 @@ describe('parseEfCharacters', () => {
   it('skips an operator without its own id and allows a few unknown values', () => {
     const noId = { ...avatars['4'], StrId: undefined }
     const odd = { ...avatars['6'], Element: 'Void', Profession: 'BARD', Rarity: 9 }
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const some = parseEfCharacters({ ...avatars, '4': noId, '6': odd }, locs)
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('Arclight'))
+    warn.mockRestore()
     expect(some.map((c) => c.name)).not.toContain('Arclight')
     expect(some.map((c) => c.id)).not.toContain('4')
     const ember = some.find((c) => c.name === 'Ember')!

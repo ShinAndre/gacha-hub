@@ -3,11 +3,25 @@ import { fetchText } from '../../http'
 import { TierListSchema } from '../../../shared/schemas'
 import type { TierList } from '../../../shared/types'
 import { readPageDate, requireEntries } from '../page-date'
-import { MISSING_NAME, requireNames, requireTier } from '../tier-label'
+import {
+  distinctNames,
+  isTier,
+  MISSING_NAME,
+  orderTiers,
+  requireEmptyTier,
+  requireNames,
+  requireTier,
+  requireWholeTables
+} from '../tier-label'
 import type { Provider } from '../types'
 
 const SOURCE_URL = 'https://www.pocketgamer.com/arknights-endfield/tier-list/'
-const MIN_ENTRIES = 28
+/** About 75% of the 36 different names of December 2026. */
+const MIN_ENTRIES = 27
+/** Columns the page always had; others may come and go. */
+const ROLES = ['DPS', 'Sub-DPS', 'Support', 'Tank']
+/** A picture used this often in one column stands for characters without a picture yet. */
+const PLACEHOLDER_USES = 3
 
 const clean = (s: string): string => s.replace(/\s+/g, ' ').trim()
 
@@ -25,22 +39,28 @@ export function nameFromFile(src: string): string {
 /**
  * PocketGamer Endfield tier list page -> TierList: the table "Tier | DPS | Sub-DPS | Support | Tank", one mode per
  * column. The characters are pictures, mostly without alt text, so the names come from the file names; one that is
- * no known character stays in the list under that name. Throws with fewer than 28 entries, or when a tier
- * or a column cannot be read, so the old cache is kept.
+ * no known character stays in the list under that name. Throws with fewer than 27 names, or when a tier
+ * or one of the four roles cannot be read, so the old cache is kept.
  */
 export function parseEfPocketgamerTier(html: string): TierList {
+  requireWholeTables('PocketGamer', html)
   const $ = cheerio.load(html)
   const table = $('table')
     .toArray()
     .find((t) => /^Tier .*\bDPS\b/.test($(t).find('tr').first().children().toArray().map((c) => clean($(c).text())).join(' ')))
   const [head, ...rows] = table ? $(table).find('tr').toArray() : []
-  const modes: TierList['modes'] = $(head)
+  const columns: TierList['modes'] = $(head)
     .children()
     .toArray()
     .slice(1)
     .map((c) => ({ mode: clean($(c).text()), tiers: [], entries: [] }))
   for (const row of rows) {
     const cells = $(row).children()
+    const label = clean(cells.first().text())
+    if ($(row).find('img').length === 0) {
+      if (isTier(label)) requireEmptyTier('PocketGamer', label, cells.slice(1).text())
+      continue
+    }
     for (const [i, cell] of cells.toArray().slice(1).entries()) {
       const names = $(cell)
         .find('img')
@@ -50,17 +70,25 @@ export function parseEfPocketgamerTier(html: string): TierList {
           return nameFromFile(address ?? '') || MISSING_NAME
         })
       if (names.length === 0) continue
-      const tier = requireTier('PocketGamer', clean(cells.first().text()))
-      const mode = modes[i]
+      const tier = requireTier('PocketGamer', label)
+      const mode = columns[i]
       if (!mode?.mode) throw new Error(`PocketGamer: column ${i + 2} has characters but no header (layout changed?)`)
       if (!mode.tiers.includes(tier)) mode.tiers.push(tier)
       mode.entries.push(...names.map((sourceName) => ({ characterId: null, sourceName, tier })))
     }
   }
-  requireEntries('PocketGamer', modes.reduce((n, m) => n + m.entries.length, 0), MIN_ENTRIES)
-  requireNames('PocketGamer', modes)
-  const empty = modes.find((m) => m.entries.length === 0)
-  if (empty) throw new Error(`PocketGamer: no characters in the column "${empty.mode}" (layout changed?)`)
+  for (const { entries } of columns) {
+    const uses = (name: string): number => entries.filter((e) => e.sourceName === name).length
+    const placeholders = new Set(entries.map((e) => e.sourceName).filter((name) => uses(name) >= PLACEHOLDER_USES))
+    for (const e of entries) if (placeholders.has(e.sourceName)) e.sourceName = MISSING_NAME
+  }
+  requireNames('PocketGamer', columns)
+  const modes = orderTiers('ef', 'PocketGamer', columns.filter((m) => m.entries.length > 0))
+  requireEntries('PocketGamer', distinctNames(modes.flatMap((m) => m.entries)), MIN_ENTRIES)
+  const missing = ROLES.find((role) => !modes.some((m) => m.mode === role))
+  if (missing) throw new Error(`PocketGamer: no characters in the column "${missing}" (layout changed?)`)
+  for (const { mode, entries } of columns)
+    if (entries.length === 0) console.warn(`PocketGamer: column "${mode}" of the tier list skipped, it has no characters`)
   const sourceUpdated = readPageDate(html)
   const version = /Updated on[^.]{0,60}?Version:\s*(\d+(?:\.\d+)+)/i.exec(clean($('body').text()))?.[1]
   return {

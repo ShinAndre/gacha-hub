@@ -1,6 +1,6 @@
 import * as cheerio from 'cheerio'
 import type { TierEntry, TierList } from '../../shared/types'
-import { MISSING_NAME, requireNames, requireTier } from './tier-label'
+import { isTier, MISSING_NAME, requireEmptyTier, requireNames, requireTier, requireWholeTables } from './tier-label'
 
 export interface Game8Table {
   /** matches the text of the first row, e.g. "Tier Agents" */
@@ -16,12 +16,23 @@ const tierLabel = (s: string): string => s.replace(/\s*(Tier|Rank)$/i, '').repla
 
 /**
  * Tier tables of a Game8 page, one mode per table: a row per tier, its label in the `th` (a picture whose alt says
- * the tier, or text), the characters as linked pictures. The first table with that header and with characters counts.
- * Throws when a mode has none, when a row with characters has no readable tier, or when requireNames does.
+ * the tier, or text), the characters as pictures, one per link or without a link. The first table with that header and with characters counts.
+ * Throws when a mode has none, when a row with characters has no readable tier or a tier has a blank cell, and when
+ * requireWholeTables or requireNames does.
  * No sourceIcon: the pictures are on img.game8.co (see isBlockedImage).
  */
 export function readGame8Tables(html: string, tables: Game8Table[]): TierList['modes'] {
+  requireWholeTables('Game8', html)
   const $ = cheerio.load(html)
+  /** The name of a link is that of its first picture with a text: others can be badges ("NEW"). */
+  const namesIn = (row: (typeof found)[number]['rows'][number], nameFromAlt: Game8Table['nameFromAlt']): string[] => {
+    const pictures = new Map<unknown, string>()
+    for (const img of $(row).find('td img').toArray()) {
+      const link = $(img).closest('a')[0] ?? img
+      pictures.set(link, pictures.get(link) || clean(nameFromAlt(clean($(img).attr('alt')))))
+    }
+    return [...pictures.values()].map((name) => name || MISSING_NAME)
+  }
   const found = $('table')
     .toArray()
     .map((table) => {
@@ -35,14 +46,15 @@ export function readGame8Tables(html: string, tables: Game8Table[]): TierList['m
     const entries: TierEntry[] = []
     for (const row of rows.slice(1)) {
       const th = $(row).children('th').first()
-      const names = $(row)
-        .find('td a img')
-        .toArray()
-        .map((img) => clean(nameFromAlt(clean($(img).attr('alt')))) || MISSING_NAME)
-      if (names.length === 0) continue
       // Next to a picture the text can be something else: Endfield has "SS Tier" as picture and "Tier 1" as text.
       const picture = th.find('img')
-      const tier = requireTier('Game8', tierLabel(clean(picture.length > 0 ? picture.attr('alt') : th.text())))
+      const label = tierLabel(clean(picture.length > 0 ? picture.attr('alt') : th.text()))
+      const names = namesIn(row, nameFromAlt)
+      if (names.length === 0) {
+        if (isTier(label)) requireEmptyTier('Game8', label, $(row).children('td').text())
+        continue
+      }
+      const tier = requireTier('Game8', label)
       if (!tiers.includes(tier)) tiers.push(tier)
       entries.push(...names.map((sourceName) => ({ characterId: null, sourceName, tier })))
     }

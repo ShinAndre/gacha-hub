@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { hsrTierBeebom, parseBeebomTier } from '../../../src/main/providers/hsr/tier-beebom'
+import { knownNames } from '../../../src/main/providers/known-names'
 import { parseCharacters } from '../../../src/main/providers/hsr/characters'
 import { providersFor } from '../../../src/main/providers/registry'
 import { HSR_ALIASES, matchCharacter } from '../../../src/shared/names'
@@ -37,19 +38,28 @@ describe('parseBeebomTier', () => {
     expect(tl.sourceUpdated).toBe('2026-12-07T04:55:20.000Z')
     expect(tl.version).toBe('4.7')
   })
+  it('reads tiers in th cells, and refuses names in a row of one cell or in a third column', () => {
+    const list = Array.from({ length: 68 }, (_, i) => `Name ${i}`).join(', ')
+    const page = (row: string): string => `<table><tr><th>Tier</th><th>Characters</th></tr>
+      <tr><th rowspan="2">S</th><td>${list}</td></tr>${row}</table>`
+    const known = knownNames(chars, HSR_ALIASES)
+    expect(parseBeebomTier(page(''), known).modes[0].entries).toHaveLength(68)
+    expect(() => parseBeebomTier(page('<tr><td>Kafka</td></tr>'), known)).toThrow(/Beebom/)
+    expect(() => parseBeebomTier(page('<tr><td>A</td><td>-</td><td>Kafka</td></tr>'), known)).toThrow(/Beebom/)
+  })
   it.each(['', 'Best'])('throws when the label over names is "%s"', (label) => {
     const page = (tier: string): string => `<table><tr><th>Tier</th><th>Characters</th></tr>
       <tr><td>S</td><td>${Array.from({ length: 68 }, (_, i) => `Name ${i}`).join(', ')}</td></tr>
       <tr><td>${tier}</td><td>One, Two</td></tr></table>`
     expect(parseBeebomTier(page('A')).modes[0].entries).toHaveLength(70)
-    expect(() => parseBeebomTier(page(label))).toThrow(/Beebom.*tier label/)
+    expect(() => parseBeebomTier(page(label))).toThrow(/Beebom.*unreadable/)
   })
-  it('skips rows without names and names listed twice', () => {
+  it('skips notes, rows without names and names listed twice', () => {
     const names = Array.from({ length: 68 }, (_, i) => `Name ${i}`)
     const row = (tier: string, list: string): string => `<tr><td>${tier}</td><td>${list}</td></tr>`
     const page = `<table><tr><th>Tier</th><th>Characters</th></tr>${row('S', names.join(', '))}
-      <tr><td colspan="2">Ratings change, often</td></tr>${row('Note', 'Ratings change, often')}${row('', '')}${row('B', ' , ')}${row('A+', 'New One, name  3, New One')}</table>`
-    const [mode] = parseBeebomTier(page).modes
+      <tr><td colspan="2">Ratings change, often</td></tr>${row('Note', 'Ratings change')}${row('', '')}${row('B', ' - ')}${row('A+', 'New One, name  3, New One')}</table>`
+    const [mode] = parseBeebomTier(page, knownNames(chars, HSR_ALIASES)).modes
     expect(mode.tiers).toEqual(['S', 'A+'])
     expect(mode.entries.map((e) => e.sourceName)).toEqual([...names, 'New One'])
   })

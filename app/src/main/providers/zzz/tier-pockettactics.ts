@@ -3,7 +3,8 @@ import { fetchText } from '../../http'
 import { TierListSchema } from '../../../shared/schemas'
 import type { TierList } from '../../../shared/types'
 import { readPageDate, requireEntries } from '../page-date'
-import { readTextRows } from '../tier-label'
+import type { KnownNames } from '../known-names'
+import { distinctNames, orderTiers, readTextRows, requireWholeTables } from '../tier-label'
 import type { Provider } from '../types'
 
 const SOURCE_URL = 'https://www.pockettactics.com/zenless-zone-zero/tier-list'
@@ -16,7 +17,8 @@ const clean = (s: string): string => s.replace(/\s+/g, ' ').trim()
  * The page does not say which game version it is about. Throws with fewer than 47 names or when a tier
  * cannot be read (see readTextRows), so the old cache is kept.
  */
-export function parseZzzPocketTacticsTier(html: string): TierList {
+export function parseZzzPocketTacticsTier(html: string, known?: KnownNames): TierList {
+  requireWholeTables('Pocket Tactics', html)
   const $ = cheerio.load(html)
   const cellsOf = (row: Parameters<typeof $>[0]): string[] =>
     $(row)
@@ -27,13 +29,13 @@ export function parseZzzPocketTacticsTier(html: string): TierList {
     .toArray()
     .find((t) => /^Rank\|Characters?$/.test(cellsOf($(t).find('tr').first()).join('|')))
   const rows = table ? $(table).find('tr').toArray().slice(1).map(cellsOf) : []
-  const { tiers, entries } = readTextRows('Pocket Tactics', rows.map(([label = '', names = '']) => [label, names]))
-  requireEntries('Pocket Tactics', entries.length, MIN_ENTRIES)
+  const overall = { mode: 'Overall', ...readTextRows('Pocket Tactics', rows, known) }
+  requireEntries('Pocket Tactics', distinctNames(overall.entries), MIN_ENTRIES)
   const sourceUpdated = readPageDate(html)
   return {
     source: 'Pocket Tactics',
     sourceUrl: SOURCE_URL,
-    modes: [{ mode: 'Overall', tiers, entries }],
+    modes: orderTiers('zzz', 'Pocket Tactics', [overall]),
     ...(sourceUpdated ? { sourceUpdated } : {})
   }
 }
@@ -45,5 +47,5 @@ export const zzzTierPocketTactics: Provider<TierList> = {
   label: 'Pocket Tactics',
   sourceUrl: SOURCE_URL,
   schema: TierListSchema,
-  fetch: async () => parseZzzPocketTacticsTier(await fetchText(SOURCE_URL))
+  fetch: async (known) => parseZzzPocketTacticsTier(await fetchText(SOURCE_URL), known)
 }

@@ -40,7 +40,10 @@ export function parseEfCharacters(avatars: unknown, locs: unknown): Character[] 
     toCharacter: (_key, name, raw) => {
       // never the key of the object instead: the characters owned are saved by id
       const id = str(raw.StrId)
-      if (!id) return null
+      if (!id) {
+        console.warn(`Enka: ${name} has no StrId, left out of the roster`)
+        return null
+      }
       const element = lookup(ELEMENTS, raw.Element)
       const path = lookup(CLASSES, raw.Profession)
       const banner = imageUrl(lookup(BANNER_NAMES, name) ?? name, 'Banner')

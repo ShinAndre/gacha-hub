@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { parseEfCharacters } from '../../../src/main/providers/ef/characters'
 import { parseEfGame8Tier } from '../../../src/main/providers/ef/tier-game8'
 import { nameFromFile, parseEfPocketgamerTier } from '../../../src/main/providers/ef/tier-pocketgamer'
@@ -87,14 +87,27 @@ describe('PocketGamer', () => {
     expect(dps.entries.filter((e) => e.sourceName === 'Name missing at the source').map((e) => e.tier)).toEqual(['S+', 'S+'])
     expect(() => parseEfPocketgamerTier(blank(3))).toThrow(/PocketGamer.*3/)
   })
-  it('throws when a column has no characters', () => {
+  it('skips and logs a column without characters, unless it is one of the four roles', () => {
     const page = pgPage.replace('<strong>Tank</strong></td>', '<strong>Tank</strong></td><td>Healer</td>')
     expect(page).not.toBe(pgPage)
-    expect(() => parseEfPocketgamerTier(page)).toThrow(/PocketGamer.*Healer/)
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    expect(parseEfPocketgamerTier(page)).toEqual(pg)
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('Healer'))
+    warn.mockRestore()
+    expect(() => parseEfPocketgamerTier(pgPage.replace('<strong>Tank</strong>', '<strong>Healer</strong>'))).toThrow(/PocketGamer.*Tank/)
+    const rows = pgPage.split(/(?=<tr)/).map((r, i) => (i < 2 ? r : r.replace(/<td>(?:(?!<td)[\s\S])*<\/td>(?=\s*<\/tr>)/, '<td></td>')))
+    expect(() => parseEfPocketgamerTier(rows.join(''))).toThrow(/PocketGamer.*Tank/)
   })
-  it('throws below 28 entries or without the table', () => {
+  it('a file used three times in a column is a placeholder, not a character', () => {
+    const page = pgPage.replace(/pg-arknights-endfield-ch-(flow|si)\.jpg|rossi-[\w-]+\.jpg/g, 'coming-soon.jpg')
+    expect(() => parseEfPocketgamerTier(page)).toThrow(/PocketGamer: 3 characters without a name/)
+  })
+  it('throws for a tier without any character', () => {
+    expect(() => parseEfPocketgamerTier(pgPage.replace('</table>', '<tr><td>D</td><td></td></tr></table>'))).toThrow(/PocketGamer.*"D".*blank/)
+  })
+  it('throws below 27 names or without the table', () => {
     const rows = pgPage.split(/(?=<tr)/)
-    expect(() => parseEfPocketgamerTier(`${rows.slice(0, 3).join('')}</table>`)).toThrow(/15 entries/)
+    expect(() => parseEfPocketgamerTier(`${rows.slice(0, 3).join('')}</table>`)).toThrow(/14 entries/)
     expect(() => parseEfPocketgamerTier('<table><tr><td>Codes</td></tr></table>')).toThrow(/PocketGamer/)
   })
 })

@@ -56,8 +56,8 @@ describe('Pocket Tactics', () => {
   it('throws when a row with names has no readable tier', () => {
     const page = fixture('pockettactics-tier.html')
     expect(page).toMatch(/>SS</)
-    expect(() => parseZzzPocketTacticsTier(page.replace('>SS<', '><'))).toThrow(/Pocket Tactics.*tier label/)
-    expect(() => parseZzzPocketTacticsTier(page.replace('>SS<', '>Best<'))).toThrow(/Pocket Tactics.*tier label/)
+    expect(() => parseZzzPocketTacticsTier(page.replace('>SS<', '><'))).toThrow(/Pocket Tactics.*unreadable/)
+    expect(() => parseZzzPocketTacticsTier(page.replace('>SS<', '>Best<'))).toThrow(/Pocket Tactics.*unreadable/)
   })
   it('throws below 47 characters', () => {
     const row = `<tr><td>S</td><td>${Array.from({ length: 46 }, (_, i) => `Name ${i}`).join(', ')}</td></tr>`

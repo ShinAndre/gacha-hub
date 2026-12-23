@@ -4,6 +4,7 @@ import { TierListSchema } from '../../../shared/schemas'
 import type { TierList } from '../../../shared/types'
 import { readGame8Tables } from '../game8-tier'
 import { readPageDate, requireEntries } from '../page-date'
+import { distinctNames, orderTiers } from '../tier-label'
 import type { Provider } from '../types'
 
 const SOURCE_URL = 'https://game8.co/games/Arknights-Endfield/archives/530563'
@@ -11,14 +12,14 @@ const MIN_ENTRIES = 27
 
 /** Game8 Endfield tier list page -> TierList. Throws with fewer than 27 operators, so the old cache is kept. */
 export function parseEfGame8Tier(html: string): TierList {
-  const modes = readGame8Tables(html, [
+  const modes = orderTiers('ef', 'Game8', readGame8Tables(html, [
     {
       header: /^Tier Characters$/,
       mode: 'Overall',
       nameFromAlt: (alt) => alt.replace(/^Arknights:? Endfield\s*-\s*/i, '')
     }
-  ])
-  requireEntries('Game8', modes[0].entries.length, MIN_ENTRIES)
+  ]))
+  requireEntries('Game8', distinctNames(modes[0].entries), MIN_ENTRIES)
   const sourceUpdated = readPageDate(html)
   const version = /Tier List for (\d+\.\d+)/i.exec(cheerio.load(html)('h2').text())?.[1]
   return {

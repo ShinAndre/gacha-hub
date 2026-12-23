@@ -39,7 +39,7 @@ describe('readGame8Tables', () => {
   })
 
   it('throws when a mode asked for is missing or empty', () => {
-    const page = table('All', row('S Tier', ['B'])) + table('Empty', row('S Tier', []))
+    const page = table('All', row('S Tier', ['B'])) + table('Empty', '<tr><th>S Tier</th><td>-</td></tr>')
     const all = spec(/^Tier All$/, 'Overall')
     expect(() => readGame8Tables(page, [all, spec(/^Tier Gone$/, 'Gone')])).toThrow(/Game8.*Gone/)
     expect(() => readGame8Tables(page, [all, spec(/^Tier Empty$/, 'Empty')])).toThrow(/Game8.*Empty/)
@@ -60,6 +60,27 @@ describe('readGame8Tables', () => {
       Array(2).fill({ characterId: null, sourceName: 'Name missing at the source', tier: 'A' })
     )
     expect(() => readGame8Tables(page(3), specs)).toThrow(/Game8.*3/)
+  })
+
+  it('counts each link once by its first picture with a text, and pictures without a link', () => {
+    const link = (...alts: string[]): string => `<a href="/x">${alts.map((a) => `<img alt="${a}">`).join('')}</a>`
+    const cell = `${link('Game - A', 'NEW')}${link('', 'B')}<img alt="C"><span><img alt="D"></span>${link('', '')}`
+    const page = table('All', `<tr><th>S Tier</th><td>${cell}</td></tr>`)
+    expect(readGame8Tables(page, [spec(/^Tier All$/, 'Overall')])[0].entries.map((e) => e.sourceName)).toEqual(
+      ['A', 'B', 'C', 'D', 'Name missing at the source'])
+  })
+
+  it('throws for a tier with a blank cell, "-" is an empty tier', () => {
+    const page = (cell: string): string => table('All', `${row('S Tier', ['A'])}<tr><th>A Tier</th><td>${cell}</td></tr>`)
+    const specs = [spec(/^Tier All$/, 'Overall')]
+    expect(readGame8Tables(page(' - '), specs)[0].tiers).toEqual(['S'])
+    expect(() => readGame8Tables(page(' '), specs)).toThrow(/Game8.*"A".*blank/)
+    expect(() => readGame8Tables(page('Seele, Blade'), specs)).toThrow(/Game8.*"A"/)
+  })
+
+  it('throws when the page ends inside a table', () => {
+    const page = table('All', row('S Tier', ['A']))
+    expect(() => readGame8Tables(`${page}<table><tr>`, [spec(/^Tier All$/, 'Overall')])).toThrow(/Game8.*table/)
   })
 
   it('skips rows without characters, and takes no picture address', () => {

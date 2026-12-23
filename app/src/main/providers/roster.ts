@@ -1,3 +1,4 @@
+import { normalizeName } from '../../shared/names'
 import type { Character } from '../../shared/types'
 
 /**
@@ -5,8 +6,9 @@ import type { Character } from '../../shared/types'
  * field), so that the old cache is kept. A few values the app does not know yet are fine.
  */
 export function requireRoster(source: string, characters: Character[], min: number): Character[] {
-  if (characters.length < min)
-    throw new Error(`${source}: ${characters.length} characters, expected at least ${min} (format changed?)`)
+  const names = new Set(characters.map((c) => normalizeName(c.name))).size
+  if (names < min)
+    throw new Error(`${source}: ${names} characters, expected at least ${min} (format changed?)`)
   for (const field of ['element', 'path', 'rarity'] as const) {
     const missing = characters.filter((c) => !c[field]).length
     if (missing * 2 > characters.length)
