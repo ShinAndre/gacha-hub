@@ -3,8 +3,8 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync,
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { toImgUrl as sharedImgUrl } from '../../src/shared/imgUrl'
-import { HttpError } from '../../src/main/http'
-import { forgetImageFailures, isImage, resolveImage, prefetchImages, toImgUrl } from '../../src/main/images'
+import { fetchBuffer, HttpError } from '../../src/main/http'
+import { forgetImageFailures, isImage, resolveImage, prefetchImages, showImage, toImgUrl } from '../../src/main/images'
 
 let dir: string
 beforeEach(() => {
@@ -18,6 +18,32 @@ afterEach(() => {
 const png = Buffer.from('\x89PNG\r\n\x1a\n...', 'latin1')
 
 describe('images', () => {
+  it('an address that is no URL is refused once, with nothing left unhandled', async () => {
+    const unhandled = vi.fn()
+    process.on('unhandledRejection', unhandled)
+    await expect((async () => showImage(dir, 'nope'))()).rejects.toThrow()
+    await new Promise((r) => setTimeout(r, 20))
+    process.off('unhandledRejection', unhandled)
+    expect(unhandled).not.toHaveBeenCalled()
+  })
+  it('a picture asked for on screen while the prefetch looks for it on disk goes first', async () => {
+    const asked: string[] = []
+    let release: () => void = () => {}
+    const gate = new Promise<void>((r) => (release = r))
+    vi.stubGlobal('fetch', async (url: string) => {
+      asked.push(new URL(url).pathname)
+      await gate
+      return new Response(new Uint8Array(png))
+    })
+    const at = (name: string): string => `https://hurry.test/${name}.png`
+    const all: Promise<unknown>[] = [fetchBuffer(at('busy')), resolveImage(dir, at('advance'), fetchBuffer), resolveImage(dir, at('seen'), fetchBuffer)]
+    all.push(showImage(dir, at('seen')))
+    await new Promise((r) => setTimeout(r, 100))
+    release()
+    await Promise.all(all)
+    vi.unstubAllGlobals()
+    expect(asked).toEqual(['/busy.png', '/seen.png', '/advance.png'])
+  })
   it('downloads once', async () => {
     const fetchBuf = vi.fn(async () => png)
     const url = 'https://example.com/a.png'

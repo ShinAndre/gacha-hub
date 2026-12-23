@@ -6,6 +6,8 @@ import type { Settings, SettingsPatch } from '../main/settings'
 const hub = {
   getSettings: (): Promise<Settings> => ipcRenderer.invoke('hub:getSettings'),
   getSettingsFile: (): Promise<string> => ipcRenderer.invoke('hub:getSettingsFile'),
+  /** getSettings gives defaults for now: another program holds the settings of the earlier version */
+  getWaitingForOldSettings: (): Promise<boolean> => ipcRenderer.invoke('hub:getWaitingForOldSettings'),
   setSettings: (patch: SettingsPatch): Promise<Settings> =>
     ipcRenderer.invoke('hub:setSettings', patch),
   setOwned: (game: GameId, characterId: string, owned: boolean): Promise<Settings> =>
@@ -30,6 +32,22 @@ const hub = {
     }
   },
   getSourcesNotLoaded: (): Promise<boolean> => ipcRenderer.invoke('hub:getSourcesNotLoaded'),
+  onRefreshing: (cb: (refreshing: boolean) => void): (() => void) => {
+    const listener = (_e: unknown, refreshing: boolean): void => cb(refreshing)
+    ipcRenderer.on('hub:refreshing', listener)
+    return () => {
+      ipcRenderer.removeListener('hub:refreshing', listener)
+    }
+  },
+  /** The cache has been cleared: what was shown until now is gone. */
+  onCleared: (cb: () => void): (() => void) => {
+    const listener = (): void => cb()
+    ipcRenderer.on('hub:cleared', listener)
+    return () => {
+      ipcRenderer.removeListener('hub:cleared', listener)
+    }
+  },
+  getRefreshing: (): Promise<boolean> => ipcRenderer.invoke('hub:getRefreshing'),
   onImages: (cb: (p: { done: number; total: number } | null) => void): (() => void) => {
     const listener = (_e: unknown, p: { done: number; total: number } | null): void => cb(p)
     ipcRenderer.on('hub:images', listener)
@@ -51,6 +69,8 @@ const hub = {
   ): Promise<{ state: SourceState; data: Showcase | null }> =>
     ipcRenderer.invoke('hub:linkAccount', game, uid),
   openExternal: (url: string): Promise<void> => ipcRenderer.invoke('hub:openExternal', url),
+  getCacheDir: (): Promise<string> => ipcRenderer.invoke('hub:getCacheDir'),
+  openCacheDir: (): Promise<void> => ipcRenderer.invoke('hub:openCacheDir'),
   clearCache: (): Promise<void> => ipcRenderer.invoke('hub:clearCache'),
   listTracks: (game: GameId): Promise<LocalTrack[]> => ipcRenderer.invoke('hub:listTracks', game),
   /** uploader and kind of a YouTube video */

@@ -56,6 +56,12 @@ async function mount(o: Opts = {}) {
     onImages: vi.fn(() => () => {}),
     getSourcesNotLoaded: vi.fn(async () => false),
     onSourcesNotLoaded: vi.fn<(cb: (notLoaded: boolean) => void) => () => void>(() => () => {}),
+    getRefreshing: vi.fn(async () => false),
+    onRefreshing: vi.fn<(cb: (refreshing: boolean) => void) => () => void>(() => () => {}),
+    onCleared: vi.fn<(cb: () => void) => () => void>(() => () => {}),
+    getWaitingForOldSettings: vi.fn(async () => false),
+    getCacheDir: vi.fn(async () => 'C:\\data\\gacha-hub'),
+    openCacheDir: vi.fn(async () => {}),
     getBuild: vi.fn(async () => ({ state: src({ kind: 'build' }), data: null })),
     linkAccount: vi.fn(o.linkAccount ?? (async () => ({ state: src({ providerId: 'hsr.account', kind: 'account', label: 'Mihomo' }), data: null }))),
     openExternal: vi.fn(async () => {}),
@@ -137,6 +143,108 @@ describe('code that cannot be loaded', () => {
     expect(screen.getByRole('navigation', { name: 'Games' })).toBeTruthy()
     vi.restoreAllMocks()
   })
+})
+
+describe('settings of the earlier version in use by another program', () => {
+  it('says so, tries again and then shows the real ones', async () => {
+    const hub = await mount()
+    const { act } = await import('@testing-library/react')
+    cleanup()
+    vi.resetModules()
+    vi.useFakeTimers()
+    hub.getWaitingForOldSettings.mockResolvedValue(true)
+    const { default: App } = await import('../../src/renderer/src/App')
+    render(<App />)
+    await act(() => vi.advanceTimersByTimeAsync(100))
+    expect(screen.getByRole('alert').textContent).toMatch(/earlier version.*in use by another program/i)
+    expect(document.documentElement.dataset.theme).toBe('cinematico')
+    hub.getWaitingForOldSettings.mockResolvedValue(false)
+    hub.getSettings.mockResolvedValue({ ...baseSettings, theme: 'jade' })
+    await act(() => vi.advanceTimersByTimeAsync(3000))
+    vi.useRealTimers()
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(document.documentElement.dataset.theme).toBe('jade')
+  })
+})
+
+describe('updating', () => {
+  const settingsPage = (): void => void fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+  it('"Update all" is busy while a refresh runs, whoever started it', async () => {
+    const hub = await mount()
+    const { act } = await import('@testing-library/react')
+    settingsPage()
+    fireEvent.click(await screen.findByRole('button', { name: 'Update all' }))
+    expect(hub.refreshAll).toHaveBeenCalledTimes(1)
+    const tell = hub.onRefreshing.mock.calls[0][0]
+    act(() => tell(true))
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Updating…' }).disabled).toBe(true)
+    act(() => tell(false))
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Update all' }).disabled).toBe(false)
+  })
+  it('says when it could not start, also after switching a source on', async () => {
+    const hub = await mount({ settings: { disabledProviders: ['hsr.tier.game8'] } })
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    hub.refreshAll.mockRejectedValue(new Error('x'))
+    settingsPage()
+    fireEvent.click(await screen.findByRole('checkbox', { name: /Game8$/ }))
+    expect((await screen.findByRole('alert')).textContent).toMatch(/could not start/)
+    vi.restoreAllMocks()
+  })
+  it('the sidebar has the time of the last update and the sources left behind', async () => {
+    const fetchedAt = new Date().toISOString()
+    await mount({
+      snapshot: [
+        { state: src({ fetchedAt }), data: chars },
+        { state: src({ providerId: 'hsr.tier.game8', kind: 'tier', label: 'Game8', state: 'saved', error: 'x' }), data: tierList('Game8', ['Alpha']) }
+      ]
+    })
+    const side = document.querySelector<HTMLElement>('.sidebar')!
+    expect(await within(side).findByText(/^Updated at/)).toBeTruthy()
+    expect(within(side).getByText(/^Updated at \d{2}:\d{2} · 1 source not updated$/)).toBeTruthy()
+  })
+})
+
+describe('search in the characters', () => {
+  const box = (): HTMLInputElement => screen.getByRole<HTMLInputElement>('searchbox', { name: 'Search characters' })
+  const names = (): string[] => ['Alpha', 'Béta Növa'].filter((n) => screen.queryByRole('button', { name: `${n}, not owned` }))
+  const search = (value: string): void => void fireEvent.change(box(), { target: { value } })
+  const snapshot = [{ state: src({}), data: [{ ...chars[0], aliases: ['Splash Queen'] }, { ...chars[1], name: 'Béta Növa' }] }]
+
+  it('finds names and other names, whatever accents, case and spaces', async () => {
+    await mount({ snapshot })
+    await screen.findByRole('button', { name: 'Alpha, not owned' })
+    expect(names()).toHaveLength(2)
+    search('beta-NO')
+    expect(names()).toEqual(['Béta Növa'])
+    search('splashq')
+    expect(names()).toEqual(['Alpha'])
+    search('  ')
+    expect(names()).toHaveLength(2)
+    search('zzz')
+    expect(names()).toEqual([])
+    expect(screen.getByText('No character matches “zzz”.').getAttribute('role')).toBe('status')
+    search('★')
+    expect(names()).toEqual([])
+  })
+  it('stays when coming back from a character and goes with the game', async () => {
+    await mount({ snapshot })
+    await screen.findByRole('button', { name: 'Alpha, not owned' })
+    search('alp')
+    fireEvent.click(screen.getByRole('button', { name: 'Alpha, not owned' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+    expect(box().value).toBe('alp')
+    fireEvent.click(screen.getByRole('button', { name: /Zenless/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Star Rail/ }))
+    expect(box().value).toBe('')
+  })
+})
+
+it('Settings show the cache folder and open it', async () => {
+  const hub = await mount()
+  fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+  expect(await screen.findByText('C:\\data\\gacha-hub')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Open cache folder' }))
+  expect(hub.openCacheDir).toHaveBeenCalledWith()
 })
 
 describe('only the sources cannot be loaded', () => {
@@ -238,9 +346,21 @@ describe('shell', () => {
     expect(await screen.findByText('StarRailRes unavailable')).toBeTruthy()
   })
 
-  it('fresh source shows "Updated at HH:MM"', async () => {
+  it('fresh source shows the time, or the date when it was not today', async () => {
+    await mount({ snapshot: [{ state: src({ fetchedAt: new Date().toISOString() }), data: chars }] })
+    expect((await screen.findAllByText(/^Updated at \d{2}:\d{2}$/)).length).toBeGreaterThan(0)
+    cleanup()
     await mount()
-    expect(await screen.findByText(/^Updated at \d{2}:\d{2}$/)).toBeTruthy()
+    expect((await screen.findAllByText('Updated on 10/12/2026')).length).toBeGreaterThan(0)
+  })
+
+  it.each([
+    ['not-found', 'Not found on StarRailRes'],
+    ['refused', 'StarRailRes refused the request'],
+    ['unreachable', 'StarRailRes is not responding']
+  ] as const)('a source with the problem %s says "%s"', async (errorCode, words) => {
+    await mount({ snapshot: [{ state: src({ state: 'saved', error: 'x', errorCode }), data: chars }] })
+    expect((await screen.findByText(/Copy from/)).textContent).toBe(`Copy from 10/12/2026. ${words}`)
   })
 
   it('unimplemented game shows "Coming soon"', async () => {
@@ -249,9 +369,19 @@ describe('shell', () => {
     expect(await screen.findByText('Coming soon')).toBeTruthy()
   })
 
+  it('after "Clear cache" nothing of before stays on the page', async () => {
+    const hub = await mount()
+    const { act } = await import('@testing-library/react')
+    await screen.findByRole('button', { name: 'Alpha, not owned' })
+    act(() => hub.onCleared.mock.calls[0][0]())
+    expect(screen.queryByRole('button', { name: 'Alpha, not owned' })).toBeNull()
+    expect(screen.queryByText(/^Updated/)).toBeNull()
+  })
+
   it('shows image progress in sidebar only while running', async () => {
     await mount({ progress: { done: 3, total: 10 } })
-    expect(await screen.findByText('Images: 3/10')).toBeTruthy()
+    // in the place of the last update: the list of games needs the room
+    expect((await screen.findByText('Images: 3/10')).closest('.sidebar-foot')!.querySelectorAll('p')).toHaveLength(1)
     cleanup()
     await mount({ progress: { done: 10, total: 10 } })
     await new Promise((r) => setTimeout(r, 10))
@@ -460,7 +590,7 @@ describe('a change that cannot be saved', () => {
     fireEvent.click(box)
     await screen.findByRole('alert')
     expect(box.checked).toBe(false)
-    expect(screen.queryByText(/it applies at the next update/)).toBeNull()
+    expect(screen.queryByText(/Source switched on/)).toBeNull()
     expect(hub.refreshAll).not.toHaveBeenCalled()
     hub.setSource.mockResolvedValue({ ...baseSettings, disabledProviders: [] })
     fireEvent.click(box)
@@ -661,7 +791,7 @@ describe('re-enabling a source', () => {
     const hub = await mount({ settings: { disabledProviders: ['hsr.tier.game8'] } })
     fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
     fireEvent.click(await screen.findByRole('checkbox', { name: /Game8$/ }))
-    expect(await screen.findByText(/it applies at the next update/)).toBeTruthy()
+    expect(await screen.findByText(/Source switched on/)).toBeTruthy()
     expect(hub.refreshAll).toHaveBeenCalled()
   })
 

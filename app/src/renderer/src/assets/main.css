@@ -70,6 +70,24 @@ h3 {
   flex: none;
 }
 
+.sidebar-foot p {
+  margin: 4px 10px;
+  font-size: 12px;
+}
+
+/* A low window: the last update goes beside Settings when it fits, and the list gets its line. */
+@media (max-height: 640px) {
+  .sidebar-foot {
+    display: flex;
+    flex-flow: row-reverse wrap;
+    align-items: center;
+    justify-content: flex-end;
+  }
+  .sidebar-foot p {
+    margin-right: 0;
+  }
+}
+
 .sidebar button {
   text-align: left;
   padding: 8px 10px;
@@ -326,6 +344,19 @@ h3 {
   margin-left: auto;
 }
 
+/* search above the characters */
+.search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-block: 10px 14px;
+}
+.search p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
 /* settings */
 .settings h3 {
   margin-top: 18px;
@@ -347,8 +378,14 @@ h3 {
   gap: 4px 8px;
   margin-block: 10px;
 }
+.search input {
+  width: min(280px, 100%);
+  box-sizing: border-box;
+}
 .playlist-field input {
   min-width: 0;
+}
+:is(.playlist-field, .account-view, .search) input {
   padding: 6px 10px;
   border: 1px solid color-mix(in srgb, var(--ink) 55%, transparent);
   border-radius: min(var(--radius), 10px);
@@ -356,11 +393,11 @@ h3 {
   color: var(--ink);
   font: 400 14px/1.4 var(--font-body);
 }
-.playlist-field input:focus-visible {
+:is(.playlist-field, .account-view, .search) input:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
-.playlist-field input::placeholder {
+:is(.playlist-field, .search) input::placeholder {
   color: var(--dim);
 }
 .playlist-field :is(.playlist-state, .form-error) {
@@ -417,16 +454,6 @@ h3 {
 .account-view input {
   width: 150px;
   margin-left: 6px;
-  padding: 6px 10px;
-  border: 1px solid color-mix(in srgb, var(--ink) 55%, transparent);
-  border-radius: min(var(--radius), 10px);
-  background: var(--surface);
-  color: var(--ink);
-  font: 400 14px/1.4 var(--font-body);
-}
-.account-view input:focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: 2px;
 }
 .showcase-grid {
   display: grid;

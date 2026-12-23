@@ -75,6 +75,10 @@ describe('CodesView', () => {
     expect(screen.getByText(/checked on 10\/12\/2026/)).toBeTruthy()
     expect(screen.getByText('not listed by the source')).toBeTruthy()
   })
+  it('a code whose sources have no date says nothing about it', () => {
+    render(<CodesView codes={[code({ lastSeen: undefined })]} sources={[]} />)
+    expect(screen.queryByText(/checked on/)).toBeNull()
+  })
   it('Redeem encodes the code', () => {
     render(<CodesView codes={[code({ code: 'A&b=1 #é' })]} sources={[]} />)
     fireEvent.click(screen.getByRole('button', { name: 'Redeem' }))
@@ -163,6 +167,28 @@ describe('AccountView', () => {
     fireEvent.change(screen.getByLabelText('UID'), { target: { value: '700000000' } })
     fireEvent.click(screen.getByRole('button', { name: 'Link' }))
     expect((await screen.findByRole('alert')).textContent).toBe(error)
+  })
+  it('another UID that cannot be read leaves the showcase shown, its source and its date', async () => {
+    const { applySource, getState } = await import('../../src/renderer/src/store')
+    const before = state({ providerId: 'hsr.account', kind: 'account', label: 'Mihomo' })
+    applySource(before, showcase)
+    hub.linkAccount.mockResolvedValue({ state: state({ ...before, state: 'error', fetchedAt: undefined, error: 'wrong UID' }), data: null })
+    render(<AccountView game="hsr" showcase={showcase} state={before} />)
+    expect(screen.getByText(/UID 700000000/)).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('UID'), { target: { value: '123456789' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Link' }))
+    expect((await screen.findByRole('alert')).textContent).toBe('wrong UID')
+    expect(getState().sources['hsr.account']).toEqual(before)
+  })
+  it('without a showcase the reason is shown, also in the badge when there is a copy', () => {
+    const error = 'Empty or private showcase: add characters'
+    const failed = state({ providerId: 'hsr.account', kind: 'account', label: 'Mihomo', state: 'error', fetchedAt: undefined, error })
+    const { unmount } = render(<AccountView game="hsr" showcase={null} state={failed} />)
+    expect(screen.getByText(error)).toBeTruthy()
+    expect(screen.queryByText('No account linked.')).toBeNull()
+    unmount()
+    render(<AccountView game="hsr" showcase={showcase} state={{ ...failed, state: 'saved', fetchedAt: '2026-12-10T10:00:00.000Z' }} />)
+    expect(screen.getByText(`Copy from 10/12/2026. ${error}`)).toBeTruthy()
   })
   it('shows grid with badge and opens equip on click', async () => {
     render(<AccountView game="hsr" showcase={showcase} state={state({ label: 'Mihomo', kind: 'account' })} />)

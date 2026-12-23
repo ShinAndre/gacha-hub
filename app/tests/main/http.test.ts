@@ -173,6 +173,21 @@ describe('order of the requests waiting for a host', () => {
     ).toEqual(['busy', 'list2', 'list1', 'advance'])
   })
 
+  it('a long scroll is many views: what is on screen now goes before what has been passed', async () => {
+    const pause = (): Promise<void> => new Promise((r) => setTimeout(r, 60))
+    const names = ['s1', 's2', 's3', 's4', 's5', 's6']
+    const asked = await order(async () => {
+      const list: Promise<unknown>[] = []
+      for (const name of names) {
+        list.push(fetchOnScreen(at(name)))
+        await pause()
+      }
+      return list
+    })
+    expect(asked.indexOf('s6')).toBeLessThan(asked.indexOf('s1'))
+    expect(asked.indexOf('s5')).toBeLessThan(asked.indexOf('s2'))
+  })
+
   it('pages and data of the sources go before every picture', async () => {
     expect(await order(() => [fetchOnScreen(at('picture')), fetchText(at('page')), fetchBuffer(at('table'), { source: true })])).toEqual(
       ['busy', 'page', 'table', 'picture']

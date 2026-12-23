@@ -1,7 +1,14 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { SourceState } from '../../src/shared/types'
 
-const quiet = { onSourcesNotLoaded: () => () => {}, getSourcesNotLoaded: async () => false }
+const quiet = {
+  onSourcesNotLoaded: () => () => {},
+  getSourcesNotLoaded: async () => false,
+  onRefreshing: () => () => {},
+  onCleared: () => () => {},
+  getRefreshing: async () => false,
+  getWaitingForOldSettings: async () => false
+}
 
 describe('store snapshot', () => {
   it('initStore applies getSources snapshot', async () => {

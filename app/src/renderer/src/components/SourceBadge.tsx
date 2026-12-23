@@ -1,10 +1,21 @@
 import type { SourceState } from '../../../shared/types'
 import { isStale } from '../../../shared/freshness'
+import { updatedWhen } from './when'
 
 const fmtDate = (iso: string): string => new Date(iso).toLocaleDateString('en-GB', { timeZone: 'UTC' })
 const fmtLocalDate = (iso: string): string => new Date(iso).toLocaleDateString('en-GB')
-const fmtTime = (iso: string): string =>
-  new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+
+/**
+ * What went wrong with a source. `layout`: a page that could not be read, or a list that lost characters.
+ * The source did answer an account without a code: its message says what to do.
+ */
+function problemOf({ kind, label, error, errorCode }: SourceState): string {
+  if (kind === 'account' && !errorCode && error) return error
+  if (errorCode === 'layout') return 'The new data looks incomplete'
+  if (errorCode === 'not-found') return `Not found on ${label}`
+  if (errorCode === 'refused') return `${label} refused the request`
+  return `${label} is not responding`
+}
 
 export function SourceBadge({
   source,
@@ -16,12 +27,11 @@ export function SourceBadge({
   sourceUpdated?: string
   now?: string
 }): React.JSX.Element {
-  // Only a page that could not be read, or a list that lost characters, has this code: the source did answer.
-  const problem = source.errorCode === 'layout' ? 'The new data looks incomplete' : `${source.label} is not responding`
   let text: string
-  if (source.state === 'fresh') text = source.fetchedAt ? `Updated at ${fmtTime(source.fetchedAt)}` : 'Updated'
+  if (source.state === 'fresh') text = source.fetchedAt ? `Updated ${updatedWhen(source.fetchedAt, now)}` : 'Updated'
   else if (source.state === 'saved')
-    text = `Copy from ${source.fetchedAt ? fmtLocalDate(source.fetchedAt) : 'an unknown date'}${source.error ? `. ${problem}` : ''}`
+    text = `Copy from ${source.fetchedAt ? fmtLocalDate(source.fetchedAt) : 'an unknown date'}${source.error ? `. ${problemOf(source)}` : ''}`
+  else if (source.errorCode === 'not-found' || source.errorCode === 'refused') text = problemOf(source)
   else text = `${source.label} unavailable`
   // a copy shown before the source has answered is no warning
   const look = source.state === 'saved' && !source.error ? 'copy' : source.state

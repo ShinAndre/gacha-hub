@@ -5,13 +5,14 @@ import { LINKED_TIER_LIST } from '../../shared/sources'
 import { rankedNames } from '../../shared/tiers'
 import type { GameId, SourceState } from '../../shared/types'
 import type { Settings } from '../../main/settings'
-import { useAutoLink, useBuild, useGameData, useImageProgress, useShowcase } from './hooks'
+import { useAutoLink, useBuild, useGameData, useImageProgress, useSearch, useShowcase } from './hooks'
 import { initStore, saveOwned, saveSource, updateSettings, useStore } from './store'
 import { Sidebar } from './components/Sidebar'
 import { SettingsView } from './components/SettingsView'
 import { SourceBadge } from './components/SourceBadge'
 import { CodesView } from './components/CodesView'
 import { AccountView } from './components/AccountView'
+import { SearchField } from './components/SearchField'
 import { Tabs } from './components/Tabs'
 import { MusicPlayer, PlayerSlot, PlayerVideo } from './components/MusicPlayer'
 import { THEMES } from './themes'
@@ -42,13 +43,14 @@ function NotLoadedAdvice(): React.JSX.Element {
 }
 
 function App(): React.JSX.Element {
-  const { settings, previewTheme, saveFailed, unreadableSettings, notLoaded, sourcesNotLoaded } = useStore()
+  const { settings, previewTheme, saveFailed, unreadableSettings, notLoaded, sourcesNotLoaded, oldSettingsInUse } = useStore()
   const theme = previewTheme ?? settings?.theme
   const [picked, setPicked] = useState<GameId | null>(null)
   const game = picked ?? settings?.lastGame
   const [tab, setTab] = useState<Tab>('characters')
   const [view, setView] = useState<'game' | 'settings'>('game')
   const [openId, setOpenId] = useState<string | null>(null)
+  const [search, setSearch] = useState('')
   const progress = useImageProgress()
 
   useEffect(() => initStore(), [])
@@ -83,10 +85,13 @@ function App(): React.JSX.Element {
     setPicked(g)
     setView('game')
     setOpenId(null)
+    if (g !== game) setSearch('')
     void updateSettings({ lastGame: g })
   }
   return (
     <MusicPlayer
+      // starts again with the real settings
+      key={oldSettingsInUse ? 'defaults' : 'settings'}
       game={game}
       settings={settings.music}
       theme={theme}
@@ -109,12 +114,18 @@ function App(): React.JSX.Element {
                 <NotLoadedAdvice />
               </div>
             )}
+            {oldSettingsInUse && (
+              <p className="form-error" role="alert">
+                The settings of the earlier version are in use by another program: close it. Until then Gacha Hub shows
+                the default ones, saves no change and keeps trying.
+              </p>
+            )}
             {saveFailed && (
               <p className="form-error" role="alert">
                 Your last change could not be saved.
               </p>
             )}
-            <GameArea game={game} theme={theme} tab={tab} setTab={setTab} view={view} openId={openId} setOpenId={setOpenId} />
+            <GameArea game={game} theme={theme} tab={tab} setTab={setTab} view={view} openId={openId} setOpenId={setOpenId} search={search} setSearch={setSearch} />
           </main>
           <PlayerSlot slot="bottom" />
         </div>
@@ -130,7 +141,9 @@ function GameArea({
   setTab,
   view,
   openId,
-  setOpenId
+  setOpenId,
+  search,
+  setSearch
 }: {
   game: GameId
   theme: Settings['theme']
@@ -139,10 +152,13 @@ function GameArea({
   view: 'game' | 'settings'
   openId: string | null
   setOpenId: (id: string | null) => void
+  search: string
+  setSearch: (text: string) => void
 }): React.JSX.Element {
   const { settings, data: store } = useStore()
   const info = GAMES.find((g) => g.id === game)!
   const data = useGameData(game)
+  const found = useSearch(data.characters, search)
   const { showcase, state: accountState } = useShowcase(game)
   const { build, state: buildState } = useBuild(game, openId)
   useAutoLink(game)
@@ -188,7 +204,8 @@ function GameArea({
             {kindStates('characters').map((s) => (
               <SourceBadge key={s.providerId} source={s} />
             ))}
-            <views.CharacterGrid characters={data.characters} owned={data.owned} onOpen={setOpenId} />
+            {data.characters.length > 0 && <SearchField text={search} onChange={setSearch} found={found.length} />}
+            <views.CharacterGrid characters={found} owned={data.owned} onOpen={setOpenId} />
           </>
         ))}
       {tab === 'tier' && (

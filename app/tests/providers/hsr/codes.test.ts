@@ -20,6 +20,12 @@ describe('parseHoyoCodes', () => {
     expect(x.expired).toEqual(['B'])
   })
   it('non-empty list with nothing parsable throws', () => expect(() => parseHoyoCodes({ codes: [{}, 5] })).toThrow())
+  it('a status that is no text, or none we know, is a changed format', () => {
+    for (const status of [1, true, undefined, null]) expect(() => parseHoyoCodes({ codes: [{ code: 'A', status: 'OK' }, { code: 'B', status }] })).toThrow(/status/)
+    expect(() => parseHoyoCodes({ codes: [{ code: 'A', status: 'ACTIVE' }, { code: 'B', status: 'ENDED' }] })).toThrow(/status/)
+    expect(parseHoyoCodes({ codes: [{ code: 'A', status: 'NOT_OK' }, { code: 'B', status: 'ENDED' }] }).expired).toEqual(['A', 'B'])
+    expect(parseHoyoCodes({ codes: [] }).active).toEqual([])
+  })
   it('bad shape throws', () => expect(() => parseHoyoCodes({})).toThrow())
   it('schema validates', () => expect(() => hsrCodesHoyo.schema.parse(r)).not.toThrow())
 })
