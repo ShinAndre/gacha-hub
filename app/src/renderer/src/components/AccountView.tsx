@@ -40,7 +40,8 @@ export function AccountView({
       const r = await window.hub.linkAccount(game, v)
       applySource(r.state, r.data)
       if (r.state.state === 'fresh') dirty.current = false
-      if (r.state.state !== 'fresh' && r.state.error) setError(r.state.error)
+      // also a fresh showcase has one, when it could not be saved
+      if (r.state.error) setError(r.state.error)
     } catch {
       setError('Linking failed')
     } finally {

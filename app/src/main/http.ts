@@ -57,9 +57,9 @@ const MAX_RETRY_AFTER = 10_000
 const MB = 1024 * 1024
 /**
  * Largest answers, once decompressed. In December 2026 the largest page or JSON read as text has 0.6 MB, and the
- * largest file, the Arknights table, 21 MB.
+ * largest file, the Arknights table, 21 MB. The time to read a hostile page grows with its size.
  */
-const MAX_SIZE: Record<Body, number> = { text: 10 * MB, buffer: 64 * MB }
+const MAX_SIZE: Record<Body, number> = { text: 3 * MB, buffer: 64 * MB }
 
 const cancelBody = async (res: Response): Promise<void> => {
   await res.body?.cancel().catch(() => undefined)

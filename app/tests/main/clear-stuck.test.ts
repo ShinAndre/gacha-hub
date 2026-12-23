@@ -1,14 +1,18 @@
+import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import { readCache, writeCache } from '../../src/main/cache'
 import { CACHE_LIMIT, CLEAR_LIMITS, removeFolder, writeFileAtomic } from '../../src/main/files'
 import { createHandlers } from '../../src/main/ipc'
+import { RefusedError } from '../../src/main/providers/tier-label'
 import type { Provider } from '../../src/main/providers/types'
 import { runProvider } from '../../src/main/refresh'
+import { resolveImage } from '../../src/main/images'
+import { readRefusals, withRefusal, writeRefusals } from '../../src/main/refusals'
 import { createVideoChecker } from '../../src/main/videos'
 import { DISK_STUCK } from '../../src/shared/disk'
 
@@ -18,6 +22,10 @@ vi.mock('node:fs/promises', async (original) => {
   const fs = await original<typeof import('node:fs/promises')>()
   return {
     ...fs,
+    open: async (path: string) => {
+      await stuck.get(`read ${path}`)
+      return fs.open(path)
+    },
     readFile: async (path: string, ...rest: never[]) => {
       await stuck.get(`read ${path}`)
       return fs.readFile(path, ...rest)
@@ -214,4 +222,81 @@ it('a second "Clear cache" while one is at work starts no other removal', async 
   const next = h.clearCache()
   expect(next).not.toBe(first)
   await next
+})
+
+describe('a file that cannot be read in time is not a missing one', () => {
+  const failing = async (): Promise<unknown> => {
+    throw new RefusedError('lost characters')
+  }
+  const day = (n: number): Date => new Date(2026, 11, n, 12)
+
+  it('the new list is shown and the saved copy stays', async () => {
+    await writeCache(dir, cached(['a', 'b', 'c', 'd']))
+    const release = block(`read ${join(dir, 'hsr.x.json')}`)
+    const r = await runProvider(source(async () => ['a'], 'tier'), dir)
+    expect(r).toMatchObject({ state: { state: 'fresh' }, data: ['a'] })
+    release()
+    expect(await savedList()).toEqual(['a', 'b', 'c', 'd'])
+  })
+
+  it('without the roster the list was read with fewer checks: the saved copy stays too', async () => {
+    await writeCache(dir, cached(['a']))
+    const release = block(`read ${join(dir, 'hsr.characters.json')}`)
+    expect(await runProvider(source(async () => ['b'], 'tier'), dir)).toMatchObject({ data: ['b'] })
+    release()
+    expect(await savedList()).toEqual(['a'])
+  })
+
+  it('the record of the refusals does not start again, and a good list is still saved', async () => {
+    const record = withRefusal(withRefusal({ refusedOn: [], acceptedNotes: ['x'] }, day(1)), day(2))
+    await writeRefusals(dir, 'hsr.x', record)
+    const release = block(`read ${join(dir, 'hsr.x.refusals.json')}`)
+    await runProvider(source(failing, 'tier'), dir, () => day(3))
+    await runProvider(source(async () => ['new'], 'tier'), dir, () => day(3))
+    release()
+    expect(await readRefusals(dir, 'hsr.x', day(3))).toEqual(record)
+    expect(await savedList()).toEqual(['new'])
+  })
+
+  it('the verdicts about videos are read again later, together with the new ones', async () => {
+    const answer = { author_name: 'a', author_url: 'u', width: 2, height: 1 }
+    const getJson = vi.fn(async () => answer)
+    let now = Date.parse('2026-12-24T12:00:00Z')
+    await createVideoChecker(dir, getJson).check('aaaaaaaaaaa')
+    const release = block(`read ${join(dir, 'youtube.videos.json')}`)
+    const videos = createVideoChecker(dir, getJson, { now: () => now })
+    expect((await videos.check('bbbbbbbbbbb')).facts).toBeTruthy()
+    release()
+    const ids = async (): Promise<string[]> =>
+      Object.keys((JSON.parse(await readFile(join(dir, 'youtube.videos.json'), 'utf8')) as { data: object }).data).sort()
+    expect(await ids()).toEqual(['aaaaaaaaaaa'])
+    getJson.mockClear()
+    now += 60_000
+    // both known: the saved one and the one learnt meanwhile
+    expect((await videos.check('aaaaaaaaaaa')).facts).toBeTruthy()
+    expect((await videos.check('bbbbbbbbbbb')).facts).toBeTruthy()
+    expect(getJson).not.toHaveBeenCalled()
+    await videos.check('ccccccccccc')
+    expect(await ids()).toEqual(['aaaaaaaaaaa', 'bbbbbbbbbbb', 'ccccccccccc'])
+  })
+
+  it('verdicts learnt while the file was stuck do not survive "Clear cache"', async () => {
+    const getJson = vi.fn(async () => ({ author_name: 'a', author_url: 'u', width: 2, height: 1 }))
+    const release = block(`read ${join(dir, 'youtube.videos.json')}`)
+    const videos = createVideoChecker(dir, getJson)
+    await videos.check('aaaaaaaaaaa')
+    release()
+    await videos.clearing(async () => {})
+    await videos.check('aaaaaaaaaaa')
+    expect(getJson).toHaveBeenCalledTimes(2)
+  })
+
+  it('an image ends with the error instead of waiting for ever, and is not downloaded for nothing', async () => {
+    const name = `${createHash('sha1').update('https://x.test/i.png').digest('hex')}.png`
+    const release = block(`read ${join(dir, name)}`)
+    const download = vi.fn()
+    await expect(resolveImage(dir, 'https://x.test/i.png', download)).rejects.toThrow(DISK_STUCK)
+    expect(download).not.toHaveBeenCalled()
+    release()
+  })
 })

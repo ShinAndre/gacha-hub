@@ -1,11 +1,14 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { SourceState } from '../../src/shared/types'
 
+const quiet = { onSourcesNotLoaded: () => () => {}, getSourcesNotLoaded: async () => false }
+
 describe('store snapshot', () => {
   it('initStore applies getSources snapshot', async () => {
     const st: SourceState = { providerId: 'p', kind: 'tier', label: 'P', state: 'fresh', fetchedAt: '2026-01-01' }
     vi.stubGlobal('window', {
       hub: {
+        ...quiet,
         onSource: () => () => {},
         getSettings: async () => ({}),
         getSources: async () => [{ state: st, data: { z: 1 } }]
@@ -24,6 +27,7 @@ describe('store snapshot', () => {
     let emit: (s: SourceState, data: unknown) => void = () => {}
     vi.stubGlobal('window', {
       hub: {
+        ...quiet,
         onSource: (cb: typeof emit) => {
           emit = cb
           return () => {}
@@ -49,7 +53,7 @@ describe('settings that cannot be read at startup', () => {
     const settings = { theme: 'jade' }
     const getSettings = vi.fn().mockRejectedValue(new Error('EISDIR'))
     const getSettingsFile = async (): Promise<string> => 'C:\\x\\settings.json'
-    vi.stubGlobal('window', { hub: { onSource: () => () => {}, getSources: async () => [], getSettings, getSettingsFile } })
+    vi.stubGlobal('window', { hub: { ...quiet, onSource: () => () => {}, getSources: async () => [], getSettings, getSettingsFile } })
     const { initStore, getState } = await import('../../src/renderer/src/store')
     const stop = initStore()
     await vi.advanceTimersByTimeAsync(100)

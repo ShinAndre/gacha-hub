@@ -1,6 +1,6 @@
 import type * as cheerio from 'cheerio'
 import type { AnyNode, Element } from 'domhandler'
-import { z } from 'zod'
+import { BuildIndexSchema } from '../../../shared/schemas'
 import { fetchText } from '../../http'
 import type { Build, BuildVariant } from '../../../shared/types'
 import type { Provider } from '../types'
@@ -207,7 +207,7 @@ export const hsrBuildIndexGame8: Provider<Record<string, string>> = {
   kind: 'build',
   label: 'Game8 (build index)',
   sourceUrl: GAME8_BUILDS_INDEX_URL,
-  schema: z.record(z.string(), z.string()),
+  schema: BuildIndexSchema,
   fetch: async () => {
     const html = await fetchText(GAME8_BUILDS_INDEX_URL)
     requireWholePage('Game8', html)

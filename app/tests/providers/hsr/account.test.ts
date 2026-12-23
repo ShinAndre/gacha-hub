@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -178,13 +178,28 @@ describe('linkAccount', () => {
     expect(r.data?.characters).toHaveLength(6)
     expect(await loadSettings(file)).toEqual(before)
   })
-  it('writeCache failure leaves uid and owned unchanged', async () => {
+  it('a showcase that cannot be saved is shown and says so; uid and owned stay unchanged', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
     const h = await make(async () => raw, async () => {
       throw new Error('disk full')
     })
     const r = await h.linkAccount('hsr', UID)
-    expect(r.state.state).toBe('error')
+    expect(r.state.state).toBe('fresh')
+    expect(r.state.error).toMatch(/could not be saved/)
+    expect(r.state.error).not.toMatch(/check the UID/)
+    expect(r.data?.characters).toHaveLength(6)
     await expect(readFile(join(dir, 'settings.json'))).rejects.toThrow()
+  })
+  it('the same when only the settings cannot be saved', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const h = await make(async () => {
+      // readable before the request, not after it
+      await mkdir(join(dir, 'settings.json'))
+      return raw
+    })
+    const r = await h.linkAccount('hsr', UID)
+    expect(r.state).toMatchObject({ state: 'fresh', error: expect.stringMatching(/could not be saved/) })
+    expect(r.data?.characters).toHaveLength(6)
   })
   it('404 on first ever link -> error, no settings file', async () => {
     const h = await make(async () => {
