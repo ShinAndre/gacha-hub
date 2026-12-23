@@ -31,8 +31,8 @@ interface Opts {
   settings?: Partial<Settings>
   snapshot?: { state: SourceState; data: unknown }[]
   progress?: { done: number; total: number } | null
-  /** games shown as if their sources were already there */
-  implemented?: GameId[]
+  /** games shown as if they had no sources yet */
+  soon?: GameId[]
 }
 
 // The type of the hub is the set of mocks itself.
@@ -40,7 +40,7 @@ interface Opts {
 async function mount(o: Opts = {}) {
   vi.resetModules()
   const { GAMES } = await import('../../src/shared/games')
-  for (const g of GAMES) if (o.implemented?.includes(g.id)) g.implemented = true
+  for (const g of GAMES) if (o.soon?.includes(g.id)) g.implemented = false
   const settings = { ...baseSettings, ...o.settings }
   const hub = {
     getSettings: vi.fn(async () => settings),
@@ -174,7 +174,7 @@ describe('shell', () => {
   })
 
   it('unimplemented game shows "Coming soon"', async () => {
-    await mount()
+    await mount({ soon: ['sp'] })
     fireEvent.click(screen.getByRole('button', { name: /Silver Palace/ }))
     expect(await screen.findByText('Coming soon')).toBeTruthy()
   })
@@ -247,7 +247,7 @@ describe('a game without builds, codes or account', () => {
   const zzz = (): void => void fireEvent.click(screen.getByRole('button', { name: /Zenless/ }))
 
   it('has only Characters and Tier list, and never asks for a build', async () => {
-    const hub = await mount({ snapshot, implemented: ['zzz'] })
+    const hub = await mount({ snapshot })
     expect(tabs()).toEqual(['Characters', 'Tier list', 'Codes', 'Account'])
     zzz()
     expect(tabs()).toEqual(['Characters', 'Tier list'])
@@ -260,7 +260,7 @@ describe('a game without builds, codes or account', () => {
   })
 
   it('switching to it from Codes lands on Characters', async () => {
-    await mount({ snapshot, implemented: ['zzz'] })
+    await mount({ snapshot })
     fireEvent.click(screen.getByRole('button', { name: 'Codes' }))
     zzz()
     expect(await screen.findByRole('button', { name: 'Zed, not owned' })).toBeTruthy()
@@ -412,7 +412,7 @@ describe('a change that cannot be saved', () => {
   })
 
   it('the game opened and the music settings say so too', async () => {
-    const hub = await failing()
+    const hub = await failing({ soon: ['sp'] })
     fireEvent.click(screen.getByRole('button', { name: /Silver Palace/ }))
     expect(await screen.findByRole('alert')).toBeTruthy()
     expect(screen.getByText('Coming soon')).toBeTruthy()
