@@ -28,6 +28,9 @@ export function toImgUrl(remote: string): string {
   return `img://cache/${fileName(remote)}?src=${encodeURIComponent(remote)}`
 }
 
+/** Folder of the animations of the skills: "Clear cache" leaves it, they are gigabytes that never change. */
+export const CLIPS_DIR = 'animations'
+
 const HEAD_BYTES = 1024
 
 /** Recognises an image by its first bytes: an error page sent with status 200 is not one. */
@@ -176,7 +179,9 @@ export async function prefetchImages(
   cacheDir: string,
   remotes: string[],
   fetchBuf: FetchBuf,
-  onProgress?: (done: number, total: number) => void
+  onProgress?: (done: number, total: number, failed: number) => void,
+  /** asked before every image: true leaves the rest */
+  stop: () => boolean = () => false
 ): Promise<{ downloaded: number; failed: number }> {
   const unique = [...new Set(remotes)]
   const total = unique.length
@@ -198,6 +203,7 @@ export async function prefetchImages(
     [...byHost.values()].map(async (list) => {
       let noAnswer = 0
       for (const [i, r] of list.entries()) {
+        if (stop()) return
         try {
           const res = await resolveImage(cacheDir, r, fetchBuf)
           if (!res.fromCache) {
@@ -206,31 +212,34 @@ export async function prefetchImages(
           }
         } catch (e) {
           failed++
-          noAnswer = isNetworkError(e) ? noAnswer + 1 : 0
+          // a disk that is full or does not answer is the same: no point in downloading
+          const noUse = isNetworkError(e) || !(e instanceof HttpError)
+          noAnswer = noUse ? noAnswer + 1 : 0
           const left = list.length - i - 1
           if (noAnswer === HOST_DOWN && left > 0) {
             failed += left
             done += left + 1
-            onProgress?.(done, total)
+            onProgress?.(done, total, failed)
             return
           }
         }
-        onProgress?.(++done, total)
+        onProgress?.(++done, total, failed)
       }
     })
   )
   return { downloaded, failed }
 }
 
-export function registerImageProtocol(cacheDir: string): void {
+export function registerImageProtocol(cacheDir: string, clipsDir: string): void {
   // Electron imported lazily so the pure functions above stay testable in node.
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { protocol, net } = require('electron') as typeof import('electron')
   protocol.handle('img', async (request) => {
     try {
-      const src = new URL(request.url).searchParams.get('src')
+      const { host, searchParams } = new URL(request.url)
+      const src = searchParams.get('src')
       if (!src) return new Response(null, { status: 404 })
-      const { path } = await showImage(cacheDir, src)
+      const { path } = await showImage(host === 'clips' ? clipsDir : cacheDir, src)
       return net.fetch(pathToFileURL(path).toString())
     } catch {
       return new Response(null, { status: 404 })

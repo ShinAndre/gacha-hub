@@ -74,6 +74,8 @@ describe('dark themes in the settings', () => {
       getSources: vi.fn(async () => []),
       onSource: vi.fn(() => () => {}),
       getImageProgress: vi.fn(async () => null),
+      getClipProgress: vi.fn(async () => null),
+      onClips: vi.fn(() => () => undefined),
       listTracks: vi.fn(async () => []),
       getMusicDir: vi.fn(async () => ''),
       onImages: vi.fn(() => () => {}),

@@ -40,6 +40,10 @@ export const HSR_ALIASES: Record<string, string> = {
   preservationmarch7th: 'march7th',
   // Trailblazer: Game8 names forms by element, Beebom by path; StarRailRes by path.
   // Plain "Trailblazer" (Game8) is the default Physical/Destruction form.
+  // HoYoWiki "Trailblazer - The Harmony"
+  trailblazerthedestruction: 'trailblazerdestruction',
+  trailblazerthepreservation: 'trailblazerpreservation',
+  trailblazertheharmony: 'trailblazerharmony',
   trailblazer: 'trailblazerdestruction',
   trailblazerphysical: 'trailblazerdestruction',
   trailblazerfire: 'trailblazerpreservation',

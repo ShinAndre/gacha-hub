@@ -23,14 +23,19 @@ export function CacheSettings(): React.JSX.Element {
     window.hub.openCacheDir().catch(() => setOpenFailed(true))
   }
   const clear = (): void => {
-    if (window.confirm('Clear the cache? Data and images will be downloaded again.'))
+    if (
+      window.confirm(
+        'Clear the cache? Data and images will be downloaded again. The skill animations stay.'
+      )
+    )
       void clearCache()
   }
   return (
     <>
       <h3>Cache</h3>
       <p>
-        Downloaded data and images are in the subfolders “data” and “images” of: <b>{path}</b>
+        Downloaded data and images are in the subfolders “data” and “images”, skill animations in
+        “animations”, of: <b>{path}</b>
       </p>
       <div className="settings-actions">
         <button type="button" className="shell-button" onClick={open}>

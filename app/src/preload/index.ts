@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer } from 'electron'
 import type { BuildCount, CatalogueGame, GamePreview } from '../shared/added-games'
 import type { AddedGameId, Build, GameId, Showcase, SourceState } from '../shared/types'
 import type { Squad, SquadStep, StageDetail } from '../shared/guides'
+import type { ClipProgress } from '../shared/skills'
 import type { LocalTrack, VideoAnswer } from '../shared/music'
 import type { Settings, SettingsPatch } from '../main/settings'
 
@@ -60,6 +61,15 @@ const hub = {
   },
   getImageProgress: (): Promise<{ done: number; total: number } | null> =>
     ipcRenderer.invoke('hub:getImageProgress'),
+  /** skill animations downloaded in advance */
+  onClips: (cb: (p: ClipProgress | null) => void): (() => void) => {
+    const listener = (_e: unknown, p: ClipProgress | null): void => cb(p)
+    ipcRenderer.on('hub:clips', listener)
+    return () => {
+      ipcRenderer.removeListener('hub:clips', listener)
+    }
+  },
+  getClipProgress: (): Promise<ClipProgress | null> => ipcRenderer.invoke('hub:getClipProgress'),
   refreshAll: (): Promise<void> => ipcRenderer.invoke('hub:refreshAll'),
   /** games that can be added */
   getCatalogue: (): Promise<CatalogueGame[]> => ipcRenderer.invoke('hub:getCatalogue'),

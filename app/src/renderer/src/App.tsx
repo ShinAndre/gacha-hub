@@ -9,17 +9,20 @@ import type { Settings } from '../../main/settings'
 import {
   useAutoLink,
   useBuild,
+  useClipProgress,
   useGameData,
   useGuides,
   useImageProgress,
   useSearch,
-  useShowcase
+  useShowcase,
+  useSkills
 } from './hooks'
 import { smoothly } from './smoothly'
 import { initStore, saveOwned, saveSource, updateSettings, useStore } from './store'
 import { Sidebar } from './components/Sidebar'
 import { PageCover } from './components/GameCover'
 import { SettingsView } from './components/SettingsView'
+import { SkillsView } from './components/SkillsView'
 import { SourceBadge } from './components/SourceBadge'
 import { CodesView } from './components/CodesView'
 import { AccountView } from './components/AccountView'
@@ -88,6 +91,7 @@ function App(): React.JSX.Element {
   /** the same for the guides */
   const [guidePlaces] = useState(() => new Map<GameId, GuidePlace>())
   const progress = useImageProgress()
+  const clips = useClipProgress()
 
   useEffect(() => initStore(), [])
   useEffect(() => {
@@ -142,6 +146,7 @@ function App(): React.JSX.Element {
             onSelect={select}
             onSettings={() => smoothly(() => setView('settings'))}
             progress={progress}
+            clips={clips}
           />
           <PlayerVideo />
           <PlayerSlot slot="sidebar" />
@@ -269,6 +274,7 @@ function GameArea({
   )
   const keepGrid = useCallback((grid: KeptPlace) => keepView({ grid }), [keepView])
   const open = data.characters.find((c) => c.id === openId)
+  const skills = useSkills(open, data.characters)
   // Gone from the roster: closed for good, or its page would open by itself if a later refresh brought it back.
   const gone = openId !== null && data.characters.length > 0 && !open
   useEffect(() => {
@@ -340,6 +346,7 @@ function GameArea({
             rankedAs={rankedNames(data.tiers, shown.id)}
             onOpen={setOpenId}
           />
+          {skills && <SkillsView key={shown.id} entry={skills} />}
         </>
       )}
       {tab === 'characters' && !shown && (

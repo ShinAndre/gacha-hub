@@ -14,6 +14,7 @@ import { GAME_DATA } from '../../shared/game-data'
 import type { FarmingGuide, MaterialGuide, StageIndex } from '../../shared/guides'
 import { BUILD_SOURCES, KNOWN_SOURCES } from '../../shared/sources'
 import { normalizeName } from '../../shared/names'
+import { skillsOf, type ClipProgress, type SkillBook, type SkillEntry } from '../../shared/skills'
 import { resolveTier } from '../../shared/tiers'
 import { applySource, useStore } from './store'
 
@@ -205,23 +206,50 @@ export function useBuild(
     : { build: null, state: null }
 }
 
-export function useImageProgress(): { done: number; total: number } | null {
-  const [p, setP] = useState<{ done: number; total: number } | null>(null)
+/** How far a download in the background is, from when the page opens. */
+function useProgress<T>(
+  get: () => Promise<T | null>,
+  on: (cb: (p: T | null) => void) => () => void
+): T | null {
+  const [p, setP] = useState<T | null>(null)
   useEffect(() => {
     let alive = true
-    void window.hub.getImageProgress().then(
+    void get().then(
       (v) => {
         if (alive) setP((cur) => cur ?? v)
       },
       () => undefined // the next image sends it
     )
-    const off = window.hub.onImages(setP)
+    const off = on(setP)
     return () => {
       alive = false
       off()
     }
-  }, [])
+  }, [get, on])
   return p
+}
+
+export const useImageProgress = (): { done: number; total: number } | null =>
+  useProgress(window.hub.getImageProgress, window.hub.onImages)
+
+export const useClipProgress = (): ClipProgress | null =>
+  useProgress(window.hub.getClipProgress, window.hub.onClips)
+
+/** What is known of the skills of the open character, unless its source is switched off. */
+export function useSkills(
+  character: Character | undefined,
+  characters: Character[]
+): SkillEntry | null {
+  const { data, settings } = useStore()
+  const id = KNOWN_SOURCES[character?.game ?? 'hsr']?.find((s) => s.kind === 'skills')?.id
+  const book =
+    id && !settings?.disabledProviders.includes(id)
+      ? (data[id] as SkillBook | undefined)
+      : undefined
+  return useMemo(
+    () => (character && book ? skillsOf(character, characters, book) : null),
+    [character, characters, book]
+  )
 }
 
 const linked = new Set<string>()

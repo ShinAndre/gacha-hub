@@ -13,6 +13,7 @@ export type SourceKind =
   | 'materials'
   | 'stages'
   | 'squads'
+  | 'skills'
 
 /** `not-found`: the page is not there; `refused`: 403; `layout`: it is there but cannot be read any more. */
 export type SourceErrorCode = 'not-found' | 'refused' | 'layout' | 'disabled' | 'unreachable'

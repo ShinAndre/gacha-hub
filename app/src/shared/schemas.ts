@@ -339,3 +339,28 @@ export const SquadStepsSchema = z.array(
     dp: z.number().optional()
   })
 )
+
+export const SkillBookSchema = z.object({
+  source: z.string(),
+  entries: z.array(
+    z.object({
+      name: z.string().min(1),
+      url: z.string(),
+      skills: z.array(
+        z.object({
+          name: z.string().min(1),
+          type: z.string(),
+          text: z.string(),
+          icon: z.string().optional(),
+          clips: z.array(z.object({ url: z.string(), note: z.string().optional() }))
+        })
+      ),
+      video: z
+        .string()
+        .regex(/^[\w-]{11}$/)
+        .optional(),
+      readAt: z.string().optional()
+    })
+  ),
+  pages: z.object({ last: z.number(), absent: z.array(z.number()) }).optional()
+})

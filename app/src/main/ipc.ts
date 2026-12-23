@@ -39,18 +39,26 @@ import {
   FarmingGuideSchema,
   MaterialGuideSchema,
   ShowcaseSchema,
+  SkillBookSchema,
   StageIndexSchema,
   TierListSchema
 } from '../shared/schemas'
 import { isStale } from '../shared/freshness'
 import type { StageIndex } from '../shared/guides'
+import { clipUrls, type ClipProgress, type SkillBook } from '../shared/skills'
 import { GAME_DATA } from '../shared/game-data'
 import { buildPage } from '../shared/builds'
 import { BUILD_SOURCES } from '../shared/sources'
 import { mihomoUrl, mergeOwned, parseMihomo } from './providers/hsr/account-mihomo'
 import { pendingDeletion, removeFolder } from './files'
 import { moveOldCache, readCache, removeCacheOf, writeCache } from './cache'
-import { characterImageUrls, forgetImageFailures, prefetchImages, type FetchBuf } from './images'
+import {
+  characterImageUrls,
+  CLIPS_DIR,
+  forgetImageFailures,
+  prefetchImages,
+  type FetchBuf
+} from './images'
 import { forgetOldData, stopBringing } from './user-data'
 import { createStageGuide } from './stage-guide'
 
@@ -85,7 +93,8 @@ const SAVED_SCHEMAS: Partial<Record<SourceKind, SavedSource['schema']>> = {
   codes: CodeReportSchema,
   farming: FarmingGuideSchema,
   materials: MaterialGuideSchema,
-  stages: StageIndexSchema
+  stages: StageIndexSchema,
+  skills: SkillBookSchema
 }
 /** What it takes to show the saved copies, also when the providers cannot be loaded. The account has its own way. */
 export const savedSources = (): SavedSource[] =>
@@ -156,6 +165,7 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
   const cacheDir = join(deps.userData, 'data')
   moveOldCache(join(deps.userData, 'cache'), cacheDir)
   const imagesDir = join(deps.userData, 'images')
+  const clipsDir = join(deps.userData, CLIPS_DIR)
   const snapshot = new Map<string, { state: SourceState; data: unknown }>()
   let inflight: Promise<void> | null = null
   /** the refresh that follows the running one */
@@ -240,6 +250,42 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
     })
       .catch((e) => console.error('image prefetch failed', e))
       .finally(() => mine.running.delete(batch))
+  }
+  let clipProgress: ClipProgress | null = null
+  /** the latest download of the animations; an earlier one stops */
+  let clipRun = 0
+  /** Icons of the skills, then every animation of the games chosen in the settings. Never throws. */
+  const downloadClips = async (): Promise<void> => {
+    const mine = ++clipRun
+    const stop = (): boolean => mine !== clipRun
+    const tell = (p: ClipProgress | null): void => {
+      if (stop()) return
+      clipProgress = p
+      send('hub:clips', p)
+    }
+    try {
+      const s = await enqueueSettings(() => loadSettings(settingsFile))
+      const books = [...snapshot.values()].flatMap(({ state, data }) =>
+        state.kind === 'skills' && data && !s.disabledProviders.includes(state.providerId)
+          ? [{ game: state.providerId.split('.')[0] as GameId, book: data as SkillBook }]
+          : []
+      )
+      const urls = books.flatMap(({ game, book }) =>
+        s.skillClips.includes(game) ? clipUrls(book) : []
+      )
+      if (!urls.length) tell(null)
+      const icons = books.flatMap(({ book }) =>
+        book.entries.flatMap((e) => e.skills.flatMap((k) => k.icon ?? []))
+      )
+      await prefetchImages(imagesDir, icons, fetchBuf, undefined, stop)
+      if (!urls.length || stop()) return
+      tell({ done: 0, total: urls.length, failed: 0 })
+      const show = (done: number, total: number, failed: number): void =>
+        tell({ done, total, failed })
+      await prefetchImages(clipsDir, urls, fetchBuf, show, stop)
+    } catch (e) {
+      console.error('skill animations not downloaded', e)
+    }
   }
   /**
    * Keeps the state of a source for later and sends it to the page. One that has nothing to give any more, not even a
@@ -369,6 +415,7 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
           unreachable = new Set([...silent, ...lateUnreachable])
           lateUnreachable.clear()
           if (!only) lastFull = Date.now()
+          void downloadClips()
         },
         (e) => {
           lastFull = 0
@@ -648,6 +695,8 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
     getCacheDir: async (): Promise<string> => deps.userData,
     openCacheDir: (): Promise<void> => openFolder(deps.userData),
     getImageProgress: async (): Promise<{ done: number; total: number } | null> => imageProgress,
+    /** animations downloaded in advance; the page is told of changes with hub:clips */
+    getClipProgress: async (): Promise<ClipProgress | null> => clipProgress,
     /** the page is told of changes with hub:sourcesNotLoaded */
     getSourcesNotLoaded: async (): Promise<boolean> => sourcesNotLoaded,
     /** the page is told of changes with hub:refreshing */
@@ -668,6 +717,7 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
       const saved = await updateSettings(settingsFile, patch)
       if (patch.theme) deps.onTheme?.(saved.theme)
       if (patch.disabledProviders) sourcesChanged(saved)
+      if (patch.skillClips) void downloadClips()
       return saved
     },
     /** One character at a time, on the list as it is when saving: account linking may be adding others. */

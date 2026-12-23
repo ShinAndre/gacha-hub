@@ -6,6 +6,7 @@ import type { Settings } from '../../../main/settings'
 import { useLastUpdate } from '../hooks'
 import { updateAll, useStore } from '../store'
 import { CacheSettings } from './CacheSettings'
+import { ClipSettings } from './ClipSettings'
 import { GameSettings } from './GameSettings'
 import { VOICE_CREDITS } from './introTitles'
 import { MusicSettings } from './MusicSettings'
@@ -108,6 +109,7 @@ export function SettingsView({
           The update could not start. Try again shortly.
         </p>
       )}
+      <ClipSettings chosen={settings.skillClips} onUpdate={onUpdate} />
       <h3>Sources for {GAMES.find((g) => g.id === game)?.name}</h3>
       {hint && <p className="source-hint">Source switched on: it is being downloaded.</p>}
       {rows.length === 0 && <p>No sources for this game.</p>}

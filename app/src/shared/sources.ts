@@ -12,6 +12,7 @@ export const KNOWN_SOURCES: Partial<
     { id: 'hsr.codes.hoyo', kind: 'codes', label: 'hoyo-codes' },
     { id: 'hsr.codes.pocketgamer', kind: 'codes', label: 'PocketGamer' },
     { id: 'hsr.farming.game8', kind: 'farming', label: 'Game8 (farming)' },
+    { id: 'hsr.skills.hoyowiki', kind: 'skills', label: 'HoYoWiki' },
     { id: 'hsr.account', kind: 'account', label: 'Mihomo' }
   ],
   zzz: [
@@ -21,7 +22,8 @@ export const KNOWN_SOURCES: Partial<
     { id: 'zzz.buildindex.game8', kind: 'build', label: 'Game8 (build index)' },
     { id: 'zzz.codes.hoyo', kind: 'codes', label: 'hoyo-codes' },
     { id: 'zzz.codes.game8', kind: 'codes', label: 'Game8' },
-    { id: 'zzz.farming.game8', kind: 'farming', label: 'Game8 (farming)' }
+    { id: 'zzz.farming.game8', kind: 'farming', label: 'Game8 (farming)' },
+    { id: 'zzz.skills.hoyowiki', kind: 'skills', label: 'HoYoWiki' }
   ],
   ak: [
     { id: 'ak.characters', kind: 'characters', label: 'ArknightsGamedata' },
@@ -41,7 +43,8 @@ export const KNOWN_SOURCES: Partial<
     { id: 'ef.buildindex.game8', kind: 'build', label: 'Game8 (build index)' },
     { id: 'ef.codes.game8', kind: 'codes', label: 'Game8' },
     { id: 'ef.codes.gachagg', kind: 'codes', label: 'gacha.gg' },
-    { id: 'ef.farming.game8', kind: 'farming', label: 'Game8 (farming)' }
+    { id: 'ef.farming.game8', kind: 'farming', label: 'Game8 (farming)' },
+    { id: 'ef.skills.youtube', kind: 'skills', label: 'YouTube (combat videos)' }
   ],
   bd2: [
     { id: 'bd2.characters', kind: 'characters', label: 'gacha.gg' },
@@ -67,7 +70,8 @@ export const KNOWN_SOURCES: Partial<
     { id: 'czn.buildindex.game8', kind: 'build', label: 'Game8 (build index)' },
     { id: 'czn.codes.game8', kind: 'codes', label: 'Game8' },
     { id: 'czn.codes.pocketgamer', kind: 'codes', label: 'PocketGamer' },
-    { id: 'czn.farming.game8', kind: 'farming', label: 'Game8 (farming)' }
+    { id: 'czn.farming.game8', kind: 'farming', label: 'Game8 (farming)' },
+    { id: 'czn.skills.youtube', kind: 'skills', label: 'YouTube (combat videos)' }
   ]
 }
 

@@ -114,5 +114,10 @@ export async function refreshAll(
 ): Promise<void> {
   const games = [current, ...order.filter((g) => g !== current)]
   const active = providers.filter((p) => !disabledProviders.includes(p.id))
-  for (const g of games) await refreshGame(g, active, cacheDir, onUpdate)
+  // last: reading the skills takes a page for each character
+  const [skills, others] = [true, false].map((s) =>
+    active.filter((p) => (p.kind === 'skills') === s)
+  )
+  for (const g of games) await refreshGame(g, others, cacheDir, onUpdate)
+  for (const g of games) await refreshGame(g, skills, cacheDir, onUpdate)
 }

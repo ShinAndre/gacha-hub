@@ -10,12 +10,15 @@ export function Sidebar({
   current,
   onSelect,
   onSettings,
-  progress
+  progress,
+  clips = null
 }: {
   current: GameId
   onSelect: (g: GameId) => void
   onSettings: () => void
   progress: { done: number; total: number } | null
+  /** skill animations downloaded in advance */
+  clips?: { done: number; total: number } | null
 }): React.JSX.Element {
   const { refreshing } = useStore()
   const { at, behind } = useLastUpdate()
@@ -29,6 +32,7 @@ export function Sidebar({
   if (refreshing) status = 'Updating…'
   if (progress && progress.done < progress.total)
     status = `Images: ${progress.done}/${progress.total}`
+  else if (clips && clips.done < clips.total) status = `Animations: ${clips.done}/${clips.total}`
   const nav = useRef<HTMLElement>(null)
   // In a low window the list scrolls: the game being shown must not be out of sight.
   useEffect(() => {

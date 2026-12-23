@@ -15,6 +15,7 @@ const CHANNELS: Record<Exclude<keyof Handlers, 'startupRefresh' | 'refreshIfOld'
   addGame: true,
   removeGame: true,
   getImageProgress: true,
+  getClipProgress: true,
   getSources: true,
   getSourcesNotLoaded: true,
   getRefreshing: true,
