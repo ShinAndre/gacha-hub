@@ -2,9 +2,24 @@ import { describe, expect, it } from 'vitest'
 import { charactersIn, knownNames } from '../../src/main/providers/known-names'
 import type { Character } from '../../src/shared/types'
 
-const mk = (id: string, name: string, aliases?: string[]): Character => ({ id, game: 'ef', name, rarity: 5, icon: '', art: '', aliases })
+const mk = (id: string, name: string, aliases?: string[]): Character => ({
+  id,
+  game: 'ef',
+  name,
+  rarity: 5,
+  icon: '',
+  art: '',
+  aliases
+})
 const known = knownNames(
-  [mk('1', 'Ember'), mk('2', 'Robin'), mk('3', 'Robin • Summeretto'), mk('4', 'Dr. Ratio'), mk('5', 'Si'), mk('6', 'Wilhelmina', ['Splash Queen'])],
+  [
+    mk('1', 'Ember'),
+    mk('2', 'Robin'),
+    mk('3', 'Robin • Summeretto'),
+    mk('4', 'Dr. Ratio'),
+    mk('5', 'Si'),
+    mk('6', 'Wilhelmina', ['Splash Queen'])
+  ],
   { summeretto: 'robinsummeretto', gone: 'nobody' }
 )
 const find = (text: string): string[] => [...charactersIn(text, known)].sort()

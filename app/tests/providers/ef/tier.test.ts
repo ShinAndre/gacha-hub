@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
 import { parseEfCharacters } from '../../../src/main/providers/ef/characters'
 import { parseEfGame8Tier } from '../../../src/main/providers/ef/tier-game8'
-import { nameFromFile, parseEfPocketgamerTier } from '../../../src/main/providers/ef/tier-pocketgamer'
+import {
+  nameFromFile,
+  parseEfPocketgamerTier
+} from '../../../src/main/providers/ef/tier-pocketgamer'
 import { providersFor } from '../../../src/main/providers/registry'
 import { knownNames } from '../../../src/main/providers/known-names'
 import { GAME_DATA } from '../../../src/shared/game-data'
@@ -31,9 +34,12 @@ describe('Game8', () => {
   })
   it('throws when a label is lost, instead of reading the number next to it', () => {
     const page = fixture('game8-tier.html')
-    expect(() => parseEfGame8Tier(page.replace('alt="SS Tier"', 'alt=""'))).toThrow(/Game8.*tier label/)
+    expect(() => parseEfGame8Tier(page.replace('alt="SS Tier"', 'alt=""'))).toThrow(
+      /Game8.*tier label/
+    )
   })
-  it('throws without the table', () => expect(() => parseEfGame8Tier('<html></html>')).toThrow(/Game8/))
+  it('throws without the table', () =>
+    expect(() => parseEfGame8Tier('<html></html>')).toThrow(/Game8/))
 })
 
 describe('PocketGamer', () => {
@@ -52,7 +58,9 @@ describe('PocketGamer', () => {
     const entries = lists[1].modes.flatMap((m) => m.entries)
     expect(new Set(pg.modes.flatMap((m) => m.entries.map((e) => e.sourceName))).size).toBe(36)
     expect(new Set(entries.map((e) => e.characterId)).size).toBe(35)
-    const twice = entries.map((e) => nameOf(e.characterId)).filter((n, i, all) => all.indexOf(n) !== i)
+    const twice = entries
+      .map((e) => nameOf(e.characterId))
+      .filter((n, i, all) => all.indexOf(n) !== i)
     expect(twice.sort()).toEqual(['Arcane', 'Pogranichnik'])
   })
   it('has the date and version of the page', () => {
@@ -67,46 +75,71 @@ describe('PocketGamer', () => {
     ['https://x.test/tier-list-image.jpg', 'tier-list-image']
   ])('%s is %s', (src, name) => expect(nameFromFile(src)).toBe(name))
   it('keeps a file name that is no known character, without a character', () => {
-    const page = pgPage.replace('pg-arknights-endfield-ch-si.jpg', 'pg-arknights-endfield-ch-newcomer.jpg')
+    const page = pgPage.replace(
+      'pg-arknights-endfield-ch-si.jpg',
+      'pg-arknights-endfield-ch-newcomer.jpg'
+    )
     const entries = resolveTier(parseEfPocketgamerTier(page), chars, 'ef').modes[0].entries
-    expect(entries.filter((e) => !e.characterId).map((e) => [e.sourceName, e.tier])).toEqual([['Newcomer', 'S+']])
+    expect(entries.filter((e) => !e.characterId).map((e) => [e.sourceName, e.tier])).toEqual([
+      ['Newcomer', 'S+']
+    ])
   })
   it('throws when a label or the header of a column with characters is lost', () => {
-    const blank = (text: string): string => pgPage.replace(`<strong>${text}</strong>`, '<strong></strong>')
+    const blank = (text: string): string =>
+      pgPage.replace(`<strong>${text}</strong>`, '<strong></strong>')
     expect(blank('S+')).not.toBe(pgPage)
     expect(() => parseEfPocketgamerTier(blank('S+'))).toThrow(/PocketGamer.*tier label/)
     expect(blank('Tank')).not.toBe(pgPage)
     expect(() => parseEfPocketgamerTier(blank('Tank'))).toThrow(/PocketGamer.*column/)
-    expect(() => parseEfPocketgamerTier(pgPage.replace(/<td>\s*<strong>Tank<\/strong>\s*<\/td>/, ''))).toThrow(/PocketGamer.*column/)
+    expect(() =>
+      parseEfPocketgamerTier(pgPage.replace(/<td>\s*<strong>Tank<\/strong>\s*<\/td>/, ''))
+    ).toThrow(/PocketGamer.*column/)
   })
   it('keeps one or two pictures without an address in their tier and refuses more', () => {
     const blank = (n: number): string => {
       let left = n
-      return pgPage.replace(/src="[^"]*"/g, (src) => (left-- > 0 ? (left % 2 ? 'src=""' : 'src="data:image/gif;base64,R0lG"') : src))
+      return pgPage.replace(/src="[^"]*"/g, (src) =>
+        left-- > 0 ? (left % 2 ? 'src=""' : 'src="data:image/gif;base64,R0lG"') : src
+      )
     }
     const [dps] = parseEfPocketgamerTier(blank(2)).modes
     expect(dps.entries).toHaveLength(12)
-    expect(dps.entries.filter((e) => e.sourceName === 'Name missing at the source').map((e) => e.tier)).toEqual(['S+', 'S+'])
+    expect(
+      dps.entries.filter((e) => e.sourceName === 'Name missing at the source').map((e) => e.tier)
+    ).toEqual(['S+', 'S+'])
     expect(() => parseEfPocketgamerTier(blank(3))).toThrow(/PocketGamer.*3/)
   })
   it('skips and logs a column without characters, unless it is one of the four roles', () => {
-    const page = pgPage.replace('<strong>Tank</strong></td>', '<strong>Tank</strong></td><td>Healer</td>')
+    const page = pgPage.replace(
+      '<strong>Tank</strong></td>',
+      '<strong>Tank</strong></td><td>Healer</td>'
+    )
     expect(page).not.toBe(pgPage)
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     expect(parseEfPocketgamerTier(page)).toEqual(pg)
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('Healer'))
     warn.mockRestore()
-    expect(() => parseEfPocketgamerTier(pgPage.replace('<strong>Tank</strong>', '<strong>Healer</strong>'))).toThrow(/PocketGamer.*Tank/)
-    const rows = pgPage.split(/(?=<tr)/).map((r, i) => (i < 2 ? r : r.replace(/<td>(?:(?!<td)[\s\S])*<\/td>(?=\s*<\/tr>)/, '<td></td>')))
+    expect(() =>
+      parseEfPocketgamerTier(pgPage.replace('<strong>Tank</strong>', '<strong>Healer</strong>'))
+    ).toThrow(/PocketGamer.*Tank/)
+    const rows = pgPage
+      .split(/(?=<tr)/)
+      .map((r, i) =>
+        i < 2 ? r : r.replace(/<td>(?:(?!<td)[\s\S])*<\/td>(?=\s*<\/tr>)/, '<td></td>')
+      )
     expect(() => parseEfPocketgamerTier(rows.join(''))).toThrow(/PocketGamer.*Tank/)
   })
   /** The page with the first pictures of some columns replaced by one file. */
   const withFile = (file: string, perColumn: number[]): string => {
     const cells = pgPage.split(/(?=<img)/)
-    const names = perColumn.flatMap((n, i) => pg.modes[i].entries.slice(0, n).map((e) => e.sourceName))
+    const names = perColumn.flatMap((n, i) =>
+      pg.modes[i].entries.slice(0, n).map((e) => e.sourceName)
+    )
     const used = new Set<number>()
     for (const name of names) {
-      const at = cells.findIndex((c, i) => !used.has(i) && nameFromFile(/src="([^"]+)"/.exec(c)?.[1] ?? '') === name)
+      const at = cells.findIndex(
+        (c, i) => !used.has(i) && nameFromFile(/src="([^"]+)"/.exec(c)?.[1] ?? '') === name
+      )
       expect(at).toBeGreaterThan(0)
       used.add(at)
       cells[at] = cells[at].replace(/src="[^"]+"/, `src="${file}"`)
@@ -114,47 +147,75 @@ describe('PocketGamer', () => {
     return cells.join('')
   }
   const roster = knownNames(chars, GAME_DATA.ef.aliases)
-  it.each([undefined, roster])('a new operator may be in three columns, with or without the roster', (known) => {
-    const { modes } = parseEfPocketgamerTier(withFile('ch-everywhere.jpg', [1, 1, 1]), known)
-    expect(modes.map((m) => m.entries.filter((e) => e.sourceName === 'Everywhere').length)).toEqual([1, 1, 1, 0])
-  })
-  it.each([undefined, roster])('a file used three times, twice in one column, is a placeholder', (known) => {
-    expect(() => parseEfPocketgamerTier(withFile('coming-soon.jpg', [2, 1]), known)).toThrow(/PocketGamer: 3 characters without a name/)
-    expect(() => parseEfPocketgamerTier(withFile('coming-soon.jpg', [2]), known)).not.toThrow()
-  })
+  it.each([undefined, roster])(
+    'a new operator may be in three columns, with or without the roster',
+    (known) => {
+      const { modes } = parseEfPocketgamerTier(withFile('ch-everywhere.jpg', [1, 1, 1]), known)
+      expect(
+        modes.map((m) => m.entries.filter((e) => e.sourceName === 'Everywhere').length)
+      ).toEqual([1, 1, 1, 0])
+    }
+  )
+  it.each([undefined, roster])(
+    'a file used three times, twice in one column, is a placeholder',
+    (known) => {
+      expect(() => parseEfPocketgamerTier(withFile('coming-soon.jpg', [2, 1]), known)).toThrow(
+        /PocketGamer: 3 characters without a name/
+      )
+      expect(() => parseEfPocketgamerTier(withFile('coming-soon.jpg', [2]), known)).not.toThrow()
+    }
+  )
   it('a known character is never a placeholder', () => {
     const { modes } = parseEfPocketgamerTier(withFile('ch-flow.jpg', [2, 1]), roster)
     expect(modes[1].entries.map((e) => e.sourceName)).toContain('Flow')
   })
   it('a file used three times in a column is a placeholder, not a character', () => {
-    const page = pgPage.replace(/pg-arknights-endfield-ch-(flow|si)\.jpg|rossi-[\w-]+\.jpg/g, 'coming-soon.jpg')
+    const page = pgPage.replace(
+      /pg-arknights-endfield-ch-(flow|si)\.jpg|rossi-[\w-]+\.jpg/g,
+      'coming-soon.jpg'
+    )
     expect(() => parseEfPocketgamerTier(page)).toThrow(/PocketGamer: 3 characters without a name/)
   })
   it('throws for a tier without any character', () => {
-    expect(() => parseEfPocketgamerTier(pgPage.replace('</table>', '<tr><td>D</td><td></td></tr></table>'))).toThrow(/PocketGamer.*"D".*blank/)
+    expect(() =>
+      parseEfPocketgamerTier(pgPage.replace('</table>', '<tr><td>D</td><td></td></tr></table>'))
+    ).toThrow(/PocketGamer.*"D".*blank/)
   })
   it('throws below 27 names or without the table', () => {
     const rows = pgPage.split(/(?=<tr)/)
-    expect(() => parseEfPocketgamerTier(`${rows.slice(0, 3).join('')}</table></html>`)).toThrow(/14 entries/)
-    expect(() => parseEfPocketgamerTier('<table><tr><td>Codes</td></tr></table>')).toThrow(/PocketGamer/)
+    expect(() => parseEfPocketgamerTier(`${rows.slice(0, 3).join('')}</table></html>`)).toThrow(
+      /14 entries/
+    )
+    expect(() => parseEfPocketgamerTier('<table><tr><td>Codes</td></tr></table>')).toThrow(
+      /PocketGamer/
+    )
   })
 })
 
 describe('a badge in a Game8 link', () => {
   it('before the picture of a known character is not its name', () => {
-    const page = fixture('game8-tier.html').replace('alt="Arknights Endfield - Arcane"', 'alt="NEW"><img alt="Arknights Endfield - Arcane"')
+    const page = fixture('game8-tier.html').replace(
+      'alt="Arknights Endfield - Arcane"',
+      'alt="NEW"><img alt="Arknights Endfield - Arcane"'
+    )
     expect(parseEfGame8Tier(page, knownNames(chars, GAME_DATA.ef.aliases))).toEqual(game8)
   })
 })
 
 describe('both lists', () => {
   it('every name is an operator and every tier is on the scale', () => {
-    const entries = lists.flatMap((l) => l.modes.flatMap((m) => m.entries.map((e) => ({ ...e, source: l.source }))))
+    const entries = lists.flatMap((l) =>
+      l.modes.flatMap((m) => m.entries.map((e) => ({ ...e, source: l.source })))
+    )
     expect(entries.filter((e) => !e.characterId).map((e) => e.sourceName)).toEqual([])
     expect(entries.filter((e) => tierOrdinal('ef', e.source, e.tier) === null)).toEqual([])
   })
   it('disagree on three operators', () => {
-    expect([...disagreements(lists)].map(nameOf).sort()).toEqual(['Ardelia', 'Avywenna', 'Chen Qianyu'])
+    expect([...disagreements(lists)].map(nameOf).sort()).toEqual([
+      'Ardelia',
+      'Avywenna',
+      'Chen Qianyu'
+    ])
   })
   it('the providers are registered in the order of the known sources', () => {
     const ids = ['ef.characters', 'ef.tier.game8', 'ef.tier.pocketgamer']

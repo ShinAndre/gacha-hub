@@ -7,7 +7,13 @@ import { statShare } from './statMax'
 const Missing = (): React.JSX.Element => <p className="tact-missing">{MISSING}</p>
 
 /** Yellow note: recommended sets of every build variant, plus a warning when none of them is worn. */
-function RecommendedSets({ worn, build }: { worn: ShowcaseCharacter; build: Build }): React.JSX.Element | null {
+function RecommendedSets({
+  worn,
+  build
+}: {
+  worn: ShowcaseCharacter
+  build: Build
+}): React.JSX.Element | null {
   const recs = buildVariants(build)
     .map((v) => ({ name: v.name, sets: [...v.sets, ...v.planars].join(' + ') }))
     .filter((r) => r.sets)
@@ -45,7 +51,13 @@ function StatRow({ stat }: { stat: Stat }): React.JSX.Element {
 }
 
 /** Worn light cone, sets and final stats (middle column). */
-export function Loadout({ worn, build }: { worn: ShowcaseCharacter; build: Build | null }): React.JSX.Element {
+export function Loadout({
+  worn,
+  build
+}: {
+  worn: ShowcaseCharacter
+  build: Build | null
+}): React.JSX.Element {
   const cone = worn.lightCone
   return (
     <>

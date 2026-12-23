@@ -63,7 +63,11 @@ type Found = TierEntry & { mode: string }
  */
 function entriesById(tl: TierList, mode?: string): Map<string, Found> {
   const rank = (e: Found): number =>
-    e.mode === mode ? Infinity : e.mode === 'Overall' ? Number.MAX_VALUE : (tierOrdinal(tl.game ?? 'hsr', tl.source, e.tier) ?? -1)
+    e.mode === mode
+      ? Infinity
+      : e.mode === 'Overall'
+        ? Number.MAX_VALUE
+        : (tierOrdinal(tl.game ?? 'hsr', tl.source, e.tier) ?? -1)
   const out = new Map<string, Found>()
   for (const m of tl.modes)
     for (const entry of m.entries) {
@@ -79,7 +83,8 @@ function inSeveralModes(tl: TierList): Set<string> {
   const seen = new Set<string>()
   const several = new Set<string>()
   for (const m of tl.modes)
-    for (const id of new Set(m.entries.map((e) => e.characterId!))) (seen.has(id) ? several : seen).add(id)
+    for (const id of new Set(m.entries.map((e) => e.characterId!)))
+      (seen.has(id) ? several : seen).add(id)
   return several
 }
 
@@ -88,10 +93,19 @@ function inSeveralModes(tl: TierList): Set<string> {
  * `modes`, only the characters that a list rates there. The gaps are those of the labels in the tier list (see
  * `comparable`), and the lists are never merged. Null when there is nothing to compare.
  */
-export function compareTiers(a: TierList, b: TierList, characters: Character[], mode?: string): Comparison | null {
+export function compareTiers(
+  a: TierList,
+  b: TierList,
+  characters: Character[],
+  mode?: string
+): Comparison | null {
   const lists = [withIds(a, 0), withIds(b, 1)]
-  const shared = lists[0].modes.map((m) => m.mode).filter((m) => lists[1].modes.some((n) => n.mode === m))
-  const inMode = lists.map((tl) => (mode ? { ...tl, modes: tl.modes.filter((m) => m.mode === mode) } : tl))
+  const shared = lists[0].modes
+    .map((m) => m.mode)
+    .filter((m) => lists[1].modes.some((n) => n.mode === m))
+  const inMode = lists.map((tl) =>
+    mode ? { ...tl, modes: tl.modes.filter((m) => m.mode === mode) } : tl
+  )
   const [rated, otherRated] = inMode.map(ratings)
   const entries = lists.map((tl) => entriesById(tl, mode))
   const several = lists.map(inSeveralModes)
@@ -117,7 +131,10 @@ export function compareTiers(a: TierList, b: TierList, characters: Character[], 
       e
         ? {
             tier: e.tier,
-            ...(e.mode !== 'Overall' && (!sameMode || !shared.includes(e.mode) || several[i].has(id)) ? { mode: e.mode } : {}),
+            ...(e.mode !== 'Overall' &&
+            (!sameMode || !shared.includes(e.mode) || several[i].has(id))
+              ? { mode: e.mode }
+              : {}),
             ...(e.note ? { note: e.note } : {})
           }
         : null
@@ -130,7 +147,9 @@ export function compareTiers(a: TierList, b: TierList, characters: Character[], 
       id,
       name: character?.name ?? x?.sourceName ?? y?.sourceName ?? id,
       ...(character ? { character } : {}),
-      ...(!character && (x?.sourceIcon ?? y?.sourceIcon) ? { sourceIcon: x?.sourceIcon ?? y?.sourceIcon } : {}),
+      ...(!character && (x?.sourceIcon ?? y?.sourceIcon)
+        ? { sourceIcon: x?.sourceIcon ?? y?.sourceIcon }
+        : {}),
       levels: [level(x, 0), level(y, 1)],
       gap: pair && Math.abs(pair[0].level - pair[1].level),
       ...(why ? { why } : {})

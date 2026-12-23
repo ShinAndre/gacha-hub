@@ -3,9 +3,18 @@ import { HSR_ALIASES, normalizeName, matchCharacter } from '../../src/shared/nam
 import type { Character } from '../../src/shared/types'
 
 const mk = (id: string, name: string): Character => ({
-  id, game: 'hsr', name, rarity: 5, icon: '', art: ''
+  id,
+  game: 'hsr',
+  name,
+  rarity: 5,
+  icon: '',
+  art: ''
 })
-const chars = [mk('1005', 'Kafka'), mk('1213', 'Dan Heng • Imbibitor Lunae'), mk('1112', 'Topaz & Numby')]
+const chars = [
+  mk('1005', 'Kafka'),
+  mk('1213', 'Dan Heng • Imbibitor Lunae'),
+  mk('1112', 'Topaz & Numby')
+]
 
 describe('normalizeName', () => {
   it('strips punctuation and spaces', () => {
@@ -35,8 +44,12 @@ describe('matchCharacter', () => {
     expect(matchCharacter('Splsh Queen', roster, { splshqueen: 'splashqueen' })?.id).toBe('1')
   })
   it('Honkai Star Rail aliases never pick a character of another game', () => {
-    const zzz = ['Nova Scott', 'Topazia', 'Ellen'].map((name, i) => ({ ...mk(String(i), name), game: 'zzz' as const }))
-    for (const alias of Object.keys(HSR_ALIASES)) expect(matchCharacter(alias, zzz, HSR_ALIASES)).toBeNull()
+    const zzz = ['Nova Scott', 'Topazia', 'Ellen'].map((name, i) => ({
+      ...mk(String(i), name),
+      game: 'zzz' as const
+    }))
+    for (const alias of Object.keys(HSR_ALIASES))
+      expect(matchCharacter(alias, zzz, HSR_ALIASES)).toBeNull()
     // a character really called like that is found by its own name
     const nova = { ...mk('9', 'Nova'), game: 'zzz' as const }
     expect(matchCharacter('Nova', [...zzz, nova], HSR_ALIASES)).toBe(nova)

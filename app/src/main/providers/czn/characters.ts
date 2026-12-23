@@ -6,7 +6,8 @@ import type { Provider } from '../types'
 const SLUG = 'chaos-zero-nightmare'
 const MIN_CHARACTERS = 31
 
-export const parseCznCharacters = (pages: string[]): Character[] => parseGachaggCharacters(pages, 'czn', MIN_CHARACTERS)
+export const parseCznCharacters = (pages: string[]): Character[] =>
+  parseGachaggCharacters(pages, 'czn', MIN_CHARACTERS)
 
 export const cznCharacters: Provider<Character[]> = {
   id: 'czn.characters',

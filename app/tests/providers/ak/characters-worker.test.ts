@@ -43,7 +43,9 @@ describe('akCharacters.fetch, with the real worker file', () => {
   it('gives the operators of the table, asked for once with a longer time limit', async () => {
     answer(fixture('characters.json'))
     expect(await akCharacters.fetch()).toEqual(parseAkCharacters(json('characters.json')))
-    expect(vi.mocked(fetchBuffer).mock.calls).toEqual([[akCharacters.sourceUrl, { timeoutMs: 60_000, source: true }]])
+    expect(vi.mocked(fetchBuffer).mock.calls).toEqual([
+      [akCharacters.sourceUrl, { timeoutMs: 60_000, source: true }]
+    ])
   })
   it('fails with the message of the parser', async () => {
     answer('{}')
@@ -55,6 +57,10 @@ describe('akCharacters.fetch, with the real worker file', () => {
     answer('{"char_002_amiya": ')
     const error = await akCharacters.fetch().catch((e: unknown) => e)
     expect(error).toBeInstanceOf(HttpError)
-    expect(error).toMatchObject({ message: `invalid JSON from ${akCharacters.sourceUrl}`, url: akCharacters.sourceUrl, status: 200 })
+    expect(error).toMatchObject({
+      message: `invalid JSON from ${akCharacters.sourceUrl}`,
+      url: akCharacters.sourceUrl,
+      status: 200
+    })
   })
 })

@@ -5,7 +5,12 @@ import { parseSpGame8Tier } from '../../../src/main/providers/sp/tier-game8'
 import { parseSpPocketgamerTier } from '../../../src/main/providers/sp/tier-pocketgamer'
 import { TierListSchema } from '../../../src/shared/schemas'
 import { KNOWN_SOURCES } from '../../../src/shared/sources'
-import { disagreements, resolveTier, tierOrdinal, unratedCharacters } from '../../../src/shared/tiers'
+import {
+  disagreements,
+  resolveTier,
+  tierOrdinal,
+  unratedCharacters
+} from '../../../src/shared/tiers'
 import { tierCounts } from '../tier-counts'
 import { fixture } from './sp'
 
@@ -32,12 +37,20 @@ describe('Game8', () => {
     expect(game8.version).toBeUndefined()
   })
   it('throws when a mode, a label or a quarter of the characters is lost', () => {
-    expect(() => parseSpGame8Tier(g8Page.replace('>Best Supports<', '>Best Helpers<'))).toThrow(/Game8.*Supports/)
-    expect(() => parseSpGame8Tier(g8Page.replace('>SS Tier<', '>Top<'))).toThrow(/Game8.*tier label/)
-    expect(() => parseSpGame8Tier(g8Page.replace(/(>C Tier<\/th>\s*<td>)[\s\S]*?<\/td>/, '$1</td>'))).toThrow(/Game8.*blank cell/)
+    expect(() => parseSpGame8Tier(g8Page.replace('>Best Supports<', '>Best Helpers<'))).toThrow(
+      /Game8.*Supports/
+    )
+    expect(() => parseSpGame8Tier(g8Page.replace('>SS Tier<', '>Top<'))).toThrow(
+      /Game8.*tier label/
+    )
+    expect(() =>
+      parseSpGame8Tier(g8Page.replace(/(>C Tier<\/th>\s*<td>)[\s\S]*?<\/td>/, '$1</td>'))
+    ).toThrow(/Game8.*blank cell/)
     const rows = g8Page.split(/(?=<tr)/)
     const lost = rows.findIndex((r) => r.includes('>A Tier<'))
-    expect(() => parseSpGame8Tier(rows.filter((_, i) => i !== lost).join(''))).toThrow(/Overall.*13 entries/)
+    expect(() => parseSpGame8Tier(rows.filter((_, i) => i !== lost).join(''))).toThrow(
+      /Overall.*13 entries/
+    )
   })
 })
 
@@ -52,19 +65,29 @@ describe('PocketGamer', () => {
     expect(pg.version).toBeUndefined()
   })
   it('throws when a label, the table or a quarter of the characters is lost', () => {
-    expect(() => parseSpPocketgamerTier(pgPage.replace('Captain Kaboom, Skink', ''))).toThrow(/PocketGamer.*"C".*blank cell/)
-    expect(() => parseSpPocketgamerTier(pgPage.replace('</table>', ''))).toThrow(/PocketGamer.*closed/)
+    expect(() => parseSpPocketgamerTier(pgPage.replace('Captain Kaboom, Skink', ''))).toThrow(
+      /PocketGamer.*"C".*blank cell/
+    )
+    expect(() => parseSpPocketgamerTier(pgPage.replace('</table>', ''))).toThrow(
+      /PocketGamer.*closed/
+    )
     const blank = pgPage.replace(/(<td>[^A-Za-z]*(?:<\w+>)*)S\+/, '$1Best')
     expect(blank).not.toBe(pgPage)
     expect(() => parseSpPocketgamerTier(blank)).toThrow(/PocketGamer.*tier label/)
-    expect(() => parseSpPocketgamerTier(pgPage.replace('Detective, Morgane, Feys, Cordelia, Grimm,', ''))).toThrow(/14 entries/)
-    expect(() => parseSpPocketgamerTier('<table><tr><td>Codes</td></tr></table>')).toThrow(/PocketGamer/)
+    expect(() =>
+      parseSpPocketgamerTier(pgPage.replace('Detective, Morgane, Feys, Cordelia, Grimm,', ''))
+    ).toThrow(/14 entries/)
+    expect(() => parseSpPocketgamerTier('<table><tr><td>Codes</td></tr></table>')).toThrow(
+      /PocketGamer/
+    )
   })
 })
 
 describe('both lists', () => {
   it('every name is a character and every tier is on the scale', () => {
-    const entries = lists.flatMap((l) => l.modes.flatMap((m) => m.entries.map((e) => ({ ...e, source: l.source }))))
+    const entries = lists.flatMap((l) =>
+      l.modes.flatMap((m) => m.entries.map((e) => ({ ...e, source: l.source })))
+    )
     expect(entries.filter((e) => !e.characterId).map((e) => e.sourceName)).toEqual([])
     expect(entries.filter((e) => tierOrdinal('sp', e.source, e.tier) === null)).toEqual([])
   })

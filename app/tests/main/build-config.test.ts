@@ -9,15 +9,21 @@ describe('fonts', () => {
     expect(page).toContain("default-src 'self'")
     expect(page).not.toContain('font-src')
     const renderer = (config as { renderer: { build?: { assetsInlineLimit?: unknown } } }).renderer
-    const limit = renderer.build?.assetsInlineLimit as (file: string, content: Buffer) => boolean | undefined
-    for (const file of ['/x/saira.woff2', '/x/saira.woff']) expect(limit(file, Buffer.alloc(10))).toBe(false)
+    const limit = renderer.build?.assetsInlineLimit as (
+      file: string,
+      content: Buffer
+    ) => boolean | undefined
+    for (const file of ['/x/saira.woff2', '/x/saira.woff'])
+      expect(limit(file, Buffer.alloc(10))).toBe(false)
     expect(limit('/x/lines.svg', Buffer.alloc(10))).toBeUndefined()
   })
 })
 
 describe('main process', () => {
   it('has every package it uses in the bundle: hundreds of separate files made the first start slow', () => {
-    const { dependencies } = JSON.parse(readFileSync(join(__dirname, '../../package.json'), 'utf8')) as {
+    const { dependencies } = JSON.parse(
+      readFileSync(join(__dirname, '../../package.json'), 'utf8')
+    ) as {
       dependencies: Record<string, string>
     }
     const main = (config as { main: { build?: { externalizeDeps?: { exclude?: string[] } } } }).main
@@ -33,7 +39,9 @@ describe('packaging', () => {
     scripts: Record<string, string>
   }
   it('cannot be sent to npm by accident', () => {
-    expect(JSON.parse(readFileSync(join(__dirname, '../../package.json'), 'utf8'))).toMatchObject({ private: true })
+    expect(JSON.parse(readFileSync(join(__dirname, '../../package.json'), 'utf8'))).toMatchObject({
+      private: true
+    })
   })
   it('keeps the name the folder of the saved data is made of', () => {
     // Electron takes productName before name; "Gacha Hub" would be a third folder

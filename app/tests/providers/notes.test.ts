@@ -44,7 +44,9 @@ const SOURCES: [string, Parse, string, RegExp][] = [
 ]
 
 it('covers every tier list of the app', () => {
-  const ids = GAMES.flatMap((g) => providersFor(g.id)).filter((p) => p.kind === 'tier').map((p) => p.id)
+  const ids = GAMES.flatMap((g) => providersFor(g.id))
+    .filter((p) => p.kind === 'tier')
+    .map((p) => p.id)
   expect(SOURCES.map(([id]) => id).sort()).toEqual(ids.sort())
 })
 
@@ -59,7 +61,10 @@ describe.each(SOURCES)('a note in the list of %s', (id, parse, file, inside) => 
     expect(at).toBeGreaterThan(0)
     // these two pages have a section per tier instead of a row
     if (id === 'czn.tier.pocketgamer')
-      return html.replace('<div class="list-entry">', `<div class="list-entry"><h3>Note</h3><ul><li>${note}</li></ul></div>$&`)
+      return html.replace(
+        '<div class="list-entry">',
+        `<div class="list-entry"><h3>Note</h3><ul><li>${note}</li></ul></div>$&`
+      )
     if (id === 'bd2.tier.pocketgamer') {
       const next = html.indexOf('</table>', at) + '</table>'.length
       const table = `<h3>Note</h3><table><tr><td>Element</td><td>Characters</td></tr><tr><td>Fire</td><td>${note}</td></tr></table>`
@@ -74,7 +79,9 @@ describe.each(SOURCES)('a note in the list of %s', (id, parse, file, inside) => 
     expect(() => parse(page, known)).toThrow(RefusedError)
     const acceptNote = vi.fn(() => true)
     expect(parse(page, known, acceptNote)).toEqual(list)
-    expect(acceptNote).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/^note \| (fire \| )?nobody coming soon$/))
+    expect(acceptNote).toHaveBeenCalledExactlyOnceWith(
+      expect.stringMatching(/^note \| (fire \| )?nobody coming soon$/)
+    )
   })
   it('is skipped and logged when it names a rated character', () => {
     expect(parse(withNote(`${rated} moved up`), known)).toEqual(list)

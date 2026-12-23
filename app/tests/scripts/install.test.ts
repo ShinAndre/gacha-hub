@@ -4,7 +4,13 @@ import { copyFile, mkdir, mkdtemp, open, readFile, readdir, rm, writeFile } from
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { checkInstall, chooseTarget, createShortcut, install, isRunning } from '../../scripts/install'
+import {
+  checkInstall,
+  chooseTarget,
+  createShortcut,
+  install,
+  isRunning
+} from '../../scripts/install'
 import { installedData } from '../../src/main/home'
 
 let base: string
@@ -146,7 +152,8 @@ describe('install:local', () => {
       const rename = async (a: string, b: string): Promise<void> => {
         await real(a, b)
         // 0x10000000: nobody else can open or delete it
-        if (a.endsWith('app.new')) used = await open(join(target, 'app.old/Gacha Hub.exe'), 0x10000000)
+        if (a.endsWith('app.new'))
+          used = await open(join(target, 'app.old/Gacha Hub.exe'), 0x10000000)
       }
       await install({ from, target, oldData: '', isRunning: async () => false, rename })
       expect(await readdir(join(target, 'app.old'))).toContain('installed.json')

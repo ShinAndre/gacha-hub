@@ -12,7 +12,9 @@ type Scale = [label: string, level: number][]
 
 const scaleOf = (game: GameId, source: string): Scale => {
   const { scales } = GAME_DATA[game]
-  return Object.entries(Object.hasOwn(scales, source) ? scales[source] : {}).sort((p, q) => q[1] - p[1])
+  return Object.entries(Object.hasOwn(scales, source) ? scales[source] : {}).sort(
+    (p, q) => q[1] - p[1]
+  )
 }
 
 const possessive = (name: string): string => (name.endsWith('s') ? `${name}'` : `${name}'s`)
@@ -20,7 +22,9 @@ const possessive = (name: string): string => (name.endsWith('s') ? `${name}'` : 
 /** Labels of `other` for the same level or, without one, those less than a level away. */
 function equals(level: number, other: Scale): string[] {
   const same = other.filter(([, l]) => l === level)
-  return (same.length > 0 ? same : other.filter(([, l]) => Math.abs(l - level) < 1)).map(([label]) => label)
+  return (same.length > 0 ? same : other.filter(([, l]) => Math.abs(l - level) < 1)).map(
+    ([label]) => label
+  )
 }
 
 /** Place of a label among those of `other`; `whose` stands before the first of them ("PocketGamer's "). */
@@ -42,9 +46,17 @@ export function scaleNotes(a: TierList, b: TierList): ScaleNotes {
   const scales = [scaleOf(game, a.source), scaleOf(game, b.source)]
   if (scales.some((s) => s.length === 0)) return { line: null, why: () => undefined }
   const levelIn = new Map(scales[0])
-  const steps = scales[1].flatMap(([label, level]) => (levelIn.has(label) ? [level - levelIn.get(label)!] : []))
+  const steps = scales[1].flatMap(([label, level]) =>
+    levelIn.has(label) ? [level - levelIn.get(label)!] : []
+  )
   const noLetterInCommon = steps.length === 0
-  const strict = noLetterInCommon ? -1 : steps.every((d) => d >= 1) ? 1 : steps.every((d) => d <= -1) ? 0 : -1
+  const strict = noLetterInCommon
+    ? -1
+    : steps.every((d) => d >= 1)
+      ? 1
+      : steps.every((d) => d <= -1)
+        ? 0
+        : -1
 
   // one source in the words of the other
   const told = strict === 0 ? 0 : 1
@@ -58,7 +70,8 @@ export function scaleNotes(a: TierList, b: TierList): ScaleNotes {
     // a letter the other source does not have, below all of its own: nothing to explain
     return noLetterInCommon || same.length > 0 || labels.has(label) || level >= lowest
   })
-  const place = ([, level]: Scale[number], i: number): string => placeOf(level, other, i === 0 ? `${possessive(otherName)} ` : '')
+  const place = ([, level]: Scale[number], i: number): string =>
+    placeOf(level, other, i === 0 ? `${possessive(otherName)} ` : '')
 
   const sentences: string[] = []
   if (strict >= 0)
@@ -89,7 +102,9 @@ export function scaleNotes(a: TierList, b: TierList): ScaleNotes {
   const reasons = new Map(
     differing.map(([label, level]) => [
       label,
-      strict >= 0 ? `${name} is stricter` : `${possessive(name)} ${label} counts as ${placeOf(level, other, '')}`
+      strict >= 0
+        ? `${name} is stricter`
+        : `${possessive(name)} ${label} counts as ${placeOf(level, other, '')}`
     ])
   )
   return { line: sentences.join(' ') || null, why: (p, q) => reasons.get(told === 1 ? q : p) }

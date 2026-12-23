@@ -9,7 +9,9 @@ import { HSR_ALIASES, matchCharacter } from '../../../src/shared/names'
 import { TierListSchema } from '../../../src/shared/schemas'
 
 const html = readFileSync(join(__dirname, '../../../fixtures/hsr/game8-tier.html'), 'utf8')
-const chars = parseCharacters(JSON.parse(readFileSync(join(__dirname, '../../../fixtures/hsr/characters.json'), 'utf8')))
+const chars = parseCharacters(
+  JSON.parse(readFileSync(join(__dirname, '../../../fixtures/hsr/characters.json'), 'utf8'))
+)
 const tl = parseGame8Tier(html)
 const entries = tl.modes.flatMap((m) => m.entries)
 
@@ -55,7 +57,9 @@ describe('parseGame8Tier', () => {
     }
     const two = parseGame8Tier(blank(2)).modes[0].entries
     expect(two).toHaveLength(entries.length)
-    expect(two.filter((e) => e.sourceName === 'Name missing at the source').map((e) => e.tier)).toEqual(['SS', 'SS'])
+    expect(
+      two.filter((e) => e.sourceName === 'Name missing at the source').map((e) => e.tier)
+    ).toEqual(['SS', 'SS'])
     expect(() => parseGame8Tier(blank(3))).toThrow(/Game8.*3/)
   })
   it('a badge before the picture of a known character is not its name', () => {
@@ -67,14 +71,17 @@ describe('parseGame8Tier', () => {
     expect(() => parseGame8Tier('<html></html>')).toThrow()
   })
   it('throws when fewer than 70 entries (plausibility)', () => {
-    const tiny = '<table><tr><th>Tier</th><th>Characters</th></tr><tr><th>S Tier</th><td><a class="a-link" href="x"><img alt="Star Rail - Kafka"></a></td></tr></table>'
+    const tiny =
+      '<table><tr><th>Tier</th><th>Characters</th></tr><tr><th>S Tier</th><td><a class="a-link" href="x"><img alt="Star Rail - Kafka"></a></td></tr></table>'
     expect(() => parseGame8Tier(tiny)).toThrow()
     const rows = html.split(/(?=<tr)/)
     const lost = rows.findIndex((r) => /alt="S\+ Tier"/.test(r))
     expect(() => parseGame8Tier(rows.filter((_, i) => i !== lost).join(''))).toThrow(/at least 70/)
   })
   it('every sourceName matches a character (with HSR_ALIASES)', () => {
-    const missing = [...new Set(entries.map((e) => e.sourceName))].filter((n) => !matchCharacter(n, chars, HSR_ALIASES))
+    const missing = [...new Set(entries.map((e) => e.sourceName))].filter(
+      (n) => !matchCharacter(n, chars, HSR_ALIASES)
+    )
     expect(missing.filter((n) => !NOT_IN_STARRAILRES.has(n))).toEqual([])
     for (const n of NOT_IN_STARRAILRES) expect(missing).toContain(n)
   })

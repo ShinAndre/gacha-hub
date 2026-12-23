@@ -30,7 +30,11 @@ it('a download that ends during the removal is written after it, so it is really
   const h = createHandlers({ userData: dir, getWindow: () => null, providers: [] }, async () => {})
   const old = await resolveImage(images, 'https://x.test/old.png', async () => png)
   let arrives: ((data: Buffer) => void) | undefined
-  const download = resolveImage(images, 'https://x.test/new.png', () => new Promise((r) => (arrives = r)))
+  const download = resolveImage(
+    images,
+    'https://x.test/new.png',
+    () => new Promise((r) => (arrives = r))
+  )
   await vi.waitFor(() => expect(arrives).toBeDefined())
   hook.beforeRemoval = async (path) => {
     if (path !== images) return

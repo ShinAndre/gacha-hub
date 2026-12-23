@@ -28,11 +28,26 @@ const ROLES = ['DPS', 'Sub-DPS', 'Support', 'Tank']
 const PLACEHOLDER_USES = 3
 
 /** Words of the file names that are not part of a character's name, with the misspellings seen on the page. */
-const FILE_WORDS = new Set(['pg', 'na', 'ch', 'arknights', 'arkights', 'endfield', 'enfield', 'tier', 'list', 'image'])
+const FILE_WORDS = new Set([
+  'pg',
+  'na',
+  'ch',
+  'arknights',
+  'arkights',
+  'endfield',
+  'enfield',
+  'tier',
+  'list',
+  'image'
+])
 
 /** ".../pg-arknights-endfield-ch-last-rite_jpg_160.jpg" -> "Last Rite". A name made only of other words stays whole. */
 export function nameFromFile(src: string): string {
-  const file = src.replace(/[?#].*$/, '').split('/').pop() ?? ''
+  const file =
+    src
+      .replace(/[?#].*$/, '')
+      .split('/')
+      .pop() ?? ''
   const base = file.replace(/\.\w+$/, '').replace(/_(jpe?g|png|webp)_\d+$/i, '')
   const words = base.split(/[-_]/).filter((w) => w && !FILE_WORDS.has(w.toLowerCase()))
   return words.map((w) => w[0].toUpperCase() + w.slice(1)).join(' ') || base
@@ -44,11 +59,25 @@ export function nameFromFile(src: string): string {
  * no known character stays in the list under that name. Throws with fewer than 27 names, or when a tier
  * or one of the four roles cannot be read, so the old cache is kept.
  */
-export function parseEfPocketgamerTier(html: string, known?: KnownNames, acceptNote?: AcceptNote): TierList {
+export function parseEfPocketgamerTier(
+  html: string,
+  known?: KnownNames,
+  acceptNote?: AcceptNote
+): TierList {
   const $ = loadPage(html, { sourceCodeLocationInfo: true })
   const table = $('table')
     .toArray()
-    .find((t) => /^Tier .*\bDPS\b/.test($(t).find('tr').first().children().toArray().map((c) => clean($(c).text())).join(' ')))
+    .find((t) =>
+      /^Tier .*\bDPS\b/.test(
+        $(t)
+          .find('tr')
+          .first()
+          .children()
+          .toArray()
+          .map((c) => clean($(c).text()))
+          .join(' ')
+      )
+    )
   if (table) requireClosed('PocketGamer', table)
   const [head, ...rows] = table ? $(table).find('tr').toArray() : []
   const columns: TierList['modes'] = $(head)
@@ -70,7 +99,9 @@ export function parseEfPocketgamerTier(html: string, known?: KnownNames, acceptN
         .find('img')
         .toArray()
         .map((img) => {
-          const address = [$(img).attr('data-src'), $(img).attr('src')].find((a) => a?.trim() && !a.startsWith('data:'))
+          const address = [$(img).attr('data-src'), $(img).attr('src')].find(
+            (a) => a?.trim() && !a.startsWith('data:')
+          )
           return nameFromFile(address ?? '') || MISSING_NAME
         })
       if (names.length === 0) {
@@ -79,7 +110,10 @@ export function parseEfPocketgamerTier(html: string, known?: KnownNames, acceptN
       }
       const tier = requireTier('PocketGamer', label)
       const mode = columns[i]
-      if (!mode?.mode) throw new Error(`PocketGamer: column ${i + 2} has characters but no header (layout changed?)`)
+      if (!mode?.mode)
+        throw new Error(
+          `PocketGamer: column ${i + 2} has characters but no header (layout changed?)`
+        )
       if (!mode.tiers.includes(tier)) mode.tiers.push(tier)
       mode.entries.push(...names.map((sourceName) => ({ characterId: null, sourceName, tier })))
     }
@@ -87,16 +121,21 @@ export function parseEfPocketgamerTier(html: string, known?: KnownNames, acceptN
   const entries = columns.flatMap((m) => m.entries)
   for (const [name, same] of Map.groupBy(entries, (e) => e.sourceName)) {
     const isKnown = known && charactersIn(name, known).size > 0
-    const isTwiceInOne = columns.some((m) => m.entries.filter((e) => e.sourceName === name).length > 1)
-    if (same.length >= PLACEHOLDER_USES && isTwiceInOne && !isKnown) for (const e of same) e.sourceName = MISSING_NAME
+    const isTwiceInOne = columns.some(
+      (m) => m.entries.filter((e) => e.sourceName === name).length > 1
+    )
+    if (same.length >= PLACEHOLDER_USES && isTwiceInOne && !isKnown)
+      for (const e of same) e.sourceName = MISSING_NAME
   }
   // Characters are pictures here: without the roster a text is only logged.
   skipNotes('PocketGamer', unread, entries, known ?? new Map(), acceptNote)
   const modes = columns.filter((m) => m.entries.length > 0)
   const missing = ROLES.find((role) => !modes.some((m) => m.mode === role))
-  if (missing) throw new Error(`PocketGamer: no characters in the column "${missing}" (layout changed?)`)
+  if (missing)
+    throw new Error(`PocketGamer: no characters in the column "${missing}" (layout changed?)`)
   for (const { mode, entries } of columns)
-    if (entries.length === 0) console.warn(`PocketGamer: column "${mode}" of the tier list skipped, it has no characters`)
+    if (entries.length === 0)
+      console.warn(`PocketGamer: column "${mode}" of the tier list skipped, it has no characters`)
   return pocketgamerList('ef', html, { sourceUrl: SOURCE_URL, modes, min: MIN_ENTRIES })
 }
 
@@ -107,5 +146,6 @@ export const efTierPocketgamer: Provider<TierList> = {
   label: 'PocketGamer',
   sourceUrl: SOURCE_URL,
   schema: TierListSchema,
-  fetch: async (known, acceptNote) => parseEfPocketgamerTier(await fetchText(SOURCE_URL), known, acceptNote)
+  fetch: async (known, acceptNote) =>
+    parseEfPocketgamerTier(await fetchText(SOURCE_URL), known, acceptNote)
 }

@@ -8,7 +8,20 @@ export function isStale(sourceUpdated: string | undefined, now: string, days = 3
   return !Number.isNaN(t) && !Number.isNaN(n) && n - t > days * DAY_MS
 }
 
-const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december']
+const MONTHS = [
+  'january',
+  'february',
+  'march',
+  'april',
+  'may',
+  'june',
+  'july',
+  'august',
+  'september',
+  'october',
+  'november',
+  'december'
+]
 
 /**
  * Parses a date as printed by a source page into an ISO UTC string, or undefined.

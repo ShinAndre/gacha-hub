@@ -17,7 +17,12 @@ export function Switch({
   return (
     <div className={className} role="group" aria-label={label}>
       {items.map((name, i) => (
-        <button key={`${name}-${i}`} type="button" aria-pressed={i === selected} onClick={() => onSelect(i)}>
+        <button
+          key={`${name}-${i}`}
+          type="button"
+          aria-pressed={i === selected}
+          onClick={() => onSelect(i)}
+        >
           {name}
         </button>
       ))}

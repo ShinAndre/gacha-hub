@@ -3,7 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { Build, Character, ShowcaseCharacter, SourceState, TierList } from '../../src/shared/types'
+import type {
+  Build,
+  Character,
+  ShowcaseCharacter,
+  SourceState,
+  TierList
+} from '../../src/shared/types'
 import { parseGame8Build } from '../../src/main/providers/hsr/build-game8'
 import { parseCharacters } from '../../src/main/providers/hsr/characters'
 import { parseMihomo } from '../../src/main/providers/hsr/account-mihomo'
@@ -19,8 +25,14 @@ const byName = (n: string): Character => chars.find((c) => c.name === n)!
 const kafka = byName('Kafka')
 const swan = byName('Black Swan')
 const seele = byName('Seele')
-const kafkaBuild = parseGame8Build(fx('game8-kafka.html'), '1005', 'https://game8.co/games/Honkai-Star-Rail/archives/405755')
-const worn = parseMihomo(JSON.parse(fx('mihomo-700000000.json')), '700000000').characters.find((c) => c.id === '1005')!
+const kafkaBuild = parseGame8Build(
+  fx('game8-kafka.html'),
+  '1005',
+  'https://game8.co/games/Honkai-Star-Rail/archives/405755'
+)
+const worn = parseMihomo(JSON.parse(fx('mihomo-700000000.json')), '700000000').characters.find(
+  (c) => c.id === '1005'
+)!
 
 const st = (over: Partial<SourceState> = {}): SourceState => ({
   providerId: 'hsr.build.game8',
@@ -84,7 +96,9 @@ describe('collezione CharacterDetail', () => {
     expect(screen.getByText('Page not found on Game8').getAttribute('title')).toBe(raw)
     expect(screen.queryByText(raw)).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: /Open the source/ }))
-    expect(hub.openExternal).toHaveBeenCalledWith('https://game8.co/games/Honkai-Star-Rail/archives/633162')
+    expect(hub.openExternal).toHaveBeenCalledWith(
+      'https://game8.co/games/Honkai-Star-Rail/archives/633162'
+    )
   })
 
   it('build null without state is still loading', () => {
@@ -111,7 +125,9 @@ describe('collezione CharacterDetail', () => {
     expect(within(table()).getByRole('rowheader', { name: 'Relic sets' })).toBeTruthy()
     expect(within(table()).queryByText('Revelry by the Sea')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'DoT DPS' }))
-    expect(screen.getByRole('button', { name: 'DoT DPS' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: 'DoT DPS' }).getAttribute('aria-pressed')).toBe(
+      'true'
+    )
     expect(within(table()).getByText('Revelry by the Sea')).toBeTruthy()
   })
 
@@ -119,12 +135,24 @@ describe('collezione CharacterDetail', () => {
     detail({ showcase: worn })
     const table = screen.getByRole('table', { name: 'Relics' })
     expect(within(table).getAllByRole('row')).toHaveLength(worn.relics.length)
-    expect(within(table).getAllByText(worn.relics[0].name, { exact: false }).length).toBeGreaterThan(0)
+    expect(
+      within(table).getAllByText(worn.relics[0].name, { exact: false }).length
+    ).toBeGreaterThan(0)
     expect(screen.getByText(`Level ${worn.level}, Eidolon ${worn.rank}`)).toBeTruthy()
   })
 
   it('missing fields say "not listed by the source"', () => {
-    const empty: Build = { ...kafkaBuild, variants: [], weapons: [], sets: [], planars: [], mainStats: {}, subStats: [], skillPriority: null, teams: [] }
+    const empty: Build = {
+      ...kafkaBuild,
+      variants: [],
+      weapons: [],
+      sets: [],
+      planars: [],
+      mainStats: {},
+      subStats: [],
+      skillPriority: null,
+      teams: []
+    }
     detail({ build: empty })
     // light cone, relic sets, ornament sets, main stats, substats, traces, teams
     expect(screen.getAllByText('not listed by the source')).toHaveLength(7)
@@ -133,31 +161,51 @@ describe('collezione CharacterDetail', () => {
   it('with a showcase the own equipment comes right after the chips, before build and teams', () => {
     const { container } = detail({ showcase: worn })
     const regions = (): (string | null)[] =>
-      [...container.querySelectorAll('.coll-panel > section')].map((s) => s.getAttribute('aria-label'))
+      [...container.querySelectorAll('.coll-panel > section')].map((s) =>
+        s.getAttribute('aria-label')
+      )
     expect(regions()).toEqual(['Your equipment', 'Recommended build', 'Recommended teams'])
-    expect(container.querySelector('.coll-chips')!.nextElementSibling!.getAttribute('aria-label')).toBe('Your equipment')
+    expect(
+      container.querySelector('.coll-chips')!.nextElementSibling!.getAttribute('aria-label')
+    ).toBe('Your equipment')
     const equip = within(screen.getByRole('region', { name: 'Your equipment' }))
-    expect(equip.getAllByRole('heading').map((h) => h.textContent)).toEqual(['Light cone', 'Final stats', 'Relics', 'Traces'])
+    expect(equip.getAllByRole('heading').map((h) => h.textContent)).toEqual([
+      'Light cone',
+      'Final stats',
+      'Relics',
+      'Traces'
+    ])
     cleanup()
     const plain = detail().container
-    expect(plain.querySelector('.coll-chips')!.nextElementSibling!.getAttribute('aria-label')).toBe('Recommended build')
+    expect(plain.querySelector('.coll-chips')!.nextElementSibling!.getAttribute('aria-label')).toBe(
+      'Recommended build'
+    )
   })
 
   it('chips list the active sets with their counts', () => {
     const { container } = detail({ showcase: worn })
     const chips = [...container.querySelectorAll('.coll-chips li')].map((c) => c.textContent)
     expect(worn.sets.length).toBeGreaterThan(0)
-    expect(chips).toEqual(['Nihility', 'Lightning', ...worn.sets.map((s) => `${s.name} (${s.num})`)])
+    expect(chips).toEqual([
+      'Nihility',
+      'Lightning',
+      ...worn.sets.map((s) => `${s.name} (${s.num})`)
+    ])
   })
 
   it('shows name and recommended build once, and still warns about a different set', () => {
     const text = 'Different set from the recommended build'
-    const withSets = (sets: string[]): Build => ({ ...kafkaBuild, variants: kafkaBuild.variants.map((v) => ({ ...v, sets })) })
+    const withSets = (sets: string[]): Build => ({
+      ...kafkaBuild,
+      variants: kafkaBuild.variants.map((v) => ({ ...v, sets }))
+    })
     detail({ showcase: worn, build: withSets(['Another Set']) })
     expect(screen.getAllByRole('heading', { name: 'Kafka' })).toHaveLength(1)
     expect(screen.getAllByRole('heading', { name: 'Recommended build' })).toHaveLength(1)
     expect(screen.getAllByRole('button', { name: 'DoT DPS' })).toHaveLength(1)
-    expect(within(screen.getByRole('region', { name: 'Your equipment' })).getByText(text)).toBeTruthy()
+    expect(
+      within(screen.getByRole('region', { name: 'Your equipment' })).getByText(text)
+    ).toBeTruthy()
     cleanup()
     detail({ showcase: worn, build: withSets([worn.sets[0].name]) })
     expect(screen.queryByText(text)).toBeNull()
@@ -173,7 +221,9 @@ describe('collezione CharacterDetail', () => {
     rerender(element({ showcase: worn, owned: new Set([kafka.id]) }))
     expect(document.activeElement).toBe(own)
     rerender(element({ character: swan }))
-    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: 'Black Swan' }))
+    expect(document.activeElement).toBe(
+      screen.getByRole('heading', { level: 2, name: 'Black Swan' })
+    )
   })
 
   it('opening another character resets the variant and the portrait fallback', () => {
@@ -182,13 +232,25 @@ describe('collezione CharacterDetail', () => {
       const group = screen.getByRole('group', { name: 'Build variants' })
       return within(group).getByRole('button', { name }).getAttribute('aria-pressed')
     }
-    fireEvent.click(within(screen.getByRole('group', { name: 'Build variants' })).getByRole('button', { name: 'DoT DPS' }))
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'Build variants' })).getByRole('button', {
+        name: 'DoT DPS'
+      })
+    )
     fireEvent.error(screen.getByAltText('Portrait of Kafka'))
     expect(pressed('DoT DPS')).toBe('true')
-    rerender(element({ character: swan, build: { ...kafkaBuild, characterId: swan.id }, showcase: { ...worn, id: swan.id, name: swan.name } }))
+    rerender(
+      element({
+        character: swan,
+        build: { ...kafkaBuild, characterId: swan.id },
+        showcase: { ...worn, id: swan.id, name: swan.name }
+      })
+    )
     expect(pressed('DoT Support')).toBe('true')
     expect(pressed('DoT DPS')).toBe('false')
-    expect(screen.getByAltText('Portrait of Black Swan').getAttribute('src')).toBe(toImgUrl(portraitUrl(swan)))
+    expect(screen.getByAltText('Portrait of Black Swan').getAttribute('src')).toBe(
+      toImgUrl(portraitUrl(swan))
+    )
   })
 
   it('portrait falls back to art; --el and --on-el are set', () => {
@@ -227,7 +289,13 @@ describe('collezione CharacterDetail', () => {
 describe('collezione CharacterGrid', () => {
   it('rarity 5 cards have the class r5, rarity 4 cards r4', () => {
     const four = chars.find((c) => c.rarity === 4)!
-    render(<CharacterGrid characters={[kafka, four]} owned={new Set([kafka.id, four.id])} onOpen={vi.fn()} />)
+    render(
+      <CharacterGrid
+        characters={[kafka, four]}
+        owned={new Set([kafka.id, four.id])}
+        onOpen={vi.fn()}
+      />
+    )
     expect(kafka.rarity).toBe(5)
     expect(screen.getByRole('button', { name: 'Kafka' }).classList.contains('r5')).toBe(true)
     const card4 = screen.getByRole('button', { name: four.name })
@@ -240,7 +308,9 @@ describe('collezione CharacterGrid', () => {
     render(<CharacterGrid characters={[kafka, swan]} owned={new Set([kafka.id])} onOpen={onOpen} />)
     const card = screen.getByRole('button', { name: 'Black Swan, not owned' })
     expect(card.classList.contains('not-owned')).toBe(true)
-    expect(screen.getByRole('button', { name: 'Kafka' }).classList.contains('not-owned')).toBe(false)
+    expect(screen.getByRole('button', { name: 'Kafka' }).classList.contains('not-owned')).toBe(
+      false
+    )
     fireEvent.click(card)
     expect(onOpen).toHaveBeenCalledWith(swan.id)
   })
@@ -277,9 +347,20 @@ describe('collezione TierListView', () => {
       }
     ]
   }
-  const sources = [st({ providerId: 'hsr.tier.game8', kind: 'tier' }), st({ providerId: 'hsr.tier.beebom', kind: 'tier', label: 'Beebom' })]
+  const sources = [
+    st({ providerId: 'hsr.tier.game8', kind: 'tier' }),
+    st({ providerId: 'hsr.tier.beebom', kind: 'tier', label: 'Beebom' })
+  ]
   const view = (onOpen = vi.fn()): ReturnType<typeof render> =>
-    render(<TierListView tiers={[g8, bb]} sources={sources} characters={[kafka, swan, seele]} owned={new Set([kafka.id])} onOpen={onOpen} />)
+    render(
+      <TierListView
+        tiers={[g8, bb]}
+        sources={sources}
+        characters={[kafka, swan, seele]}
+        owned={new Set([kafka.id])}
+        onOpen={onOpen}
+      />
+    )
   const row = (name: string): HTMLElement => screen.getByRole('region', { name })
 
   it('switches between Game8 and Beebom', () => {
@@ -318,12 +399,16 @@ describe('collezione TierListView', () => {
 describe('collezione colours', () => {
   const dir = join(__dirname, '../../src/renderer/src/themes/collezione')
   const tokens = Object.fromEntries(
-    [...readFileSync(join(dir, 'tokens.css'), 'utf8').matchAll(/--([\w-]+):\s*(#[0-9a-f]{6});/gi)].map((m) => [m[1], m[2]])
+    [
+      ...readFileSync(join(dir, 'tokens.css'), 'utf8').matchAll(/--([\w-]+):\s*(#[0-9a-f]{6});/gi)
+    ].map((m) => [m[1], m[2]])
   )
   const css = readFileSync(join(dir, 'views.css'), 'utf8')
   const rgb = (hex: string): number[] => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
   const lum = (c: number[]): number => {
-    const [r, g, b] = c.map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+    const [r, g, b] = c
+      .map((v) => v / 255)
+      .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
     return 0.2126 * r + 0.7152 * g + 0.0722 * b
   }
   const contrast = (a: number[], b: number[]): number => {
@@ -350,15 +435,33 @@ describe('collezione colours', () => {
   it('gold frame from rarity 5 up, never when the source gives no rarity', () => {
     const frame = (rarity: number): boolean => {
       cleanup()
-      render(<CharacterGrid characters={[{ ...kafka, rarity }]} owned={new Set()} onOpen={() => {}} />)
+      render(
+        <CharacterGrid characters={[{ ...kafka, rarity }]} owned={new Set()} onOpen={() => {}} />
+      )
       return screen.getByRole('button', { name: /Kafka/ }).classList.contains('r5')
     }
     expect([0, 4, 5, 6].map(frame)).toEqual([false, false, true, true])
   })
 
   it('element-tinted text is readable on the panel for every element', () => {
-    const pct = Number(/--el-text:\s*color-mix\(in srgb, var\(--el\) (\d+)%, var\(--ink\)\)/.exec(css)![1]) / 100
-    for (const e of ['Fire', 'Ice', 'Thunder', 'Wind', 'Quantum', 'Imaginary', 'Physical', 'Electric', 'Ether', 'Lumiflux', 'Heat', 'Cryo', 'Nature']) {
+    const pct =
+      Number(/--el-text:\s*color-mix\(in srgb, var\(--el\) (\d+)%, var\(--ink\)\)/.exec(css)![1]) /
+      100
+    for (const e of [
+      'Fire',
+      'Ice',
+      'Thunder',
+      'Wind',
+      'Quantum',
+      'Imaginary',
+      'Physical',
+      'Electric',
+      'Ether',
+      'Lumiflux',
+      'Heat',
+      'Cryo',
+      'Nature'
+    ]) {
       const ink = rgb(tokens.ink)
       const mixed = rgb(elementColor(e)).map((v, i) => v * pct + ink[i] * (1 - pct))
       expect(contrast(mixed, rgb(tokens.surface))).toBeGreaterThanOrEqual(4.5)

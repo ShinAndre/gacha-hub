@@ -29,7 +29,9 @@ export function parseGame8BuildIndex(html: string): Record<string, string> {
       .each((__, row) => {
         const a = $(row).children('td').first().find('a.a-link').first()
         const href = a.attr('href')
-        const name = clean(a.text()) || clean((a.find('img').attr('alt') ?? '').replace(/^Star Rail\s*-\s*/i, ''))
+        const name =
+          clean(a.text()) ||
+          clean((a.find('img').attr('alt') ?? '').replace(/^Star Rail\s*-\s*/i, ''))
         if (!href || !name || Object.hasOwn(out, name)) return
         out[name] = href.startsWith('/') ? `${BASE}${href}` : href
       })
@@ -50,11 +52,7 @@ const itemNames = ($: cheerio.CheerioAPI, cell: cheerio.Cheerio<Element>): strin
 const lines = (cell: cheerio.Cheerio<Element>): string[] => {
   const c = cell.clone()
   c.find('br').replaceWith('\n')
-  return c
-    .text()
-    .split('\n')
-    .map(clean)
-    .filter(Boolean)
+  return c.text().split('\n').map(clean).filter(Boolean)
 }
 
 /** Walk the siblings of the first h2 whose text matches until the next h2. */
@@ -85,7 +83,9 @@ function parseSkillPriority($: cheerio.CheerioAPI): string | null {
     })
   if (!rows.length) return null
   rows.sort((a, b) => b.n - a.n) // stable: page order within equal stars
-  return rows.map((r, i) => (i === 0 ? r.name : `${rows[i - 1].n === r.n ? ' = ' : ' > '}${r.name}`)).join('')
+  return rows
+    .map((r, i) => (i === 0 ? r.name : `${rows[i - 1].n === r.n ? ' = ' : ' > '}${r.name}`))
+    .join('')
 }
 
 /**
@@ -97,7 +97,12 @@ export function parseGame8Build(html: string, characterId: string, url: string):
   const $ = loadPage(html)
   const variants: BuildVariant[] = []
 
-  const prefix = clean($('h2').filter((_, h) => /Best Builds$/i.test(clean($(h).text()))).first().text())
+  const prefix = clean(
+    $('h2')
+      .filter((_, h) => /Best Builds$/i.test(clean($(h).text())))
+      .first()
+      .text()
+  )
     .replace(/Best Builds$/i, '')
     .replace(/(?:'|\u2019)s\s*$/i, '')
     .trim()
@@ -106,10 +111,21 @@ export function parseGame8Build(html: string, characterId: string, url: string):
   for (const node of builds) {
     const el = $(node)
     if (el.is('h3')) heading = clean(el.text())
-    if (!(el.is('table') && el.find('th').filter((_, th) => /^Best Light Cone$/i.test(clean($(th).text()))).length)) continue
+    if (!(
+      el.is('table') &&
+      el.find('th').filter((_, th) => /^Best Light Cone$/i.test(clean($(th).text()))).length
+    ))
+      continue
     let name = heading.replace(/\s*Build$/i, '')
     if (prefix && name.startsWith(prefix)) name = name.slice(prefix.length).trim()
-    const v: BuildVariant = { name: name || `Build ${variants.length + 1}`, weapons: [], sets: [], planars: [], mainStats: {}, subStats: [] }
+    const v: BuildVariant = {
+      name: name || `Build ${variants.length + 1}`,
+      weapons: [],
+      sets: [],
+      planars: [],
+      mainStats: {},
+      subStats: []
+    }
     const add = (list: string[], n: string): void => {
       if (!list.includes(n)) list.push(n)
     }
@@ -137,11 +153,20 @@ export function parseGame8Build(html: string, characterId: string, url: string):
     }
     variants.push(v)
   }
-  const top: BuildVariant = variants[0] ?? { name: '', weapons: [], sets: [], planars: [], mainStats: {}, subStats: [] }
+  const top: BuildVariant = variants[0] ?? {
+    name: '',
+    weapons: [],
+    sets: [],
+    planars: [],
+    mainStats: {},
+    subStats: []
+  }
 
   // Summary: the paragraphs between the first build table and the next heading.
   let summary = ''
-  const first = builds.findIndex((n) => $(n).is('table') && $(n).find('th').text().includes('Best Light Cone'))
+  const first = builds.findIndex(
+    (n) => $(n).is('table') && $(n).find('th').text().includes('Best Light Cone')
+  )
   if (first >= 0) {
     const parts: string[] = []
     for (const n of builds.slice(first + 1)) {
@@ -149,7 +174,8 @@ export function parseGame8Build(html: string, characterId: string, url: string):
       if ($(n).is('p')) parts.push(clean($(n).text()))
     }
     summary = parts.filter(Boolean).join(' ')
-    if (summary.length > SUMMARY_MAX) summary = `${summary.slice(0, SUMMARY_MAX).replace(/\s+\S*$/, '')}…`
+    if (summary.length > SUMMARY_MAX)
+      summary = `${summary.slice(0, SUMMARY_MAX).replace(/\s+\S*$/, '')}…`
   }
 
   const teams: Build['teams'] = []
@@ -197,7 +223,10 @@ const MIN_PAGES = 70
 /** Throws when the index has lost many pages, so that the saved one is kept. */
 export function requireBuildIndex(index: Record<string, string>): Record<string, string> {
   const n = Object.keys(index).length
-  if (n < MIN_PAGES) throw new Error(`Game8: ${n} build pages in the index, expected at least ${MIN_PAGES} (layout changed?)`)
+  if (n < MIN_PAGES)
+    throw new Error(
+      `Game8: ${n} build pages in the index, expected at least ${MIN_PAGES} (layout changed?)`
+    )
   return index
 }
 

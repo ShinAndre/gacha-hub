@@ -8,7 +8,15 @@ import { elementStyle, MISSING } from './themeHooks'
 /** Team member as its icon, or the source name when the app does not know the character. */
 export function MemberIcon({ name, character: c }: TeamMember): React.JSX.Element {
   if (!c) return <span>{name}</span>
-  return <Picture url={c.icon} shape="face" alt={c.name} title={c.name} style={elementStyle(c.element)} />
+  return (
+    <Picture
+      url={c.icon}
+      shape="face"
+      alt={c.name}
+      title={c.name}
+      style={elementStyle(c.element)}
+    />
+  )
 }
 
 /** Recommended teams with what is missing to build them. The theme draws each member. */
@@ -24,7 +32,15 @@ export function Teams({
   buildState: SourceState | null
   characters: Character[]
   ownedSet: Set<string>
-  classes: { section?: string; missing: string; list?: string; team?: string; roster: string; ok: string; warn: string }
+  classes: {
+    section?: string
+    missing: string
+    list?: string
+    team?: string
+    roster: string
+    ok: string
+    warn: string
+  }
   /** content of a member's list item, which gets the class `not-owned` */
   renderMember: (m: TeamMember) => ReactNode
 }): React.JSX.Element {

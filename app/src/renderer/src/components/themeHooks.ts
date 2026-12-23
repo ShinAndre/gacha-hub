@@ -1,4 +1,12 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react'
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type RefObject
+} from 'react'
 import type { Build, BuildVariant, Character, SourceState, TierList } from '../../../shared/types'
 import { buildVariants } from '../../../shared/builds'
 import { pictureCrop, portraitUrl } from '../../../shared/portrait'
@@ -20,12 +28,19 @@ export function elementStyle(element: string | undefined): CSSProperties {
 
 /** In-game path and element names, leaving out what the source does not give. */
 export function characterTraits(c: Character): string[] {
-  return [c.path ? pathName(c.path, c.game) : '', c.element ? elementName(c.element, c.game) : ''].filter(Boolean)
+  return [
+    c.path ? pathName(c.path, c.game) : '',
+    c.element ? elementName(c.element, c.game) : ''
+  ].filter(Boolean)
 }
 
 /** Accessible name of a character in a list. */
-export const cardLabel = (name: string, owned: boolean, note?: string, rankedAs: string[] = []): string =>
-  [name, ...rankedAs, owned ? '' : 'not owned', note].filter(Boolean).join(', ')
+export const cardLabel = (
+  name: string,
+  owned: boolean,
+  note?: string,
+  rankedAs: string[] = []
+): string => [name, ...rankedAs, owned ? '' : 'not owned', note].filter(Boolean).join(', ')
 
 /** Attributes of the big portrait, which falls back to `art` once it fails to load. Remount (key) per character. */
 export function usePortrait(character: Character): {
@@ -89,13 +104,17 @@ export function useTierView(
   useEffect(() => onKeep?.({ shown }), [shown, onKeep])
   if (tiers.length === 0) return null
   const idOf = (i: number): string => sources?.[i]?.providerId ?? tiers[i].source
-  const sourceIndex = Math.max(0, tiers.findIndex((_, i) => idOf(i) === shown?.source))
+  const sourceIndex = Math.max(
+    0,
+    tiers.findIndex((_, i) => idOf(i) === shown?.source)
+  )
   const list = tiers[sourceIndex]
   const source = idOf(sourceIndex)
   const wanted = shown?.source === source ? list.modes.findIndex((m) => m.mode === shown.mode) : 0
   const modeIndex = list.modes.length === 0 ? -1 : Math.max(0, wanted)
   const current = list.modes.at(modeIndex)
-  if (shown?.source !== source || shown.mode !== current?.mode) setShown({ source, mode: current?.mode })
+  if (shown?.source !== source || shown.mode !== current?.mode)
+    setShown({ source, mode: current?.mode })
   return {
     list,
     sourceIndex,

@@ -12,7 +12,8 @@ const option = (name: string): string | undefined =>
 async function main(): Promise<void> {
   // "--target X" would otherwise install in the usual place
   const unknown = args.find((a) => !/^--(built$|(target|shortcut-folder|old-data)=)/.test(a))
-  if (unknown) throw new Error(`"${unknown}" is not an option; the place is given as --target="..."`)
+  if (unknown)
+    throw new Error(`"${unknown}" is not an option; the place is given as --target="..."`)
   const given = option('target')
   const target = await chooseTarget(join(__dirname, '../..'), given)
   const shortcutFolder = option('shortcut-folder')

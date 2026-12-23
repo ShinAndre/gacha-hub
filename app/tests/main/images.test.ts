@@ -1,10 +1,25 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  utimesSync,
+  writeFileSync
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { toImgUrl as sharedImgUrl } from '../../src/shared/imgUrl'
 import { fetchBuffer, HttpError } from '../../src/main/http'
-import { forgetImageFailures, isImage, resolveImage, prefetchImages, showImage, toImgUrl } from '../../src/main/images'
+import {
+  forgetImageFailures,
+  isImage,
+  resolveImage,
+  prefetchImages,
+  showImage,
+  toImgUrl
+} from '../../src/main/images'
 
 let dir: string
 beforeEach(() => {
@@ -36,7 +51,11 @@ describe('images', () => {
       return new Response(new Uint8Array(png))
     })
     const at = (name: string): string => `https://hurry.test/${name}.png`
-    const all: Promise<unknown>[] = [fetchBuffer(at('busy')), resolveImage(dir, at('advance'), fetchBuffer), resolveImage(dir, at('seen'), fetchBuffer)]
+    const all: Promise<unknown>[] = [
+      fetchBuffer(at('busy')),
+      resolveImage(dir, at('advance'), fetchBuffer),
+      resolveImage(dir, at('seen'), fetchBuffer)
+    ]
     all.push(showImage(dir, at('seen')))
     await new Promise((r) => setTimeout(r, 100))
     release()
@@ -47,7 +66,10 @@ describe('images', () => {
   it('downloads once', async () => {
     const fetchBuf = vi.fn(async () => png)
     const url = 'https://example.com/a.png'
-    const [a, b] = await Promise.all([resolveImage(dir, url, fetchBuf), resolveImage(dir, url, fetchBuf)])
+    const [a, b] = await Promise.all([
+      resolveImage(dir, url, fetchBuf),
+      resolveImage(dir, url, fetchBuf)
+    ])
     expect(fetchBuf).toHaveBeenCalledTimes(1)
     expect(existsSync(a.path)).toBe(true)
     expect(a.path).toBe(b.path)
@@ -65,7 +87,9 @@ describe('images', () => {
 
   it('never asks img.game8.co, whose robots.txt answers 403', async () => {
     const fetchBuf = vi.fn(async () => png)
-    await expect(resolveImage(dir, 'https://img.game8.co/1/a.png/show', fetchBuf)).rejects.toThrow('not allowed')
+    await expect(resolveImage(dir, 'https://img.game8.co/1/a.png/show', fetchBuf)).rejects.toThrow(
+      'not allowed'
+    )
     expect(fetchBuf).not.toHaveBeenCalled()
   })
 
@@ -92,7 +116,10 @@ describe('images', () => {
     ['GIF', Buffer.from('GIF89a')],
     ['WebP', Buffer.from('RIFF\x01\x02\x03\x04WEBPVP8 ', 'latin1')],
     ['AVIF', Buffer.from('\0\0\0\x20ftypavif', 'latin1')],
-    ['AVIF among the compatible brands', Buffer.from('\0\0\0\x1cftypmif1\0\0\0\0mif1avifmiaf', 'latin1')],
+    [
+      'AVIF among the compatible brands',
+      Buffer.from('\0\0\0\x1cftypmif1\0\0\0\0mif1avifmiaf', 'latin1')
+    ],
     ['SVG', Buffer.from('<?xml version="1.0"?>\n<svg xmlns="x"></svg>')]
   ])('recognises %s', (_name, data) => expect(isImage(data)).toBe(true))
 
@@ -104,7 +131,9 @@ describe('images', () => {
   ])('does not take %s for an image', async (_name, body) => {
     expect(isImage(Buffer.from(body))).toBe(false)
     const url = 'https://example.com/a.png'
-    await expect(resolveImage(dir, url, async () => Buffer.from(body))).rejects.toThrow('not an image')
+    await expect(resolveImage(dir, url, async () => Buffer.from(body))).rejects.toThrow(
+      'not an image'
+    )
     forgetImageFailures()
     expect((await resolveImage(dir, url, async () => png)).fromCache).toBe(false)
   })
@@ -122,8 +151,11 @@ describe('images', () => {
   it('a failed address is not asked again until some minutes have passed or a refresh', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     const url = 'https://example.com/a.png'
-    const fetchBuf = vi.fn(async (): Promise<Buffer> => Promise.reject(new HttpError('HTTP 403', url, 403)))
-    const ask = (): Promise<unknown> => expect(resolveImage(dir, url, fetchBuf)).rejects.toThrow('HTTP 403')
+    const fetchBuf = vi.fn(async (): Promise<Buffer> =>
+      Promise.reject(new HttpError('HTTP 403', url, 403))
+    )
+    const ask = (): Promise<unknown> =>
+      expect(resolveImage(dir, url, fetchBuf)).rejects.toThrow('HTTP 403')
     await ask()
     await ask()
     expect(fetchBuf).toHaveBeenCalledTimes(1)
@@ -137,11 +169,16 @@ describe('images', () => {
 
   it('an image the server does not have is asked once a day, also after a restart', async () => {
     const url = 'https://example.com/missing.png'
-    const fetchBuf = vi.fn(async (): Promise<Buffer> => Promise.reject(new HttpError('HTTP 404', url, 404)))
+    const fetchBuf = vi.fn(async (): Promise<Buffer> =>
+      Promise.reject(new HttpError('HTTP 404', url, 404))
+    )
     const restart = forgetImageFailures
     const progress = vi.fn()
     for (let i = 0; i < 3; i++) {
-      expect(await prefetchImages(dir, [url], fetchBuf, progress)).toEqual({ downloaded: 0, failed: 1 })
+      expect(await prefetchImages(dir, [url], fetchBuf, progress)).toEqual({
+        downloaded: 0,
+        failed: 1
+      })
       expect(progress).toHaveBeenLastCalledWith(1, 1)
       restart()
     }
@@ -158,8 +195,11 @@ describe('images', () => {
   it('a failure without an answer from the server is asked again after half a minute', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     const url = 'https://example.com/a.png'
-    const fetchBuf = vi.fn(async (): Promise<Buffer> => Promise.reject(new HttpError('timeout', url)))
-    const ask = (): Promise<unknown> => expect(resolveImage(dir, url, fetchBuf)).rejects.toThrow('timeout')
+    const fetchBuf = vi.fn(async (): Promise<Buffer> =>
+      Promise.reject(new HttpError('timeout', url))
+    )
+    const ask = (): Promise<unknown> =>
+      expect(resolveImage(dir, url, fetchBuf)).rejects.toThrow('timeout')
     await ask()
     vi.advanceTimersByTime(20_000)
     await ask()
@@ -173,7 +213,8 @@ describe('images', () => {
     const file = join(dir, 'file')
     writeFileSync(file, '')
     const fetchBuf = vi.fn(async () => png)
-    for (let i = 0; i < 2; i++) await expect(resolveImage(file, 'https://example.com/a.png', fetchBuf)).rejects.toThrow()
+    for (let i = 0; i < 2; i++)
+      await expect(resolveImage(file, 'https://example.com/a.png', fetchBuf)).rejects.toThrow()
     expect(fetchBuf).toHaveBeenCalledTimes(1)
   })
 
@@ -187,7 +228,10 @@ describe('images', () => {
       return png
     })
     const progress = vi.fn()
-    expect(await prefetchImages(dir, [...down, ...up], fetchBuf, progress)).toEqual({ downloaded: 5, failed: 15 })
+    expect(await prefetchImages(dir, [...down, ...up], fetchBuf, progress)).toEqual({
+      downloaded: 5,
+      failed: 15
+    })
     expect(fetchBuf.mock.calls.filter(([u]) => u.includes('down'))).toHaveLength(3)
     expect(progress).toHaveBeenLastCalledWith(20, 20)
     forgetImageFailures()

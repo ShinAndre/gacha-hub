@@ -193,7 +193,11 @@ export function createVideoChecker(
     unclear.clear()
     pending.clear()
     learnt = {}
-    const removed = within(CLEAR_LIMITS.writes, 'the facts about the videos are still being saved', saving).then(remove)
+    const removed = within(
+      CLEAR_LIMITS.writes,
+      'the facts about the videos are still being saved',
+      saving
+    ).then(remove)
     // checks that start meanwhile wait, so they cannot read the old file
     // the old facts were to be deleted: when that fails they are not saved again either
     keep(removed.then(read, () => ({})))

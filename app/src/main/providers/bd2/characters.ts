@@ -54,7 +54,13 @@ export function parseBd2Characters(pages: string[]): Character[] {
     const aliases = names.filter((n) => n !== name).sort()
     // The site's own faces are of any size, anywhere in their picture; the busts of the cards are all alike.
     const icon = entry.art
-    return { id: String(id), ...characterFields('bd2', entry), icon, name, ...(aliases.length > 0 ? { aliases } : {}) }
+    return {
+      id: String(id),
+      ...characterFields('bd2', entry),
+      icon,
+      name,
+      ...(aliases.length > 0 ? { aliases } : {})
+    }
   })
   // costume names decide the order of the page
   characters.sort((a, b) => b.rarity - a.rarity || a.name.localeCompare(b.name, 'en'))

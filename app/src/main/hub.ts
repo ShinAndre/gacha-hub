@@ -28,7 +28,10 @@ const CHANNELS: Record<Exclude<keyof Handlers, 'startupRefresh' | 'refreshIfOld'
 }
 
 /** Answers the page from the start: calls that come before the code behind them is loaded wait for it. */
-export function registerHub(ipcMain: Pick<IpcMain, 'handle'>, backend: () => Promise<Handlers>): void {
+export function registerHub(
+  ipcMain: Pick<IpcMain, 'handle'>,
+  backend: () => Promise<Handlers>
+): void {
   for (const name of Object.keys(CHANNELS) as (keyof typeof CHANNELS)[])
     ipcMain.handle(`hub:${name}`, async (_event, ...args: unknown[]) => {
       const handler = (await backend())[name] as (...args: unknown[]) => Promise<unknown>

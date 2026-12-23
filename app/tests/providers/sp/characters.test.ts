@@ -36,15 +36,21 @@ describe('parseSpCharacters', () => {
     expect(list.every((c) => c.element && c.path)).toBe(true)
     expect(characterImageUrls(list)).toHaveLength(60)
   })
-  it.each(['element', 'role', 'rarityLabel', 'name', 'slug'])('throws when %s is renamed', (field) => {
-    const renamed = page.replaceAll(`\\"${field}\\":`, `\\"${field}2\\":`)
-    expect(renamed).not.toBe(page)
-    expect(() => parseSpCharacters([renamed])).toThrow(/gacha\.gg/)
-  })
+  it.each(['element', 'role', 'rarityLabel', 'name', 'slug'])(
+    'throws when %s is renamed',
+    (field) => {
+      const renamed = page.replaceAll(`\\"${field}\\":`, `\\"${field}2\\":`)
+      expect(renamed).not.toBe(page)
+      expect(() => parseSpCharacters([renamed])).toThrow(/gacha\.gg/)
+    }
+  )
   it('throws below 15 characters', () => {
     expect(() => parseSpCharacters(['<html></html>'])).toThrow(/gacha\.gg/)
     // a page that is complete by its own count, but too short
-    const few = page.replace(/(\\"chars\\":\[(?:\{.*?\},){13}\{.*?\}),.*?\](,\\"total\\":)20/, '$1]$214')
+    const few = page.replace(
+      /(\\"chars\\":\[(?:\{.*?\},){13}\{.*?\}),.*?\](,\\"total\\":)20/,
+      '$1]$214'
+    )
     expect(() => parseSpCharacters([few])).toThrow(/14 characters, expected at least 15/)
   })
 })

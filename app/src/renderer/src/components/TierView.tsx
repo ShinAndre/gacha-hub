@@ -45,7 +45,18 @@ export function TierView({
   const keepScroll = useCallback((scroll: KeptScroll) => onKeep?.({ scroll }), [onKeep])
   const root = useKeptScroll({ ready: view !== null, kept: kept?.scroll, onKeep: keepScroll })
   if (!view) return null
-  const { list, sourceIndex, modeIndex, rows, byId, noteFor, unrated, state, selectSource, selectMode } = view
+  const {
+    list,
+    sourceIndex,
+    modeIndex,
+    rows,
+    byId,
+    noteFor,
+    unrated,
+    state,
+    selectSource,
+    selectMode
+  } = view
   const compared = comparison?.comparing ? comparison : null
   const head = (
     <div className={classes.head}>
@@ -80,7 +91,13 @@ export function TierView({
     return (
       <div className={classes.root} ref={root}>
         {head}
-        <CompareTable compared={compared} sources={sources} owned={owned} onOpen={onOpen} classes={classes} />
+        <CompareTable
+          compared={compared}
+          sources={sources}
+          owned={owned}
+          onOpen={onOpen}
+          classes={classes}
+        />
       </div>
     )
   return (
@@ -89,7 +106,9 @@ export function TierView({
       {rows.map(({ tier, entries }) => (
         <section
           key={tier}
-          className={tier === OTHER_TIER && classes.other ? `${classes.row} ${classes.other}` : classes.row}
+          className={
+            tier === OTHER_TIER && classes.other ? `${classes.row} ${classes.other}` : classes.row
+          }
           aria-label={`Tier ${tier}`}
         >
           <h3 className={classes.label}>{tier}</h3>
@@ -148,7 +167,9 @@ export function RankedAs({ names }: { names?: string[] }): React.JSX.Element | n
 }
 
 /** The same on the page of the character, where it is written out for each source. */
-export function RankedNames({ rankedAs = [] }: Pick<DetailProps, 'rankedAs'>): React.JSX.Element | null {
+export function RankedNames({
+  rankedAs = []
+}: Pick<DetailProps, 'rankedAs'>): React.JSX.Element | null {
   if (rankedAs.length === 0) return null
   return (
     <div className="ranked-names">
@@ -162,7 +183,13 @@ export function RankedNames({ rankedAs = [] }: Pick<DetailProps, 'rankedAs'>): R
 }
 
 /** Marker on a character the sources rate very differently. */
-export function DisagreementNote({ note, className }: { note?: string; className: string }): React.JSX.Element | null {
+export function DisagreementNote({
+  note,
+  className
+}: {
+  note?: string
+  className: string
+}): React.JSX.Element | null {
   if (!note) return null
   return (
     <span className={className} title="The sources disagree">

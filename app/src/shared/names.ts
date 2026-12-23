@@ -70,7 +70,11 @@ export function characterFinder(
   for (const c of chars) for (const a of c.aliases ?? []) add(a, c, true)
   return (name) => {
     const key = normalizeName(name)
-    return byName.get(key) ?? (Object.hasOwn(aliases, key) ? byName.get(aliases[key]) : undefined) ?? null
+    return (
+      byName.get(key) ??
+      (Object.hasOwn(aliases, key) ? byName.get(aliases[key]) : undefined) ??
+      null
+    )
   }
 }
 

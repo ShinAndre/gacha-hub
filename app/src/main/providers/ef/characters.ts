@@ -51,7 +51,8 @@ export function parseEfCharacters(avatars: unknown, locs: unknown): Character[] 
         id,
         game: 'ef',
         name,
-        rarity: typeof raw.Rarity === 'number' && raw.Rarity >= 1 && raw.Rarity <= 6 ? raw.Rarity : 0,
+        rarity:
+          typeof raw.Rarity === 'number' && raw.Rarity >= 1 && raw.Rarity <= 6 ? raw.Rarity : 0,
         ...(element ? { element } : {}),
         ...(path ? { path } : {}),
         icon: imageUrl(name, 'icon'),

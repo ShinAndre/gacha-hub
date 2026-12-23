@@ -33,7 +33,11 @@ export function BuildGate({
         {buildErrorMessage(buildState.errorCode)}
       </p>
       {url && (
-        <button type="button" className={classes.button} onClick={() => void window.hub.openExternal(url)}>
+        <button
+          type="button"
+          className={classes.button}
+          onClick={() => void window.hub.openExternal(url)}
+        >
           Open the source ({buildState.label})
         </button>
       )}

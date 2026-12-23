@@ -92,7 +92,9 @@ export const BuildSchema = z.object({
 })
 
 /** Builds cached before `variants` existed: buildVariants() makes one from the other fields. */
-export const CachedBuildSchema = BuildSchema.extend({ variants: z.array(BuildVariantSchema).default([]) })
+export const CachedBuildSchema = BuildSchema.extend({
+  variants: z.array(BuildVariantSchema).default([])
+})
 
 export const CodeSchema = z.object({
   code: z.string(),

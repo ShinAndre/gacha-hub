@@ -2,7 +2,10 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { hsrCodesHoyo, parseHoyoCodes } from '../../../src/main/providers/hsr/codes-hoyo'
-import { hsrCodesPocketgamer, parsePocketgamerCodes } from '../../../src/main/providers/hsr/codes-pocketgamer'
+import {
+  hsrCodesPocketgamer,
+  parsePocketgamerCodes
+} from '../../../src/main/providers/hsr/codes-pocketgamer'
 import { providersFor } from '../../../src/main/providers/registry'
 
 const fx = (f: string): string => readFileSync(join(__dirname, '../../../fixtures/hsr', f), 'utf8')
@@ -15,15 +18,43 @@ describe('parseHoyoCodes', () => {
     expect(r.active.some((c) => c.code === 'STARRAILGIFT')).toBe(true)
   })
   it('non-OK status goes to expired', () => {
-    const x = parseHoyoCodes({ codes: [{ code: 'A', status: 'OK', rewards: 'r' }, { code: 'B', status: 'NOT_OK', rewards: '' }] })
+    const x = parseHoyoCodes({
+      codes: [
+        { code: 'A', status: 'OK', rewards: 'r' },
+        { code: 'B', status: 'NOT_OK', rewards: '' }
+      ]
+    })
     expect(x.active).toEqual([{ code: 'A', rewards: 'r' }])
     expect(x.expired).toEqual(['B'])
   })
-  it('non-empty list with nothing parsable throws', () => expect(() => parseHoyoCodes({ codes: [{}, 5] })).toThrow())
+  it('non-empty list with nothing parsable throws', () =>
+    expect(() => parseHoyoCodes({ codes: [{}, 5] })).toThrow())
   it('a status that is no text, or none we know, is a changed format', () => {
-    for (const status of [1, true, undefined, null]) expect(() => parseHoyoCodes({ codes: [{ code: 'A', status: 'OK' }, { code: 'B', status }] })).toThrow(/status/)
-    expect(() => parseHoyoCodes({ codes: [{ code: 'A', status: 'ACTIVE' }, { code: 'B', status: 'ENDED' }] })).toThrow(/status/)
-    expect(parseHoyoCodes({ codes: [{ code: 'A', status: 'NOT_OK' }, { code: 'B', status: 'ENDED' }] }).expired).toEqual(['A', 'B'])
+    for (const status of [1, true, undefined, null])
+      expect(() =>
+        parseHoyoCodes({
+          codes: [
+            { code: 'A', status: 'OK' },
+            { code: 'B', status }
+          ]
+        })
+      ).toThrow(/status/)
+    expect(() =>
+      parseHoyoCodes({
+        codes: [
+          { code: 'A', status: 'ACTIVE' },
+          { code: 'B', status: 'ENDED' }
+        ]
+      })
+    ).toThrow(/status/)
+    expect(
+      parseHoyoCodes({
+        codes: [
+          { code: 'A', status: 'NOT_OK' },
+          { code: 'B', status: 'ENDED' }
+        ]
+      }).expired
+    ).toEqual(['A', 'B'])
     expect(parseHoyoCodes({ codes: [] }).active).toEqual([])
   })
   it('bad shape throws', () => expect(() => parseHoyoCodes({})).toThrow())
@@ -37,7 +68,10 @@ describe('parsePocketgamerCodes', () => {
     expect(Array.isArray(r.active)).toBe(true)
     expect(Array.isArray(r.expired)).toBe(true)
     expect(r.active.length).toBeGreaterThan(0)
-    expect(r.active[0]).toEqual({ code: 'NSJR3B97ZZ5X', rewards: '50 Stellar Jade, 10,000 Credits' })
+    expect(r.active[0]).toEqual({
+      code: 'NSJR3B97ZZ5X',
+      rewards: '50 Stellar Jade, 10,000 Credits'
+    })
   })
   it('expired codes parsed from text node', () => {
     expect(r.expired.length).toBeGreaterThan(0)
@@ -55,12 +89,17 @@ describe('parsePocketgamerCodes', () => {
     const elsewhere = `<aside>${upd(3)}</aside><div class="comments">${upd(4)}</div><div class="related">${upd(5)}</div>`
     expect(parsePocketgamerCodes(html(elsewhere)).sourceUpdated).toBeUndefined()
     expect(parsePocketgamerCodes(html(elsewhere)).retired).toBeUndefined()
-    expect(parsePocketgamerCodes(html(elsewhere + upd(6)))).toMatchObject({ sourceUpdated: '2026-12-06', retired: true })
+    expect(parsePocketgamerCodes(html(elsewhere + upd(6)))).toMatchObject({
+      sourceUpdated: '2026-12-06',
+      retired: true
+    })
   })
   it('empty html throws', () => expect(() => parsePocketgamerCodes('')).toThrow())
   it('throws when the page is cut off, whatever codes it still has', () => {
     const page = fx('pocketgamer-codes.html')
-    expect(() => parsePocketgamerCodes(page.slice(0, page.lastIndexOf('</html>')))).toThrow(/PocketGamer.*cut off/)
+    expect(() => parsePocketgamerCodes(page.slice(0, page.lastIndexOf('</html>')))).toThrow(
+      /PocketGamer.*cut off/
+    )
   })
   it('schema validates', () => expect(() => hsrCodesPocketgamer.schema.parse(r)).not.toThrow())
 })

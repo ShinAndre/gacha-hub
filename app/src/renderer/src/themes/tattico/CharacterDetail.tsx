@@ -25,10 +25,16 @@ function File({
   owned,
   onToggleOwned,
   rankedAs
-}: Pick<DetailProps, 'character' | 'showcase' | 'owned' | 'onToggleOwned' | 'rankedAs'>): React.JSX.Element {
+}: Pick<
+  DetailProps,
+  'character' | 'showcase' | 'owned' | 'onToggleOwned' | 'rankedAs'
+>): React.JSX.Element {
   const portrait = usePortrait(c)
   const heading = useOpenedHeading()
-  const facts = [c.path && pathName(c.path, c.game), showcase && `Level ${showcase.level}, Eidolon ${showcase.rank}`]
+  const facts = [
+    c.path && pathName(c.path, c.game),
+    showcase && `Level ${showcase.level}, Eidolon ${showcase.rank}`
+  ]
   return (
     <div className="tact-file">
       <img {...portrait} />
@@ -88,10 +94,21 @@ function Dossier({
 }: Omit<DetailProps, 'onOpen'>): React.JSX.Element {
   return (
     <div className="tact-dossier" data-testid="dossier" style={elementStyle(character.element)}>
-      <File character={character} showcase={showcase} owned={owned} onToggleOwned={onToggleOwned} rankedAs={rankedAs} />
+      <File
+        character={character}
+        showcase={showcase}
+        owned={owned}
+        onToggleOwned={onToggleOwned}
+        rankedAs={rankedAs}
+      />
       <div className="tact-mid">
         {showcase && <Loadout worn={showcase} build={build} />}
-        <BuildGate character={character} build={build} buildState={buildState} classes={gateClasses}>
+        <BuildGate
+          character={character}
+          build={build}
+          buildState={buildState}
+          classes={gateClasses}
+        >
           {(b) => <RecommendedBuild build={b} buildState={buildState} classes={buildClasses} />}
         </BuildGate>
       </div>

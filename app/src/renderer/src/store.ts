@@ -93,7 +93,11 @@ export function initStore(): () => void {
   })
   const offCleared = window.hub.onCleared(() => set({ ...state, sources: {}, data: {} }))
   /** A value main tells the changes of; what it is now, unless a change arrives first. */
-  const follow = <T>(on: (cb: (value: T) => void) => () => void, get: () => Promise<T>, apply: (value: T) => void): (() => void) => {
+  const follow = <T>(
+    on: (cb: (value: T) => void) => () => void,
+    get: () => Promise<T>,
+    apply: (value: T) => void
+  ): (() => void) => {
     let told = false
     const stop = on((value) => {
       told = true
@@ -107,8 +111,10 @@ export function initStore(): () => void {
     )
     return stop
   }
-  const offNotLoaded = follow(window.hub.onSourcesNotLoaded, window.hub.getSourcesNotLoaded, (sourcesNotLoaded) =>
-    set({ ...state, sourcesNotLoaded })
+  const offNotLoaded = follow(
+    window.hub.onSourcesNotLoaded,
+    window.hub.getSourcesNotLoaded,
+    (sourcesNotLoaded) => set({ ...state, sourcesNotLoaded })
   )
   const offRefreshing = follow(window.hub.onRefreshing, window.hub.getRefreshing, (refreshing) =>
     set({ ...state, refreshing })

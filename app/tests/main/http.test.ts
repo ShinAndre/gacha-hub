@@ -1,7 +1,14 @@
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fetchBuffer, fetchJson, fetchOnScreen, fetchText, hurry, HttpError } from '../../src/main/http'
+import {
+  fetchBuffer,
+  fetchJson,
+  fetchOnScreen,
+  fetchText,
+  hurry,
+  HttpError
+} from '../../src/main/http'
 
 const ok = (body: string): Response => new Response(body, { status: 200 })
 
@@ -42,7 +49,9 @@ describe('http', () => {
     const fetchMock = vi.fn().mockImplementation(
       (_url: string, init: RequestInit) =>
         new Promise((_res, rej) => {
-          init.signal?.addEventListener('abort', () => rej(new DOMException('aborted', 'AbortError')))
+          init.signal?.addEventListener('abort', () =>
+            rej(new DOMException('aborted', 'AbortError'))
+          )
         })
     )
     vi.stubGlobal('fetch', fetchMock)
@@ -55,7 +64,9 @@ describe('http', () => {
     const fetchMock = vi.fn().mockImplementation(async (_url: string, init: RequestInit) => {
       const body = new ReadableStream({
         start(controller) {
-          init.signal?.addEventListener('abort', () => controller.error(new DOMException('aborted', 'AbortError')))
+          init.signal?.addEventListener('abort', () =>
+            controller.error(new DOMException('aborted', 'AbortError'))
+          )
         }
       })
       return new Response(body, { status: 200 })
@@ -105,7 +116,9 @@ describe('http', () => {
       .fn()
       .mockImplementationOnce(
         (_url: string, init: RequestInit) =>
-          new Promise((_res, rej) => init.signal?.addEventListener('abort', () => rej(new Error('aborted'))))
+          new Promise((_res, rej) =>
+            init.signal?.addEventListener('abort', () => rej(new Error('aborted')))
+          )
       )
       .mockResolvedValue(ok('second'))
     vi.stubGlobal('fetch', fetchMock)
@@ -115,7 +128,10 @@ describe('http', () => {
 
   it('fetchBuffer keeps the bytes', async () => {
     const bytes = Buffer.from([0, 255, 137, 80, 13, 10])
-    vi.stubGlobal('fetch', vi.fn(async () => new Response(bytes)))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(bytes))
+    )
     const got = await fetchBuffer('https://a.test/x')
     expect(Buffer.isBuffer(got)).toBe(true)
     expect(got).toEqual(bytes)
@@ -124,7 +140,9 @@ describe('http', () => {
 
 describe('order of the requests waiting for a host', () => {
   /** Runs `ask` while a first request keeps the host busy; the paths in the order they were asked. */
-  async function order(ask: () => Promise<unknown>[] | Promise<Promise<unknown>[]>): Promise<string[]> {
+  async function order(
+    ask: () => Promise<unknown>[] | Promise<Promise<unknown>[]>
+  ): Promise<string[]> {
     const asked: string[] = []
     let release: () => void = () => {}
     const gate = new Promise<void>((r) => (release = r))
@@ -147,7 +165,12 @@ describe('order of the requests waiting for a host', () => {
 
   it('what is on screen goes before what is downloaded in advance, top to bottom', async () => {
     expect(
-      await order(() => [fetchBuffer(at('advance')), fetchOnScreen(at('top')), fetchOnScreen(at('fails')), fetchOnScreen(at('bottom'))])
+      await order(() => [
+        fetchBuffer(at('advance')),
+        fetchOnScreen(at('top')),
+        fetchOnScreen(at('fails')),
+        fetchOnScreen(at('bottom'))
+      ])
     ).toEqual(['busy', 'top', 'fails', 'bottom', 'advance'])
   })
 
@@ -164,7 +187,11 @@ describe('order of the requests waiting for a host', () => {
   it('a picture already waiting comes forward when it is asked again, and is downloaded once', async () => {
     expect(
       await order(async () => {
-        const list = [fetchBuffer(at('advance')), fetchOnScreen(at('list1')), fetchOnScreen(at('list2'))]
+        const list = [
+          fetchBuffer(at('advance')),
+          fetchOnScreen(at('list1')),
+          fetchOnScreen(at('list2'))
+        ]
         await later()
         hurry(at('list2'))
         hurry(at('unknown'))
@@ -189,9 +216,13 @@ describe('order of the requests waiting for a host', () => {
   })
 
   it('pages and data of the sources go before every picture', async () => {
-    expect(await order(() => [fetchOnScreen(at('picture')), fetchText(at('page')), fetchBuffer(at('table'), { source: true })])).toEqual(
-      ['busy', 'page', 'table', 'picture']
-    )
+    expect(
+      await order(() => [
+        fetchOnScreen(at('picture')),
+        fetchText(at('page')),
+        fetchBuffer(at('table'), { source: true })
+      ])
+    ).toEqual(['busy', 'page', 'table', 'picture'])
   })
 })
 
@@ -212,7 +243,8 @@ describe('waiting before a retry', () => {
   const answer = (status: number, retryAfter?: string): Response =>
     new Response('', { status, headers: retryAfter ? { 'Retry-After': retryAfter } : {} })
 
-  it('grows', async () => expect(await run(answer(503))).toEqual({ at: [0, 500, 1500], result: 503 }))
+  it('grows', async () =>
+    expect(await run(answer(503))).toEqual({ at: [0, 500, 1500], result: 503 }))
   it('follows Retry-After in seconds', async () =>
     expect((await run(answer(503, '4'))).at).toEqual([0, 4000, 5000]))
   it('follows Retry-After as a date', async () => {
@@ -228,7 +260,8 @@ describe('waiting before a retry', () => {
 })
 
 describe('redirects', () => {
-  const redirect = (to: string): Response => new Response('moved', { status: 302, headers: { Location: to } })
+  const redirect = (to: string): Response =>
+    new Response('moved', { status: 302, headers: { Location: to } })
 
   it('follows them, also relative ones, and drops the body it does not read', async () => {
     const first = redirect('/y')
@@ -268,7 +301,10 @@ describe('redirects', () => {
 describe('size limit', () => {
   const MB = 1024 * 1024
   /** Sends one MB at a time and counts them. */
-  const endless = (sent: { mb: number; cancelled: boolean }, headers: Record<string, string> = {}): Response =>
+  const endless = (
+    sent: { mb: number; cancelled: boolean },
+    headers: Record<string, string> = {}
+  ): Response =>
     new Response(
       new ReadableStream({
         pull(c) {
@@ -292,14 +328,23 @@ describe('size limit', () => {
   })
   it('does not even start one that says it is too large', async () => {
     const sent = { mb: 0, cancelled: false }
-    vi.stubGlobal('fetch', vi.fn(async () => endless(sent, { 'content-length': String(4 * MB) })))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => endless(sent, { 'content-length': String(4 * MB) }))
+    )
     await expect(fetchJson('https://size.test/b')).rejects.toThrow('more than 3 MB')
     expect(sent.mb).toBeLessThan(3)
   })
   it('lets the largest file of the sources through, 21 MB for Arknights', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => new Response(Buffer.alloc(30 * MB))))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(Buffer.alloc(30 * MB)))
+    )
     expect((await fetchBuffer('https://size.test/c')).length).toBe(30 * MB)
-    vi.stubGlobal('fetch', vi.fn(async () => endless({ mb: 0, cancelled: false })))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => endless({ mb: 0, cancelled: false }))
+    )
     await expect(fetchBuffer('https://size.test/d')).rejects.toThrow('more than 64 MB')
   })
   it('reads text as before: characters across two pieces, and no byte order mark', async () => {
@@ -310,7 +355,10 @@ describe('size limit', () => {
         c.close()
       }
     })
-    vi.stubGlobal('fetch', vi.fn(async () => new Response(pieces)))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(pieces))
+    )
     expect(await fetchText('https://size.test/e')).toBe('é€😀')
   })
 })

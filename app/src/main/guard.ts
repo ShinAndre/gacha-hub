@@ -12,13 +12,22 @@ const MAX_LOST_SHARE = 0.05
  */
 function charactersOf(data: unknown, known?: KnownNames): Map<string, Set<string>> | null {
   const keys = (names: string[]): Set<string> =>
-    new Set(names.filter((n) => n !== MISSING_NAME).map(normalizeName).filter(Boolean).map((key) => known?.get(key) ?? key))
+    new Set(
+      names
+        .filter((n) => n !== MISSING_NAME)
+        .map(normalizeName)
+        .filter(Boolean)
+        .map((key) => known?.get(key) ?? key)
+    )
   const roster = CharacterListSchema.safeParse(data)
   if (roster.success) return new Map([['', keys(roster.data.map((c) => c.name))]])
   const tiers = TierListSchema.safeParse(data)
   if (!tiers.success) return null
   const modes = tiers.data.modes.map((m) => [m.mode, m.entries.map((e) => e.sourceName)] as const)
-  return new Map([['', keys(modes.flatMap(([, n]) => n))], ...modes.map(([m, n]) => [`mode ${m}`, keys(n)] as const)])
+  return new Map([
+    ['', keys(modes.flatMap(([, n]) => n))],
+    ...modes.map(([m, n]) => [`mode ${m}`, keys(n)] as const)
+  ])
 }
 
 /** How many characters of the saved data are gone, where they are too many for a real change; otherwise 0. */
@@ -36,9 +45,16 @@ function lostCharacters(saved: unknown, fresh: unknown, known?: KnownNames): num
  * Compares a new roster or tier list with the saved one, whatever its source, and throws when characters disappeared:
  * a page read only in part looks like that. `lenient` only logs it.
  */
-export function requireNoLoss(id: string, saved: unknown, fresh: unknown, lenient: boolean, known?: KnownNames): void {
+export function requireNoLoss(
+  id: string,
+  saved: unknown,
+  fresh: unknown,
+  lenient: boolean,
+  known?: KnownNames
+): void {
   const lost = lostCharacters(saved, fresh, known)
   if (lost === 0) return
-  if (!lenient) throw new RefusedError(`The new list lost ${lost} characters; showing the previous one`)
+  if (!lenient)
+    throw new RefusedError(`The new list lost ${lost} characters; showing the previous one`)
   console.warn(`${id}: the new list lost ${lost} characters, accepted after refusing it for a week`)
 }

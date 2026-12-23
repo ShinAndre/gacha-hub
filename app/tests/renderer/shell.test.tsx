@@ -15,7 +15,14 @@ const baseSettings: Settings = {
   lastGame: 'hsr',
   music: { enabled: false, volume: 50, dir: '', source: {}, customPlaylists: {} }
 }
-const ch = (id: string, name: string): Character => ({ id, game: 'hsr', name, rarity: 5, icon: 'https://x.test/i.png', art: 'https://x.test/a.png' })
+const ch = (id: string, name: string): Character => ({
+  id,
+  game: 'hsr',
+  name,
+  rarity: 5,
+  icon: 'https://x.test/i.png',
+  art: 'https://x.test/a.png'
+})
 const chars = [ch('1', 'Alpha'), ch('2', 'Beta')]
 const src = (over: Partial<SourceState>): SourceState => ({
   providerId: 'hsr.characters',
@@ -46,9 +53,19 @@ async function mount(o: Opts = {}) {
   const hub = {
     getSettings: vi.fn(async () => settings),
     getSettingsFile: vi.fn(async () => 'C:\\x\\settings.json'),
-    setSettings: vi.fn(async (p: SettingsPatch) => ({ ...settings, ...p, music: { ...settings.music, ...p.music } })),
-    setSource: vi.fn(async (id: string, on: boolean) => ({ ...settings, disabledProviders: on ? [] : [id] })),
-    setOwned: vi.fn(async (g: string, id: string, owned: boolean) => ({ ...settings, owned: { [g]: owned ? [id] : [] } })),
+    setSettings: vi.fn(async (p: SettingsPatch) => ({
+      ...settings,
+      ...p,
+      music: { ...settings.music, ...p.music }
+    })),
+    setSource: vi.fn(async (id: string, on: boolean) => ({
+      ...settings,
+      disabledProviders: on ? [] : [id]
+    })),
+    setOwned: vi.fn(async (g: string, id: string, owned: boolean) => ({
+      ...settings,
+      owned: { [g]: owned ? [id] : [] }
+    })),
     refreshAll: vi.fn(async () => {}),
     getSources: vi.fn(async () => o.snapshot ?? [{ state: src({}), data: chars }]),
     onSource: vi.fn(() => () => {}),
@@ -63,19 +80,36 @@ async function mount(o: Opts = {}) {
     getCacheDir: vi.fn(async () => 'C:\\data\\gacha-hub'),
     openCacheDir: vi.fn(async () => {}),
     getBuild: vi.fn(async () => ({ state: src({ kind: 'build' }), data: null })),
-    linkAccount: vi.fn(o.linkAccount ?? (async () => ({ state: src({ providerId: 'hsr.account', kind: 'account', label: 'Mihomo' }), data: null }))),
+    linkAccount: vi.fn(
+      o.linkAccount ??
+        (async () => ({
+          state: src({ providerId: 'hsr.account', kind: 'account', label: 'Mihomo' }),
+          data: null
+        }))
+    ),
     openExternal: vi.fn(async () => {}),
     clearCache: vi.fn(async () => {}),
     listTracks: vi.fn(async () => []),
     getMusicDir: vi.fn(async () => 'C:\\Music\\GachaHub'),
-    chooseMusicDir: vi.fn(async () => ({ ...settings, music: { ...settings.music, dir: 'D:\\OST' } })),
+    chooseMusicDir: vi.fn(async () => ({
+      ...settings,
+      music: { ...settings.music, dir: 'D:\\OST' }
+    })),
     openMusicDir: vi.fn(async () => {}),
     checkVideo: vi.fn(async () => ({ facts: null }))
   }
   vi.stubGlobal('hub', hub)
   window.hub = hub as unknown as typeof window.hub
   const { default: App } = await import('../../src/renderer/src/App')
-  render(o.strict ? <StrictMode><App /></StrictMode> : <App />)
+  render(
+    o.strict ? (
+      <StrictMode>
+        <App />
+      </StrictMode>
+    ) : (
+      <App />
+    )
+  )
   await screen.findByRole('navigation', { name: 'Games' })
   return hub
 }
@@ -83,7 +117,13 @@ async function mount(o: Opts = {}) {
 const tierList = (source: string, names: string[]): TierList => ({
   source,
   sourceUrl: 'https://x.test',
-  modes: [{ mode: 'Overall', tiers: ['S'], entries: names.map((sourceName) => ({ characterId: null, sourceName, tier: 'S' })) }]
+  modes: [
+    {
+      mode: 'Overall',
+      tiers: ['S'],
+      entries: names.map((sourceName) => ({ characterId: null, sourceName, tier: 'S' }))
+    }
+  ]
 })
 
 beforeEach(() => {
@@ -135,7 +175,9 @@ describe('code that cannot be loaded', () => {
     const { default: App } = await import('../../src/renderer/src/App')
     render(<App />)
     await act(() => vi.advanceTimersByTimeAsync(10_000))
-    expect(screen.getByRole('alert').textContent).toMatch(/could not load all its files.*antivirus.*open it again/i)
+    expect(screen.getByRole('alert').textContent).toMatch(
+      /could not load all its files.*antivirus.*open it again/i
+    )
     hub.getSettings.mockResolvedValue(baseSettings)
     await act(() => vi.advanceTimersByTimeAsync(3000))
     vi.useRealTimers()
@@ -156,7 +198,9 @@ describe('settings of the earlier version in use by another program', () => {
     const { default: App } = await import('../../src/renderer/src/App')
     render(<App />)
     await act(() => vi.advanceTimersByTimeAsync(100))
-    expect(screen.getByRole('alert').textContent).toMatch(/earlier version.*in use by another program/i)
+    expect(screen.getByRole('alert').textContent).toMatch(
+      /earlier version.*in use by another program/i
+    )
     expect(document.documentElement.dataset.theme).toBe('cinematico')
     hub.getWaitingForOldSettings.mockResolvedValue(false)
     hub.getSettings.mockResolvedValue({ ...baseSettings, theme: 'jade' })
@@ -168,7 +212,8 @@ describe('settings of the earlier version in use by another program', () => {
 })
 
 describe('updating', () => {
-  const settingsPage = (): void => void fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+  const settingsPage = (): void =>
+    void fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
   it('"Update all" is busy while a refresh runs, whoever started it', async () => {
     const hub = await mount()
     const { act } = await import('@testing-library/react')
@@ -179,7 +224,9 @@ describe('updating', () => {
     act(() => tell(true))
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Updating…' }).disabled).toBe(true)
     act(() => tell(false))
-    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Update all' }).disabled).toBe(false)
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Update all' }).disabled).toBe(
+      false
+    )
   })
   it('says when it could not start, also after switching a source on', async () => {
     const hub = await mount({ settings: { disabledProviders: ['hsr.tier.game8'] } })
@@ -195,7 +242,16 @@ describe('updating', () => {
     await mount({
       snapshot: [
         { state: src({ fetchedAt }), data: chars },
-        { state: src({ providerId: 'hsr.tier.game8', kind: 'tier', label: 'Game8', state: 'saved', error: 'x' }), data: tierList('Game8', ['Alpha']) }
+        {
+          state: src({
+            providerId: 'hsr.tier.game8',
+            kind: 'tier',
+            label: 'Game8',
+            state: 'saved',
+            error: 'x'
+          }),
+          data: tierList('Game8', ['Alpha'])
+        }
       ]
     })
     const side = document.querySelector<HTMLElement>('.sidebar')!
@@ -205,10 +261,20 @@ describe('updating', () => {
 })
 
 describe('search in the characters', () => {
-  const box = (): HTMLInputElement => screen.getByRole<HTMLInputElement>('searchbox', { name: 'Search characters' })
-  const names = (): string[] => ['Alpha', 'Béta Növa'].filter((n) => screen.queryByRole('button', { name: `${n}, not owned` }))
+  const box = (): HTMLInputElement =>
+    screen.getByRole<HTMLInputElement>('searchbox', { name: 'Search characters' })
+  const names = (): string[] =>
+    ['Alpha', 'Béta Növa'].filter((n) => screen.queryByRole('button', { name: `${n}, not owned` }))
   const search = (value: string): void => void fireEvent.change(box(), { target: { value } })
-  const snapshot = [{ state: src({}), data: [{ ...chars[0], aliases: ['Splash Queen'] }, { ...chars[1], name: 'Béta Növa' }] }]
+  const snapshot = [
+    {
+      state: src({}),
+      data: [
+        { ...chars[0], aliases: ['Splash Queen'] },
+        { ...chars[1], name: 'Béta Növa' }
+      ]
+    }
+  ]
 
   it('finds names and other names, whatever accents, case and spaces', async () => {
     await mount({ snapshot })
@@ -254,7 +320,9 @@ describe('only the sources cannot be loaded', () => {
     await screen.findByText('Alpha')
     const tell = hub.onSourcesNotLoaded.mock.calls[0][0]
     act(() => tell(true))
-    expect(screen.getByRole('alert').textContent).toMatch(/could not load all its files.*antivirus.*open it again/i)
+    expect(screen.getByRole('alert').textContent).toMatch(
+      /could not load all its files.*antivirus.*open it again/i
+    )
     expect(screen.getByText('Alpha')).toBeTruthy()
     act(() => tell(false))
     expect(screen.queryByRole('alert')).toBeNull()
@@ -283,7 +351,9 @@ describe('shell', () => {
   it('the theme picker is one radio group with a swatch in the colours of each theme', async () => {
     await mount({ settings: { theme: 'collezione' } })
     fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
-    const radios = within(await screen.findByRole('radiogroup', { name: 'Theme' })).getAllByRole<HTMLInputElement>('radio')
+    const radios = within(
+      await screen.findByRole('radiogroup', { name: 'Theme' })
+    ).getAllByRole<HTMLInputElement>('radio')
     expect(radios.filter((r) => r.checked).map((r) => r.value)).toEqual(['collezione'])
     expect(new Set(radios.map((r) => r.name)).size).toBe(1)
     for (const r of radios) {
@@ -320,7 +390,10 @@ describe('shell', () => {
     await mount({
       snapshot: [
         { state: src({}), data: [alpha, chars[1]] },
-        { state: src({ providerId: 'hsr.tier.game8', kind: 'tier', label: 'Game8' }), data: tierList('Game8', ['Splash Queen', 'Rose', 'Beta']) }
+        {
+          state: src({ providerId: 'hsr.tier.game8', kind: 'tier', label: 'Game8' }),
+          data: tierList('Game8', ['Splash Queen', 'Rose', 'Beta'])
+        }
       ]
     })
     fireEvent.click(await screen.findByRole('button', { name: 'Tier list' }))
@@ -342,12 +415,16 @@ describe('shell', () => {
   })
 
   it('error source shows "unavailable"', async () => {
-    await mount({ snapshot: [{ state: src({ state: 'error', fetchedAt: undefined, error: 'x' }), data: null }] })
+    await mount({
+      snapshot: [{ state: src({ state: 'error', fetchedAt: undefined, error: 'x' }), data: null }]
+    })
     expect(await screen.findByText('StarRailRes unavailable')).toBeTruthy()
   })
 
   it('fresh source shows the time, or the date when it was not today', async () => {
-    await mount({ snapshot: [{ state: src({ fetchedAt: new Date().toISOString() }), data: chars }] })
+    await mount({
+      snapshot: [{ state: src({ fetchedAt: new Date().toISOString() }), data: chars }]
+    })
     expect((await screen.findAllByText(/^Updated at \d{2}:\d{2}$/)).length).toBeGreaterThan(0)
     cleanup()
     await mount()
@@ -359,8 +436,12 @@ describe('shell', () => {
     ['refused', 'StarRailRes refused the request'],
     ['unreachable', 'StarRailRes is not responding']
   ] as const)('a source with the problem %s says "%s"', async (errorCode, words) => {
-    await mount({ snapshot: [{ state: src({ state: 'saved', error: 'x', errorCode }), data: chars }] })
-    expect((await screen.findByText(/Copy from/)).textContent).toBe(`Copy from 10/12/2026. ${words}`)
+    await mount({
+      snapshot: [{ state: src({ state: 'saved', error: 'x', errorCode }), data: chars }]
+    })
+    expect((await screen.findByText(/Copy from/)).textContent).toBe(
+      `Copy from 10/12/2026. ${words}`
+    )
   })
 
   it('unimplemented game shows "Coming soon"', async () => {
@@ -381,7 +462,9 @@ describe('shell', () => {
   it('shows image progress in sidebar only while running', async () => {
     await mount({ progress: { done: 3, total: 10 } })
     // in the place of the last update: the list of games needs the room
-    expect((await screen.findByText('Images: 3/10')).closest('.sidebar-foot')!.querySelectorAll('p')).toHaveLength(1)
+    expect(
+      (await screen.findByText('Images: 3/10')).closest('.sidebar-foot')!.querySelectorAll('p')
+    ).toHaveLength(1)
     cleanup()
     await mount({ progress: { done: 10, total: 10 } })
     await new Promise((r) => setTimeout(r, 10))
@@ -393,7 +476,13 @@ describe('tier tab', () => {
   const tier = (over: Partial<TierList>): TierList => ({
     source: 'Game8',
     sourceUrl: 'https://game8.co/x',
-    modes: [{ mode: 'Overall', tiers: ['S'], entries: [{ characterId: null, sourceName: 'Alpha', tier: 'S' }] }],
+    modes: [
+      {
+        mode: 'Overall',
+        tiers: ['S'],
+        entries: [{ characterId: null, sourceName: 'Alpha', tier: 'S' }]
+      }
+    ],
     ...over
   })
   const snap = (t: TierList, id: string, label: string): { state: SourceState; data: unknown } => ({
@@ -429,7 +518,9 @@ describe('tier tab', () => {
   })
 
   it('lists unrated characters', async () => {
-    await mount({ snapshot: [{ state: src({}), data: chars }, snap(tier({}), 'hsr.tier.game8', 'Game8')] })
+    await mount({
+      snapshot: [{ state: src({}), data: chars }, snap(tier({}), 'hsr.tier.game8', 'Game8')]
+    })
     fireEvent.click(screen.getByRole('button', { name: 'Tier list' }))
     const group = await screen.findByRole('region', { name: 'Not rated yet' })
     expect(within(group).getByText('Beta')).toBeTruthy()
@@ -441,9 +532,13 @@ describe('a game without builds, codes or account', () => {
   const snapshot = [
     { state: src({}), data: chars },
     { state: src({ providerId: 'zzz.characters', label: 'Enka' }), data: [zed] },
-    { state: src({ providerId: 'zzz.tier.other', kind: 'tier', label: 'Other' }), data: tierList('Other', ['Zed']) }
+    {
+      state: src({ providerId: 'zzz.tier.other', kind: 'tier', label: 'Other' }),
+      data: tierList('Other', ['Zed'])
+    }
   ]
-  const tabs = (): (string | null)[] => [...document.querySelectorAll('.tabs button')].map((b) => b.textContent)
+  const tabs = (): (string | null)[] =>
+    [...document.querySelectorAll('.tabs button')].map((b) => b.textContent)
   const zzz = (): void => void fireEvent.click(screen.getByRole('button', { name: /Zenless/ }))
 
   it('has only Characters and Tier list, and never asks for a build', async () => {
@@ -464,7 +559,9 @@ describe('a game without builds, codes or account', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Codes' }))
     zzz()
     expect(await screen.findByRole('button', { name: 'Zed, not owned' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Characters' }).getAttribute('aria-current')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Characters' }).getAttribute('aria-current')).toBe(
+      'true'
+    )
   })
 })
 
@@ -478,13 +575,18 @@ describe('data of earlier versions', () => {
     await mount({
       snapshot: [
         { state: src({}), data: chars },
-        { state: src({ providerId: 'hsr.tier.beebom', kind: 'tier', label: 'Beebom' }), data: tierList('Beebom', ['Alpha']) },
+        {
+          state: src({ providerId: 'hsr.tier.beebom', kind: 'tier', label: 'Beebom' }),
+          data: tierList('Beebom', ['Alpha'])
+        },
         { state: src({ providerId: 'hsr.tier.game8', kind: 'tier', label: 'Game8' }), data: old }
       ]
     })
     expect(await screen.findByRole('button', { name: 'Alpha, not owned' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Tier list' }))
-    const sources = within(await screen.findByRole('group', { name: 'Source' })).getAllByRole('button')
+    const sources = within(await screen.findByRole('group', { name: 'Source' })).getAllByRole(
+      'button'
+    )
     expect(sources.map((b) => b.textContent)).toEqual(['Game8', 'Beebom', 'Compare'])
     const row = screen.getByRole('region', { name: 'Tier S' })
     expect(within(row).getByText('Alpha')).toBeTruthy()
@@ -518,7 +620,9 @@ describe('settings', () => {
 })
 
 describe('theme picker', () => {
-  const open = async (o: Opts = {}): Promise<{ hub: Awaited<ReturnType<typeof mount>>; pick: (name: string) => void }> => {
+  const open = async (
+    o: Opts = {}
+  ): Promise<{ hub: Awaited<ReturnType<typeof mount>>; pick: (name: string) => void }> => {
     const hub = await mount(o)
     fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
     await screen.findByRole('radiogroup', { name: 'Theme' })
@@ -528,7 +632,11 @@ describe('theme picker', () => {
 
   it('previews every theme passed and saves only the last one', async () => {
     const { hub, pick } = await open()
-    for (const [name, id] of [['Collection', 'collezione'], ['Tactical', 'tattico'], ['Ruby', 'ruby']]) {
+    for (const [name, id] of [
+      ['Collection', 'collezione'],
+      ['Tactical', 'tattico'],
+      ['Ruby', 'ruby']
+    ]) {
       pick(name)
       expect(shown()).toBe(id)
     }
@@ -549,7 +657,10 @@ describe('theme picker', () => {
   })
 
   it.each([
-    ['another page opens', () => fireEvent.click(screen.getByRole('button', { name: /Silver Palace/ }))],
+    [
+      'another page opens',
+      () => fireEvent.click(screen.getByRole('button', { name: /Silver Palace/ }))
+    ],
     ['the window closes', () => fireEvent(window, new Event('pagehide'))]
   ])('saves when %s', async (_name, leave) => {
     const { hub, pick } = await open()
@@ -563,7 +674,9 @@ describe('theme picker', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     hub.setSettings.mockRejectedValue(new Error('disk full'))
     pick('Ruby')
-    expect((await screen.findByRole('alert')).textContent).toBe('Your last change could not be saved.')
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Your last change could not be saved.'
+    )
     expect(shown()).toBe('cinematico')
     expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Cinematic' }).checked).toBe(true)
     vi.restoreAllMocks()
@@ -631,9 +744,13 @@ describe('a change that cannot be saved', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Clear cache' }))
     expect(await screen.findByText('The cache could not be cleared completely.')).toBeTruthy()
-    hub.clearCache.mockRejectedValue(new Error(`Error invoking remote method 'hub:clearCache': Error: x: ${DISK_STUCK}`))
+    hub.clearCache.mockRejectedValue(
+      new Error(`Error invoking remote method 'hub:clearCache': Error: x: ${DISK_STUCK}`)
+    )
     fireEvent.click(screen.getByRole('button', { name: 'Clear cache' }))
-    expect(await screen.findByText(/completely\. The disk is not answering: close Gacha Hub/)).toBeTruthy()
+    expect(
+      await screen.findByText(/completely\. The disk is not answering: close Gacha Hub/)
+    ).toBeTruthy()
   })
 })
 
@@ -650,7 +767,9 @@ describe('"Clear cache" at work', () => {
     fireEvent.click(busy)
     expect(hub.clearCache).toHaveBeenCalledTimes(1)
     end()
-    expect((await screen.findByRole<HTMLButtonElement>('button', { name: 'Clear cache' })).disabled).toBe(false)
+    expect(
+      (await screen.findByRole<HTMLButtonElement>('button', { name: 'Clear cache' })).disabled
+    ).toBe(false)
   })
 
   it('goes on, and its result is kept, while another page is open', async () => {
@@ -658,14 +777,20 @@ describe('"Clear cache" at work', () => {
     vi.stubGlobal('confirm', () => true)
     let fail: (e: Error) => void = () => {}
     hub.clearCache.mockImplementation(() => new Promise<void>((_, r) => (fail = r)))
-    const leave = (): void => void fireEvent.click(within(screen.getByRole('navigation', { name: 'Games' })).getAllByRole('button')[0])
-    const settings = (): void => void fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    const leave = (): void =>
+      void fireEvent.click(
+        within(screen.getByRole('navigation', { name: 'Games' })).getAllByRole('button')[0]
+      )
+    const settings = (): void =>
+      void fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
     settings()
     fireEvent.click(await screen.findByRole('button', { name: 'Clear cache' }))
     leave()
     await waitFor(() => expect(screen.queryByText('Clearing…')).toBeNull())
     settings()
-    expect((await screen.findByRole<HTMLButtonElement>('button', { name: 'Clearing…' })).disabled).toBe(true)
+    expect(
+      (await screen.findByRole<HTMLButtonElement>('button', { name: 'Clearing…' })).disabled
+    ).toBe(true)
     leave()
     fail(new Error('EBUSY'))
     settings()
@@ -678,10 +803,15 @@ describe('tier lists that arrive one at a time', () => {
   const list = (source: string, modes: string[]): TierList => ({
     source,
     sourceUrl: 'https://x.test',
-    modes: modes.map((mode) => ({ mode, tiers: ['S'], entries: [{ characterId: null, sourceName: `${source} ${mode}`, tier: 'S' }] }))
+    modes: modes.map((mode) => ({
+      mode,
+      tiers: ['S'],
+      entries: [{ characterId: null, sourceName: `${source} ${mode}`, tier: 'S' }]
+    }))
   })
   const state = (id: string): SourceState => src({ providerId: id, kind: 'tier', label: id })
-  const pressed = (name: string): string | null => screen.getByRole('button', { name }).getAttribute('aria-pressed')
+  const pressed = (name: string): string | null =>
+    screen.getByRole('button', { name }).getAttribute('aria-pressed')
   const open = async (): Promise<(id: string, data: TierList) => void> => {
     const hub = await mount({
       snapshot: [
@@ -691,7 +821,9 @@ describe('tier lists that arrive one at a time', () => {
     })
     fireEvent.click(screen.getByRole('button', { name: 'Tier list' }))
     await screen.findByText('Beebom Overall')
-    const [[emit]] = hub.onSource.mock.calls as unknown as [[(s: SourceState, data: unknown) => void]]
+    const [[emit]] = hub.onSource.mock.calls as unknown as [
+      [(s: SourceState, data: unknown) => void]
+    ]
     const { act } = await import('@testing-library/react')
     return (id, data) => act(() => emit(state(id), data))
   }
@@ -722,7 +854,9 @@ describe('tier lists that arrive one at a time', () => {
 
 describe('music in the shell', () => {
   it('the player stays the same through tabs, settings and themes', async () => {
-    const hub = await mount({ settings: { music: { enabled: true, volume: 50, dir: '', source: {}, customPlaylists: {} } } })
+    const hub = await mount({
+      settings: { music: { enabled: true, volume: 50, dir: '', source: {}, customPlaylists: {} } }
+    })
     const frame = (): Element | null => document.querySelector('iframe')
     await waitFor(() => expect(frame()).not.toBeNull())
     const before = frame()
@@ -756,7 +890,10 @@ describe('music in the shell', () => {
 })
 
 describe('account source', () => {
-  const account = { state: src({ providerId: 'hsr.account', kind: 'account', label: 'Mihomo' }), data: { game: 'hsr', uid: '800000000', nickname: 'N', level: 1, characters: [{ id: '1' }] } }
+  const account = {
+    state: src({ providerId: 'hsr.account', kind: 'account', label: 'Mihomo' }),
+    data: { game: 'hsr', uid: '800000000', nickname: 'N', level: 1, characters: [{ id: '1' }] }
+  }
   const snapshot = [{ state: src({}), data: chars }, account]
 
   it('showcase marks owned when enabled', async () => {
@@ -765,7 +902,10 @@ describe('account source', () => {
   })
 
   it('disabled hsr.account: no owned from showcase, no auto-link', async () => {
-    const hub = await mount({ snapshot, settings: { uid: { hsr: '800000000' }, disabledProviders: ['hsr.account'] } })
+    const hub = await mount({
+      snapshot,
+      settings: { uid: { hsr: '800000000' }, disabledProviders: ['hsr.account'] }
+    })
     await screen.findByRole('button', { name: 'Alpha, not owned' })
     await new Promise((r) => setTimeout(r, 10))
     expect(screen.queryByRole('button', { name: 'Alpha' })).toBeNull()
@@ -773,7 +913,11 @@ describe('account source', () => {
   })
 
   it('auto-link runs once under StrictMode', async () => {
-    const hub = await mount({ strict: true, snapshot: [{ state: src({}), data: chars }], settings: { uid: { hsr: '800000000' } } })
+    const hub = await mount({
+      strict: true,
+      snapshot: [{ state: src({}), data: chars }],
+      settings: { uid: { hsr: '800000000' } }
+    })
     await waitFor(() => expect(hub.linkAccount).toHaveBeenCalled())
     await new Promise((r) => setTimeout(r, 20))
     expect(hub.linkAccount).toHaveBeenCalledTimes(1)
@@ -886,16 +1030,28 @@ describe('the tier list keeps its place', () => {
       entries: entries.map(([sourceName, tier]) => ({ characterId: null, sourceName, tier }))
     }))
   })
-  const tierSrc = (id: string, label: string): SourceState => src({ providerId: id, kind: 'tier', label })
+  const tierSrc = (id: string, label: string): SourceState =>
+    src({ providerId: id, kind: 'tier', label })
   const snapshot = [
     { state: src({}), data: chars },
     { state: tierSrc('hsr.tier.game8', 'Game8'), data: tierList('Game8', ['Alpha']) },
-    { state: src({ providerId: 'ak.characters', label: 'Data' }), data: [ak('a', 'Aurora'), ak('b', 'Blaze')] },
-    { state: tierSrc('ak.tier.pocketgamer', 'PocketGamer'), data: akList('PocketGamer', { Guard: [['Aurora', 'S']], Caster: [['Blaze', 'S']] }) },
-    { state: tierSrc('ak.tier.pockettactics', 'Pocket Tactics'), data: akList('Pocket Tactics', { Guard: [['Aurora', 'B']], Caster: [['Blaze', 'A']] }) }
+    {
+      state: src({ providerId: 'ak.characters', label: 'Data' }),
+      data: [ak('a', 'Aurora'), ak('b', 'Blaze')]
+    },
+    {
+      state: tierSrc('ak.tier.pocketgamer', 'PocketGamer'),
+      data: akList('PocketGamer', { Guard: [['Aurora', 'S']], Caster: [['Blaze', 'S']] })
+    },
+    {
+      state: tierSrc('ak.tier.pockettactics', 'Pocket Tactics'),
+      data: akList('Pocket Tactics', { Guard: [['Aurora', 'B']], Caster: [['Blaze', 'A']] })
+    }
   ]
-  const press = (name: string | RegExp): void => void fireEvent.click(screen.getByRole('button', { name }))
-  const pressed = (name: string): string | null => screen.getByRole('button', { name }).getAttribute('aria-pressed')
+  const press = (name: string | RegExp): void =>
+    void fireEvent.click(screen.getByRole('button', { name }))
+  const pressed = (name: string): string | null =>
+    screen.getByRole('button', { name }).getAttribute('aria-pressed')
   const main = (): HTMLElement => screen.getByRole('main')
   const compareGuards = async (): Promise<void> => {
     await mount({ snapshot, settings: { lastGame: 'ak' } })
@@ -957,29 +1113,41 @@ describe('the tier list keeps its place', () => {
     await mount({ snapshot, settings: { lastGame: 'ak' } })
     fireEvent.click(await screen.findByRole('button', { name: 'Aurora, not owned' }))
     press('Back')
-    expect(screen.getByRole('button', { name: 'Characters' }).getAttribute('aria-current')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Characters' }).getAttribute('aria-current')).toBe(
+      'true'
+    )
   })
 
-  const THEME_IDS: Settings['theme'][] = ['cinematico', 'collezione', 'tattico', 'astral', 'jade', 'ruby']
-  it.each(THEME_IDS)('%s: Back gives the focus to the character that was opened, without scrolling', async (theme) => {
-    await mount({ snapshot, settings: { lastGame: 'ak', theme } })
-    const focus = vi.spyOn(HTMLElement.prototype, 'focus')
-    const openAndBack = (): void => {
-      press(/^Blaze/)
-      expect(screen.getByRole('button', { name: 'Back' })).toBeTruthy()
-      press('Back')
-      expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Blaze/ }))
-      expect(focus).toHaveBeenLastCalledWith({ preventScroll: true })
+  const THEME_IDS: Settings['theme'][] = [
+    'cinematico',
+    'collezione',
+    'tattico',
+    'astral',
+    'jade',
+    'ruby'
+  ]
+  it.each(THEME_IDS)(
+    '%s: Back gives the focus to the character that was opened, without scrolling',
+    async (theme) => {
+      await mount({ snapshot, settings: { lastGame: 'ak', theme } })
+      const focus = vi.spyOn(HTMLElement.prototype, 'focus')
+      const openAndBack = (): void => {
+        press(/^Blaze/)
+        expect(screen.getByRole('button', { name: 'Back' })).toBeTruthy()
+        press('Back')
+        expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Blaze/ }))
+        expect(focus).toHaveBeenLastCalledWith({ preventScroll: true })
+      }
+      await screen.findByRole('button', { name: /^Blaze/ })
+      openAndBack()
+      press('Tier list')
+      press('Caster')
+      openAndBack()
+      press('Compare')
+      openAndBack()
+      focus.mockRestore()
     }
-    await screen.findByRole('button', { name: /^Blaze/ })
-    openAndBack()
-    press('Tier list')
-    press('Caster')
-    openAndBack()
-    press('Compare')
-    openAndBack()
-    focus.mockRestore()
-  })
+  )
 
   it('Back gives the focus to nobody when the character is not in the list any more', async () => {
     const hub = await mount({ snapshot, settings: { lastGame: 'ak' } })
@@ -988,9 +1156,21 @@ describe('the tier list keeps its place', () => {
     press('Compare')
     press('Caster')
     press(/^Blaze/)
-    const [[emit]] = hub.onSource.mock.calls as unknown as [[(s: SourceState, data: unknown) => void]]
-    act(() => emit(snapshot[3].state, akList('PocketGamer', { Guard: [['Aurora', 'S']], Caster: [['Aurora', 'S']] })))
-    act(() => emit(snapshot[4].state, akList('Pocket Tactics', { Guard: [['Aurora', 'S']], Caster: [['Aurora', 'S']] })))
+    const [[emit]] = hub.onSource.mock.calls as unknown as [
+      [(s: SourceState, data: unknown) => void]
+    ]
+    act(() =>
+      emit(
+        snapshot[3].state,
+        akList('PocketGamer', { Guard: [['Aurora', 'S']], Caster: [['Aurora', 'S']] })
+      )
+    )
+    act(() =>
+      emit(
+        snapshot[4].state,
+        akList('Pocket Tactics', { Guard: [['Aurora', 'S']], Caster: [['Aurora', 'S']] })
+      )
+    )
     press('Back')
     expect(screen.getByRole('table')).toBeTruthy()
     expect(document.activeElement).toBe(document.body)
@@ -1000,7 +1180,9 @@ describe('the tier list keeps its place', () => {
     const hub = await mount({ snapshot, settings: { lastGame: 'ak' } })
     const { act } = await import('@testing-library/react')
     fireEvent.click(await screen.findByRole('button', { name: 'Blaze, not owned' }))
-    const [[emit]] = hub.onSource.mock.calls as unknown as [[(s: SourceState, data: unknown) => void]]
+    const [[emit]] = hub.onSource.mock.calls as unknown as [
+      [(s: SourceState, data: unknown) => void]
+    ]
     const roster = (list: Character[]): void => act(() => emit(snapshot[2].state, list))
     roster([ak('a', 'Aurora')])
     expect(screen.queryByRole('button', { name: 'Back' })).toBeNull()
@@ -1011,45 +1193,60 @@ describe('the tier list keeps its place', () => {
 })
 
 describe('the character grid keeps its scroll', () => {
-  const THEME_IDS: Settings['theme'][] = ['cinematico', 'collezione', 'tattico', 'astral', 'jade', 'ruby']
+  const THEME_IDS: Settings['theme'][] = [
+    'cinematico',
+    'collezione',
+    'tattico',
+    'astral',
+    'jade',
+    'ruby'
+  ]
   const LABELS = ['Cinematic', 'Collection', 'Tactical', 'Astral', 'Jade', 'Ruby']
   const snapshot = [
     { state: src({}), data: chars },
-    { state: src({ providerId: 'ak.characters', label: 'Data' }), data: [{ ...ch('a', 'Aurora'), game: 'ak' }] }
+    {
+      state: src({ providerId: 'ak.characters', label: 'Data' }),
+      data: [{ ...ch('a', 'Aurora'), game: 'ak' }]
+    }
   ]
-  const press = (name: string | RegExp): void => void fireEvent.click(screen.getByRole('button', { name }))
+  const press = (name: string | RegExp): void =>
+    void fireEvent.click(screen.getByRole('button', { name }))
   const main = (): HTMLElement => screen.getByRole('main')
   const scrollTo = (top: number): void => {
     main().scrollTop = top
     fireEvent.scroll(main())
   }
-  const searchFor = (value: string): void => void fireEvent.change(screen.getByRole('searchbox'), { target: { value } })
+  const searchFor = (value: string): void =>
+    void fireEvent.change(screen.getByRole('searchbox'), { target: { value } })
   const start = async (theme: Settings['theme'] = 'jade'): Promise<void> => {
     await mount({ snapshot, settings: { theme } })
     await screen.findByRole('button', { name: /^Alpha/ })
   }
 
-  it.each(THEME_IDS)('%s: over an open character, another tab, another game and Settings', async (theme) => {
-    await start(theme)
-    scrollTo(420)
-    press(/^Alpha/)
-    scrollTo(0)
-    press('Back')
-    expect(main().scrollTop).toBe(420)
-    press('Codes')
-    scrollTo(10)
-    press('Characters')
-    expect(main().scrollTop).toBe(420)
-    press('Arknights')
-    expect(main().scrollTop).toBe(0)
-    scrollTo(70)
-    press(/Star Rail/)
-    expect(main().scrollTop).toBe(420)
-    press('Settings')
-    scrollTo(5)
-    press('Arknights')
-    expect(main().scrollTop).toBe(70)
-  })
+  it.each(THEME_IDS)(
+    '%s: over an open character, another tab, another game and Settings',
+    async (theme) => {
+      await start(theme)
+      scrollTo(420)
+      press(/^Alpha/)
+      scrollTo(0)
+      press('Back')
+      expect(main().scrollTop).toBe(420)
+      press('Codes')
+      scrollTo(10)
+      press('Characters')
+      expect(main().scrollTop).toBe(420)
+      press('Arknights')
+      expect(main().scrollTop).toBe(0)
+      scrollTo(70)
+      press(/Star Rail/)
+      expect(main().scrollTop).toBe(420)
+      press('Settings')
+      scrollTo(5)
+      press('Arknights')
+      expect(main().scrollTop).toBe(70)
+    }
+  )
 
   it('a changed search text starts at the top, also when it goes back to the one before', async () => {
     await start()

@@ -33,7 +33,9 @@ interface Win {
 interface Screens {
   on: Listen
   removeListener: Listen
-  getDisplayMatching: (bounds: Electron.Rectangle) => { workArea: { width: number; height: number } }
+  getDisplayMatching: (bounds: Electron.Rectangle) => {
+    workArea: { width: number; height: number }
+  }
 }
 
 /** Keeps the smallest size right for the screen the window is on: moved to another one, or its scale changed. */
@@ -44,5 +46,7 @@ export function followDisplay(win: Win, screen: Screens): void {
   }
   win.on('moved' as never, update)
   screen.on('display-metrics-changed' as never, update)
-  win.once('closed' as never, () => screen.removeListener('display-metrics-changed' as never, update))
+  win.once('closed' as never, () =>
+    screen.removeListener('display-metrics-changed' as never, update)
+  )
 }

@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest'
 import { missingMembers, teamMembers } from '../../src/shared/builds'
 import type { Character } from '../../src/shared/types'
 
-const ch = (id: string, name: string): Character => ({ id, game: 'hsr', name, rarity: 5, icon: '', art: '' })
+const ch = (id: string, name: string): Character => ({
+  id,
+  game: 'hsr',
+  name,
+  rarity: 5,
+  icon: '',
+  art: ''
+})
 const chars = [ch('1005', 'Kafka'), ch('1307', 'Black Swan')]
 
 describe('missingMembers', () => {

@@ -4,10 +4,6 @@ import { ArtCard, type CardProps } from '../../components/ArtCard'
 export function Card(props: CardProps): React.JSX.Element {
   const tier = props.size === 'tier'
   return (
-    <ArtCard
-      {...props}
-      className={props.owned ? 'jade-line' : ''}
-      mark={tier ? undefined : '★'}
-    />
+    <ArtCard {...props} className={props.owned ? 'jade-line' : ''} mark={tier ? undefined : '★'} />
   )
 }

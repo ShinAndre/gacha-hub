@@ -1,7 +1,15 @@
 import { GAME_DATA } from '../../shared/game-data'
 import type { GameId, TierList } from '../../shared/types'
 import { readPageDate, requireEntries, requireWholePage } from './page-date'
-import { clean, distinctNames, isTier, orderTiers, RefusedError, requireNames, type AcceptNote } from './tier-label'
+import {
+  clean,
+  distinctNames,
+  isTier,
+  orderTiers,
+  RefusedError,
+  requireNames,
+  type AcceptNote
+} from './tier-label'
 import { loadPage } from './load-page'
 
 const SOURCE = 'PocketGamer'
@@ -23,7 +31,8 @@ const MAX_UPDATED_ON = 20
 export function pocketgamerFacts(html: string): Pick<TierList, 'sourceUpdated' | 'version'> {
   const sourceUpdated = readPageDate(html)
   const places: number[] = []
-  for (const { index } of html.matchAll(/Updated on/gi)) if (places.push(index) === MAX_UPDATED_ON) break
+  for (const { index } of html.matchAll(/Updated on/gi))
+    if (places.push(index) === MAX_UPDATED_ON) break
   const version = places
     .map((index) => clean(loadPage(html.slice(index, index + 400)).text()))
     .map((text) => /^Updated on[^.]{0,60}?Version:?\s*(\d+(?:\.\d+)+)/i.exec(text)?.[1])
@@ -43,7 +52,12 @@ export function pocketgamerList(
   requireWholePage(SOURCE, html)
   requireNames(SOURCE, modes)
   requireEntries(SOURCE, distinctNames(modes.flatMap((m) => m.entries)), min)
-  return { source: SOURCE, sourceUrl, modes: orderTiers(game, SOURCE, modes), ...pocketgamerFacts(html) }
+  return {
+    source: SOURCE,
+    sourceUrl,
+    modes: orderTiers(game, SOURCE, modes),
+    ...pocketgamerFacts(html)
+  }
 }
 
 /**
@@ -51,7 +65,11 @@ export function pocketgamerList(
  * `acceptNote` lets it through. A heading for two tiers ("B/C") stands for both, and two headings for one of the scale.
  * Any other tier that is not on the scale can stand in for a lost one: the site may have given it another name.
  */
-export function requireAllTiers(game: GameId, tiers: string[], acceptNote: AcceptNote = () => false): void {
+export function requireAllTiers(
+  game: GameId,
+  tiers: string[],
+  acceptNote: AcceptNote = () => false
+): void {
   const scale = Object.keys(GAME_DATA[game].scales[SOURCE])
   const partsOf = (tier: string): string[] => tier.split('/')
   const onPage = new Set(tiers.flatMap(partsOf))
@@ -62,7 +80,8 @@ export function requireAllTiers(game: GameId, tiers: string[], acceptNote: Accep
   if (lost.length <= others) return
   for (const tier of lost) {
     const note = `no section for tier "${tier}"`
-    if (!acceptNote(note.toLowerCase())) throw new RefusedError(`${SOURCE}: ${note} (layout changed?)`)
+    if (!acceptNote(note.toLowerCase()))
+      throw new RefusedError(`${SOURCE}: ${note} (layout changed?)`)
     console.warn(`${SOURCE}: ${note}, accepted`)
   }
 }

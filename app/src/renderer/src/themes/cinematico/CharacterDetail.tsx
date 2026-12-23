@@ -8,7 +8,14 @@ import { BuildGate } from '../../components/BuildGate'
 import { Switch } from '../../components/Switch'
 import { Teams } from '../../components/Teams'
 import { RankedNames } from '../../components/TierView'
-import { characterTraits, elementStyle, MISSING, useBuildVariant, useOpenedHeading, usePortrait } from '../../components/themeHooks'
+import {
+  characterTraits,
+  elementStyle,
+  MISSING,
+  useBuildVariant,
+  useOpenedHeading,
+  usePortrait
+} from '../../components/themeHooks'
 
 function Chips({ items }: { items: string[] }): React.JSX.Element {
   if (items.length === 0) return <p className="cine-missing">{MISSING}</p>
@@ -25,7 +32,13 @@ function Portrait({ character }: { character: Character }): React.JSX.Element {
   return <img className="cine-art" {...usePortrait(character)} />
 }
 
-function BuildContent({ build, buildState }: { build: Build; buildState: SourceState | null }): React.JSX.Element {
+function BuildContent({
+  build,
+  buildState
+}: {
+  build: Build
+  buildState: SourceState | null
+}): React.JSX.Element {
   const { variants, variant: v, selected, select } = useBuildVariant(build)
   const [cone, ...altCones] = v.weapons
   const mains = Object.entries(v.mainStats)
@@ -76,20 +89,30 @@ function BuildContent({ build, buildState }: { build: Build; buildState: SourceS
         </dl>
       )}
       <p className="cine-rec">
-        <span className="cine-label">Substats</span> {v.subStats.length ? v.subStats.join(' › ') : MISSING}
+        <span className="cine-label">Substats</span>{' '}
+        {v.subStats.length ? v.subStats.join(' › ') : MISSING}
       </p>
       <p className="cine-rec">
         <span className="cine-label">Trace priority</span> {build.skillPriority ?? MISSING}
       </p>
       {build.summary && <p className="cine-rec">{build.summary}</p>}
-      <button type="button" className="cine-link" onClick={() => void window.hub.openExternal(build.sourceUrl)}>
+      <button
+        type="button"
+        className="cine-link"
+        onClick={() => void window.hub.openExternal(build.sourceUrl)}
+      >
         Open on {build.source}
       </button>
     </section>
   )
 }
 
-const gateClasses = { loading: 'cine-dim', missing: 'cine-build-missing', reason: 'cine-dim', button: 'cine-link' }
+const gateClasses = {
+  loading: 'cine-dim',
+  missing: 'cine-build-missing',
+  reason: 'cine-dim',
+  button: 'cine-link'
+}
 const teamClasses = {
   section: 'cine-teams',
   missing: 'cine-missing',
@@ -139,7 +162,13 @@ export function CharacterDetail({
         <button type="button" className="cine-own" aria-pressed={owned} onClick={onToggleOwned}>
           Owned
         </button>
-        <BuildGate character={character} build={build} buildState={buildState} titleTag="p" classes={gateClasses}>
+        <BuildGate
+          character={character}
+          build={build}
+          buildState={buildState}
+          titleTag="p"
+          classes={gateClasses}
+        >
           {(b) => <BuildContent key={character.id} build={b} buildState={buildState} />}
         </BuildGate>
         {build && (

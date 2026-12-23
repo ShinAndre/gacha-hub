@@ -55,10 +55,15 @@ export function AccountView({
       {state && <SourceBadge source={state} />}
       <form onSubmit={(e) => void link(e)}>
         <label>
-          UID <input value={uid} onChange={(e) => {
-            dirty.current = true
-            setUid(e.target.value)
-          }} inputMode="numeric" />
+          UID{' '}
+          <input
+            value={uid}
+            onChange={(e) => {
+              dirty.current = true
+              setUid(e.target.value)
+            }}
+            inputMode="numeric"
+          />
         </label>{' '}
         <button type="submit" className="shell-button primary" disabled={busy}>
           Link
@@ -85,7 +90,8 @@ export function AccountView({
                   aria-current={c.id === openId ? 'true' : undefined}
                   onClick={() => setOpenId(c.id === openId ? null : c.id)}
                 >
-                  <Picture url={c.icon} shape="face" alt="" width={48} height={48} /> {c.name} Lv {c.level}
+                  <Picture url={c.icon} shape="face" alt="" width={48} height={48} /> {c.name} Lv{' '}
+                  {c.level}
                 </button>
               </li>
             ))}

@@ -56,7 +56,9 @@ const contrast = (a: number, b: number): number => (Math.max(a, b) + 0.05) / (Ma
 /** Text colour on an element-coloured background: whichever of white / dark has the higher contrast. */
 export function onElementColor(element: string | undefined): string {
   const bg = luminance(elementColor(element))
-  return contrast(bg, luminance(LIGHT_TEXT)) >= contrast(bg, luminance(DARK_TEXT)) ? LIGHT_TEXT : DARK_TEXT
+  return contrast(bg, luminance(LIGHT_TEXT)) >= contrast(bg, luminance(DARK_TEXT))
+    ? LIGHT_TEXT
+    : DARK_TEXT
 }
 
 // StarRailRes internal values -> in-game English names, as the sources write them (display only; data keeps the source values).

@@ -113,7 +113,8 @@ export async function oldAppOpen(userData: string): Promise<boolean> {
     await chooseOld(userData),
     (await findOldSettings(userData).catch(() => null))?.old
   ]
-  for (const old of new Set(folders)) if (old && (await isLocked(join(old, 'lockfile')))) return true
+  for (const old of new Set(folders))
+    if (old && (await isLocked(join(old, 'lockfile')))) return true
   return false
 }
 
@@ -294,7 +295,8 @@ async function bringSettingsAndData(userData: string, old: string, copy: Copy): 
       complete = false
     })
   return (
-    (await bringFolder(join(old, 'data'), join(userData, 'data'), DATA_FILE, copy, false)) && complete
+    (await bringFolder(join(old, 'data'), join(userData, 'data'), DATA_FILE, copy, false)) &&
+    complete
   )
 }
 

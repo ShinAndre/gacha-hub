@@ -22,7 +22,8 @@ export const isTier = (label: string): boolean => TIER_LABEL.test(label)
  * and the saved list is better than that.
  */
 export function requireTier(source: string, label: string): string {
-  if (!isTier(label)) throw new Error(`${source}: unreadable tier label "${label.slice(0, 40)}" (layout changed?)`)
+  if (!isTier(label))
+    throw new Error(`${source}: unreadable tier label "${label.slice(0, 40)}" (layout changed?)`)
   return label
 }
 
@@ -31,14 +32,18 @@ const MAX_MISSING = 2
 
 /** Logs the characters without a name of a whole list; more than two are no slip of the page but a changed layout. */
 export function requireNames(source: string, modes: TierList['modes']): void {
-  const missing = modes.flatMap((m) => m.entries).filter((e) => e.sourceName === MISSING_NAME).length
-  if (missing > MAX_MISSING) throw new Error(`${source}: ${missing} characters without a name (layout changed?)`)
+  const missing = modes
+    .flatMap((m) => m.entries)
+    .filter((e) => e.sourceName === MISSING_NAME).length
+  if (missing > MAX_MISSING)
+    throw new Error(`${source}: ${missing} characters without a name (layout changed?)`)
   if (missing > 0) console.warn(`${source}: ${missing} characters without a name in the tier list`)
 }
 
 /** Characters with a name, each counted once: what the minimum of a list is about. */
 export const distinctNames = (entries: TierEntry[]): number =>
-  new Set(entries.filter((e) => e.sourceName !== MISSING_NAME).map((e) => nameKey(e.sourceName))).size
+  new Set(entries.filter((e) => e.sourceName !== MISSING_NAME).map((e) => nameKey(e.sourceName)))
+    .size
 
 /**
  * For a tier without characters: a dash says so, a blank cell or other text means that they could not be read.
@@ -54,20 +59,27 @@ export function requireEmptyTier(source: string, tier: string, cell: string): vo
  * page loaded with `sourceCodeLocationInfo`.
  */
 export function requireClosed(source: string, element: Element): void {
-  if (!element.sourceCodeLocation?.endTag) throw new Error(`${source}: the tier list is not closed (page cut off?)`)
+  if (!element.sourceCodeLocation?.endTag)
+    throw new Error(`${source}: the tier list is not closed (page cut off?)`)
 }
 
 /**
  * Tiers of every mode from the best to the worst on the scale of the source. A mode with a tier that is not on the
  * scale keeps the order of the page, and that tier is logged: the scale needs it.
  */
-export function orderTiers(game: GameId, source: string, modes: TierList['modes']): TierList['modes'] {
+export function orderTiers(
+  game: GameId,
+  source: string,
+  modes: TierList['modes']
+): TierList['modes'] {
   return modes.map((m) => {
     const level = new Map(m.tiers.map((tier) => [tier, tierOrdinal(game, source, tier)]))
     const unknown = m.tiers.filter((tier) => level.get(tier) === null)
     if (unknown.length > 0) {
       const names = unknown.map((tier) => `"${tier}"`).join(', ')
-      console.warn(`${source}, ${m.mode}: tier ${names} is not on the scale of ${game}, the order of the page is kept`)
+      console.warn(
+        `${source}, ${m.mode}: tier ${names} is not on the scale of ${game}, the order of the page is kept`
+      )
       return m
     }
     return { ...m, tiers: [...m.tiers].sort((a, b) => level.get(b)! - level.get(a)!) }
@@ -108,8 +120,12 @@ export function skipNotes(
       known ? [...charactersIn(text, known)].some((id) => !rated.has(id)) : itemsOf(text).length > 1
     )
     if (lost && !(known && acceptNote(note.toLowerCase())))
-      throw new RefusedError(`${source}: unreadable tier label or column at "${note.slice(0, 60)}" (layout changed?)`)
-    console.warn(`${source}: "${note.slice(0, 60)}" skipped${lost ? ', characters may be missing' : ' as a note'}`)
+      throw new RefusedError(
+        `${source}: unreadable tier label or column at "${note.slice(0, 60)}" (layout changed?)`
+      )
+    console.warn(
+      `${source}: "${note.slice(0, 60)}" skipped${lost ? ', characters may be missing' : ' as a note'}`
+    )
   }
 }
 
@@ -163,7 +179,12 @@ export function readTextTable(
     const [head = [], ...rows] = $(table)
       .find('tr')
       .toArray()
-      .map((row) => $(row).children().toArray().map((c) => clean($(c).text())))
+      .map((row) =>
+        $(row)
+          .children()
+          .toArray()
+          .map((c) => clean($(c).text()))
+      )
     if (!header.test(head.join('|')) || !rows.some(([, names]) => names)) continue
     requireClosed(source, table)
     return readTextRows(source, rows, known, acceptNote)

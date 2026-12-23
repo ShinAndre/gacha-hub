@@ -87,8 +87,8 @@ export function EquipPanel({
           {character.relics.length === 0 && <li>{MISSING}</li>}
           {character.relics.map((r, i) => (
             <li key={`${r.name}-${i}`} data-testid="relic">
-              <img src={toImgUrl(r.icon)} alt="" width={40} height={40} /> <strong>{r.name}</strong> +{r.level} ·{' '}
-              {r.main.name} {r.main.display}
+              <img src={toImgUrl(r.icon)} alt="" width={40} height={40} /> <strong>{r.name}</strong>{' '}
+              +{r.level} · {r.main.name} {r.main.display}
               <small> {r.subs.map((s) => `${s.name} ${s.display}`).join(' · ') || MISSING}</small>
             </li>
           ))}
@@ -104,7 +104,8 @@ export function EquipPanel({
         {character.lightCone ? (
           <p>
             <img src={toImgUrl(character.lightCone.icon)} alt="" width={48} height={48} />{' '}
-            <span>{character.lightCone.name}</span> Lv {character.lightCone.level} S{character.lightCone.rank}
+            <span>{character.lightCone.name}</span> Lv {character.lightCone.level} S
+            {character.lightCone.rank}
           </p>
         ) : (
           <p>{MISSING}</p>
@@ -150,7 +151,11 @@ export function EquipPanel({
                   </div>
                 )}
                 <p>Light cones: {list(v.weapons)}</p>
-                <p>{v.sets.length ? `Relic sets: ${v.sets.join(', ')}` : `Recommended sets: ${MISSING}`}</p>
+                <p>
+                  {v.sets.length
+                    ? `Relic sets: ${v.sets.join(', ')}`
+                    : `Recommended sets: ${MISSING}`}
+                </p>
                 <p>Ornament sets: {list(v.planars)}</p>
                 {warning}
               </>

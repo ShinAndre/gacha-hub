@@ -38,7 +38,8 @@ export function isImage(data: Buffer): boolean {
   if (bytes(4, 8) === 'ftyp') {
     // main brand, version, compatible brands: AVIF files may name AVIF only among the last ones
     const brands = [bytes(8, 12)]
-    for (let at = 16; at + 4 <= Math.min(data.readUInt32BE(0), data.length); at += 4) brands.push(bytes(at, at + 4))
+    for (let at = 16; at + 4 <= Math.min(data.readUInt32BE(0), data.length); at += 4)
+      brands.push(bytes(at, at + 4))
     return brands.includes('avif') || brands.includes('avis')
   }
   if (bytes(0, 4) === 'RIFF' && bytes(8, 12) === 'WEBP') return true
@@ -104,7 +105,8 @@ export function resolveImage(
   } catch {
     return Promise.reject(new Error(`invalid image URL: ${remote}`))
   }
-  if (url.protocol !== 'https:') return Promise.reject(new Error(`only https is allowed: ${remote}`))
+  if (url.protocol !== 'https:')
+    return Promise.reject(new Error(`only https is allowed: ${remote}`))
   if (isBlockedImage(remote)) return Promise.reject(new Error(`image host not allowed: ${remote}`))
 
   const path = join(cacheDir, fileName(remote))
@@ -118,9 +120,11 @@ export function resolveImage(
     const failed = failures.get(path)
     if (failed) {
       const answered = failed.error instanceof HttpError && failed.error.status !== undefined
-      if (Date.now() - failed.at < (answered ? FAILURE_MEMORY : SHORT_FAILURE_MEMORY)) throw failed.error
+      if (Date.now() - failed.at < (answered ? FAILURE_MEMORY : SHORT_FAILURE_MEMORY))
+        throw failed.error
     }
-    if (await isKnownMissing(path)) throw new HttpError(`HTTP 404 for ${remote} (asked less than a day ago)`, remote, 404)
+    if (await isKnownMissing(path))
+      throw new HttpError(`HTTP 404 for ${remote} (asked less than a day ago)`, remote, 404)
     try {
       const buf = await (onScreen.has(path) ? fetchOnScreen : fetchBuf)(remote)
       if (!isImage(buf)) throw new HttpError(`not an image: ${remote}`, remote, 200)
@@ -144,7 +148,10 @@ export function resolveImage(
 }
 
 /** An image of the page. One that is already being downloaded in advance, or looked for on disk, comes forward. */
-export async function showImage(cacheDir: string, remote: string): Promise<{ path: string; fromCache: boolean }> {
+export async function showImage(
+  cacheDir: string,
+  remote: string
+): Promise<{ path: string; fromCache: boolean }> {
   // first: it throws for an address that is no URL
   const path = join(cacheDir, fileName(remote))
   const answer = resolveImage(cacheDir, remote, fetchOnScreen)

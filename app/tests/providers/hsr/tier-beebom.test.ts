@@ -9,7 +9,9 @@ import { HSR_ALIASES, matchCharacter } from '../../../src/shared/names'
 import { TierListSchema } from '../../../src/shared/schemas'
 
 const html = readFileSync(join(__dirname, '../../../fixtures/hsr/beebom-tier.html'), 'utf8')
-const chars = parseCharacters(JSON.parse(readFileSync(join(__dirname, '../../../fixtures/hsr/characters.json'), 'utf8')))
+const chars = parseCharacters(
+  JSON.parse(readFileSync(join(__dirname, '../../../fixtures/hsr/characters.json'), 'utf8'))
+)
 const tl = parseBeebomTier(html)
 const entries = tl.modes.flatMap((m) => m.entries)
 
@@ -45,16 +47,25 @@ describe('parseBeebomTier', () => {
     const known = knownNames(chars, HSR_ALIASES)
     expect(parseBeebomTier(page(''), known).modes[0].entries).toHaveLength(68)
     expect(() => parseBeebomTier(page('<tr><td>Kafka</td></tr>'), known)).toThrow(/Beebom/)
-    expect(() => parseBeebomTier(page('<tr><td>A</td><td>-</td><td>Kafka</td></tr>'), known)).toThrow(/Beebom/)
+    expect(() =>
+      parseBeebomTier(page('<tr><td>A</td><td>-</td><td>Kafka</td></tr>'), known)
+    ).toThrow(/Beebom/)
   })
   it('when accepted, skips the row of a character no tier has, but never goes below the minimum', () => {
-    const page = (n: number, note: string): string => `<table><tr><th>Tier</th><th>Characters</th></tr>
+    const page = (
+      n: number,
+      note: string
+    ): string => `<table><tr><th>Tier</th><th>Characters</th></tr>
       <tr><td>S</td><td>${Array.from({ length: n }, (_, i) => `Name ${i}`).join(', ')}</td></tr>
       <tr><td>Note</td><td>${note}</td></tr></table>`
     const known = knownNames(chars, HSR_ALIASES)
     expect(() => parseBeebomTier(page(68, 'Kafka coming soon'), known)).toThrow(/unreadable/)
-    expect(parseBeebomTier(page(68, 'Kafka coming soon'), known, () => true).modes[0].entries).toHaveLength(68)
-    expect(() => parseBeebomTier(page(67, 'Kafka coming soon'), known, () => true)).toThrow(/at least 68/)
+    expect(
+      parseBeebomTier(page(68, 'Kafka coming soon'), known, () => true).modes[0].entries
+    ).toHaveLength(68)
+    expect(() => parseBeebomTier(page(67, 'Kafka coming soon'), known, () => true)).toThrow(
+      /at least 68/
+    )
   })
   it.each(['', 'Best'])('throws when the label over names is "%s"', (label) => {
     const page = (tier: string): string => `<table><tr><th>Tier</th><th>Characters</th></tr>
@@ -76,17 +87,21 @@ describe('parseBeebomTier', () => {
     expect(() => parseBeebomTier('<html></html>')).toThrow()
   })
   it('throws when fewer than 68 entries (plausibility)', () => {
-    const tiny = '<table><tr><th>Tier</th><th>Characters</th></tr><tr><td><strong>S</strong></td><td>Kafka, Seele</td></tr></table>'
+    const tiny =
+      '<table><tr><th>Tier</th><th>Characters</th></tr><tr><td><strong>S</strong></td><td>Kafka, Seele</td></tr></table>'
     expect(() => parseBeebomTier(tiny)).toThrow(/2 entries.*at least 68/)
   })
   it('every sourceName matches a character (with HSR_ALIASES)', () => {
-    const missing = [...new Set(entries.map((e) => e.sourceName))].filter((n) => !matchCharacter(n, chars, HSR_ALIASES))
+    const missing = [...new Set(entries.map((e) => e.sourceName))].filter(
+      (n) => !matchCharacter(n, chars, HSR_ALIASES)
+    )
     expect(missing.filter((n) => !NOT_IN_STARRAILRES.has(n))).toEqual([])
     for (const n of NOT_IN_STARRAILRES) expect(missing).toContain(n)
   })
   it('the schema refuses a mode without entries and an empty tier label', () => {
     const [mode] = tl.modes
-    const valid = (m: object): boolean => TierListSchema.safeParse({ ...tl, modes: [mode, { ...mode, ...m }] }).success
+    const valid = (m: object): boolean =>
+      TierListSchema.safeParse({ ...tl, modes: [mode, { ...mode, ...m }] }).success
     expect(valid({})).toBe(true)
     expect(valid({ entries: [] })).toBe(false)
     expect(valid({ tiers: [...mode.tiers, ' '] })).toBe(false)

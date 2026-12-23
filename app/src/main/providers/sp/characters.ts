@@ -6,7 +6,8 @@ import type { Provider } from '../types'
 const SLUG = 'silver-palace'
 const MIN_CHARACTERS = 15
 
-export const parseSpCharacters = (pages: string[]): Character[] => parseGachaggCharacters(pages, 'sp', MIN_CHARACTERS)
+export const parseSpCharacters = (pages: string[]): Character[] =>
+  parseGachaggCharacters(pages, 'sp', MIN_CHARACTERS)
 
 export const spCharacters: Provider<Character[]> = {
   id: 'sp.characters',

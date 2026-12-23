@@ -7,7 +7,8 @@ const hub = {
   getSettings: (): Promise<Settings> => ipcRenderer.invoke('hub:getSettings'),
   getSettingsFile: (): Promise<string> => ipcRenderer.invoke('hub:getSettingsFile'),
   /** getSettings gives defaults for now: another program holds the settings of the earlier version */
-  getWaitingForOldSettings: (): Promise<boolean> => ipcRenderer.invoke('hub:getWaitingForOldSettings'),
+  getWaitingForOldSettings: (): Promise<boolean> =>
+    ipcRenderer.invoke('hub:getWaitingForOldSettings'),
   setSettings: (patch: SettingsPatch): Promise<Settings> =>
     ipcRenderer.invoke('hub:setSettings', patch),
   setOwned: (game: GameId, characterId: string, owned: boolean): Promise<Settings> =>

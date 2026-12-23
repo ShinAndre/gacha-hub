@@ -11,7 +11,11 @@ const text = (v: unknown): string | undefined => (typeof v === 'string' ? v : un
 function ldNodes(source: string): Json[] {
   try {
     const root = JSON.parse(source) as unknown
-    const list = Array.isArray(root) ? root : isRecord(root) && Array.isArray(root['@graph']) ? root['@graph'] : [root]
+    const list = Array.isArray(root)
+      ? root
+      : isRecord(root) && Array.isArray(root['@graph'])
+        ? root['@graph']
+        : [root]
     return list.filter(isRecord)
   } catch {
     return []
@@ -32,7 +36,9 @@ function pageOf(address: string, base?: string): string {
 export function outsideArticle($: cheerio.CheerioAPI): cheerio.Cheerio<Element> {
   const title = $('h1').first()
   return (
-    $<Element, string>('aside, nav, footer, [id*="comment" i], [class*="comment" i], [class*="related" i]')
+    $<Element, string>(
+      'aside, nav, footer, [id*="comment" i], [class*="comment" i], [class*="related" i]'
+    )
       // some sites put such a class on the whole page
       .filter((_, e) => $(e).find(title).length === 0 && !$(e).is('body'))
   )
@@ -63,7 +69,8 @@ export function readPageDate(html: string): string | undefined {
   const ldDate = (field: 'dateModified' | 'datePublished'): string | undefined => {
     for (const type of [/(Article|Posting)$/, /Page$/]) {
       for (const n of nodes) {
-        const date = [n['@type']].flat().some((t) => type.test(String(t))) && parseSourceDate(text(n[field]))
+        const date =
+          [n['@type']].flat().some((t) => type.test(String(t))) && parseSourceDate(text(n[field]))
         if (date) return date
       }
     }
@@ -99,5 +106,7 @@ export function requireWholePage(source: string, html: string): void {
 /** Throws when a tier list has too few entries, so that the old cache is kept. */
 export function requireEntries(source: string, count: number, min: number): void {
   if (count < min)
-    throw new Error(`${source}: ${count} entries in the tier list, expected at least ${min} (layout changed?)`)
+    throw new Error(
+      `${source}: ${count} entries in the tier list, expected at least ${min} (layout changed?)`
+    )
 }

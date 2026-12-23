@@ -28,7 +28,9 @@ describe('parseMihomo', () => {
     expect(k.sets.filter((s) => s.name === 'Band of Sizzling Thunder')).toHaveLength(1)
     expect(k.finalStats.find((s) => s.field === 'crit_rate')?.display).toBe('13.7%')
     expect(k.finalStats.find((s) => s.field === 'hp')?.display).toBe('3450')
-    expect(k.icon).toMatch(/^https:\/\/raw\.githubusercontent\.com\/Mar-7th\/StarRailRes\/master\/icon\//)
+    expect(k.icon).toMatch(
+      /^https:\/\/raw\.githubusercontent\.com\/Mar-7th\/StarRailRes\/master\/icon\//
+    )
     expect(k.skills.every((s) => s.max > 1)).toBe(true)
   })
   it('rounds final stats the way Mihomo shows them', () => {
@@ -36,7 +38,10 @@ describe('parseMihomo', () => {
     let checked = 0
     for (const part of ['attributes', 'additions'] as const) {
       const other = part === 'attributes' ? 'additions' : 'attributes'
-      const alone = parseMihomo({ ...raw, characters: raw.characters.map((c) => ({ ...c, [other]: [] })) }, UID)
+      const alone = parseMihomo(
+        { ...raw, characters: raw.characters.map((c) => ({ ...c, [other]: [] })) },
+        UID
+      )
       raw.characters.forEach((c, i) => {
         const shown = c[part].map((s) => [s.field, s.display])
         expect(alone.characters[i].finalStats.map((s) => [s.field, s.display])).toEqual(shown)
@@ -72,7 +77,13 @@ describe('linkAccount', () => {
   ): Promise<ReturnType<typeof createHandlers>> => {
     dir = await mkdtemp(join(tmpdir(), 'gh-acc-'))
     const h = createHandlers(
-      { userData: dir, getWindow: () => null, providers: [], fetchJson: fetchJson as never, writeCache: writeCache as never },
+      {
+        userData: dir,
+        getWindow: () => null,
+        providers: [],
+        fetchJson: fetchJson as never,
+        writeCache: writeCache as never
+      },
       async () => {}
     )
     return h
@@ -180,9 +191,12 @@ describe('linkAccount', () => {
   })
   it('a showcase that cannot be saved is shown and says so; uid and owned stay unchanged', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
-    const h = await make(async () => raw, async () => {
-      throw new Error('disk full')
-    })
+    const h = await make(
+      async () => raw,
+      async () => {
+        throw new Error('disk full')
+      }
+    )
     const r = await h.linkAccount('hsr', UID)
     expect(r.state.state).toBe('fresh')
     expect(r.state.error).toMatch(/could not be saved/)
@@ -198,7 +212,10 @@ describe('linkAccount', () => {
       return raw
     })
     const r = await h.linkAccount('hsr', UID)
-    expect(r.state).toMatchObject({ state: 'fresh', error: expect.stringMatching(/could not be saved/) })
+    expect(r.state).toMatchObject({
+      state: 'fresh',
+      error: expect.stringMatching(/could not be saved/)
+    })
     expect(r.data?.characters).toHaveLength(6)
   })
   it('404 on first ever link -> error, no settings file', async () => {

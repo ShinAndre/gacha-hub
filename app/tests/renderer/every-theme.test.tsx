@@ -84,19 +84,32 @@ describe.each(ALL)('%s', (theme) => {
     [['Splash Queen'], 'Splash Queen', undefined],
     [['Splash Queen', 'Alpha'], 'Splash Queen', '+1'],
     [['Splash Queen', 'Rose', 'Alpha'], 'Splash Queen', '+2']
-  ])('the tier list shows the first of %j and how many more, with all of them as tooltip', (note, first, more) => {
-    const list: TierList = {
-      source: 'PocketGamer',
-      sourceUrl: 'https://x.test',
-      modes: [{ mode: 'Overall', tiers: ['S'], entries: [{ characterId: '1', sourceName: 'Splash Queen', tier: 'S', note }] }]
+  ])(
+    'the tier list shows the first of %j and how many more, with all of them as tooltip',
+    (note, first, more) => {
+      const list: TierList = {
+        source: 'PocketGamer',
+        sourceUrl: 'https://x.test',
+        modes: [
+          {
+            mode: 'Overall',
+            tiers: ['S'],
+            entries: [{ characterId: '1', sourceName: 'Splash Queen', tier: 'S', note }]
+          }
+        ]
+      }
+      render(
+        <TierListView tiers={[list]} characters={[bare]} owned={new Set()} onOpen={() => {}} />
+      )
+      const line = screen.getByTitle(note.join(', '))
+      expect(line.textContent).toBe([first, more].filter(Boolean).join(' '))
+      // the count is a part of its own, so that only the name is cut
+      if (more) expect(screen.getByText(more)).not.toBe(screen.getByText(first))
+      expect(
+        screen.getByRole('button', { name: `Alpha, ${note.join(', ')}, not owned` })
+      ).toBeTruthy()
     }
-    render(<TierListView tiers={[list]} characters={[bare]} owned={new Set()} onOpen={() => {}} />)
-    const line = screen.getByTitle(note.join(', '))
-    expect(line.textContent).toBe([first, more].filter(Boolean).join(' '))
-    // the count is a part of its own, so that only the name is cut
-    if (more) expect(screen.getByText(more)).not.toBe(screen.getByText(first))
-    expect(screen.getByRole('button', { name: `Alpha, ${note.join(', ')}, not owned` })).toBeTruthy()
-  })
+  )
 
   it('the portrait says which game it is from, for the point its crop has to keep', () => {
     render(page(bare))
@@ -117,8 +130,12 @@ describe.each(ALL)('%s', (theme) => {
         rankedAs={rankedAs}
       />
     )
-    const { container, rerender } = render(detail([{ source: 'PocketGamer', names: ['Splash Queen', 'Rose', 'Alpha'] }]))
-    expect(container.querySelector('.ranked-names')!.textContent).toBe('In the PocketGamer tier list: Splash Queen, Rose, Alpha')
+    const { container, rerender } = render(
+      detail([{ source: 'PocketGamer', names: ['Splash Queen', 'Rose', 'Alpha'] }])
+    )
+    expect(container.querySelector('.ranked-names')!.textContent).toBe(
+      'In the PocketGamer tier list: Splash Queen, Rose, Alpha'
+    )
     rerender(detail([]))
     expect(container.querySelector('.ranked-names')).toBeNull()
     rerender(detail())
@@ -130,7 +147,13 @@ describe.each(ALL)('%s', (theme) => {
     const list = (source: string, tier: string): TierList => ({
       source,
       sourceUrl: 'https://x.test',
-      modes: [{ mode: 'Overall', tiers: [tier], entries: [{ characterId: '1', sourceName: 'Alpha', tier }] }]
+      modes: [
+        {
+          mode: 'Overall',
+          tiers: [tier],
+          entries: [{ characterId: '1', sourceName: 'Alpha', tier }]
+        }
+      ]
     })
     render(
       <TierListView
@@ -156,10 +179,23 @@ describe.each(ALL)('%s', (theme) => {
       sourceUrl: 'https://x.test',
       sourceUpdated: '2020-01-02T00:00:00.000Z',
       version,
-      modes: [{ mode: 'Overall', tiers: ['SS', 'S', 'B'], entries: Object.entries(tiers).map(([characterId, tier]) => ({ characterId, sourceName: characterId, tier })) }]
+      modes: [
+        {
+          mode: 'Overall',
+          tiers: ['SS', 'S', 'B'],
+          entries: Object.entries(tiers).map(([characterId, tier]) => ({
+            characterId,
+            sourceName: characterId,
+            tier
+          }))
+        }
+      ]
     })
     const opened: string[] = []
-    const lists = [list('Game8', { 1: 'S', 2: 'SS', 3: 'S' }, '4.8'), list('Beebom', { 1: 'S', 2: 'B' }, '4.7')]
+    const lists = [
+      list('Game8', { 1: 'S', 2: 'SS', 3: 'S' }, '4.8'),
+      list('Beebom', { 1: 'S', 2: 'B' }, '4.7')
+    ]
     const saved: SourceState = { ...state('Beebom'), state: 'saved', error: 'HTTP 503' }
     const view = (tiers: TierList[]): React.JSX.Element => (
       <TierListView
@@ -176,12 +212,22 @@ describe.each(ALL)('%s', (theme) => {
     compare.focus()
     fireEvent.click(compare)
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Compare' }))
-    expect(screen.getByRole('button', { name: 'Compare' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Compare' }).getAttribute('aria-pressed')).toBe(
+      'true'
+    )
     expect(screen.getByRole('button', { name: 'Game8' }).getAttribute('aria-pressed')).toBe('false')
 
-    expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Character', 'Game8', 'Beebom', 'Difference'])
+    expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual([
+      'Character',
+      'Game8',
+      'Beebom',
+      'Difference'
+    ])
     const cells = (): (string | null)[][] =>
-      screen.getAllByRole('row').slice(1).map((r) => [...r.children].map((c) => c.textContent))
+      screen
+        .getAllByRole('row')
+        .slice(1)
+        .map((r) => [...r.children].map((c) => c.textContent))
     const [about, ...rows] = cells()
     expect(about[1]).toContain('Source updated on 02/01/2020 Possibly outdated')
     expect(about[1]).toContain('Version 4.8')
@@ -195,8 +241,14 @@ describe.each(ALL)('%s', (theme) => {
     expect(screen.getByRole('button', { name: 'Alpha, not owned' })).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: 'Only differences' }))
-    expect(cells().slice(1).map((r) => r[0])).toEqual(['Beta'])
-    expect(screen.getByRole('status').textContent).toBe('1 character, 1 rated 2 or more levels apart')
+    expect(
+      cells()
+        .slice(1)
+        .map((r) => r[0])
+    ).toEqual(['Beta'])
+    expect(screen.getByRole('status').textContent).toBe(
+      '1 character, 1 rated 2 or more levels apart'
+    )
     fireEvent.click(screen.getByRole('button', { name: 'Beta' }))
     expect(opened).toEqual(['2'])
 
@@ -204,7 +256,9 @@ describe.each(ALL)('%s', (theme) => {
       rerender(view(tiers))
       return screen.getByRole('table').querySelector('caption')!.textContent!
     }
-    expect(text(lists)).toContain("The scale behind the differences is Gacha Hub's own judgement, not the sources'. Gacha Hub counts Game8's S+ as between Beebom's SS and S.")
+    expect(text(lists)).toContain(
+      "The scale behind the differences is Gacha Hub's own judgement, not the sources'. Gacha Hub counts Game8's S+ as between Beebom's SS and S."
+    )
 
     // one list left: back to it, and no choice to make
     rerender(view(lists.slice(0, 1)))
@@ -213,7 +267,9 @@ describe.each(ALL)('%s', (theme) => {
     expect(screen.getByRole('region', { name: 'Tier SS' })).toBeTruthy()
     // the second list is back: Compare is a choice again, not forced
     rerender(view(lists))
-    expect(screen.getByRole('button', { name: 'Compare' }).getAttribute('aria-pressed')).toBe('false')
+    expect(screen.getByRole('button', { name: 'Compare' }).getAttribute('aria-pressed')).toBe(
+      'false'
+    )
   })
 
   it('Compare explains gaps the letters do not show, and lists without a mode in common', () => {
@@ -221,15 +277,36 @@ describe.each(ALL)('%s', (theme) => {
       game: 'ef',
       source,
       sourceUrl: 'https://x.test',
-      modes: [{ mode, tiers: ['S+', 'S', 'A'], entries: Object.entries(tiers).map(([characterId, tier]) => ({ characterId, sourceName: characterId, tier })) }]
+      modes: [
+        {
+          mode,
+          tiers: ['S+', 'S', 'A'],
+          entries: Object.entries(tiers).map(([characterId, tier]) => ({
+            characterId,
+            sourceName: characterId,
+            tier
+          }))
+        }
+      ]
     })
     const beta: Character = { ...alpha, id: '2', name: 'Beta' }
-    render(<TierListView tiers={[list('Game8', 'Overall', { 1: 'S', 2: 'S+' }), list('PocketGamer', 'DPS', { 1: 'S', 2: 'S+' })]} characters={[alpha, beta]} owned={new Set()} onOpen={() => {}} />)
+    render(
+      <TierListView
+        tiers={[
+          list('Game8', 'Overall', { 1: 'S', 2: 'S+' }),
+          list('PocketGamer', 'DPS', { 1: 'S', 2: 'S+' })
+        ]}
+        characters={[alpha, beta]}
+        owned={new Set()}
+        onOpen={() => {}}
+      />
+    )
     fireEvent.click(screen.getByRole('button', { name: 'Compare' }))
     expect(screen.getByRole('table').querySelector('caption')!.textContent).toContain(
       "Game8 gives one overall level, PocketGamer one per role. Each character's best role is used, so read these differences with care."
     )
-    const gaps = (): (string | null)[] => [...document.querySelectorAll('tbody tr')].map((r) => r.lastElementChild!.textContent)
+    const gaps = (): (string | null)[] =>
+      [...document.querySelectorAll('tbody tr')].map((r) => r.lastElementChild!.textContent)
     expect(gaps()).toEqual([
       "1 level apart (PocketGamer's S+ counts as SS)",
       "About the same (PocketGamer's S counts as S+ or S)"
@@ -239,17 +316,57 @@ describe.each(ALL)('%s', (theme) => {
   })
 
   it('"Only differences" says so when no gap reaches a level', () => {
-    const list = (source: string): TierList => ({ source, sourceUrl: 'https://x.test', modes: [{ mode: 'Overall', tiers: ['S'], entries: [{ characterId: '1', sourceName: 'Alpha', tier: 'S' }] }] })
-    render(<TierListView tiers={[list('Game8'), list('Beebom')]} characters={[alpha]} owned={new Set()} onOpen={() => {}} />)
+    const list = (source: string): TierList => ({
+      source,
+      sourceUrl: 'https://x.test',
+      modes: [
+        {
+          mode: 'Overall',
+          tiers: ['S'],
+          entries: [{ characterId: '1', sourceName: 'Alpha', tier: 'S' }]
+        }
+      ]
+    })
+    render(
+      <TierListView
+        tiers={[list('Game8'), list('Beebom')]}
+        characters={[alpha]}
+        owned={new Set()}
+        onOpen={() => {}}
+      />
+    )
     fireEvent.click(screen.getByRole('button', { name: 'Compare' }))
     fireEvent.click(screen.getByRole('button', { name: 'Only differences' }))
     expect(screen.getByText('No character is rated a level or more apart.')).toBeTruthy()
   })
 
   it('a refused list is called incomplete, with the reason as tooltip', () => {
-    const list: TierList = { source: 'Game8', sourceUrl: 'https://x.test', modes: [{ mode: 'Overall', tiers: ['S'], entries: [{ characterId: '1', sourceName: 'Alpha', tier: 'S' }] }] }
-    const refused: SourceState = { ...state('Game8'), state: 'saved', error: 'The new list lost 14 characters', errorCode: 'layout' }
-    const { container } = render(<TierListView tiers={[list]} characters={[alpha]} owned={new Set()} sources={[refused]} onOpen={() => {}} />)
+    const list: TierList = {
+      source: 'Game8',
+      sourceUrl: 'https://x.test',
+      modes: [
+        {
+          mode: 'Overall',
+          tiers: ['S'],
+          entries: [{ characterId: '1', sourceName: 'Alpha', tier: 'S' }]
+        }
+      ]
+    }
+    const refused: SourceState = {
+      ...state('Game8'),
+      state: 'saved',
+      error: 'The new list lost 14 characters',
+      errorCode: 'layout'
+    }
+    const { container } = render(
+      <TierListView
+        tiers={[list]}
+        characters={[alpha]}
+        owned={new Set()}
+        sources={[refused]}
+        onOpen={() => {}}
+      />
+    )
     const badge = container.querySelector('.source-badge')!
     expect(badge.textContent).toBe('Game8 Copy from 10/12/2026. The new data looks incomplete')
     expect(badge.getAttribute('title')).toBe('The new list lost 14 characters')

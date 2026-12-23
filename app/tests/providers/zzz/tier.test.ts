@@ -7,7 +7,12 @@ import { knownNames } from '../../../src/main/providers/known-names'
 import { GAME_DATA } from '../../../src/shared/game-data'
 import { TierListSchema } from '../../../src/shared/schemas'
 import { KNOWN_SOURCES } from '../../../src/shared/sources'
-import { disagreements, resolveTier, tierOrdinal, unratedCharacters } from '../../../src/shared/tiers'
+import {
+  disagreements,
+  resolveTier,
+  tierOrdinal,
+  unratedCharacters
+} from '../../../src/shared/tiers'
 import { tierCounts } from '../tier-counts'
 import { fixture, json } from './zzz'
 
@@ -30,8 +35,12 @@ describe('Game8', () => {
   it('throws when one label or one table cannot be read', () => {
     const page = fixture('game8-tier.html')
     expect(() => parseZzzGame8Tier(page.replace('>Agents<', '>Units<'))).toThrow(/Game8/)
-    expect(() => parseZzzGame8Tier(page.replace('>Stun Agents<', '>Stunners<'))).toThrow(/Game8.*Stun/)
-    expect(() => parseZzzGame8Tier(page.replace('alt="Tier 0"', 'alt=""'))).toThrow(/Game8.*tier label/)
+    expect(() => parseZzzGame8Tier(page.replace('>Stun Agents<', '>Stunners<'))).toThrow(
+      /Game8.*Stun/
+    )
+    expect(() => parseZzzGame8Tier(page.replace('alt="Tier 0"', 'alt=""'))).toThrow(
+      /Game8.*tier label/
+    )
     expect(() => parseZzzGame8Tier('<html></html>')).toThrow()
   })
   it('throws when a mode has lost over a quarter of its characters', () => {
@@ -39,7 +48,9 @@ describe('Game8', () => {
     // the first rows of the tables are Overall T0, T1+, ...: without the T1+ one, 43 of 64 are left
     const rows = page.split(/(?=<tr)/)
     const lost = rows.findIndex((r) => r.includes('alt="Tier 1+"'))
-    expect(() => parseZzzGame8Tier(rows.filter((_, i) => i !== lost).join(''))).toThrow(/43 entries/)
+    expect(() => parseZzzGame8Tier(rows.filter((_, i) => i !== lost).join(''))).toThrow(
+      /43 entries/
+    )
   })
 })
 
@@ -58,27 +69,40 @@ describe('Pocket Tactics', () => {
   it('throws when a row with names has no readable tier', () => {
     const page = fixture('pockettactics-tier.html')
     expect(page).toMatch(/>SS</)
-    expect(() => parseZzzPocketTacticsTier(page.replace('>SS<', '><'))).toThrow(/Pocket Tactics.*unreadable/)
-    expect(() => parseZzzPocketTacticsTier(page.replace('>SS<', '>Best<'))).toThrow(/Pocket Tactics.*unreadable/)
+    expect(() => parseZzzPocketTacticsTier(page.replace('>SS<', '><'))).toThrow(
+      /Pocket Tactics.*unreadable/
+    )
+    expect(() => parseZzzPocketTacticsTier(page.replace('>SS<', '>Best<'))).toThrow(
+      /Pocket Tactics.*unreadable/
+    )
   })
   it('throws below 47 characters', () => {
     const row = `<tr><td>S</td><td>${Array.from({ length: 46 }, (_, i) => `Name ${i}`).join(', ')}</td></tr>`
-    const page = (rows: string): string => `<table><tr><td>Rank</td><td>Character</td></tr>${rows}</table>`
+    const page = (rows: string): string =>
+      `<table><tr><td>Rank</td><td>Character</td></tr>${rows}</table>`
     expect(() => parseZzzPocketTacticsTier(page(row))).toThrow(/46 entries/)
-    expect(parseZzzPocketTacticsTier(page(`${row}<tr><td>A</td><td>One more, -</td></tr>`)).modes[0].entries).toHaveLength(47)
+    expect(
+      parseZzzPocketTacticsTier(page(`${row}<tr><td>A</td><td>One more, -</td></tr>`)).modes[0]
+        .entries
+    ).toHaveLength(47)
   })
 })
 
 describe('a badge in a Game8 link', () => {
   it('before the picture of a known character is not its name', () => {
-    const page = fixture('game8-tier.html').replace('alt="Remielle"', 'alt="NEW"><img alt="Remielle"')
+    const page = fixture('game8-tier.html').replace(
+      'alt="Remielle"',
+      'alt="NEW"><img alt="Remielle"'
+    )
     expect(parseZzzGame8Tier(page, knownNames(chars, GAME_DATA.zzz.aliases))).toEqual(game8)
   })
 })
 
 describe('both lists', () => {
   it('every name is an agent and every tier is on the scale', () => {
-    const entries = lists.flatMap((l) => l.modes.flatMap((m) => m.entries.map((e) => ({ ...e, source: l.source }))))
+    const entries = lists.flatMap((l) =>
+      l.modes.flatMap((m) => m.entries.map((e) => ({ ...e, source: l.source })))
+    )
     expect(entries.filter((e) => !e.characterId).map((e) => e.sourceName)).toEqual([])
     expect(entries.filter((e) => tierOrdinal('zzz', e.source, e.tier) === null)).toEqual([])
   })

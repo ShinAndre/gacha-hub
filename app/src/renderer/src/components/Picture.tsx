@@ -6,7 +6,10 @@ export function Picture({
   url,
   shape,
   ...rest
-}: { url: string; shape: 'face' | 'card' } & Omit<React.ComponentProps<'img'>, 'src'>): React.JSX.Element {
+}: { url: string; shape: 'face' | 'card' } & Omit<
+  React.ComponentProps<'img'>,
+  'src'
+>): React.JSX.Element {
   const crop = pictureCrop(url)
   return <img alt="" {...rest} src={toImgUrl(url)} data-crop={crop && `${crop}-${shape}`} />
 }

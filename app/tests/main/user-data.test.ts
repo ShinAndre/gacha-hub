@@ -13,7 +13,12 @@ import { tmpdir } from 'node:os'
 import { dirname, join, parse } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { firstTheme } from '../../src/main/first-theme'
-import { DEFAULT_SETTINGS, loadSettings, updateSettings, waitingForOldSettings } from '../../src/main/settings'
+import {
+  DEFAULT_SETTINGS,
+  loadSettings,
+  updateSettings,
+  waitingForOldSettings
+} from '../../src/main/settings'
 import { resolveImage, toImgUrl } from '../../src/main/images'
 import { createHandlers } from '../../src/main/ipc'
 import { askToCloseOldApp } from '../../src/main/old-app'
@@ -268,7 +273,10 @@ describe('data beside the program', () => {
   })
 
   const clear = (): Promise<void> =>
-    createHandlers({ userData: beside, getWindow: () => null, providers: [] }, async () => {}).clearCache()
+    createHandlers(
+      { userData: beside, getWindow: () => null, providers: [] },
+      async () => {}
+    ).clearCache()
 
   it('settings and data come from the same folder, also when the newest has no settings', async () => {
     await oldApp()
@@ -315,7 +323,9 @@ describe('data beside the program', () => {
     setOldFolders(other, [old])
     const copying = bringOldData(other)
     await stopBringing(other)
-    await Promise.all(['data', 'images'].map((d) => rm(join(other, d), { recursive: true, force: true })))
+    await Promise.all(
+      ['data', 'images'].map((d) => rm(join(other, d), { recursive: true, force: true }))
+    )
     await copying
     await new Promise((r) => setTimeout(r, 100))
     expect((await list(other)).filter((f) => /characters|webp/.test(f))).toEqual([])

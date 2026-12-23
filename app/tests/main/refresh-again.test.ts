@@ -31,10 +31,17 @@ const source = (id: string, fetch: () => Promise<unknown>): Provider<unknown> =>
 })
 const setup = (over: Partial<IpcDeps>): { h: Handlers; sent: [string, unknown][] } => {
   const sent: [string, unknown][] = []
-  const win = { isDestroyed: () => false, webContents: { send: (channel: string, value: unknown) => sent.push([channel, value]) } }
-  return { h: createHandlers({ userData: dir, getWindow: () => win as never, ...over }, async () => {}), sent }
+  const win = {
+    isDestroyed: () => false,
+    webContents: { send: (channel: string, value: unknown) => sent.push([channel, value]) }
+  }
+  return {
+    h: createHandlers({ userData: dir, getWindow: () => win as never, ...over }, async () => {}),
+    sent
+  }
 }
-const busy = (sent: [string, unknown][]): unknown[] => sent.filter(([c]) => c === 'hub:refreshing').map(([, v]) => v)
+const busy = (sent: [string, unknown][]): unknown[] =>
+  sent.filter(([c]) => c === 'hub:refreshing').map(([, v]) => v)
 
 describe('a refresh asked for while one runs', () => {
   it('downloads a source switched on meanwhile, in one more run', async () => {
@@ -78,7 +85,9 @@ it('a source that stops answering keeps what it had shown, with its date', async
   await rm(join(dir, 'data'), { recursive: true })
   fetch.mockImplementation(failing)
   await h.refreshAll()
-  expect(await h.getSources()).toMatchObject([{ state: { state: 'saved', fetchedAt: state.fetchedAt, error: 'disk full' }, data: 1 }])
+  expect(await h.getSources()).toMatchObject([
+    { state: { state: 'saved', fetchedAt: state.fetchedAt, error: 'disk full' }, data: 1 }
+  ])
 })
 
 it('"Clear cache" with a source that does not answer leaves nothing on the page', async () => {
@@ -88,16 +97,26 @@ it('"Clear cache" with a source that does not answer leaves nothing on the page'
   fetch.mockImplementation(async () => Promise.reject(new HttpError('offline', 'https://x.test')))
   sent.length = 0
   await h.clearCache()
-  await vi.waitFor(async () => expect(await h.getSources()).toMatchObject([{ state: { state: 'error' }, data: null }]))
+  await vi.waitFor(async () =>
+    expect(await h.getSources()).toMatchObject([{ state: { state: 'error' }, data: null }])
+  )
   const channels = sent.map(([c]) => c).filter((c) => /cleared|source$/.test(c))
   expect(channels).toEqual(['hub:cleared', 'hub:source'])
 })
 
 describe('what makes the refresh by itself start', () => {
   const MINUTE = 60_000
-  const start = (): { app: EventEmitter; power: EventEmitter; refreshIfOld: ReturnType<typeof vi.fn> } => {
+  const start = (): {
+    app: EventEmitter
+    power: EventEmitter
+    refreshIfOld: ReturnType<typeof vi.fn>
+  } => {
     vi.useFakeTimers()
-    const [app, power, refreshIfOld] = [new EventEmitter(), new EventEmitter(), vi.fn(async () => {})]
+    const [app, power, refreshIfOld] = [
+      new EventEmitter(),
+      new EventEmitter(),
+      vi.fn(async () => {})
+    ]
     keepFresh({ refreshIfOld }, app as never, power as never)
     return { app, power, refreshIfOld }
   }
@@ -130,10 +149,16 @@ describe('refresh by itself', () => {
   it('after half an hour asks again only the sources that did not answer', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     const good = vi.fn(async () => 1)
-    const refused = vi.fn(async () => Promise.reject(new HttpError('HTTP 403', 'https://x.test', 403)))
+    const refused = vi.fn(async () =>
+      Promise.reject(new HttpError('HTTP 403', 'https://x.test', 403))
+    )
     let go: () => void = () => {}
-    const down = vi.fn(async (): Promise<unknown> => Promise.reject(new HttpError('offline', 'https://x.test')))
-    const { h } = setup({ providers: [source('good', good), source('refused', refused), source('down', down)] })
+    const down = vi.fn(async (): Promise<unknown> =>
+      Promise.reject(new HttpError('offline', 'https://x.test'))
+    )
+    const { h } = setup({
+      providers: [source('good', good), source('refused', refused), source('down', down)]
+    })
     const calls = (): number[] => [good, refused, down].map((f) => f.mock.calls.length)
     await h.startupRefresh()
     vi.setSystemTime(Date.now() + 0.4 * HOUR)
@@ -184,7 +209,13 @@ describe('refresh by itself', () => {
     const fetch = vi.fn(async () => Promise.reject(new HttpError('offline', 'https://x.test')))
     const { h } = setup({ providers: [source('a', fetch)] })
     await h.startupRefresh()
-    for (const [minutes, calls] of [[1, 1], [28, 1], [2, 2], [1, 2], [30, 3]]) {
+    for (const [minutes, calls] of [
+      [1, 1],
+      [28, 1],
+      [2, 2],
+      [1, 2],
+      [30, 3]
+    ]) {
       vi.setSystemTime(Date.now() + minutes * 60_000)
       await h.refreshIfOld()
       expect(fetch).toHaveBeenCalledTimes(calls)
@@ -198,7 +229,11 @@ describe('the linked account', () => {
     (await h.getSources()).find((s) => s.state.providerId === 'hsr.account')?.state.state
 
   const shownUid = async (h: Handlers): Promise<unknown> =>
-    ((await h.getSources()).find((s) => s.state.providerId === 'hsr.account')?.data as { uid?: string } | null)?.uid
+    (
+      (await h.getSources()).find((s) => s.state.providerId === 'hsr.account')?.data as {
+        uid?: string
+      } | null
+    )?.uid
   /** Answers with the UID asked for, when `gates` lets it. */
   const byUid = (gates: Record<string, Promise<unknown>>): ReturnType<typeof vi.fn> =>
     vi.fn(async (url: string) => {
@@ -268,7 +303,10 @@ describe('the linked account', () => {
     fetchJson.mockRejectedValue(new HttpError('offline', 'https://x.test'))
     await h.clearCache()
     await vi.waitFor(async () => expect(await account(h)).toBe('error'))
-    expect((await h.getSources())[0]).toMatchObject({ state: { errorCode: 'unreachable' }, data: null })
+    expect((await h.getSources())[0]).toMatchObject({
+      state: { errorCode: 'unreachable' },
+      data: null
+    })
   })
 
   it('that the page could not link at an offline start is asked for again after 30 minutes', async () => {
@@ -323,7 +361,10 @@ describe('the linked account', () => {
     await h.linkAccount('hsr', UID)
     fetchJson.mockResolvedValue({ ...raw, characters: [] })
     const { state } = await h.linkAccount('hsr', UID)
-    expect(state).toMatchObject({ state: 'saved', error: expect.stringMatching(/^Empty or private/) })
+    expect(state).toMatchObject({
+      state: 'saved',
+      error: expect.stringMatching(/^Empty or private/)
+    })
     expect(state.errorCode).toBeUndefined()
   })
 

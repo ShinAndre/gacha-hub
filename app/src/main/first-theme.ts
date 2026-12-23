@@ -10,10 +10,14 @@ import { oldFolders } from './user-data'
  */
 export function firstTheme(settingsFile: string): Settings['theme'] {
   try {
-    const files = [settingsFile, ...oldFolders(dirname(settingsFile)).map((d) => join(d, 'settings.json'))]
+    const files = [
+      settingsFile,
+      ...oldFolders(dirname(settingsFile)).map((d) => join(d, 'settings.json'))
+    ]
     const file = files.find((f) => existsSync(f)) ?? settingsFile
     const { theme } = JSON.parse(readFileSync(file, 'utf8')) as { theme?: unknown }
-    if (typeof theme === 'string' && Object.hasOwn(THEME_BACKGROUND, theme)) return theme as Settings['theme']
+    if (typeof theme === 'string' && Object.hasOwn(THEME_BACKGROUND, theme))
+      return theme as Settings['theme']
   } catch {
     // no settings yet, or not readable now
   }

@@ -1,5 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { Build, Character, Code, GameId, Showcase, SourceState, TierList } from '../../shared/types'
+import type {
+  Build,
+  Character,
+  Code,
+  GameId,
+  Showcase,
+  SourceState,
+  TierList
+} from '../../shared/types'
 import { mergeCodes, type DatedReport } from '../../shared/codes'
 import { GAME_DATA } from '../../shared/game-data'
 import { KNOWN_SOURCES } from '../../shared/sources'
@@ -30,16 +38,21 @@ export function useGameData(game: GameId): GameData {
 
   return useMemo(() => {
     const prefix = `${game}.`
-    const live = (s: SourceState): boolean => s.providerId.startsWith(prefix) && !disabled.includes(s.providerId)
+    const live = (s: SourceState): boolean =>
+      s.providerId.startsWith(prefix) && !disabled.includes(s.providerId)
     const states = Object.values(sources).filter(live)
     const chars = states.find((s) => s.kind === 'characters')
     const characters = (chars ? (data[chars.providerId] as Character[] | null) : null) ?? []
 
     const known = (KNOWN_SOURCES[game] ?? []).map((k) => k.id)
-    const order = (s: SourceState): number => (known.includes(s.providerId) ? known.indexOf(s.providerId) : known.length)
+    const order = (s: SourceState): number =>
+      known.includes(s.providerId) ? known.indexOf(s.providerId) : known.length
     const tierSources = states
       .filter((s) => s.kind === 'tier' && data[s.providerId])
-      .map((s) => ({ state: s, tier: resolveTier(data[s.providerId] as TierList, characters, game) }))
+      .map((s) => ({
+        state: s,
+        tier: resolveTier(data[s.providerId] as TierList, characters, game)
+      }))
       .sort((a, b) => order(a.state) - order(b.state))
 
     const reports = states
@@ -60,8 +73,13 @@ export function useGameData(game: GameId): GameData {
 /** When something was last downloaded, and how many sources could not be, over all the games. */
 export function useLastUpdate(): { at: string | undefined; behind: number } {
   const { sources, settings } = useStore()
-  const live = Object.values(sources).filter((s) => !settings?.disabledProviders.includes(s.providerId))
-  const at = live.flatMap((s) => s.fetchedAt ?? []).sort().at(-1)
+  const live = Object.values(sources).filter(
+    (s) => !settings?.disabledProviders.includes(s.providerId)
+  )
+  const at = live
+    .flatMap((s) => s.fetchedAt ?? [])
+    .sort()
+    .at(-1)
   return { at, behind: live.filter((s) => s.state !== 'fresh' && s.error).length }
 }
 
@@ -71,11 +89,16 @@ export function useSearch(characters: Character[], text: string): Character[] {
     if (!text.trim()) return characters
     const wanted = normalizeName(text)
     if (!wanted) return []
-    return characters.filter((c) => [c.name, ...(c.aliases ?? [])].some((n) => normalizeName(n).includes(wanted)))
+    return characters.filter((c) =>
+      [c.name, ...(c.aliases ?? [])].some((n) => normalizeName(n).includes(wanted))
+    )
   }, [characters, text])
 }
 
-export function useShowcase(game: GameId): { showcase: Showcase | null; state: SourceState | null } {
+export function useShowcase(game: GameId): {
+  showcase: Showcase | null
+  state: SourceState | null
+} {
   const { sources, data, settings } = useStore()
   const id = `${game}.account`
   if (settings?.disabledProviders.includes(id)) return { showcase: null, state: null }
@@ -83,8 +106,15 @@ export function useShowcase(game: GameId): { showcase: Showcase | null; state: S
 }
 
 /** Fetches (or reads from cache) the build when the character sheet opens, for the games that have builds. */
-export function useBuild(game: GameId, id: string | null): { build: Build | null; state: SourceState | null } {
-  const [res, setRes] = useState<{ key: string; build: Build | null; state: SourceState | null } | null>(null)
+export function useBuild(
+  game: GameId,
+  id: string | null
+): { build: Build | null; state: SourceState | null } {
+  const [res, setRes] = useState<{
+    key: string
+    build: Build | null
+    state: SourceState | null
+  } | null>(null)
   const key = id && GAME_DATA[game].features.builds ? `${game}:${id}` : null
   useEffect(() => {
     if (!id || !key) return
@@ -96,7 +126,9 @@ export function useBuild(game: GameId, id: string | null): { build: Build | null
       alive = false
     }
   }, [game, id, key])
-  return res && res.key === key ? { build: res.build, state: res.state } : { build: null, state: null }
+  return res && res.key === key
+    ? { build: res.build, state: res.state }
+    : { build: null, state: null }
 }
 
 export function useImageProgress(): { done: number; total: number } | null {
@@ -125,7 +157,9 @@ export function useAutoLink(game: GameId): void {
   const { settings, data } = useStore()
   const uid = settings?.uid[game]
   const has = Boolean(data[`${game}.account`])
-  const off = !GAME_DATA[game].features.account || (settings?.disabledProviders.includes(`${game}.account`) ?? false)
+  const off =
+    !GAME_DATA[game].features.account ||
+    (settings?.disabledProviders.includes(`${game}.account`) ?? false)
   useEffect(() => {
     if (!uid || has || off) return
     const key = `${game}:${uid}`

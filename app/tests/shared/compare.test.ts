@@ -4,10 +4,27 @@ import { MISSING_NAME } from '../../src/shared/names'
 import { disagreements } from '../../src/shared/tiers'
 import type { Character, GameId, TierList } from '../../src/shared/types'
 
-const ch = (id: string, name: string): Character => ({ id, game: 'hsr', name, rarity: 5, icon: '', art: '' })
-const chars = [ch('1', 'Alpha'), ch('2', 'Beta'), ch('3', 'Gamma'), ch('4', 'Delta'), ch('5', 'Epsilon')]
+const ch = (id: string, name: string): Character => ({
+  id,
+  game: 'hsr',
+  name,
+  rarity: 5,
+  icon: '',
+  art: ''
+})
+const chars = [
+  ch('1', 'Alpha'),
+  ch('2', 'Beta'),
+  ch('3', 'Gamma'),
+  ch('4', 'Delta'),
+  ch('5', 'Epsilon')
+]
 /** modes as { name: { id or unmatched name: tier } } */
-const list = (source: string, modes: Record<string, Record<string, string>>, game: GameId = 'hsr'): TierList => ({
+const list = (
+  source: string,
+  modes: Record<string, Record<string, string>>,
+  game: GameId = 'hsr'
+): TierList => ({
   game,
   source,
   sourceUrl: 'https://x.test',
@@ -21,7 +38,12 @@ const list = (source: string, modes: Record<string, Record<string, string>>, gam
   }))
 })
 const brief = (a: TierList, b: TierList, mode?: string): unknown[] =>
-  compareTiers(a, b, chars, mode)!.rows.map((r) => [r.name, r.levels[0]?.tier, r.levels[1]?.tier, r.gap])
+  compareTiers(a, b, chars, mode)!.rows.map((r) => [
+    r.name,
+    r.levels[0]?.tier,
+    r.levels[1]?.tier,
+    r.gap
+  ])
 
 describe('compareTiers', () => {
   it('has one row per character: largest gap first, then the level, then what cannot be compared', () => {
@@ -51,11 +73,18 @@ describe('compareTiers', () => {
     const b = list('Pocket Tactics', { Guard: { 1: 'B' }, Caster: { 2: 'S', 3: 'S' } }, 'ak')
     const beta = compareTiers(a, b, chars)!.rows.find((r) => r.name === 'Beta')!
     expect(beta.gap).toBeNull()
-    expect(beta.levels.map((l) => [l?.tier, l?.mode])).toEqual([['A', 'Guard'], ['S', 'Caster']])
+    expect(beta.levels.map((l) => [l?.tier, l?.mode])).toEqual([
+      ['A', 'Guard'],
+      ['S', 'Caster']
+    ])
   })
 
   it('offers the shared modes when there are several, and one mode has its own rows', () => {
-    const a = list('PocketGamer', { Guard: { 1: 'S', 2: 'A' }, Caster: { 3: 'S' }, Medic: { 4: 'S' } }, 'ak')
+    const a = list(
+      'PocketGamer',
+      { Guard: { 1: 'S', 2: 'A' }, Caster: { 3: 'S' }, Medic: { 4: 'S' } },
+      'ak'
+    )
     const b = list('Pocket Tactics', { Guard: { 1: 'B' }, Caster: { 3: 'S' } }, 'ak')
     expect(compareTiers(a, b, chars)!.modes).toEqual(['Guard', 'Caster'])
     expect(brief(a, b, 'Guard')).toEqual([
@@ -69,8 +98,14 @@ describe('compareTiers', () => {
     const b = list('Beebom', { Overall: { 1: 'S', 2: 'S' } })
     const { modes, rows } = compareTiers(a, b, chars)!
     expect(modes).toEqual([])
-    expect(rows.find((r) => r.name === 'Beta')).toMatchObject({ gap: null, levels: [{ tier: 'S', mode: 'DPS' }, { tier: 'S' }] })
-    expect(rows.find((r) => r.name === 'Alpha')!.levels.map((l) => l?.mode)).toEqual([undefined, undefined])
+    expect(rows.find((r) => r.name === 'Beta')).toMatchObject({
+      gap: null,
+      levels: [{ tier: 'S', mode: 'DPS' }, { tier: 'S' }]
+    })
+    expect(rows.find((r) => r.name === 'Alpha')!.levels.map((l) => l?.mode)).toEqual([
+      undefined,
+      undefined
+    ])
   })
 
   it('lists without a mode in common are compared as a whole, like the labels, naming the role', () => {
@@ -78,14 +113,21 @@ describe('compareTiers', () => {
     const b = list('PocketGamer', { DPS: { 1: 'A' }, Tank: { 2: 'S' } }, 'ef')
     const { whole, rows } = compareTiers(a, b, chars)!
     expect(whole).toBe(true)
-    expect(rows[0]).toMatchObject({ name: 'Alpha', gap: 3, levels: [{ tier: 'SS' }, { tier: 'A', mode: 'DPS' }] })
+    expect(rows[0]).toMatchObject({
+      name: 'Alpha',
+      gap: 3,
+      levels: [{ tier: 'SS' }, { tier: 'A', mode: 'DPS' }]
+    })
   })
 
   it('names the app could not match stay, together only when both sources write the same', () => {
     const a = list('Game8', { Overall: { 1: 'S', 'New One': 'S', Other: 'A' } })
     const b = list('Beebom', { Overall: { 1: 'S', 'new one': 'S' } })
     const rows = compareTiers(a, b, chars)!.rows.filter((r) => !r.character)
-    expect(rows.map((r) => [r.name, r.levels[0]?.tier, r.levels[1]?.tier])).toEqual([['New One', 'S', 'S'], ['Other', 'A', undefined]])
+    expect(rows.map((r) => [r.name, r.levels[0]?.tier, r.levels[1]?.tier])).toEqual([
+      ['New One', 'S', 'S'],
+      ['Other', 'A', undefined]
+    ])
   })
 
   it('a level that is not on the scale is shown and not compared', () => {
@@ -94,20 +136,74 @@ describe('compareTiers', () => {
     expect(brief(a, b)[1]).toEqual(['Alpha', 'Z', 'S', null])
   })
 
-  const pair = (game: GameId, x: string, y: string, tiers: [string, string]): ReturnType<typeof compareTiers> =>
-    compareTiers(list(x, { Overall: { 1: tiers[0] } }, game), list(y, { Overall: { 1: tiers[1] } }, game), chars)
+  const pair = (
+    game: GameId,
+    x: string,
+    y: string,
+    tiers: [string, string]
+  ): ReturnType<typeof compareTiers> =>
+    compareTiers(
+      list(x, { Overall: { 1: tiers[0] } }, game),
+      list(y, { Overall: { 1: tiers[1] } }, game),
+      chars
+    )
 
   it.each([
-    ['ak', 'PocketGamer', 'Pocket Tactics', ['S', 'S'], "Gacha Hub treats Pocket Tactics as stricter: its SS counts as higher than PocketGamer's SS, its S as SS, its A as S, its B as A, its C as B, its D as C."],
-    ['ak', 'Pocket Tactics', 'PocketGamer', ['S', 'S'], "Gacha Hub treats Pocket Tactics as stricter: its SS counts as higher than PocketGamer's SS, its S as SS, its A as S, its B as A, its C as B, its D as C."],
-    ['zzz', 'Game8', 'Pocket Tactics', ['T0', 'SS'], "Gacha Hub counts Pocket Tactics' SS as Game8's T0, its S as T1+, its A as T1, its B as T2, its C as T3. Game8's T4 counts as lower than Pocket Tactics' C."],
-    ['sp', 'Game8', 'PocketGamer', ['SS', 'S+'], "Gacha Hub counts PocketGamer's S+ as Game8's SS."],
-    ['ef', 'Game8', 'PocketGamer', ['S', 'S'], "Gacha Hub counts PocketGamer's S+ as Game8's SS, its S as S+ or S."],
-    ['czn', 'Game8', 'PocketGamer', ['S', 'S'], "Gacha Hub counts PocketGamer's S as Game8's S+, its A as S or A. Game8's SS counts as higher than PocketGamer's S."],
-    ['hsr', 'Game8', 'Beebom', ['S', 'S'], "Gacha Hub counts Game8's S+ as between Beebom's SS and S."]
-  ] as const)('%s: %s and %s, only the labels that differ are explained', (game, x, y, tiers, line) => {
-    expect(pair(game, x, y, [...tiers])!.scale).toBe(line)
-  })
+    [
+      'ak',
+      'PocketGamer',
+      'Pocket Tactics',
+      ['S', 'S'],
+      "Gacha Hub treats Pocket Tactics as stricter: its SS counts as higher than PocketGamer's SS, its S as SS, its A as S, its B as A, its C as B, its D as C."
+    ],
+    [
+      'ak',
+      'Pocket Tactics',
+      'PocketGamer',
+      ['S', 'S'],
+      "Gacha Hub treats Pocket Tactics as stricter: its SS counts as higher than PocketGamer's SS, its S as SS, its A as S, its B as A, its C as B, its D as C."
+    ],
+    [
+      'zzz',
+      'Game8',
+      'Pocket Tactics',
+      ['T0', 'SS'],
+      "Gacha Hub counts Pocket Tactics' SS as Game8's T0, its S as T1+, its A as T1, its B as T2, its C as T3. Game8's T4 counts as lower than Pocket Tactics' C."
+    ],
+    [
+      'sp',
+      'Game8',
+      'PocketGamer',
+      ['SS', 'S+'],
+      "Gacha Hub counts PocketGamer's S+ as Game8's SS."
+    ],
+    [
+      'ef',
+      'Game8',
+      'PocketGamer',
+      ['S', 'S'],
+      "Gacha Hub counts PocketGamer's S+ as Game8's SS, its S as S+ or S."
+    ],
+    [
+      'czn',
+      'Game8',
+      'PocketGamer',
+      ['S', 'S'],
+      "Gacha Hub counts PocketGamer's S as Game8's S+, its A as S or A. Game8's SS counts as higher than PocketGamer's S."
+    ],
+    [
+      'hsr',
+      'Game8',
+      'Beebom',
+      ['S', 'S'],
+      "Gacha Hub counts Game8's S+ as between Beebom's SS and S."
+    ]
+  ] as const)(
+    '%s: %s and %s, only the labels that differ are explained',
+    (game, x, y, tiers, line) => {
+      expect(pair(game, x, y, [...tiers])!.scale).toBe(line)
+    }
+  )
 
   it.each([
     ['ak', 'PocketGamer', 'Pocket Tactics', 'S', 'S', 1, 'Pocket Tactics is stricter'],
@@ -118,10 +214,13 @@ describe('compareTiers', () => {
     ['czn', 'Game8', 'PocketGamer', 'S', 'B', 2, undefined],
     ['hsr', 'Game8', 'Beebom', 'S+', 'S', 1, undefined],
     ['hsr', 'Game8', 'Beebom', 'S', 'S', 0, undefined]
-  ] as const)('%s: the row %s / %s, %s / %s is %s apart and says why', (game, x, y, p, q, gap, why) => {
-    expect(pair(game, x, y, [p, q])!.rows[0]).toMatchObject({ name: 'Alpha', gap })
-    expect(pair(game, x, y, [p, q])!.rows[0].why).toBe(why)
-  })
+  ] as const)(
+    '%s: the row %s / %s, %s / %s is %s apart and says why',
+    (game, x, y, p, q, gap, why) => {
+      expect(pair(game, x, y, [p, q])!.rows[0]).toMatchObject({ name: 'Alpha', gap })
+      expect(pair(game, x, y, [p, q])!.rows[0].why).toBe(why)
+    }
+  )
 
   it('entries without a name are never taken for each other', () => {
     const a = list('Game8', { Overall: { 1: 'S' } })
@@ -130,7 +229,11 @@ describe('compareTiers', () => {
     a.modes[0].entries.push(nameless, { ...nameless, tier: 'B' })
     b.modes[0].entries.push(nameless)
     const rows = compareTiers(a, b, chars)!.rows.filter((r) => r.name === MISSING_NAME)
-    expect(rows.map((r) => [r.levels[0]?.tier, r.levels[1]?.tier, r.gap])).toEqual([['A', undefined, null], [undefined, 'A', null], ['B', undefined, null]])
+    expect(rows.map((r) => [r.levels[0]?.tier, r.levels[1]?.tier, r.gap])).toEqual([
+      ['A', undefined, null],
+      [undefined, 'A', null],
+      ['B', undefined, null]
+    ])
     expect(new Set(rows.map((r) => r.id)).size).toBe(3)
   })
 
@@ -138,26 +241,47 @@ describe('compareTiers', () => {
     const a = list('Game8', { Overall: { 1: 'S', 流萤: 'S', 黄泉: 'A' } })
     const b = list('Beebom', { Overall: { 1: 'S', 流萤: 'S' } })
     const rows = compareTiers(a, b, chars)!.rows.filter((r) => !r.character)
-    expect(rows.map((r) => [r.name, r.gap])).toEqual([['流萤', 0], ['黄泉', null]])
+    expect(rows.map((r) => [r.name, r.gap])).toEqual([
+      ['流萤', 0],
+      ['黄泉', null]
+    ])
   })
 
   it('a character that is not compared shows its best role, by the scale and not by the order of the page', () => {
     const a = list('Game8', { Overall: { 1: 'S' }, DPS: { 2: 'B' }, Stun: { 2: 'S' } })
     const b = list('Beebom', { Overall: { 1: 'S' } })
-    expect(compareTiers(a, b, chars)!.rows.find((r) => r.name === 'Beta')!.levels[0]).toEqual({ tier: 'S', mode: 'Stun' })
+    expect(compareTiers(a, b, chars)!.rows.find((r) => r.name === 'Beta')!.levels[0]).toEqual({
+      tier: 'S',
+      mode: 'Stun'
+    })
   })
 
   it('names the mode when a list rates the character in more than one', () => {
     const a = list('PocketGamer', { Guard: { 1: 'S', 2: 'S' }, Caster: { 1: 'A' } }, 'ak')
     const b = list('Pocket Tactics', { Guard: { 1: 'S', 2: 'S' } }, 'ak')
     const { rows } = compareTiers(a, b, chars)!
-    expect(rows.find((r) => r.name === 'Alpha')!.levels).toEqual([{ tier: 'S', mode: 'Guard' }, { tier: 'S' }])
+    expect(rows.find((r) => r.name === 'Alpha')!.levels).toEqual([
+      { tier: 'S', mode: 'Guard' },
+      { tier: 'S' }
+    ])
     expect(rows.find((r) => r.name === 'Beta')!.levels).toEqual([{ tier: 'S' }, { tier: 'S' }])
   })
 
   it('is null when no character can be compared', () => {
-    expect(compareTiers(list('Game8', { Overall: { 1: 'S' } }), list('Beebom', { Overall: { 2: 'S' } }), chars)).toBeNull()
-    expect(compareTiers(list('Unknown', { Overall: { 1: 'S' } }), list('Beebom', { Overall: { 1: 'S' } }), chars)).toBeNull()
+    expect(
+      compareTiers(
+        list('Game8', { Overall: { 1: 'S' } }),
+        list('Beebom', { Overall: { 2: 'S' } }),
+        chars
+      )
+    ).toBeNull()
+    expect(
+      compareTiers(
+        list('Unknown', { Overall: { 1: 'S' } }),
+        list('Beebom', { Overall: { 1: 'S' } }),
+        chars
+      )
+    ).toBeNull()
   })
 
   it('marks the same characters as the labels in the tier list', () => {

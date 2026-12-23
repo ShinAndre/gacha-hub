@@ -13,9 +13,15 @@ const fileFor = (dir: string, id: string): string => join(dir, `${id}.json`)
  * null when missing or not valid for `schema`; an invalid file stays until good data replaces it. Throws when the disk
  * does not answer: a good copy may be there, so whoever would write the file must not take it for missing.
  */
-export async function checkCache<T>(dir: string, id: string, schema: z.ZodType<T>): Promise<Cached<T> | null> {
+export async function checkCache<T>(
+  dir: string,
+  id: string,
+  schema: z.ZodType<T>
+): Promise<Cached<T> | null> {
   try {
-    return CachedSchema(schema).parse(JSON.parse(await readCacheFile(fileFor(dir, id)))) as Cached<T>
+    return CachedSchema(schema).parse(
+      JSON.parse(await readCacheFile(fileFor(dir, id)))
+    ) as Cached<T>
   } catch (e) {
     if (isDiskStuck(e)) throw e
     return null
@@ -23,7 +29,11 @@ export async function checkCache<T>(dir: string, id: string, schema: z.ZodType<T
 }
 
 /** The copy that can be shown right now: null also when the disk does not answer. */
-export function readCache<T>(dir: string, id: string, schema: z.ZodType<T>): Promise<Cached<T> | null> {
+export function readCache<T>(
+  dir: string,
+  id: string,
+  schema: z.ZodType<T>
+): Promise<Cached<T> | null> {
   return checkCache(dir, id, schema).catch(() => null)
 }
 
@@ -35,7 +45,9 @@ export function readCache<T>(dir: string, id: string, schema: z.ZodType<T>): Pro
 export function moveOldCache(from: string, to: string): void {
   let names: string[]
   try {
-    names = readdirSync(from, { withFileTypes: true }).flatMap((f) => (f.isFile() && DATA_FILE.test(f.name) ? [f.name] : []))
+    names = readdirSync(from, { withFileTypes: true }).flatMap((f) =>
+      f.isFile() && DATA_FILE.test(f.name) ? [f.name] : []
+    )
   } catch {
     return // no old folder
   }

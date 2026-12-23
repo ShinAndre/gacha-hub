@@ -12,9 +12,23 @@ const SOURCE_URL = 'https://www.pocketgamer.com/brown-dust-2/tier-list/'
 const MIN_ENTRIES = 83
 
 /** Words of the column "Element": "Dark", "Phys/Water", "Light Magic", "Magic-type". */
-const ELEMENT_WORDS = new Set(['fire', 'water', 'wind', 'light', 'dark', 'phys', 'physical', 'magic', 'type', 'support'])
+const ELEMENT_WORDS = new Set([
+  'fire',
+  'water',
+  'wind',
+  'light',
+  'dark',
+  'phys',
+  'physical',
+  'magic',
+  'type',
+  'support'
+])
 const isElement = (cell = ''): boolean => {
-  const words = cell.toLowerCase().split(/[^a-z]+/).filter(Boolean)
+  const words = cell
+    .toLowerCase()
+    .split(/[^a-z]+/)
+    .filter(Boolean)
   return words.length > 0 && words.every((w) => ELEMENT_WORDS.has(w))
 }
 
@@ -41,7 +55,11 @@ const isCostumeRow = (row: string[], width: number): boolean =>
  * when a cell is blank, when the table of a tier cannot be read, when a tier is missing or when a table that is under
  * no tier, or a row whose cells do not fit the header, has other characters (see skipNotes), so the old cache is kept.
  */
-export function parseBd2PocketgamerTier(html: string, known?: KnownNames, acceptNote?: AcceptNote): TierList {
+export function parseBd2PocketgamerTier(
+  html: string,
+  known?: KnownNames,
+  acceptNote?: AcceptNote
+): TierList {
   const $ = loadPage(html, { sourceCodeLocationInfo: true })
   const tiers: string[] = []
   const entries: TierEntry[] = []
@@ -55,7 +73,12 @@ export function parseBd2PocketgamerTier(html: string, known?: KnownNames, accept
     const [head = [], ...rows] = $(el)
       .find('tr')
       .toArray()
-      .map((row) => $(row).children().toArray().map((c) => clean($(c).text())))
+      .map((row) =>
+        $(row)
+          .children()
+          .toArray()
+          .map((c) => clean($(c).text()))
+      )
     const columns = trimRow(head, 0).join('|')
     let cells: { text: string; names: string[] }[]
     let odd: string[][]
@@ -63,14 +86,20 @@ export function parseBd2PocketgamerTier(html: string, known?: KnownNames, accept
     const filled = rows.filter((row) => row.length > 0)
     if (/^Characters?\|Element\b/.test(columns)) {
       const trimmed = filled.map((row) => trimRow(row, head.length))
-      cells = trimmed.filter((row) => isCostumeRow(row, head.length)).map(([text]) => ({ text, names: [text] }))
+      cells = trimmed
+        .filter((row) => isCostumeRow(row, head.length))
+        .map(([text]) => ({ text, names: [text] }))
       odd = trimmed.filter((row) => !isCostumeRow(row, head.length))
     } else if (/^Element\|Characters?$/.test(columns)) {
       const trimmed = filled.map((row) => trimRow(row, 2))
-      cells = trimmed.filter((row) => row.length === 2).map(([, text]) => ({ text, names: text.split(',').map(clean) }))
+      cells = trimmed
+        .filter((row) => row.length === 2)
+        .map(([, text]) => ({ text, names: text.split(',').map(clean) }))
       odd = trimmed.filter((row) => row.length !== 2)
     } else if (/\btier\b/i.test(heading)) {
-      throw new Error(`PocketGamer: unknown table "${columns.slice(0, 40)}" under "${heading.slice(0, 40)}" (layout changed?)`)
+      throw new Error(
+        `PocketGamer: unknown table "${columns.slice(0, 40)}" under "${heading.slice(0, 40)}" (layout changed?)`
+      )
     } else continue
     requireClosed('PocketGamer', el)
     unread.push(...odd)
@@ -89,7 +118,11 @@ export function parseBd2PocketgamerTier(html: string, known?: KnownNames, accept
   }
   skipNotes('PocketGamer', unread, entries, known, acceptNote)
   requireAllTiers('bd2', tiers, acceptNote)
-  return pocketgamerList('bd2', html, { sourceUrl: SOURCE_URL, modes: [{ mode: 'Overall', tiers, entries }], min: MIN_ENTRIES })
+  return pocketgamerList('bd2', html, {
+    sourceUrl: SOURCE_URL,
+    modes: [{ mode: 'Overall', tiers, entries }],
+    min: MIN_ENTRIES
+  })
 }
 
 export const bd2TierPocketgamer: Provider<TierList> = {
@@ -99,5 +132,6 @@ export const bd2TierPocketgamer: Provider<TierList> = {
   label: 'PocketGamer',
   sourceUrl: SOURCE_URL,
   schema: TierListSchema,
-  fetch: async (known, acceptNote) => parseBd2PocketgamerTier(await fetchText(SOURCE_URL), known, acceptNote)
+  fetch: async (known, acceptNote) =>
+    parseBd2PocketgamerTier(await fetchText(SOURCE_URL), known, acceptNote)
 }

@@ -19,7 +19,11 @@ beforeEach(() => void warn.mockReset().mockImplementation(() => {}))
 afterEach(() => void warn.mockReset())
 
 const modes = (...names: string[]): TierList['modes'] => [
-  { mode: 'Overall', tiers: ['S'], entries: names.map((sourceName) => ({ characterId: null, sourceName, tier: 'S' })) }
+  {
+    mode: 'Overall',
+    tiers: ['S'],
+    entries: names.map((sourceName) => ({ characterId: null, sourceName, tier: 'S' }))
+  }
 ]
 
 describe('requireNames', () => {
@@ -28,23 +32,43 @@ describe('requireNames', () => {
     expect(warn).not.toHaveBeenCalled()
     requireNames('X', modes('A', MISSING_NAME, MISSING_NAME))
     expect(warn).toHaveBeenCalledOnce()
-    expect(() => requireNames('X', [...modes(MISSING_NAME, MISSING_NAME), ...modes(MISSING_NAME)])).toThrow(/X: 3 /)
+    expect(() =>
+      requireNames('X', [...modes(MISSING_NAME, MISSING_NAME), ...modes(MISSING_NAME)])
+    ).toThrow(/X: 3 /)
   })
   it('two of them stay two entries', () => {
-    const list = { source: 'X', sourceUrl: 'https://x.test', modes: modes(MISSING_NAME, MISSING_NAME) }
+    const list = {
+      source: 'X',
+      sourceUrl: 'https://x.test',
+      modes: modes(MISSING_NAME, MISSING_NAME)
+    }
     expect(resolveTier(list, [], 'hsr').modes[0].entries).toHaveLength(2)
   })
 })
 
 describe('readTextRows', () => {
-  const roster = ['Kafka', 'Dr. Ratio', 'March 7th', 'Topaz & Numby', 'Seele', 'Blade', 'Ember', 'Dan Heng • Imbibitor Lunae']
+  const roster = [
+    'Kafka',
+    'Dr. Ratio',
+    'March 7th',
+    'Topaz & Numby',
+    'Seele',
+    'Blade',
+    'Ember',
+    'Dan Heng • Imbibitor Lunae'
+  ]
   const known = knownNames(
     roster.map((name) => ({ id: name, game: 'hsr', name, rarity: 5, icon: '', art: '' })),
     GAME_DATA.hsr.aliases
   )
-  const good = [['S', 'Kafka, Dr. Ratio, March 7th'], ['A', 'Topaz & Numby, Kafka']]
-  const read = (row: string[], names: typeof known | undefined = known): ReturnType<typeof readTextRows> =>
-    readTextRows('X', [...good, row], names)
+  const good = [
+    ['S', 'Kafka, Dr. Ratio, March 7th'],
+    ['A', 'Topaz & Numby, Kafka']
+  ]
+  const read = (
+    row: string[],
+    names: typeof known | undefined = known
+  ): ReturnType<typeof readTextRows> => readTextRows('X', [...good, row], names)
 
   it('keeps names in other scripts, each counted, and ignores characters without width', () => {
     const { entries } = readTextRows('X', [['S', 'Лето, 能天使; \u200bKafka, \u200b']])
@@ -56,7 +80,10 @@ describe('readTextRows', () => {
     const { tiers, entries } = readTextRows('X', [...good, ['B', '-'], ['', ''], []], known)
     expect(tiers).toEqual(['S', 'A'])
     expect(entries.map((e) => [e.sourceName, e.tier])).toEqual([
-      ['Kafka', 'S'], ['Dr. Ratio', 'S'], ['March 7th', 'S'], ['Topaz & Numby', 'A']
+      ['Kafka', 'S'],
+      ['Dr. Ratio', 'S'],
+      ['March 7th', 'S'],
+      ['Topaz & Numby', 'A']
     ])
   })
 
@@ -91,9 +118,12 @@ describe('readTextRows', () => {
     ['A', 'Kafka', 'Seele'],
     ['Best', 'x', 'Blade']
   ]
-  it.each(harmful.map((r) => [r.join(' | '), r]))('throws for "%s", whose characters would be lost', (_, row) => {
-    expect(() => read(row as string[])).toThrow(/X.*unreadable/)
-  })
+  it.each(harmful.map((r) => [r.join(' | '), r]))(
+    'throws for "%s", whose characters would be lost',
+    (_, row) => {
+      expect(() => read(row as string[])).toThrow(/X.*unreadable/)
+    }
+  )
 
   it('without a roster only a row with two or more items counts as characters', () => {
     const unknown = (row: string[]): unknown => readTextRows('X', [...good, row])
@@ -102,32 +132,52 @@ describe('readTextRows', () => {
     expect(() => unknown(['Note', 'Updated Weekly'])).not.toThrow()
   })
 
-  it.each(harmful.map((r) => [r.join(' | '), r]))('when accepted, skips and logs "%s"', (_, row) => {
-    expect(readTextRows('X', [...good, row as string[]], known, () => true).entries).toHaveLength(4)
-    expect(warn).toHaveBeenCalledOnce()
-  })
+  it.each(harmful.map((r) => [r.join(' | '), r]))(
+    'when accepted, skips and logs "%s"',
+    (_, row) => {
+      expect(readTextRows('X', [...good, row as string[]], known, () => true).entries).toHaveLength(
+        4
+      )
+      expect(warn).toHaveBeenCalledOnce()
+    }
+  )
   it('never accepts a note without the roster', () => {
-    expect(() => readTextRows('X', [...good, ['Best', 'Seele, Blade']], undefined, () => true)).toThrow(/unreadable/)
+    expect(() =>
+      readTextRows('X', [...good, ['Best', 'Seele, Blade']], undefined, () => true)
+    ).toThrow(/unreadable/)
   })
   it('never accepts a tier with a blank cell', () => {
     expect(() => readTextRows('X', [...good, ['B', '']], known, () => true)).toThrow(/blank/)
   })
 
   it('a character is rated by a whole item, not by a word in another one', () => {
-    const rows = [['S', 'Kafka, Team of Seele'], ['Best', 'Seele']]
+    const rows = [
+      ['S', 'Kafka, Team of Seele'],
+      ['Best', 'Seele']
+    ]
     expect(() => readTextRows('X', rows, known)).toThrow(/X.*unreadable/)
   })
 
-  it.each([['B', ''], ['B'], ['B', '', 'Seele']])('throws when a tier has a blank cell', (...row) => {
-    expect(() => read(row)).toThrow(/X.*"B".*blank/)
-  })
+  it.each([['B', ''], ['B'], ['B', '', 'Seele']])(
+    'throws when a tier has a blank cell',
+    (...row) => {
+      expect(() => read(row)).toThrow(/X.*"B".*blank/)
+    }
+  )
 })
 
 describe('orderTiers', () => {
   it('puts the tiers in the order of the scale; a mode with an unknown one keeps the order of the page', () => {
-    const mode = (...tiers: string[]): TierList['modes'][number] => ({ mode: 'M', tiers, entries: [] })
+    const mode = (...tiers: string[]): TierList['modes'][number] => ({
+      mode: 'M',
+      tiers,
+      entries: []
+    })
     const sorted = orderTiers('hsr', 'Game8', [mode('A', 'SS', 'S+', 'S'), mode('SSS', 'A', 'SS')])
-    expect(sorted.map((m) => m.tiers)).toEqual([['SS', 'S+', 'S', 'A'], ['SSS', 'A', 'SS']])
+    expect(sorted.map((m) => m.tiers)).toEqual([
+      ['SS', 'S+', 'S', 'A'],
+      ['SSS', 'A', 'SS']
+    ])
   })
 })
 
@@ -144,15 +194,17 @@ describe('requireClosed', () => {
     const $ = cheerio.load(html, { sourceCodeLocationInfo: true })
     requireClosed('X', $('table').get(0)!)
   }
-  const whole = '<table title="a <table> b"><tr><td>S</td></tr><!-- <table> --><script>"<table>"</script></table>'
+  const whole =
+    '<table title="a <table> b"><tr><td>S</td></tr><!-- <table> --><script>"<table>"</script></table>'
   it('accepts a closed table, whatever follows it', () => {
     check(whole)
     check(`${whole}<div title="<table>"></div><table><tr>`)
   })
-  it.each(['<table><tr><td>S', '<table><tr><td>S</td></tr><table><tr></tr></table>', '<table><tr><td><table></td></tr></table>'])(
-    'throws for %s',
-    (html) => expect(() => check(html)).toThrow(/X.*cut off/)
-  )
+  it.each([
+    '<table><tr><td>S',
+    '<table><tr><td>S</td></tr><table><tr></tr></table>',
+    '<table><tr><td><table></td></tr></table>'
+  ])('throws for %s', (html) => expect(() => check(html)).toThrow(/X.*cut off/))
 })
 
 describe('distinctNames', () => {

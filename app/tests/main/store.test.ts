@@ -12,7 +12,13 @@ const quiet = {
 
 describe('store snapshot', () => {
   it('initStore applies getSources snapshot', async () => {
-    const st: SourceState = { providerId: 'p', kind: 'tier', label: 'P', state: 'fresh', fetchedAt: '2026-01-01' }
+    const st: SourceState = {
+      providerId: 'p',
+      kind: 'tier',
+      label: 'P',
+      state: 'fresh',
+      fetchedAt: '2026-01-01'
+    }
     vi.stubGlobal('window', {
       hub: {
         ...quiet,
@@ -29,8 +35,20 @@ describe('store snapshot', () => {
   })
   it('a snapshot never replaces what arrived meanwhile, errors included', async () => {
     vi.resetModules()
-    const older: SourceState = { providerId: 'p', kind: 'tier', label: 'P', state: 'fresh', fetchedAt: '2026-01-01' }
-    const newer: SourceState = { providerId: 'p', kind: 'tier', label: 'P', state: 'error', error: 'offline' }
+    const older: SourceState = {
+      providerId: 'p',
+      kind: 'tier',
+      label: 'P',
+      state: 'fresh',
+      fetchedAt: '2026-01-01'
+    }
+    const newer: SourceState = {
+      providerId: 'p',
+      kind: 'tier',
+      label: 'P',
+      state: 'error',
+      error: 'offline'
+    }
     let emit: (s: SourceState, data: unknown) => void = () => {}
     vi.stubGlobal('window', {
       hub: {
@@ -40,7 +58,10 @@ describe('store snapshot', () => {
           return () => {}
         },
         getSettings: async () => ({}),
-        getSources: async () => [{ state: older, data: 'old' }, { state: { ...older, providerId: 'q' }, data: 'q' }]
+        getSources: async () => [
+          { state: older, data: 'old' },
+          { state: { ...older, providerId: 'q' }, data: 'q' }
+        ]
       }
     })
     const { initStore, getState } = await import('../../src/renderer/src/store')
@@ -60,7 +81,15 @@ describe('settings that cannot be read at startup', () => {
     const settings = { theme: 'jade' }
     const getSettings = vi.fn().mockRejectedValue(new Error('EISDIR'))
     const getSettingsFile = async (): Promise<string> => 'C:\\x\\settings.json'
-    vi.stubGlobal('window', { hub: { ...quiet, onSource: () => () => {}, getSources: async () => [], getSettings, getSettingsFile } })
+    vi.stubGlobal('window', {
+      hub: {
+        ...quiet,
+        onSource: () => () => {},
+        getSources: async () => [],
+        getSettings,
+        getSettingsFile
+      }
+    })
     const { initStore, getState } = await import('../../src/renderer/src/store')
     const stop = initStore()
     await vi.advanceTimersByTimeAsync(100)

@@ -22,7 +22,11 @@ export interface Game8Table {
 }
 
 /** "SS Tier" and "A Rank" are "SS" and "A"; "Tier 1+" is "T1+". */
-const tierLabel = (s: string): string => s.replace(/\s*(Tier|Rank)$/i, '').replace(/^Tier\s*(?=\d)/i, 'T').trim()
+const tierLabel = (s: string): string =>
+  s
+    .replace(/\s*(Tier|Rank)$/i, '')
+    .replace(/^Tier\s*(?=\d)/i, 'T')
+    .trim()
 
 /**
  * Tier tables of a Game8 page, one mode per table: a row per tier, its label in the `th` (a picture whose alt says
@@ -42,7 +46,8 @@ export function readGame8Tables(
   const idsIn = (name: string): Set<string> => (known ? charactersIn(name, known) : new Set())
   const rowsOf = (table: Element): Element[] => $(table).find('tr').toArray().slice(1)
 
-  const altOf = (img: AnyNode, { nameFromAlt }: Game8Table): string => clean(nameFromAlt(clean($(img).attr('alt'))))
+  const altOf = (img: AnyNode, { nameFromAlt }: Game8Table): string =>
+    clean(nameFromAlt(clean($(img).attr('alt'))))
 
   /**
    * Names in the cells of a row. A link is every known character among its pictures or, without one, its first
@@ -61,10 +66,13 @@ export function readGame8Tables(
         const hasLinks = $(cell).find('a img').length > 0
         return [...links].flatMap(([link, names]) => {
           const byId = new Map<string, string>()
-          for (const name of names) for (const id of idsIn(name)) if (!byId.has(id)) byId.set(id, name)
+          for (const name of names)
+            for (const id of idsIn(name)) if (!byId.has(id)) byId.set(id, name)
           if (byId.size > 0) return [...new Set(byId.values())]
           if (known && hasLinks && $(link).is('img')) {
-            console.warn(`Game8: picture "${names[0]}" without a link skipped, it is no known character`)
+            console.warn(
+              `Game8: picture "${names[0]}" without a link skipped, it is no known character`
+            )
             return []
           }
           return [names.find(Boolean) ?? MISSING_NAME]
@@ -95,7 +103,15 @@ export function readGame8Tables(
   }
 
   const headOf = (table: Element): string =>
-    clean($(table).find('tr').first().children().toArray().map((c) => $(c).text()).join(' '))
+    clean(
+      $(table)
+        .find('tr')
+        .first()
+        .children()
+        .toArray()
+        .map((c) => $(c).text())
+        .join(' ')
+    )
   const modes = tables.map((spec) => {
     const table = $('table')
       .toArray()
@@ -106,12 +122,19 @@ export function readGame8Tables(
           .toArray()
           .some((img) => !known || idsIn(altOf(img, spec)).size > 0)
       )
-    if (!table) throw new Error(`Game8: no characters for "${spec.mode}" in the tier list (layout changed?)`)
+    if (!table)
+      throw new Error(`Game8: no characters for "${spec.mode}" in the tier list (layout changed?)`)
     requireClosed('Game8', table)
     return read(table, spec)
   })
   requireNames('Game8', modes)
   // Characters are pictures here: without the roster a text is only logged.
-  skipNotes('Game8', unread, modes.flatMap((m) => m.entries), known ?? new Map(), acceptNote)
+  skipNotes(
+    'Game8',
+    unread,
+    modes.flatMap((m) => m.entries),
+    known ?? new Map(),
+    acceptNote
+  )
   return modes
 }

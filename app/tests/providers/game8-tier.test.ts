@@ -39,22 +39,28 @@ describe('readGame8Tables', () => {
   })
 
   it('throws when a mode asked for is missing or empty', () => {
-    const page = table('All', row('S Tier', ['B'])) + table('Empty', '<tr><th>S Tier</th><td>-</td></tr>')
+    const page =
+      table('All', row('S Tier', ['B'])) + table('Empty', '<tr><th>S Tier</th><td>-</td></tr>')
     const all = spec(/^Tier All$/, 'Overall')
     expect(() => readGame8Tables(page, [all, spec(/^Tier Gone$/, 'Gone')])).toThrow(/Game8.*Gone/)
-    expect(() => readGame8Tables(page, [all, spec(/^Tier Empty$/, 'Empty')])).toThrow(/Game8.*Empty/)
+    expect(() => readGame8Tables(page, [all, spec(/^Tier Empty$/, 'Empty')])).toThrow(
+      /Game8.*Empty/
+    )
   })
 
   it.each(['', '<img alt="">', '<img alt=""> Tier 1', '<img alt="Icon"> S Tier', 'Best', 'Tier'])(
     'throws when the label over characters is "%s"',
     (label) => {
       const page = table('All', row('S Tier', ['A']) + row(label, ['B']))
-      expect(() => readGame8Tables(page, [spec(/^Tier All$/, 'Overall')])).toThrow(/Game8.*tier label/)
+      expect(() => readGame8Tables(page, [spec(/^Tier All$/, 'Overall')])).toThrow(
+        /Game8.*tier label/
+      )
     }
   )
 
   it('keeps one or two characters without a name in their tier and refuses more', () => {
-    const page = (n: number): string => table('All', row('S Tier', ['A']) + row('A Tier', Array(n).fill('Game - ')))
+    const page = (n: number): string =>
+      table('All', row('S Tier', ['A']) + row('A Tier', Array(n).fill('Game - ')))
     const specs = [spec(/^Tier All$/, 'Overall')]
     expect(readGame8Tables(page(2), specs)[0].entries.slice(1)).toEqual(
       Array(2).fill({ characterId: null, sourceName: 'Name missing at the source', tier: 'A' })
@@ -63,24 +69,33 @@ describe('readGame8Tables', () => {
   })
 
   it('counts each link once by its first picture with a text, and pictures without a link', () => {
-    const link = (...alts: string[]): string => `<a href="/x">${alts.map((a) => `<img alt="${a}">`).join('')}</a>`
+    const link = (...alts: string[]): string =>
+      `<a href="/x">${alts.map((a) => `<img alt="${a}">`).join('')}</a>`
     const cell = `${link('Game - A', 'NEW')}${link('', 'B')}<img alt="C"><span><img alt="D"></span>${link('', '')}`
     const page = table('All', `<tr><th>S Tier</th><td>${cell}</td></tr>`)
-    expect(readGame8Tables(page, [spec(/^Tier All$/, 'Overall')])[0].entries.map((e) => e.sourceName)).toEqual(
-      ['A', 'B', 'C', 'D', 'Name missing at the source'])
+    expect(
+      readGame8Tables(page, [spec(/^Tier All$/, 'Overall')])[0].entries.map((e) => e.sourceName)
+    ).toEqual(['A', 'B', 'C', 'D', 'Name missing at the source'])
   })
 
   it('takes the picture that names a known character before a badge', () => {
-    const link = (...alts: string[]): string => `<a href="/x">${alts.map((a) => `<img alt="${a}">`).join('')}</a>`
-    const page = table('All', `<tr><th>S Tier</th><td>${link('NEW', 'Game - Red Rose')}${link('NEW', 'Stranger')}</td></tr>`)
+    const link = (...alts: string[]): string =>
+      `<a href="/x">${alts.map((a) => `<img alt="${a}">`).join('')}</a>`
+    const page = table(
+      'All',
+      `<tr><th>S Tier</th><td>${link('NEW', 'Game - Red Rose')}${link('NEW', 'Stranger')}</td></tr>`
+    )
     const names = (known?: Map<string, string>): string[] =>
-      readGame8Tables(page, [spec(/^Tier All$/, 'Overall')], known)[0].entries.map((e) => e.sourceName)
+      readGame8Tables(page, [spec(/^Tier All$/, 'Overall')], known)[0].entries.map(
+        (e) => e.sourceName
+      )
     expect(names(new Map([['redrose', '1']]))).toEqual(['Red Rose', 'NEW'])
     expect(names()).toEqual(['NEW', 'NEW'])
   })
 
   it('throws for a tier with a blank cell, "-" is an empty tier', () => {
-    const page = (cell: string): string => table('All', `${row('S Tier', ['A'])}<tr><th>A Tier</th><td>${cell}</td></tr>`)
+    const page = (cell: string): string =>
+      table('All', `${row('S Tier', ['A'])}<tr><th>A Tier</th><td>${cell}</td></tr>`)
     const specs = [spec(/^Tier All$/, 'Overall')]
     expect(readGame8Tables(page(' - '), specs)[0].tiers).toEqual(['S'])
     expect(() => readGame8Tables(page(' '), specs)).toThrow(/Game8.*"A".*blank/)
@@ -95,16 +110,24 @@ describe('readGame8Tables', () => {
   })
 
   describe('with the roster', () => {
-    const known = new Map([['redrose', '1'], ['kafka', '2'], ['seele', '3']])
+    const known = new Map([
+      ['redrose', '1'],
+      ['kafka', '2'],
+      ['seele', '3']
+    ])
     const all = [spec(/^Tier All$/, 'Overall')]
     const img = (alt: string): string => `<img alt="${alt}">`
     const link = (...alts: string[]): string => `<a href="/x">${alts.map(img).join('')}</a>`
-    const cell = (html: string, label = 'S Tier'): string => `<tr><th>${label}</th><td>${html}</td></tr>`
+    const cell = (html: string, label = 'S Tier'): string =>
+      `<tr><th>${label}</th><td>${html}</td></tr>`
     const read = (rows: string, accept?: () => boolean): string[] =>
       readGame8Tables(table('All', rows), all, known, accept)[0].entries.map((e) => e.sourceName)
 
     it('ignores a picture without a link next to linked ones, unless it names a known character', () => {
-      expect(read(cell(link('Kafka') + img('NEW') + img('') + img('Seele')))).toEqual(['Kafka', 'Seele'])
+      expect(read(cell(link('Kafka') + img('NEW') + img('') + img('Seele')))).toEqual([
+        'Kafka',
+        'Seele'
+      ])
       expect(read(cell(img('Kafka') + img('Newcomer')))).toEqual(['Kafka', 'Newcomer'])
     })
     it('keeps every known character of one link, each once', () => {
@@ -113,7 +136,9 @@ describe('readGame8Tables', () => {
     it('reads the first table with pictures of characters, and checks blank tiers only there', () => {
       const legend = table('All', cell('') + cell(img('Sword'), 'Best'))
       const page = legend + table('All', cell(link('Kafka')))
-      expect(readGame8Tables(page, all, known)[0].entries.map((e) => e.sourceName)).toEqual(['Kafka'])
+      expect(readGame8Tables(page, all, known)[0].entries.map((e) => e.sourceName)).toEqual([
+        'Kafka'
+      ])
       expect(() => read(cell(link('Kafka')) + cell('', 'A Tier'))).toThrow(/"A".*blank/)
     })
     it('a text row without a tier is logged, and refused when it names a character no tier has', () => {
@@ -126,7 +151,9 @@ describe('readGame8Tables', () => {
       warn.mockRestore()
     })
     it('a text row may name a character that another mode rates', () => {
-      const page = table('All', cell(link('Kafka'))) + table('Stun', cell(link('Seele')) + cell('See Kafka', 'Note'))
+      const page =
+        table('All', cell(link('Kafka'))) +
+        table('Stun', cell(link('Seele')) + cell('See Kafka', 'Note'))
       expect(readGame8Tables(page, [...all, spec(/^Tier Stun$/, 'Stun')], known)).toHaveLength(2)
     })
   })
@@ -134,7 +161,11 @@ describe('readGame8Tables', () => {
   it('skips rows without characters, and takes no picture address', () => {
     const page = table('All', row('Note', []) + row('S Tier', ['B']))
     expect(readGame8Tables(page, [spec(/^Tier All$/, 'Overall')])).toEqual([
-      { mode: 'Overall', tiers: ['S'], entries: [{ characterId: null, sourceName: 'B', tier: 'S' }] }
+      {
+        mode: 'Overall',
+        tiers: ['S'],
+        entries: [{ characterId: null, sourceName: 'B', tier: 'S' }]
+      }
     ])
   })
 })

@@ -16,7 +16,8 @@ const CLASSES: Record<string, string> = {
   SPECIAL: 'Specialist'
 }
 
-const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v)
 
 /**
  * character_table.json (object keyed by id) -> the operators a player can have. Summons and traps have another
@@ -31,7 +32,10 @@ export function parseAkCharacters(table: unknown): Character[] {
     if (!id.startsWith('char_') || !isRecord(raw) || raw.isNotObtainable !== false) continue
     if (typeof raw.name !== 'string' || !raw.name) continue
     const { profession } = raw
-    const path = typeof profession === 'string' && Object.hasOwn(CLASSES, profession) ? CLASSES[profession] : undefined
+    const path =
+      typeof profession === 'string' && Object.hasOwn(CLASSES, profession)
+        ? CLASSES[profession]
+        : undefined
     const portrait = `${IMAGES}/portrait/${id}_1.png`
     list.push({
       id,
@@ -45,9 +49,13 @@ export function parseAkCharacters(table: unknown): Character[] {
     })
   }
   if (list.length < MIN_CHARACTERS)
-    throw new Error(`Arknights: ${list.length} operators, expected at least ${MIN_CHARACTERS} (format changed?)`)
+    throw new Error(
+      `Arknights: ${list.length} operators, expected at least ${MIN_CHARACTERS} (format changed?)`
+    )
   const incomplete = list.filter((c) => !c.rarity || !c.path).length
   if (incomplete > list.length / 2)
-    throw new Error(`Arknights: ${incomplete} of ${list.length} operators without rarity or class (format changed?)`)
+    throw new Error(
+      `Arknights: ${incomplete} of ${list.length} operators without rarity or class (format changed?)`
+    )
   return list.sort((a, b) => b.rarity - a.rarity)
 }

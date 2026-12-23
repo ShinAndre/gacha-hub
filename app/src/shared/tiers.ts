@@ -14,12 +14,19 @@ export function tierOrdinal(game: GameId, source: string, tier: string): number 
  * "Chongyue Utage": two names with no separator between them. Only when both halves are the own names of
  * characters that are not in `listed`, and in one way; else null. Brackets hold another name of the same character.
  */
-function splitJoined(name: string, find: ReturnType<typeof characterFinder>, listed: Set<string>): [string, string] | null {
+function splitJoined(
+  name: string,
+  find: ReturnType<typeof characterFinder>,
+  listed: Set<string>
+): [string, string] | null {
   if (/[()[\]]/.test(name)) return null
   const words = name.trim().split(/\s+/)
   const splits = words
     .slice(1)
-    .map((_, i): [string, string] => [words.slice(0, i + 1).join(' '), words.slice(i + 1).join(' ')])
+    .map((_, i): [string, string] => [
+      words.slice(0, i + 1).join(' '),
+      words.slice(i + 1).join(' ')
+    ])
     .filter((halves) => halves.every((h) => find(h)?.other === false))
   if (splits.length !== 1) return null
   return splits[0].some((h) => listed.has(find(h)!.character.id)) ? null : splits[0]
@@ -35,7 +42,8 @@ export function resolveTier(tl: TierList, chars: Character[], game: GameId): Tie
   const findOwnName = characterFinder(chars)
   const separate = (entries: TierEntry[]): TierEntry[] => {
     if (!GAME_DATA[game].joinedNames) return entries
-    const idOf = (e: TierEntry): string | undefined => e.characterId ?? find(e.sourceName)?.character.id
+    const idOf = (e: TierEntry): string | undefined =>
+      e.characterId ?? find(e.sourceName)?.character.id
     const listed = new Set(entries.flatMap((e) => idOf(e) ?? []))
     return entries.flatMap((e) => {
       const halves = idOf(e) ? null : splitJoined(e.sourceName, findOwnName, listed)
@@ -58,7 +66,8 @@ export function resolveTier(tl: TierList, chars: Character[], game: GameId): Tie
     game,
     modes: tl.modes.map((m) => {
       const onScale = m.tiers.every((tier) => tierOrdinal(game, tl.source, tier) !== null)
-      const position = (tier: string): number => (m.tiers.includes(tier) ? m.tiers.indexOf(tier) : m.tiers.length)
+      const position = (tier: string): number =>
+        m.tiers.includes(tier) ? m.tiers.indexOf(tier) : m.tiers.length
       const better = (a: string, b: string): boolean => {
         const [x, y] = [tierOrdinal(game, tl.source, a), tierOrdinal(game, tl.source, b)]
         return onScale && x !== null && y !== null ? x > y : position(a) < position(b)
@@ -70,11 +79,23 @@ export function resolveTier(tl: TierList, chars: Character[], game: GameId): Tie
         if (e.characterId && (!kept || better(e.tier, kept.tier))) best.set(e.characterId, e)
       }
       const withNote = (e: TierEntry): TierEntry => {
-        const same = entries.filter((o) => e.characterId && o.characterId === e.characterId && o.tier === e.tier)
+        const same = entries.filter(
+          (o) => e.characterId && o.characterId === e.characterId && o.tier === e.tier
+        )
         if (!same.some((o) => o.note)) return e
-        return { ...e, note: [...new Set(same.flatMap((o) => o.note ?? nameOf.get(o.characterId!) ?? o.sourceName))] }
+        return {
+          ...e,
+          note: [
+            ...new Set(same.flatMap((o) => o.note ?? nameOf.get(o.characterId!) ?? o.sourceName))
+          ]
+        }
       }
-      return { ...m, entries: entries.filter((e) => !e.characterId || best.get(e.characterId) === e).map(withNote) }
+      return {
+        ...m,
+        entries: entries
+          .filter((e) => !e.characterId || best.get(e.characterId) === e)
+          .map(withNote)
+      }
     })
   }
 }
@@ -84,7 +105,11 @@ export function rankedNames(tiers: TierList[], id: string): { source: string; na
   return tiers
     .map(({ source, modes }) => ({
       source,
-      names: [...new Set(modes.flatMap((m) => m.entries.flatMap((e) => (e.characterId === id && e.note) || [])))]
+      names: [
+        ...new Set(
+          modes.flatMap((m) => m.entries.flatMap((e) => (e.characterId === id && e.note) || []))
+        )
+      ]
     }))
     .filter(({ names }) => names.length > 0)
 }
@@ -98,7 +123,8 @@ export function ratings(tl: TierList): Ratings {
     const byId = new Map<string, Rating>()
     for (const { characterId, tier } of entries) {
       const level = tierOrdinal(tl.game ?? 'hsr', tl.source, tier)
-      if (characterId && level !== null && !byId.has(characterId)) byId.set(characterId, { tier, level, mode })
+      if (characterId && level !== null && !byId.has(characterId))
+        byId.set(characterId, { tier, level, mode })
     }
     return { mode, byId }
   })
@@ -108,7 +134,10 @@ export function ratings(tl: TierList): Ratings {
 function overall(list: Ratings, id: string): Rating | undefined {
   const main = list.find((m) => m.mode === 'Overall')
   const rated = (main ? [main] : list).flatMap((m) => m.byId.get(id) ?? [])
-  return rated.reduce<Rating | undefined>((best, r) => (best && best.level >= r.level ? best : r), undefined)
+  return rated.reduce<Rating | undefined>(
+    (best, r) => (best && best.level >= r.level ? best : r),
+    undefined
+  )
 }
 
 /**
@@ -157,7 +186,9 @@ export function disagreements(tiers: TierList[]): Set<string> {
 
 /** Characters with no entry in any tier list ("not rated yet"). An unknown tier label still counts as rated. */
 export function unratedCharacters(chars: Character[], tiers: TierList[]): Character[] {
-  const rated = new Set(tiers.flatMap((t) => t.modes.flatMap((m) => m.entries.map((e) => e.characterId))))
+  const rated = new Set(
+    tiers.flatMap((t) => t.modes.flatMap((m) => m.entries.map((e) => e.characterId)))
+  )
   return chars.filter((c) => !rated.has(c.id))
 }
 
@@ -165,22 +196,31 @@ export function unratedCharacters(chars: Character[], tiers: TierList[]): Charac
 export const OTHER_TIER = 'Other'
 
 /** Declared tiers in order, then "Other" for unknown labels; empty rows are left out. */
-export function tierRows(mode: TierList['modes'][number]): { tier: string; entries: TierEntry[] }[] {
+export function tierRows(
+  mode: TierList['modes'][number]
+): { tier: string; entries: TierEntry[] }[] {
   return [...mode.tiers, OTHER_TIER]
     .map((tier) => ({
       tier,
-      entries: mode.entries.filter((e) => (tier === OTHER_TIER ? !mode.tiers.includes(e.tier) : e.tier === tier))
+      entries: mode.entries.filter((e) =>
+        tier === OTHER_TIER ? !mode.tiers.includes(e.tier) : e.tier === tier
+      )
     }))
     .filter((r) => r.entries.length > 0)
 }
 
 /** Note for disagreeing characters: the tier each other list was compared with ("Beebom: B"). */
-export function disagreementNotes(tiers: TierList[], current: number): (id: string) => string | undefined {
+export function disagreementNotes(
+  tiers: TierList[],
+  current: number
+): (id: string) => string | undefined {
   const apart = gaps(tiers)
   return (id) => {
     const shown = apart.get(id)?.[current]
     if (!shown) return undefined
-    const parts = tiers.flatMap((t, i) => (shown[i] === undefined ? [] : [`${t.source}: ${shown[i]}`]))
+    const parts = tiers.flatMap((t, i) =>
+      shown[i] === undefined ? [] : [`${t.source}: ${shown[i]}`]
+    )
     return parts.join(' · ') || undefined
   }
 }

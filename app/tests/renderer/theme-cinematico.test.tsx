@@ -18,7 +18,11 @@ const fx = (n: string): string => readFileSync(join(__dirname, '../../fixtures/h
 const chars = parseCharacters(JSON.parse(fx('characters.json')))
 const byName = (n: string): Character => chars.find((c) => c.name === n)!
 const kafka = byName('Kafka')
-const kafkaBuild = parseGame8Build(fx('game8-kafka.html'), '1005', 'https://game8.co/games/Honkai-Star-Rail/archives/405755')
+const kafkaBuild = parseGame8Build(
+  fx('game8-kafka.html'),
+  '1005',
+  'https://game8.co/games/Honkai-Star-Rail/archives/405755'
+)
 
 const st = (over: Partial<SourceState> = {}): SourceState => ({
   providerId: 'hsr.build.game8',
@@ -40,7 +44,9 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function detail(over: { build?: Build | null; buildState?: SourceState | null; owned?: Set<string> } = {}): ReturnType<typeof render> {
+function detail(
+  over: { build?: Build | null; buildState?: SourceState | null; owned?: Set<string> } = {}
+): ReturnType<typeof render> {
   const ownedSet = over.owned ?? new Set<string>()
   return render(
     <CharacterDetail
@@ -67,7 +73,9 @@ describe('cinematico CharacterDetail', () => {
     detail({ build: null, buildState: st({ state: 'error', error: 'boom' }) })
     expect(screen.getByText('Build unavailable')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /Open the source/ }))
-    expect(hub.openExternal).toHaveBeenCalledWith('https://game8.co/games/Honkai-Star-Rail/archives/633162')
+    expect(hub.openExternal).toHaveBeenCalledWith(
+      'https://game8.co/games/Honkai-Star-Rail/archives/633162'
+    )
   })
 
   it('a team with every member owned says "You can build it"', () => {
@@ -88,18 +96,34 @@ describe('cinematico CharacterDetail', () => {
     const first = screen.getByRole('button', { name: 'DoT Support' })
     expect(first.getAttribute('aria-pressed')).toBe('true')
     fireEvent.click(screen.getByRole('button', { name: 'DoT DPS' }))
-    expect(screen.getByRole('button', { name: 'DoT DPS' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: 'DoT DPS' }).getAttribute('aria-pressed')).toBe(
+      'true'
+    )
     expect(screen.getAllByText('Revelry by the Sea').length).toBeGreaterThan(0)
   })
 
   it('old cache without variants uses the top-level fields', () => {
-    const old = { ...kafkaBuild, variants: undefined as unknown as Build['variants'], weapons: ['Only Cone'] }
+    const old = {
+      ...kafkaBuild,
+      variants: undefined as unknown as Build['variants'],
+      weapons: ['Only Cone']
+    }
     detail({ build: old })
     expect(screen.getByText('Only Cone')).toBeTruthy()
   })
 
   it('missing fields say "not listed by the source"', () => {
-    const empty: Build = { ...kafkaBuild, variants: [], weapons: [], sets: [], planars: [], mainStats: {}, subStats: [], skillPriority: null, teams: [] }
+    const empty: Build = {
+      ...kafkaBuild,
+      variants: [],
+      weapons: [],
+      sets: [],
+      planars: [],
+      mainStats: {},
+      subStats: [],
+      skillPriority: null,
+      teams: []
+    }
     detail({ build: empty })
     expect(screen.getAllByText('not listed by the source').length).toBeGreaterThanOrEqual(3)
   })
@@ -116,7 +140,9 @@ describe('cinematico CharacterDetail', () => {
 })
 
 function lum(hex: string): number {
-  const ch = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+  const ch = [1, 3, 5]
+    .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
   return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2]
 }
 const contrast = (a: string, b: string): number => {
@@ -130,7 +156,8 @@ describe('element colours and names', () => {
     const dark = onElementColor('Physical')
     for (const e of ['Physical', 'Wind', 'Imaginary', 'Ice']) expect(onElementColor(e)).toBe(dark)
     expect(onElementColor('Quantum')).not.toBe(dark)
-    for (const e of ELEMENTS) expect(contrast(elementColor(e), onElementColor(e))).toBeGreaterThanOrEqual(4.5)
+    for (const e of ELEMENTS)
+      expect(contrast(elementColor(e), onElementColor(e))).toBeGreaterThanOrEqual(4.5)
   })
   it('the detail sets --on-el next to --el', () => {
     const { container } = detail()
@@ -138,9 +165,37 @@ describe('element colours and names', () => {
     expect(root.style.getPropertyValue('--on-el')).toBe(onElementColor(kafka.element))
   })
   it('English in-game names, unknown values and prototype keys pass through', () => {
-    expect(ELEMENTS.map((e) => elementName(e, 'hsr'))).toEqual(['Fire', 'Ice', 'Lightning', 'Wind', 'Quantum', 'Imaginary', 'Physical'])
-    expect(['Warrior', 'Rogue', 'Mage', 'Shaman', 'Warlock', 'Knight', 'Priest', 'Memory', 'Elation'].map((p) => pathName(p, 'hsr'))).toEqual([
-      'Destruction', 'The Hunt', 'Erudition', 'Harmony', 'Nihility', 'Preservation', 'Abundance', 'Remembrance', 'Elation'
+    expect(ELEMENTS.map((e) => elementName(e, 'hsr'))).toEqual([
+      'Fire',
+      'Ice',
+      'Lightning',
+      'Wind',
+      'Quantum',
+      'Imaginary',
+      'Physical'
+    ])
+    expect(
+      [
+        'Warrior',
+        'Rogue',
+        'Mage',
+        'Shaman',
+        'Warlock',
+        'Knight',
+        'Priest',
+        'Memory',
+        'Elation'
+      ].map((p) => pathName(p, 'hsr'))
+    ).toEqual([
+      'Destruction',
+      'The Hunt',
+      'Erudition',
+      'Harmony',
+      'Nihility',
+      'Preservation',
+      'Abundance',
+      'Remembrance',
+      'Elation'
     ])
     expect(elementName('constructor', 'hsr')).toBe('constructor')
     expect(pathName('constructor', 'hsr')).toBe('constructor')
@@ -182,7 +237,9 @@ describe('own button', () => {
 describe('opening another character', () => {
   it('resets the variant selection of the build and of the equipment panel', () => {
     const swan = byName('Black Swan')
-    const worn = parseMihomo(JSON.parse(fx('mihomo-700000000.json')), '700000000').characters.find((c) => c.id === '1005')!
+    const worn = parseMihomo(JSON.parse(fx('mihomo-700000000.json')), '700000000').characters.find(
+      (c) => c.id === '1005'
+    )!
     const view = (character: Character): React.JSX.Element => (
       <CharacterDetail
         character={character}
@@ -201,17 +258,27 @@ describe('opening another character', () => {
     const equip = (): HTMLElement => container.querySelector('.equip-panel') as HTMLElement
     fireEvent.click(within(variants()).getByRole('button', { name: 'DoT DPS' }))
     fireEvent.click(within(equip()).getByRole('button', { name: 'DoT DPS' }))
-    expect(within(variants()).getByRole('button', { name: 'DoT DPS' }).getAttribute('aria-pressed')).toBe('true')
+    expect(
+      within(variants()).getByRole('button', { name: 'DoT DPS' }).getAttribute('aria-pressed')
+    ).toBe('true')
     rerender(view(swan))
-    expect(within(variants()).getByRole('button', { name: 'DoT Support' }).getAttribute('aria-pressed')).toBe('true')
-    expect(within(variants()).getByRole('button', { name: 'DoT DPS' }).getAttribute('aria-pressed')).toBe('false')
-    expect(within(equip()).getByRole('button', { name: 'DoT Support' }).getAttribute('aria-current')).toBe('true')
+    expect(
+      within(variants()).getByRole('button', { name: 'DoT Support' }).getAttribute('aria-pressed')
+    ).toBe('true')
+    expect(
+      within(variants()).getByRole('button', { name: 'DoT DPS' }).getAttribute('aria-pressed')
+    ).toBe('false')
+    expect(
+      within(equip()).getByRole('button', { name: 'DoT Support' }).getAttribute('aria-current')
+    ).toBe('true')
   })
 })
 
 describe('shared helpers', () => {
   it('portraitUrl uses StarRailRes portrait for hsr', () => {
-    expect(portraitUrl(kafka)).toBe('https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/image/character_portrait/1005.png')
+    expect(portraitUrl(kafka)).toBe(
+      'https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/image/character_portrait/1005.png'
+    )
     expect(portraitUrl({ ...kafka, game: 'zzz' })).toBe(kafka.art)
   })
   it('elementColor maps Thunder to violet and has a fallback', () => {
@@ -223,7 +290,13 @@ describe('shared helpers', () => {
 describe('cinematico CharacterGrid', () => {
   it('marks not-owned characters and opens on click', () => {
     const onOpen = vi.fn()
-    render(<CharacterGrid characters={[kafka, byName('Black Swan')]} owned={new Set([kafka.id])} onOpen={onOpen} />)
+    render(
+      <CharacterGrid
+        characters={[kafka, byName('Black Swan')]}
+        owned={new Set([kafka.id])}
+        onOpen={onOpen}
+      />
+    )
     const swan = screen.getByRole('button', { name: /Black Swan/ })
     expect(swan.className).toMatch(/not-owned/)
     expect(screen.getByRole('button', { name: /Kafka/ }).className).not.toMatch(/not-owned/)
@@ -265,9 +338,20 @@ describe('cinematico TierListView', () => {
       }
     ]
   }
-  const sources = [st({ providerId: 'hsr.tier.game8', kind: 'tier' }), st({ providerId: 'hsr.tier.beebom', kind: 'tier', label: 'Beebom' })]
+  const sources = [
+    st({ providerId: 'hsr.tier.game8', kind: 'tier' }),
+    st({ providerId: 'hsr.tier.beebom', kind: 'tier', label: 'Beebom' })
+  ]
   const view = (onOpen = vi.fn()): ReturnType<typeof render> =>
-    render(<TierListView tiers={[g8, bb]} sources={sources} characters={[kafka, swan, seele]} owned={new Set([kafka.id])} onOpen={onOpen} />)
+    render(
+      <TierListView
+        tiers={[g8, bb]}
+        sources={sources}
+        characters={[kafka, swan, seele]}
+        owned={new Set([kafka.id])}
+        onOpen={onOpen}
+      />
+    )
 
   it('shows the first source, with a switch to the second', () => {
     view()
@@ -285,9 +369,29 @@ describe('cinematico TierListView', () => {
   })
 
   it('entries with a tier outside the declared list go in "Other"', () => {
-    const odd: TierList = { ...g8, modes: [{ ...g8.modes[0], entries: [...g8.modes[0].entries, { characterId: seele.id, sourceName: 'Seele', tier: 'T0' }] }] }
-    render(<TierListView tiers={[odd]} characters={[kafka, swan, seele]} owned={new Set()} onOpen={vi.fn()} />)
-    expect(within(screen.getByRole('region', { name: 'Tier Other' })).getByText('Seele')).toBeTruthy()
+    const odd: TierList = {
+      ...g8,
+      modes: [
+        {
+          ...g8.modes[0],
+          entries: [
+            ...g8.modes[0].entries,
+            { characterId: seele.id, sourceName: 'Seele', tier: 'T0' }
+          ]
+        }
+      ]
+    }
+    render(
+      <TierListView
+        tiers={[odd]}
+        characters={[kafka, swan, seele]}
+        owned={new Set()}
+        onOpen={vi.fn()}
+      />
+    )
+    expect(
+      within(screen.getByRole('region', { name: 'Tier Other' })).getByText('Seele')
+    ).toBeTruthy()
   })
 
   it('lists unrated characters and unmatched names', () => {

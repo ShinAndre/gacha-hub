@@ -23,11 +23,21 @@ const TABLES = [
 ]
 
 /** Game8 Silver Palace tier list page -> TierList. The page does not say which game version it is about. */
-export function parseSpGame8Tier(html: string, known?: KnownNames, acceptNote?: AcceptNote): TierList {
+export function parseSpGame8Tier(
+  html: string,
+  known?: KnownNames,
+  acceptNote?: AcceptNote
+): TierList {
   const modes = orderTiers('sp', 'Game8', readGame8Tables(html, TABLES, known, acceptNote))
-  for (const m of modes) requireEntries(`Game8 (${m.mode})`, distinctNames(m.entries), MIN_ENTRIES[m.mode])
+  for (const m of modes)
+    requireEntries(`Game8 (${m.mode})`, distinctNames(m.entries), MIN_ENTRIES[m.mode])
   const sourceUpdated = readPageDate(html)
-  return { source: 'Game8', sourceUrl: SOURCE_URL, modes, ...(sourceUpdated ? { sourceUpdated } : {}) }
+  return {
+    source: 'Game8',
+    sourceUrl: SOURCE_URL,
+    modes,
+    ...(sourceUpdated ? { sourceUpdated } : {})
+  }
 }
 
 export const spTierGame8: Provider<TierList> = {
@@ -37,5 +47,6 @@ export const spTierGame8: Provider<TierList> = {
   label: 'Game8',
   sourceUrl: SOURCE_URL,
   schema: TierListSchema,
-  fetch: async (known, acceptNote) => parseSpGame8Tier(await fetchText(SOURCE_URL), known, acceptNote)
+  fetch: async (known, acceptNote) =>
+    parseSpGame8Tier(await fetchText(SOURCE_URL), known, acceptNote)
 }

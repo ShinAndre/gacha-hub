@@ -28,33 +28,64 @@ describe('parseZzzCharacters', () => {
       portrait: 'https://enka.network/ui/zzz/IconRole21.png'
     })
   })
-  it('an A-rank agent has one star less than an S-rank one', () => expect(byName('Anby').rarity).toBe(4))
+  it('an A-rank agent has one star less than an S-rank one', () =>
+    expect(byName('Anby').rarity).toBe(4))
   it('uses the names shown in the game for elements and specialties', () => {
-    expect([...new Set(list.map((c) => c.element))].sort()).toEqual(
-      ['Electric', 'Ether', 'Fire', 'Ice', 'Lumiflux', 'Physical', 'Wind'])
-    expect([...new Set(list.map((c) => c.path))].sort()).toEqual(
-      ['Anomaly', 'Armorer', 'Attack', 'Defense', 'Rupture', 'Stun', 'Support'])
+    expect([...new Set(list.map((c) => c.element))].sort()).toEqual([
+      'Electric',
+      'Ether',
+      'Fire',
+      'Ice',
+      'Lumiflux',
+      'Physical',
+      'Wind'
+    ])
+    expect([...new Set(list.map((c) => c.path))].sort()).toEqual([
+      'Anomaly',
+      'Armorer',
+      'Attack',
+      'Defense',
+      'Rupture',
+      'Stun',
+      'Support'
+    ])
   })
   it('agents with a special attribute get the base one', () => {
-    expect(['Miyabi', 'Yixuan', 'Ye Shunguang', 'Sunbringer'].map((n) => byName(n).element)).toEqual(
-      ['Ice', 'Ether', 'Physical', 'Fire'])
+    expect(
+      ['Miyabi', 'Yixuan', 'Ye Shunguang', 'Sunbringer'].map((n) => byName(n).element)
+    ).toEqual(['Ice', 'Ether', 'Physical', 'Fire'])
   })
   it('every picture is on https', () => {
-    for (const url of characterImageUrls(list)) expect(url).toMatch(/^https:\/\/enka\.network\/ui\/zzz\/\w+\.png$/)
+    for (const url of characterImageUrls(list))
+      expect(url).toMatch(/^https:\/\/enka\.network\/ui\/zzz\/\w+\.png$/)
   })
   it('leaves out an unknown element, role or rarity, and an agent without a name', () => {
-    const extra = { ...avatars['1191'], ElementTypes: ['Plasma'], ProfessionType: 'Juggler', Rarity: 9 }
-    const c = parseZzzCharacters({ ...avatars, '1191': extra, '9999': { ...extra, Name: 'Avatar_No_Text' } }, locs)
+    const extra = {
+      ...avatars['1191'],
+      ElementTypes: ['Plasma'],
+      ProfessionType: 'Juggler',
+      Rarity: 9
+    }
+    const c = parseZzzCharacters(
+      { ...avatars, '1191': extra, '9999': { ...extra, Name: 'Avatar_No_Text' } },
+      locs
+    )
     expect(c).toHaveLength(65)
     const ellen = c.find((x) => x.id === '1191')!
     expect([ellen.element, ellen.path, ellen.rarity]).toEqual([undefined, undefined, 0])
   })
-  it.each(['ElementTypes', 'ProfessionType', 'Rarity', 'Name', 'Image'])('throws when %s is renamed', (field) => {
-    const renamed = Object.fromEntries(
-      Object.entries(avatars).map(([id, { [field]: value, ...rest }]) => [id, { ...rest, [`${field}2`]: value }])
-    )
-    expect(() => parseZzzCharacters(renamed, locs)).toThrow(/Enka/)
-  })
+  it.each(['ElementTypes', 'ProfessionType', 'Rarity', 'Name', 'Image'])(
+    'throws when %s is renamed',
+    (field) => {
+      const renamed = Object.fromEntries(
+        Object.entries(avatars).map(([id, { [field]: value, ...rest }]) => [
+          id,
+          { ...rest, [`${field}2`]: value }
+        ])
+      )
+      expect(() => parseZzzCharacters(renamed, locs)).toThrow(/Enka/)
+    }
+  )
   it('throws when fewer than 49 agents are left or the data has another shape', () => {
     const few = Object.fromEntries(Object.entries(avatars).slice(0, 48))
     expect(() => parseZzzCharacters(few, locs)).toThrow(/48 characters/)

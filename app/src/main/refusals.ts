@@ -35,7 +35,8 @@ const fileFor = (dir: string, id: string): string => join(dir, `${id}.refusals.j
 export async function readRefusals(dir: string, id: string, now: Date): Promise<Refusals | null> {
   try {
     const saved = RefusalsSchema.parse(JSON.parse(await readCacheFile(fileFor(dir, id))))
-    if (saved.refusedSince && Date.parse(saved.refusedSince) > now.getTime()) saved.refusedSince = now.toISOString()
+    if (saved.refusedSince && Date.parse(saved.refusedSince) > now.getTime())
+      saved.refusedSince = now.toISOString()
     return { ...saved, refusedOn: saved.refusedOn.filter((day) => day <= dayOf(now)) }
   } catch (e) {
     return isDiskStuck(e) ? null : NO_REFUSALS

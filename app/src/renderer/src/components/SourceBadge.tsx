@@ -2,7 +2,8 @@ import type { SourceState } from '../../../shared/types'
 import { isStale } from '../../../shared/freshness'
 import { updatedWhen } from './when'
 
-const fmtDate = (iso: string): string => new Date(iso).toLocaleDateString('en-GB', { timeZone: 'UTC' })
+const fmtDate = (iso: string): string =>
+  new Date(iso).toLocaleDateString('en-GB', { timeZone: 'UTC' })
 const fmtLocalDate = (iso: string): string => new Date(iso).toLocaleDateString('en-GB')
 
 /**
@@ -28,17 +29,18 @@ export function SourceBadge({
   now?: string
 }): React.JSX.Element {
   let text: string
-  if (source.state === 'fresh') text = source.fetchedAt ? `Updated ${updatedWhen(source.fetchedAt, now)}` : 'Updated'
+  if (source.state === 'fresh')
+    text = source.fetchedAt ? `Updated ${updatedWhen(source.fetchedAt, now)}` : 'Updated'
   else if (source.state === 'saved')
     text = `Copy from ${source.fetchedAt ? fmtLocalDate(source.fetchedAt) : 'an unknown date'}${source.error ? `. ${problemOf(source)}` : ''}`
-  else if (source.errorCode === 'not-found' || source.errorCode === 'refused') text = problemOf(source)
+  else if (source.errorCode === 'not-found' || source.errorCode === 'refused')
+    text = problemOf(source)
   else text = `${source.label} unavailable`
   // a copy shown before the source has answered is no warning
   const look = source.state === 'saved' && !source.error ? 'copy' : source.state
   return (
     <span className={`source-badge source-${look}`} title={source.error}>
-      <span className="source-label">{source.label}</span>{' '}
-      <span>{text}</span>
+      <span className="source-label">{source.label}</span> <span>{text}</span>
       {sourceUpdated && (
         <>
           {' '}

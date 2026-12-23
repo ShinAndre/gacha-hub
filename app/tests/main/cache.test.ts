@@ -70,14 +70,20 @@ describe('cache', () => {
   it('writes started in the same millisecond do not share a temporary file', async () => {
     vi.spyOn(Date, 'now').mockReturnValue(1)
     const ids = Array.from({ length: 20 }, (_, i) => `p${i % 2}`)
-    await Promise.all(ids.map((providerId, n) => writeCache(dir, { ...sample, providerId, data: { n } })))
+    await Promise.all(
+      ids.map((providerId, n) => writeCache(dir, { ...sample, providerId, data: { n } }))
+    )
     expect((await readdir(dir)).sort()).toEqual(['p0.json', 'p1.json'])
   })
 
   it('writes survive the folder being removed meanwhile', async () => {
     const sub = join(dir, 'cache')
-    const writes = Array.from({ length: 40 }, (_, n) => writeCache(sub, { ...sample, providerId: `p${n}`, data: { n } }))
-    const clears = Array.from({ length: 3 }, () => rm(sub, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 }))
+    const writes = Array.from({ length: 40 }, (_, n) =>
+      writeCache(sub, { ...sample, providerId: `p${n}`, data: { n } })
+    )
+    const clears = Array.from({ length: 3 }, () =>
+      rm(sub, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 })
+    )
     await Promise.all([...writes, ...clears])
     await writeCache(sub, sample)
     expect((await readdir(sub)).filter((f) => f.endsWith('.tmp'))).toEqual([])

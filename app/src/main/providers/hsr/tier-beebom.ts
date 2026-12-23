@@ -16,12 +16,23 @@ const MIN_ENTRIES = 68
  * See readTextRows for notes and names listed twice.
  * Throws when the layout is unrecognised, a tier cannot be read or there are < 68 entries, so the old cache is kept.
  */
-export function parseBeebomTier(html: string, known?: KnownNames, acceptNote?: AcceptNote): TierList {
+export function parseBeebomTier(
+  html: string,
+  known?: KnownNames,
+  acceptNote?: AcceptNote
+): TierList {
   const $ = loadPage(html, { sourceCodeLocationInfo: true })
-  const overall = { mode: 'Overall', ...readTextTable('Beebom', $, /^Tier\|Characters$/, known, acceptNote) }
+  const overall = {
+    mode: 'Overall',
+    ...readTextTable('Beebom', $, /^Tier\|Characters$/, known, acceptNote)
+  }
 
   requireEntries('Beebom', distinctNames(overall.entries), MIN_ENTRIES)
-  const out: TierList = { source: 'Beebom', sourceUrl: SOURCE_URL, modes: orderTiers('hsr', 'Beebom', [overall]) }
+  const out: TierList = {
+    source: 'Beebom',
+    sourceUrl: SOURCE_URL,
+    modes: orderTiers('hsr', 'Beebom', [overall])
+  }
   const sourceUpdated = readPageDate(html)
   if (sourceUpdated) out.sourceUpdated = sourceUpdated
   const version = /for HSR (\d+\.\d+)/i.exec($('h2').text())?.[1]
@@ -36,5 +47,6 @@ export const hsrTierBeebom: Provider<TierList> = {
   label: 'Beebom',
   sourceUrl: SOURCE_URL,
   schema: TierListSchema,
-  fetch: async (known, acceptNote) => parseBeebomTier(await fetchText(SOURCE_URL), known, acceptNote)
+  fetch: async (known, acceptNote) =>
+    parseBeebomTier(await fetchText(SOURCE_URL), known, acceptNote)
 }

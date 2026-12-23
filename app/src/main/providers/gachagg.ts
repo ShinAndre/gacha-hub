@@ -102,7 +102,8 @@ function toEntry(raw: unknown): RosterEntry | null {
 
 /** Throws when more than two characters of the page cannot be used: no slip, but a renamed field. */
 export function requireFewSkipped(skipped: number, what: string): void {
-  if (skipped > MAX_SKIPPED) throw new Error(`${SOURCE}: ${skipped} characters without ${what} (format changed?)`)
+  if (skipped > MAX_SKIPPED)
+    throw new Error(`${SOURCE}: ${skipped} characters without ${what} (format changed?)`)
   if (skipped > 0) console.warn(`${SOURCE}: ${skipped} characters without ${what} skipped`)
 }
 
@@ -114,8 +115,13 @@ function requireOwnPictures(raw: unknown[]): void {
   for (const field of ['imageUrl', 'card'] as const) {
     const missing = raw.filter((r) => isRecord(r) && !picture(r[field])).length
     if (missing * 2 > raw.length)
-      throw new Error(`${SOURCE}: ${missing} of ${raw.length} characters without ${field} (format changed?)`)
-    if (missing > 0) console.warn(`${SOURCE}: ${missing} characters without ${field}, shown with their other picture`)
+      throw new Error(
+        `${SOURCE}: ${missing} of ${raw.length} characters without ${field} (format changed?)`
+      )
+    if (missing > 0)
+      console.warn(
+        `${SOURCE}: ${missing} characters without ${field}, shown with their other picture`
+      )
   }
 }
 
@@ -124,7 +130,8 @@ export function parseRosterPages(html: string[]): RosterEntry[] {
   const pages = html.map(readPage)
   const raw = pages.flatMap((p) => p.chars)
   for (const { total } of pages)
-    if (raw.length !== total) throw new Error(`${SOURCE}: ${raw.length} of ${total} characters (incomplete roster)`)
+    if (raw.length !== total)
+      throw new Error(`${SOURCE}: ${raw.length} of ${total} characters (incomplete roster)`)
   const entries = raw.map(toEntry).filter((e) => e !== null)
   requireFewSkipped(raw.length - entries.length, 'name or picture')
   requireOwnPictures(raw)
@@ -167,6 +174,9 @@ export function characterFields(game: GameId, e: RosterEntry): Omit<Character, '
 
 /** Roster of a game with one page entry per character. Throws below `min`, see also requireRoster. */
 export function parseGachaggCharacters(html: string[], game: GameId, min: number): Character[] {
-  const characters = parseRosterPages(html).map((e) => ({ id: e.slug, ...characterFields(game, e) }))
+  const characters = parseRosterPages(html).map((e) => ({
+    id: e.slug,
+    ...characterFields(game, e)
+  }))
   return requireRoster(SOURCE, characters, min)
 }

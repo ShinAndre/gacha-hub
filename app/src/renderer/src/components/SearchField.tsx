@@ -17,7 +17,9 @@ export function SearchField({
         onChange={(e) => onChange(e.target.value)}
       />
       {/* always there: screen readers announce only what changes inside it */}
-      <p role="status">{found === 0 && text.trim() ? `No character matches “${text.trim()}”.` : ''}</p>
+      <p role="status">
+        {found === 0 && text.trim() ? `No character matches “${text.trim()}”.` : ''}
+      </p>
     </div>
   )
 }

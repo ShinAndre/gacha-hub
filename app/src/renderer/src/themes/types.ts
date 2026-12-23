@@ -1,4 +1,10 @@
-import type { Build, Character, ShowcaseCharacter, SourceState, TierList } from '../../../shared/types'
+import type {
+  Build,
+  Character,
+  ShowcaseCharacter,
+  SourceState,
+  TierList
+} from '../../../shared/types'
 
 export interface GridProps {
   characters: Character[]

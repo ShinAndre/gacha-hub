@@ -29,7 +29,14 @@ export function CardTierView({
       onOpen={onOpen}
       classes={classes}
       renderCharacter={(c, note, rankedAs) => (
-        <Card character={c} size="tier" owned={owned.has(c.id)} onOpen={onOpen} note={note} rankedAs={rankedAs} />
+        <Card
+          character={c}
+          size="tier"
+          owned={owned.has(c.id)}
+          onOpen={onOpen}
+          note={note}
+          rankedAs={rankedAs}
+        />
       )}
     />
   )

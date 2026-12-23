@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
-import { characterFields, fetchRosterPages, parseRosterPages } from '../../src/main/providers/gachagg'
+import {
+  characterFields,
+  fetchRosterPages,
+  parseRosterPages
+} from '../../src/main/providers/gachagg'
 
 const { fetchText } = vi.hoisted(() => ({ fetchText: vi.fn<(url: string) => Promise<string>>() }))
 vi.mock('../../src/main/http', () => ({ fetchText }))
@@ -16,16 +20,23 @@ const raw = (slug: string, more: Raw = {}): Raw => ({
   ...more
 })
 const page = (chars: Raw[], info: Raw = {}): string => {
-  const data = JSON.stringify(['$', 'div', null, { children: [{ chars, total: chars.length, page: 1, pages: 1, ...info }] }])
+  const data = JSON.stringify([
+    '$',
+    'div',
+    null,
+    { children: [{ chars, total: chars.length, page: 1, pages: 1, ...info }] }
+  ])
   // the site splits its data over several scripts, also in the middle of a line
   const text = `1:"other"\n2a:${data}\n3:null\n`
-  const push = (part: string): string => `<script>self.__next_f.push(${JSON.stringify([1, part])})</script>`
+  const push = (part: string): string =>
+    `<script>self.__next_f.push(${JSON.stringify([1, part])})</script>`
   return `<script>self.__next_f.push([0])</script>${push(text.slice(0, 40))}${push(text.slice(40))}`
 }
 
 describe('characterFields', () => {
   const portrait = (game: 'bd2' | 'czn' | 'sp', art: string): string | undefined =>
-    characterFields(game, { slug: 'a', name: 'A', icon: 'https://x/a-face.webp', art, rarity: 5 }).portrait
+    characterFields(game, { slug: 'a', name: 'A', icon: 'https://x/a-face.webp', art, rarity: 5 })
+      .portrait
   it('builds the address of the whole figure from the known one', () => {
     expect(portrait('bd2', 'https://x/60301-card.webp')).toBe('https://x/60301-standing.webp')
     expect(portrait('czn', 'https://x/mei-lin-tile.webp')).toBe('https://x/mei-lin-splash.webp')
@@ -54,45 +65,70 @@ describe('parseRosterPages', () => {
     ])
   })
   it('leaves out what it does not state', () => {
-    const [c] = parseRosterPages([page([raw('a', { element: null, role: undefined, rarityLabel: 'Limited' })])])
+    const [c] = parseRosterPages([
+      page([raw('a', { element: null, role: undefined, rarityLabel: 'Limited' })])
+    ])
     expect(c).not.toHaveProperty('element')
     expect(c).not.toHaveProperty('role')
     expect(c.rarity).toBe(0)
   })
   it('uses one picture for both when the other is missing', () => {
-    const list = parseRosterPages([page([raw('a', { card: null }), raw('b', { imageUrl: undefined })])])
+    const list = parseRosterPages([
+      page([raw('a', { card: null }), raw('b', { imageUrl: undefined })])
+    ])
     expect(list.map((c) => [c.icon, c.art].map((u) => u.split('/').pop()))).toEqual([
       ['a-face.webp', 'a-face.webp'],
       ['b-card.webp', 'b-card.webp']
     ])
   })
-  it.each(['card', 'imageUrl'])('refuses a roster whose field "%s" is renamed, instead of using the other picture for all', (field) => {
-    const list = ['a', 'b', 'c'].map((slug) => {
-      const { [field]: value, ...rest } = raw(slug)
-      return { ...rest, picture: value }
-    })
-    expect(() => parseRosterPages([page(list)])).toThrow(new RegExp(`gacha\\.gg: 3 of 3 characters without ${field}`))
-    // up to half of them: these characters show their other picture
-    const some = parseRosterPages([page([...list, raw('d'), raw('e'), raw('f')])])
-    expect(some.map((c) => c.icon === c.art)).toEqual([true, true, true, false, false, false])
-    expect(() => parseRosterPages([page([...list, raw('d'), raw('e')])])).toThrow(/3 of 5/)
-  })
+  it.each(['card', 'imageUrl'])(
+    'refuses a roster whose field "%s" is renamed, instead of using the other picture for all',
+    (field) => {
+      const list = ['a', 'b', 'c'].map((slug) => {
+        const { [field]: value, ...rest } = raw(slug)
+        return { ...rest, picture: value }
+      })
+      expect(() => parseRosterPages([page(list)])).toThrow(
+        new RegExp(`gacha\\.gg: 3 of 3 characters without ${field}`)
+      )
+      // up to half of them: these characters show their other picture
+      const some = parseRosterPages([page([...list, raw('d'), raw('e'), raw('f')])])
+      expect(some.map((c) => c.icon === c.art)).toEqual([true, true, true, false, false, false])
+      expect(() => parseRosterPages([page([...list, raw('d'), raw('e')])])).toThrow(/3 of 5/)
+    }
+  )
   it('does not add up the two fields', () => {
-    const list = [raw('a', { card: null }), raw('b', { card: null }), raw('c', { imageUrl: null }), raw('d', { imageUrl: null })]
+    const list = [
+      raw('a', { card: null }),
+      raw('b', { card: null }),
+      raw('c', { imageUrl: null }),
+      raw('d', { imageUrl: null })
+    ]
     expect(parseRosterPages([page(list)])).toHaveLength(4)
   })
   it('takes "$undefined" for a missing value', () => {
     const none = '$undefined'
-    const [a, b] = parseRosterPages([page([raw('a', { element: none, role: none, card: none }), raw('b', { name: none }), raw('c', { slug: none })])])
+    const [a, b] = parseRosterPages([
+      page([
+        raw('a', { element: none, role: none, card: none }),
+        raw('b', { name: none }),
+        raw('c', { slug: none })
+      ])
+    ])
     expect(b).toBeUndefined()
     expect(a).not.toHaveProperty('element')
     expect(a).not.toHaveProperty('role')
     expect(a.art).toBe(a.icon)
   })
   it('skips one or two characters without name or picture, and refuses more', () => {
-    const bad = [raw('b', { name: '' }), raw('c', { imageUrl: null, card: 'https://elsewhere.test/c.webp' })]
+    const bad = [
+      raw('b', { name: '' }),
+      raw('c', { imageUrl: null, card: 'https://elsewhere.test/c.webp' })
+    ]
     expect(parseRosterPages([page([raw('a'), ...bad])]).map((c) => c.slug)).toEqual(['a'])
-    expect(() => parseRosterPages([page([raw('a'), ...bad, raw('d', { slug: undefined })])])).toThrow(/gacha\.gg.*3/)
+    expect(() =>
+      parseRosterPages([page([raw('a'), ...bad, raw('d', { slug: undefined })])])
+    ).toThrow(/gacha\.gg.*3/)
   })
   it('joins the pages and throws when characters are missing or repeated', () => {
     const [one, two] = [
@@ -106,13 +142,18 @@ describe('parseRosterPages', () => {
   })
   it('throws without the data', () => {
     expect(() => parseRosterPages(['<html></html>'])).toThrow(/gacha\.gg/)
-    expect(() => parseRosterPages([page([raw('a')]).replaceAll('chars', 'units')])).toThrow(/gacha\.gg/)
+    expect(() => parseRosterPages([page([raw('a')]).replaceAll('chars', 'units')])).toThrow(
+      /gacha\.gg/
+    )
   })
 })
 
 describe('fetchRosterPages', () => {
   it('asks for every page the first one announces', async () => {
-    const pages = [page([raw('a')], { total: 2, pages: 2 }), page([raw('b')], { total: 2, page: 2, pages: 2 })]
+    const pages = [
+      page([raw('a')], { total: 2, pages: 2 }),
+      page([raw('b')], { total: 2, page: 2, pages: 2 })
+    ]
     fetchText.mockImplementation(async (url) => pages[url.endsWith('/page/2') ? 1 : 0])
     expect(await fetchRosterPages('some-game')).toEqual(pages)
     expect(fetchText.mock.calls.map(([url]) => url)).toEqual([

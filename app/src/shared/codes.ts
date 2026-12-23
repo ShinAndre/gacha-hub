@@ -68,5 +68,8 @@ export function mergeCodes(reports: DatedReport[], now: string): Code[] {
       lastSeen: a.lastSeen
     })
   }
-  return [...out.filter((c) => c.status === 'active'), ...out.filter((c) => c.status === 'uncertain')]
+  return [
+    ...out.filter((c) => c.status === 'active'),
+    ...out.filter((c) => c.status === 'uncertain')
+  ]
 }

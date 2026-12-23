@@ -12,7 +12,9 @@ export function requireRoster(source: string, characters: Character[], min: numb
   for (const field of ['element', 'path', 'rarity'] as const) {
     const missing = characters.filter((c) => !c[field]).length
     if (missing * 2 > characters.length)
-      throw new Error(`${source}: ${missing} of ${characters.length} characters without ${field} (format changed?)`)
+      throw new Error(
+        `${source}: ${missing} of ${characters.length} characters without ${field} (format changed?)`
+      )
   }
   return characters
 }

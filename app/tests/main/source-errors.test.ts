@@ -83,7 +83,12 @@ describe('provider errors through refresh', () => {
   })
   it('a hostile page keeps the saved copy', async () => {
     const data = { Kafka: 'https://x.test/kafka' }
-    await writeCache(dir, { providerId: hsrBuildIndexGame8.id, sourceUrl: 'https://x.test', fetchedAt: '2026-12-01T00:00:00.000Z', data })
+    await writeCache(dir, {
+      providerId: hsrBuildIndexGame8.id,
+      sourceUrl: 'https://x.test',
+      fetchedAt: '2026-12-01T00:00:00.000Z',
+      data
+    })
     stubFetch(async () => new Response(`<html>${'<b>'.repeat(50_000)}</html>`))
     const r = await runProvider(hsrBuildIndexGame8, dir)
     expect(r).toMatchObject({ state: { state: 'saved', errorCode: 'layout' }, data })
@@ -99,8 +104,18 @@ describe('getBuild errors', () => {
     const cacheDir = join(dir, 'data')
     const at = '2026-12-01T00:00:00.000Z'
     const kafka = { id: '1005', game: 'hsr', name: 'Kafka', rarity: 5, icon: '', art: '' }
-    await writeCache(cacheDir, { providerId: 'hsr.characters', sourceUrl: 'x', fetchedAt: at, data: [kafka] })
-    await writeCache(cacheDir, { providerId: 'hsr.buildindex.game8', sourceUrl: 'x', fetchedAt: at, data: index })
+    await writeCache(cacheDir, {
+      providerId: 'hsr.characters',
+      sourceUrl: 'x',
+      fetchedAt: at,
+      data: [kafka]
+    })
+    await writeCache(cacheDir, {
+      providerId: 'hsr.buildindex.game8',
+      sourceUrl: 'x',
+      fetchedAt: at,
+      data: index
+    })
     return createHandlers(
       { userData: dir, getWindow: () => null, providers: [], fetchText: getText },
       async () => {}
@@ -136,7 +151,13 @@ describe('getBuild errors', () => {
 
 describe('states', () => {
   it('one from before the codes is still valid; the words of its error do not count', () => {
-    const old = { providerId: 'p', kind: 'build', label: 'P', state: 'error', error: 'HTTP 404, layout changed, disabled' }
+    const old = {
+      providerId: 'p',
+      kind: 'build',
+      label: 'P',
+      state: 'error',
+      error: 'HTTP 404, layout changed, disabled'
+    }
     expect(SourceStateSchema.parse(old)).toEqual(old)
     expect(buildErrorMessage(undefined)).toBe('Source unreachable')
     expect(SourceStateSchema.parse({ ...old, errorCode: 'layout' }).errorCode).toBe('layout')

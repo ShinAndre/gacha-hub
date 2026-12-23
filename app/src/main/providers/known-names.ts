@@ -29,7 +29,7 @@ export function charactersIn(text: string, known: KnownNames): Set<string> {
       .split(/[^\p{L}\p{N}\p{M}]+/u)
       .map(normalizeName)
       .filter(Boolean)
-    for (let at = 0; at < words.length; ) {
+    for (let at = 0; at < words.length;) {
       let next = at + 1
       let id: string | undefined
       for (let end = at, joined = ''; end < words.length && joined.length <= longest; end++) {

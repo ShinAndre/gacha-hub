@@ -13,7 +13,10 @@ import type { GameId, SourceState } from '../shared/types'
 const msg = (e: unknown): string => (e instanceof Error ? e.message : String(e))
 
 /** Names of the saved roster of the game. */
-async function rosterNames(p: Provider<unknown>, cacheDir: string): Promise<KnownNames | undefined> {
+async function rosterNames(
+  p: Provider<unknown>,
+  cacheDir: string
+): Promise<KnownNames | undefined> {
   const roster = await checkCache(cacheDir, `${p.game}.characters`, CharacterListSchema)
   return roster ? knownNames(roster.data, GAME_DATA[p.game].aliases) : undefined
 }
@@ -54,7 +57,8 @@ export async function runProvider<T>(
     // Without a copy on disk the data is still good for this session.
     try {
       await writeCache(cacheDir, { providerId: p.id, sourceUrl: p.sourceUrl, fetchedAt, data })
-      if (record?.refusedSince) await writeRefusals(cacheDir, p.id, { refusedOn: [], acceptedNotes: [...acceptedNotes] })
+      if (record?.refusedSince)
+        await writeRefusals(cacheDir, p.id, { refusedOn: [], acceptedNotes: [...acceptedNotes] })
     } catch (e) {
       console.error(`${p.id} not saved in the cache`, e)
     }
@@ -67,7 +71,10 @@ export async function runProvider<T>(
     const failed = { error: msg(e), errorCode: sourceErrorCode(e) }
     const cached = await readCache(cacheDir, p.id, p.schema)
     if (cached) {
-      return { state: { ...base, state: 'saved', fetchedAt: cached.fetchedAt, ...failed }, data: cached.data }
+      return {
+        state: { ...base, state: 'saved', fetchedAt: cached.fetchedAt, ...failed },
+        data: cached.data
+      }
     }
     return { state: { ...base, state: 'error', ...failed }, data: null }
   }

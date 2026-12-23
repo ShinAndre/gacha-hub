@@ -34,7 +34,11 @@ export function SettingsView({
   const { at } = useLastUpdate()
   const known = KNOWN_SOURCES[game] ?? []
   const rows = [
-    ...known.map((k) => ({ id: k.id, label: k.label, state: sources.find((s) => s.providerId === k.id) ?? null })),
+    ...known.map((k) => ({
+      id: k.id,
+      label: k.label,
+      state: sources.find((s) => s.providerId === k.id) ?? null
+    })),
     ...sources
       .filter((s) => !known.some((k) => k.id === s.providerId))
       .map((s) => ({ id: s.providerId, label: s.label, state: s as SourceState | null }))
@@ -54,7 +58,12 @@ export function SettingsView({
         All games are updated when Gacha Hub starts and every few hours while it stays open.
         {at && ` Last update ${updatedWhen(at)}.`}
       </p>
-      <button type="button" className="shell-button" disabled={refreshing} onClick={() => void updateAll()}>
+      <button
+        type="button"
+        className="shell-button"
+        disabled={refreshing}
+        onClick={() => void updateAll()}
+      >
         {refreshing ? 'Updating…' : 'Update all'}
       </button>
       {refreshFailed && (
@@ -79,7 +88,15 @@ export function SettingsView({
                 />{' '}
                 {r.label}
               </label>{' '}
-              {on ? r.state ? <SourceBadge source={r.state} /> : <span>not downloaded yet</span> : <span>disabled</span>}
+              {on ? (
+                r.state ? (
+                  <SourceBadge source={r.state} />
+                ) : (
+                  <span>not downloaded yet</span>
+                )
+              ) : (
+                <span>disabled</span>
+              )}
             </li>
           )
         })}

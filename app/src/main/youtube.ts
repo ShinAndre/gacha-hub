@@ -75,7 +75,9 @@ export function guardSession(session: Session, getWindow: () => BrowserWindow | 
     callback(allowed(permission, details.requestingUrl))
   )
   // Without it a page that only asks whether it may gets yes. A frame of another site comes without its address.
-  session.setPermissionCheckHandler((_wc, permission, _origin, details) => allowed(permission, details.requestingUrl))
+  session.setPermissionCheckHandler((_wc, permission, _origin, details) =>
+    allowed(permission, details.requestingUrl)
+  )
 }
 
 export function guardWindow(win: BrowserWindow, openExternal: (url: string) => void): void {

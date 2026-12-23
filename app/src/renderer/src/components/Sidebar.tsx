@@ -26,7 +26,8 @@ export function Sidebar({
     .filter(Boolean)
     .join(' · ')
   if (refreshing) status = 'Updating…'
-  if (progress && progress.done < progress.total) status = `Images: ${progress.done}/${progress.total}`
+  if (progress && progress.done < progress.total)
+    status = `Images: ${progress.done}/${progress.total}`
   const nav = useRef<HTMLElement>(null)
   // In a low window the list scrolls: the game being shown must not be out of sight.
   useEffect(() => {

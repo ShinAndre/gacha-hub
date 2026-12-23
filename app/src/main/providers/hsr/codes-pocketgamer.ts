@@ -19,7 +19,9 @@ export function parsePocketgamerCodes(html: string): CodeReport {
   requireWholePage(SOURCE_NAME, html)
   const $ = loadPage(html)
   const section = (re: RegExp): cheerio.Cheerio<Element> | null => {
-    const h = $('h2, h3').filter((_, e) => re.test($(e).text())).first()
+    const h = $('h2, h3')
+      .filter((_, e) => re.test($(e).text()))
+      .first()
     return h.length ? h : null
   }
   const items = (h: cheerio.Cheerio<Element>): { code: string; rewards: string }[] => {
@@ -28,7 +30,11 @@ export function parsePocketgamerCodes(html: string): CodeReport {
     while (n.length && !/^h[1-6]$/i.test(n.prop('tagName') ?? '')) {
       n.find('li').each((_, li) => {
         const strong = $(li).children('strong').first()
-        const code = strong.text().replace(/\s+/g, ' ').replace(/\s*[-–—]\s*$/, '').trim()
+        const code = strong
+          .text()
+          .replace(/\s+/g, ' ')
+          .replace(/\s*[-–—]\s*$/, '')
+          .trim()
         if (!/^[A-Za-z0-9]+$/.test(code)) return
         const rewards = $(li).text().replace(strong.text(), '').replace(/\s+/g, ' ').trim()
         out.push({ code, rewards })
@@ -57,14 +63,18 @@ export function parsePocketgamerCodes(html: string): CodeReport {
   if (active.length === 0) throw new Error('PocketGamer: no active code found (layout changed?)')
   const expiredH = section(/expired/i)
   const expired = expiredH ? expiredCodes(expiredH) : []
-  if (expiredH && expired.length === 0) throw new Error('PocketGamer: expired section is empty (layout changed?)')
+  if (expiredH && expired.length === 0)
+    throw new Error('PocketGamer: expired section is empty (layout changed?)')
   const report: CodeReport = { source: SOURCE_NAME, active, expired }
   // The date stands between the title and the first list of codes.
   const flow = $('h1, h2, h3, strong, p').not(outsideArticle($).find('*').addBack()).toArray()
   const title = flow.findIndex((e) => $(e).is('h1'))
   const codes = flow.findIndex((e, i) => i > title && (e === activeH[0] || e === expiredH?.[0]))
   const head = title < 0 || codes < 0 ? [] : flow.slice(title, codes)
-  const upd = head.map((e) => $(e).text()).join('\n').match(/Updated on ([A-Za-z]+) (\d{1,2})(?:st|nd|rd|th)?,? (\d{4})([^\n]*)/i)
+  const upd = head
+    .map((e) => $(e).text())
+    .join('\n')
+    .match(/Updated on ([A-Za-z]+) (\d{1,2})(?:st|nd|rd|th)?,? (\d{4})([^\n]*)/i)
   if (upd) {
     const d = new Date(`${upd[1]} ${upd[2]}, ${upd[3]} 00:00:00 UTC`)
     if (!Number.isNaN(d.getTime())) report.sourceUpdated = d.toISOString().slice(0, 10)

@@ -21,7 +21,8 @@ export class HttpError extends Error {
 }
 
 /** No answer from the server: offline, unknown host, timeout. */
-export const isNetworkError = (e: unknown): boolean => e instanceof HttpError && e.status === undefined
+export const isNetworkError = (e: unknown): boolean =>
+  e instanceof HttpError && e.status === undefined
 
 /** What went wrong with a source. Whatever is not a request error comes from reading the page. */
 export function sourceErrorCode(e: unknown): SourceErrorCode {
@@ -75,7 +76,10 @@ async function runSerialized<T>(url: string, rank: number, task: () => Promise<T
     return await task()
   } finally {
     const queue = hostQueues.get(host) ?? []
-    const next = queue.reduce<Waiting | undefined>((best, w) => (!best || w.rank > best.rank ? w : best), undefined)
+    const next = queue.reduce<Waiting | undefined>(
+      (best, w) => (!best || w.rank > best.rank ? w : best),
+      undefined
+    )
     if (next) {
       queue.splice(queue.indexOf(next), 1)
       next.start()
@@ -111,21 +115,27 @@ const cancelBody = async (res: Response): Promise<void> => {
 async function follow(url: string, signal: AbortSignal): Promise<Response> {
   let at = url
   for (let hops = 0; ; hops++) {
-    const res = await fetch(at, { headers: { 'User-Agent': USER_AGENT }, signal, redirect: 'manual' })
+    const res = await fetch(at, {
+      headers: { 'User-Agent': USER_AGENT },
+      signal,
+      redirect: 'manual'
+    })
     const location = [301, 302, 303, 307, 308].includes(res.status) && res.headers.get('location')
     if (!location) return res
     await cancelBody(res)
     const next = new URL(location, at).toString()
     if (at.startsWith('https:') && !next.startsWith('https:'))
       throw new HttpError(`redirect to an insecure address refused for ${url}`, url, res.status)
-    if (hops === MAX_REDIRECTS) throw new HttpError(`too many redirects for ${url}`, url, res.status)
+    if (hops === MAX_REDIRECTS)
+      throw new HttpError(`too many redirects for ${url}`, url, res.status)
     at = next
   }
 }
 
 /** The whole body; stops receiving as soon as it is too large. */
 async function readBody(res: Response, url: string, max: number): Promise<Buffer> {
-  const tooLarge = (): HttpError => new HttpError(`more than ${max / MB} MB from ${url}`, url, res.status)
+  const tooLarge = (): HttpError =>
+    new HttpError(`more than ${max / MB} MB from ${url}`, url, res.status)
   if (Number(res.headers.get('content-length')) > max) {
     await cancelBody(res)
     throw tooLarge()
@@ -185,14 +195,21 @@ async function attempt<T extends string | Buffer>(
     }
   } catch (e) {
     if (e instanceof HttpError) return { err: e, retry: false }
-    const msg = timedOut ? `timeout after ${timeoutMs} ms for ${url}` : `network error for ${url}: ${(e as Error).message}`
+    const msg = timedOut
+      ? `timeout after ${timeoutMs} ms for ${url}`
+      : `network error for ${url}: ${(e as Error).message}`
     return { err: new HttpError(msg, url), retry: true }
   } finally {
     clearTimeout(timer)
   }
 }
 
-function fetchBody<T extends string | Buffer>(url: string, opts: FetchOpts, kind: Body, rank: number): Promise<T> {
+function fetchBody<T extends string | Buffer>(
+  url: string,
+  opts: FetchOpts,
+  kind: Body,
+  rank: number
+): Promise<T> {
   const timeoutMs = opts.timeoutMs ?? 15_000
   const retries = opts.retries ?? 2
   return runSerialized(url, rank, async () => {

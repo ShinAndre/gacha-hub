@@ -13,7 +13,9 @@ export const MAX_ELEMENTS = 30_000
 export const MAX_ATTRIBUTES = 500
 
 /** Where the parser can be inside a tag, and what each character does there; END leaves the tag. */
-const [TAG_NAME, BEFORE_NAME, NAME, AFTER_NAME, BEFORE_VALUE, UNQUOTED, DOUBLE, SINGLE] = [0, 1, 2, 3, 4, 5, 6, 7]
+const [TAG_NAME, BEFORE_NAME, NAME, AFTER_NAME, BEFORE_VALUE, UNQUOTED, DOUBLE, SINGLE] = [
+  0, 1, 2, 3, 4, 5, 6, 7
+]
 const END = -1
 const NEXT = [
   //            space         /             >     =             "         '         other
@@ -75,20 +77,25 @@ export function mostAttributes(html: string): number {
  * `cheerio.load` for downloaded text: the only one the sources may use. It stops before
  * reading the page, or while it is being read, as soon as it passes a limit.
  */
-export function loadPage(html: string, options: { sourceCodeLocationInfo?: boolean } = {}): cheerio.CheerioAPI {
+export function loadPage(
+  html: string,
+  options: { sourceCodeLocationInfo?: boolean } = {}
+): cheerio.CheerioAPI {
   if (mostAttributes(html) > MAX_ATTRIBUTES)
     throw new Error(`the page has more than ${MAX_ATTRIBUTES} attributes in one tag`)
   let elements = 0
   const treeAdapter: typeof adapter = {
     ...adapter,
     createElement(...args) {
-      if (++elements > MAX_ELEMENTS) throw new Error(`the page has more than ${MAX_ELEMENTS} elements`)
+      if (++elements > MAX_ELEMENTS)
+        throw new Error(`the page has more than ${MAX_ELEMENTS} elements`)
       return adapter.createElement(...args)
     },
     onItemPush(item) {
       let depth = 0
       for (let node = item.parent; node; node = node.parent)
-        if (++depth > MAX_DEPTH) throw new Error(`the page has more than ${MAX_DEPTH} nested elements`)
+        if (++depth > MAX_DEPTH)
+          throw new Error(`the page has more than ${MAX_DEPTH} nested elements`)
     }
   }
   return cheerio.load(html, { ...options, treeAdapter })

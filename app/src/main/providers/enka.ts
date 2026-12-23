@@ -10,12 +10,15 @@ export type EnkaAvatar = Record<string, unknown>
 
 export const enkaUrl = (game: EnkaGame): string => `${STORE}/${game}/avatars.json`
 
-const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v)
 export const str = (v: unknown): string | undefined => (typeof v === 'string' && v ? v : undefined)
 
 /** Value of a table for a key of the data; undefined when the table does not have it. */
 export const lookup = <T>(table: Record<string, T>, key: unknown): T | undefined =>
-  (typeof key === 'string' || typeof key === 'number') && Object.hasOwn(table, key) ? table[key] : undefined
+  (typeof key === 'string' || typeof key === 'number') && Object.hasOwn(table, key)
+    ? table[key]
+    : undefined
 
 /**
  * Roster from avatars.json (object keyed by id) and locs.json (language -> text key -> text).
@@ -25,7 +28,11 @@ export const lookup = <T>(table: Record<string, T>, key: unknown): T | undefined
 export function parseEnka(
   avatars: unknown,
   locs: unknown,
-  opts: { nameKey: string; min: number; toCharacter: (id: string, name: string, raw: EnkaAvatar) => Character | null }
+  opts: {
+    nameKey: string
+    min: number
+    toCharacter: (id: string, name: string, raw: EnkaAvatar) => Character | null
+  }
 ): Character[] {
   const texts = isRecord(locs) && isRecord(locs.en) ? locs.en : {}
   const byName = new Map<string, Character>()

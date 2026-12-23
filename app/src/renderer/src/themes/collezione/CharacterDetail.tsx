@@ -8,7 +8,13 @@ import { BuildGate } from '../../components/BuildGate'
 import { Switch } from '../../components/Switch'
 import { MemberIcon, Teams } from '../../components/Teams'
 import { RankedNames } from '../../components/TierView'
-import { characterTraits, elementStyle, MISSING, useBuildVariant, usePortrait } from '../../components/themeHooks'
+import {
+  characterTraits,
+  elementStyle,
+  MISSING,
+  useBuildVariant,
+  usePortrait
+} from '../../components/themeHooks'
 import { Card } from './Card'
 
 function Values({ items }: { items: string[] }): React.JSX.Element {
@@ -26,7 +32,13 @@ function Portrait({ character }: { character: Character }): React.JSX.Element {
   return <img className="coll-portrait" {...usePortrait(character)} />
 }
 
-function BuildContent({ build, buildState }: { build: Build; buildState: SourceState | null }): React.JSX.Element {
+function BuildContent({
+  build,
+  buildState
+}: {
+  build: Build
+  buildState: SourceState | null
+}): React.JSX.Element {
   const { variants, variant: v, selected, select } = useBuildVariant(build)
   const [cone, ...altCones] = v.weapons
   const mains = Object.entries(v.mainStats)
@@ -93,7 +105,11 @@ function BuildContent({ build, buildState }: { build: Build; buildState: SourceS
         </tbody>
       </table>
       {build.summary && <p className="coll-rec">{build.summary}</p>}
-      <button type="button" className="coll-button" onClick={() => void window.hub.openExternal(build.sourceUrl)}>
+      <button
+        type="button"
+        className="coll-button"
+        onClick={() => void window.hub.openExternal(build.sourceUrl)}
+      >
         Open on {build.source}
       </button>
     </section>
@@ -121,12 +137,19 @@ function Panel({
   ownedSet,
   rankedAs
 }: Omit<DetailProps, 'onOpen'>): React.JSX.Element {
-  const chips = [...characterTraits(character), ...(showcase?.sets ?? []).map((s) => `${s.name} (${s.num})`)]
+  const chips = [
+    ...characterTraits(character),
+    ...(showcase?.sets ?? []).map((s) => `${s.name} (${s.num})`)
+  ]
   const heading = useRef<HTMLHeadingElement>(null)
   // Runs once per character (keyed): keyboard users land here instead of tabbing through the shelf.
   useEffect(() => heading.current?.focus(), [])
   return (
-    <aside className="coll-panel" aria-label={character.name} style={elementStyle(character.element)}>
+    <aside
+      className="coll-panel"
+      aria-label={character.name}
+      style={elementStyle(character.element)}
+    >
       <Portrait character={character} />
       <header className="coll-head">
         <Picture url={character.icon} shape="face" alt="" />
@@ -144,7 +167,12 @@ function Panel({
           )}
         </div>
       </header>
-      <button type="button" className="coll-button coll-own" aria-pressed={owned} onClick={onToggleOwned}>
+      <button
+        type="button"
+        className="coll-button coll-own"
+        aria-pressed={owned}
+        onClick={onToggleOwned}
+      >
         Owned
       </button>
       {chips.length > 0 ? (
@@ -192,7 +220,12 @@ export function CharacterDetail({ onOpen, ...panel }: DetailProps): React.JSX.El
       <ul className="coll-shelf" ref={shelf}>
         {characters.map((c) => (
           <li key={c.id}>
-            <Card character={c} owned={ownedSet.has(c.id)} onOpen={onOpen} current={c.id === character.id} />
+            <Card
+              character={c}
+              owned={ownedSet.has(c.id)}
+              onOpen={onOpen}
+              current={c.id === character.id}
+            />
           </li>
         ))}
       </ul>

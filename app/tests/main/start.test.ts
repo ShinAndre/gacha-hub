@@ -24,7 +24,9 @@ describe('calls of the page before the code behind them is loaded', () => {
     registerHub({ handle: (name, answer) => void answers.set(name, answer) }, () => backend)
     const setOwned = vi.fn().mockResolvedValue('saved')
     const answer = answers.get('hub:setOwned')!(null as never, 'hsr', '1005', true)
-    expect(await Promise.race([answer, new Promise((r) => setTimeout(r, 20, 'waiting'))])).toBe('waiting')
+    expect(await Promise.race([answer, new Promise((r) => setTimeout(r, 20, 'waiting'))])).toBe(
+      'waiting'
+    )
     loaded({ setOwned } as unknown as Handlers)
     expect(await answer).toBe('saved')
     expect(setOwned).toHaveBeenCalledWith('hsr', '1005', true)
@@ -54,18 +56,29 @@ describe('saved data at the start', () => {
     disabledProviders: string[] = []
   ): Promise<{ sent: [SourceState, unknown][]; h: Handlers }> => {
     await mkdir(join(dir, 'data'), { recursive: true })
-    await writeFile(join(dir, 'settings.json'), JSON.stringify({ lastGame: 'ak', disabledProviders }))
+    await writeFile(
+      join(dir, 'settings.json'),
+      JSON.stringify({ lastGame: 'ak', disabledProviders })
+    )
     for (const [id, data] of Object.entries(saved))
       await writeFile(
         join(dir, 'data', `${id}.json`),
-        JSON.stringify({ providerId: id, sourceUrl: 'https://x.test', fetchedAt: '2026-12-01T00:00:00.000Z', data })
+        JSON.stringify({
+          providerId: id,
+          sourceUrl: 'https://x.test',
+          fetchedAt: '2026-12-01T00:00:00.000Z',
+          data
+        })
       )
     const sent: [SourceState, unknown][] = []
     const send = (channel: string, state: SourceState, data: unknown): void => {
       if (channel === 'hub:source') sent.push([state, data])
     }
     const win = { isDestroyed: () => false, webContents: { send } } as never
-    return { sent, h: createHandlers({ userData: dir, getWindow: () => win, providers }, async () => {}) }
+    return {
+      sent,
+      h: createHandlers({ userData: dir, getWindow: () => win, providers }, async () => {})
+    }
   }
   const summary = (sent: [SourceState, unknown][]): unknown[] =>
     sent.map(([s, data]) => [s.providerId, s.state, s.error, data])
@@ -116,20 +129,32 @@ describe('theme of the first moments', () => {
     await writeFile(file(), JSON.stringify({ theme: 'jade' }))
     expect(firstTheme(file())).toBe('jade')
   })
-  it.each(['{"theme":"toString"}', '{"theme":5}', 'null', '{"theme"'])('is the default one for %s', async (text) => {
-    await writeFile(file(), text)
-    expect(firstTheme(file())).toBe('cinematico')
-  })
+  it.each(['{"theme":"toString"}', '{"theme":5}', 'null', '{"theme"'])(
+    'is the default one for %s',
+    async (text) => {
+      await writeFile(file(), text)
+      expect(firstTheme(file())).toBe('cinematico')
+    }
+  )
   it('is the default one without a file', () => expect(firstTheme(file())).toBe('cinematico'))
-  it.each(Object.entries(THEME_BACKGROUND))('has the background %s draws', async (theme, colour) => {
-    const css = await readFile(join(__dirname, `../../src/renderer/src/themes/${theme}/tokens.css`), 'utf8')
-    expect(/--bg:\s*([^;]+);/.exec(css)?.[1]).toBe(colour)
-  })
+  it.each(Object.entries(THEME_BACKGROUND))(
+    'has the background %s draws',
+    async (theme, colour) => {
+      const css = await readFile(
+        join(__dirname, `../../src/renderer/src/themes/${theme}/tokens.css`),
+        'utf8'
+      )
+      expect(/--bg:\s*([^;]+);/.exec(css)?.[1]).toBe(colour)
+    }
+  )
 })
 
 it('a theme that has been saved is passed on to the window', async () => {
   const onTheme = vi.fn()
-  const h = createHandlers({ userData: dir, getWindow: () => null, providers: [], onTheme }, async () => {})
+  const h = createHandlers(
+    { userData: dir, getWindow: () => null, providers: [], onTheme },
+    async () => {}
+  )
   await h.setSettings({ theme: 'jade' })
   await h.setSettings({ lastGame: 'ak' })
   expect(onTheme.mock.calls).toEqual([['jade']])

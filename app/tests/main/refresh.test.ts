@@ -20,10 +20,7 @@ afterEach(async () => {
 const schema = z.object({ entries: z.array(z.string()).min(1) })
 type D = z.infer<typeof schema>
 
-function mk(
-  fetchFn: () => Promise<D>,
-  over: Partial<Provider<D>> = {}
-): Provider<D> {
+function mk(fetchFn: () => Promise<D>, over: Partial<Provider<D>> = {}): Provider<D> {
   return {
     id: 'fake',
     game: 'hsr',
@@ -40,7 +37,11 @@ const fixedNow = (): Date => new Date('2026-12-15T10:00:00.000Z')
 
 describe('runProvider', () => {
   it('fresh on success', async () => {
-    const r = await runProvider(mk(async () => ({ entries: ['a'] })), dir, fixedNow)
+    const r = await runProvider(
+      mk(async () => ({ entries: ['a'] })),
+      dir,
+      fixedNow
+    )
     expect(r.state.state).toBe('fresh')
     expect(r.state.fetchedAt).toBe('2026-12-15T10:00:00.000Z')
     expect(r.state.providerId).toBe('fake')
@@ -95,7 +96,11 @@ describe('runProvider', () => {
     })
     const file = join(dir, 'fake.json')
     const before = await readFile(file)
-    const r = await runProvider(mk(async () => ({ entries: [] })), dir, fixedNow)
+    const r = await runProvider(
+      mk(async () => ({ entries: [] })),
+      dir,
+      fixedNow
+    )
     expect(r.state.state).toBe('saved')
     expect(r.state.error).toBeTruthy()
     expect(r.data).toEqual({ entries: ['old'] })
@@ -103,24 +108,40 @@ describe('runProvider', () => {
   })
 
   it('a saved copy that no longer fits the schema is not used', async () => {
-    const old = { providerId: 'fake', sourceUrl: 'x', fetchedAt: '2026-01-01T00:00:00.000Z', data: { entries: 'old' } }
+    const old = {
+      providerId: 'fake',
+      sourceUrl: 'x',
+      fetchedAt: '2026-01-01T00:00:00.000Z',
+      data: { entries: 'old' }
+    }
     await writeCache(dir, old)
     const offline = mk(async () => Promise.reject(new Error('offline')))
-    expect(await runProvider(offline, dir, fixedNow)).toMatchObject({ state: { state: 'error' }, data: null })
+    expect(await runProvider(offline, dir, fixedNow)).toMatchObject({
+      state: { state: 'error' },
+      data: null
+    })
   })
 
   it('fresh data is delivered also when it cannot be saved', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {})
     const notAFolder = join(dir, 'file')
     await writeFile(notAFolder, 'x')
-    const r = await runProvider(mk(async () => ({ entries: ['a'] })), notAFolder, fixedNow)
+    const r = await runProvider(
+      mk(async () => ({ entries: ['a'] })),
+      notAFolder,
+      fixedNow
+    )
     expect(r).toMatchObject({ state: { state: 'fresh' }, data: { entries: ['a'] } })
     expect(log).toHaveBeenCalled()
     log.mockRestore()
   })
 
   it('schema failure with no cache is error and writes nothing', async () => {
-    const r = await runProvider(mk(async () => ({ entries: [] })), dir, fixedNow)
+    const r = await runProvider(
+      mk(async () => ({ entries: [] })),
+      dir,
+      fixedNow
+    )
     expect(r.state.state).toBe('error')
     expect(await readCache(dir, 'fake', schema)).toBeNull()
   })
@@ -142,7 +163,12 @@ describe('refreshGame / refreshAll', () => {
     const seen: Record<string, string> = {}
     const ps = [
       mk(async () => Promise.reject(new Error('down')), { id: 'a' }),
-      mk(() => { throw new Error('bug') }, { id: 'b' }),
+      mk(
+        () => {
+          throw new Error('bug')
+        },
+        { id: 'b' }
+      ),
       mk(async () => ({ entries: ['c'] }), { id: 'c' }),
       mk(async () => ({ entries: ['z'] }), { id: 'z', game: 'zzz' })
     ] as Provider<unknown>[]
@@ -168,7 +194,15 @@ describe('refreshGame / refreshAll', () => {
 describe('games', () => {
   it('lists 7 games, all implemented', () => {
     expect(GAMES.map((g) => g.id)).toEqual(['hsr', 'zzz', 'ak', 'ef', 'bd2', 'sp', 'czn'])
-    expect(GAMES.filter((g) => g.implemented).map((g) => g.id)).toEqual(['hsr', 'zzz', 'ak', 'ef', 'bd2', 'sp', 'czn'])
+    expect(GAMES.filter((g) => g.implemented).map((g) => g.id)).toEqual([
+      'hsr',
+      'zzz',
+      'ak',
+      'ef',
+      'bd2',
+      'sp',
+      'czn'
+    ])
   })
 })
 

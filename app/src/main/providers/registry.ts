@@ -25,7 +25,14 @@ import { cznTierGame8 } from './czn/tier-game8'
 import { cznTierPocketgamer } from './czn/tier-pocketgamer'
 
 const PROVIDERS: Partial<Record<GameId, unknown[]>> = {
-  hsr: [hsrCharacters, hsrTierGame8, hsrTierBeebom, hsrBuildIndexGame8, hsrCodesHoyo, hsrCodesPocketgamer],
+  hsr: [
+    hsrCharacters,
+    hsrTierGame8,
+    hsrTierBeebom,
+    hsrBuildIndexGame8,
+    hsrCodesHoyo,
+    hsrCodesPocketgamer
+  ],
   zzz: [zzzCharacters, zzzTierGame8, zzzTierPocketTactics],
   ak: [akCharacters, akTierPocketgamer, akTierPocketTactics],
   ef: [efCharacters, efTierGame8, efTierPocketgamer],

@@ -186,7 +186,12 @@ describe.each(DARK)('%s views', (theme) => {
 
   it('build error: short reason, raw text only as tooltip, link to the source', () => {
     const raw = 'Could not update the build from Game8: HTTP 404 for https://game8.co/x'
-    render(element({ build: null, buildState: st({ state: 'error', error: raw, errorCode: 'not-found' }) }))
+    render(
+      element({
+        build: null,
+        buildState: st({ state: 'error', error: raw, errorCode: 'not-found' })
+      })
+    )
     expect(screen.getByText('Build unavailable')).toBeTruthy()
     expect(screen.getByText('Page not found on Game8').getAttribute('title')).toBe(raw)
     expect(screen.queryByText(raw)).toBeNull()
@@ -327,7 +332,10 @@ describe.each(DARK)('%s views', (theme) => {
           list('Game8', 'SS', [{ characterId: null, sourceName: 'Mystery', tier: 'T0' }]),
           list('Beebom', 'B')
         ]}
-        sources={[st({ kind: 'tier' }), st({ providerId: 'hsr.tier.beebom', kind: 'tier', label: 'Beebom' })]}
+        sources={[
+          st({ kind: 'tier' }),
+          st({ providerId: 'hsr.tier.beebom', kind: 'tier', label: 'Beebom' })
+        ]}
         characters={[kafka, swan, seele]}
         owned={new Set([kafka.id])}
         onOpen={onOpen}

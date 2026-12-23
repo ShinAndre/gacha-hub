@@ -6,7 +6,11 @@ import type { Handlers } from '../../src/main/ipc'
 afterEach(() => vi.restoreAllMocks())
 
 const handlers = (over: Partial<Handlers> = {}): Handlers =>
-  ({ startupRefresh: vi.fn(async () => {}), getSettingsFile: async () => 'file', ...over }) as unknown as Handlers
+  ({
+    startupRefresh: vi.fn(async () => {}),
+    getSettingsFile: async () => 'file',
+    ...over
+  }) as unknown as Handlers
 
 describe('loading the code behind the page', () => {
   it('waits for the window, and happens once', async () => {
@@ -33,7 +37,10 @@ describe('loading the code behind the page', () => {
   it('the first download starts by itself once the code can be loaded, with no unhandled error', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {})
     const h = handlers()
-    const load = vi.fn(async () => h).mockRejectedValueOnce(new Error('a')).mockRejectedValueOnce(new Error('b'))
+    const load = vi
+      .fn(async () => h)
+      .mockRejectedValueOnce(new Error('a'))
+      .mockRejectedValueOnce(new Error('b'))
     await createBackend(Promise.resolve(), load).start(1)
     expect(h.startupRefresh).toHaveBeenCalledTimes(1)
     expect(log).toHaveBeenCalledTimes(1)

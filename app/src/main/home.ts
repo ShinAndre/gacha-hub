@@ -41,7 +41,10 @@ function patiently(task: () => void): void {
     try {
       return task()
     } catch (e) {
-      if (i === 7 || !['EPERM', 'EACCES', 'EBUSY'].includes((e as NodeJS.ErrnoException).code ?? ''))
+      if (
+        i === 7 ||
+        !['EPERM', 'EACCES', 'EBUSY'].includes((e as NodeJS.ErrnoException).code ?? '')
+      )
         throw e
       Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50 * i)
     }

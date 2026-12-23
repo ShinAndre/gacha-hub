@@ -20,7 +20,13 @@ function wholeLists(lists: TierList[]): string {
     : `The two sources rate different roles. ${care}`
 }
 
-function Level({ level, missing }: { level: ComparedLevel | null; missing: string }): React.JSX.Element {
+function Level({
+  level,
+  missing
+}: {
+  level: ComparedLevel | null
+  missing: string
+}): React.JSX.Element {
   if (!level) return <span className="compare-none">{missing}</span>
   return (
     <>
@@ -39,12 +45,24 @@ function Gap({ gap }: Pick<ComparedRow, 'gap'>): React.JSX.Element {
   return gap >= FAR_APART ? <strong className="compare-gap">{text}</strong> : <>{text}</>
 }
 
-function Name({ row, owned, onOpen }: { row: ComparedRow; owned: boolean; onOpen: (id: string) => void }): React.JSX.Element {
+function Name({
+  row,
+  owned,
+  onOpen
+}: {
+  row: ComparedRow
+  owned: boolean
+  onOpen: (id: string) => void
+}): React.JSX.Element {
   const c = row.character
   if (!c)
     return (
       <span className="compare-name">
-        {row.sourceIcon ? <img src={toImgUrl(row.sourceIcon)} alt="" loading="lazy" /> : <span className="compare-no-picture" />}
+        {row.sourceIcon ? (
+          <img src={toImgUrl(row.sourceIcon)} alt="" loading="lazy" />
+        ) : (
+          <span className="compare-no-picture" />
+        )}
         <span>{row.name}</span>
       </span>
     )
@@ -84,12 +102,17 @@ export function CompareControls({
         onSelect={(i) => setMode(modes[i - 1])}
       />
       <div className={classes.switch}>
-        <button type="button" aria-pressed={onlyDifferences} onClick={() => setOnlyDifferences(!onlyDifferences)}>
+        <button
+          type="button"
+          aria-pressed={onlyDifferences}
+          onClick={() => setOnlyDifferences(!onlyDifferences)}
+        >
           Only differences
         </button>
       </div>
       <span className={classes.version} role="status">
-        {rows.length} {rows.length === 1 ? 'character' : 'characters'}, {far} rated {FAR_APART} or more levels apart
+        {rows.length} {rows.length === 1 ? 'character' : 'characters'}, {far} rated {FAR_APART} or
+        more levels apart
       </span>
     </>
   )
@@ -128,7 +151,9 @@ export function CompareTable({
             <td />
             {lists.map((t, i) => (
               <td key={t.source}>
-                {sources?.[i] && <SourceBadge source={sources[i]} sourceUpdated={t.sourceUpdated} />}
+                {sources?.[i] && (
+                  <SourceBadge source={sources[i]} sourceUpdated={t.sourceUpdated} />
+                )}
                 {t.version && <span className={classes.version}>Version {t.version}</span>}
               </td>
             ))}

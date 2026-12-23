@@ -24,7 +24,17 @@ describe('pictures with empty margins', () => {
   })
   it('a missing whole figure gives way to the card, cut like the cards of the list', () => {
     render(
-      <Portrait character={{ id: '603', game: 'bd2', name: 'Alec', rarity: 5, icon: card, art: card, portrait: standing }} />
+      <Portrait
+        character={{
+          id: '603',
+          game: 'bd2',
+          name: 'Alec',
+          rarity: 5,
+          icon: card,
+          art: card,
+          portrait: standing
+        }}
+      />
     )
     const img = screen.getByAltText('Portrait of Alec')
     expect(img.dataset.crop).toBeUndefined()

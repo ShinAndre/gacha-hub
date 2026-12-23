@@ -23,7 +23,8 @@ export function CacheSettings(): React.JSX.Element {
     window.hub.openCacheDir().catch(() => setOpenFailed(true))
   }
   const clear = (): void => {
-    if (window.confirm('Clear the cache? Data and images will be downloaded again.')) void clearCache()
+    if (window.confirm('Clear the cache? Data and images will be downloaded again.'))
+      void clearCache()
   }
   return (
     <>
@@ -47,7 +48,8 @@ export function CacheSettings(): React.JSX.Element {
       {clearFailed !== 'no' && (
         <p className="form-error" role="alert">
           The cache could not be cleared completely.
-          {clearFailed === 'stuck' && ' The disk is not answering: close Gacha Hub, open it again and retry.'}
+          {clearFailed === 'stuck' &&
+            ' The disk is not answering: close Gacha Hub, open it again and retry.'}
         </p>
       )}
     </>

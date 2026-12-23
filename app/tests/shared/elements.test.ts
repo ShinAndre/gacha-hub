@@ -9,13 +9,19 @@ const lum = (hex: string): number => {
 }
 
 describe('elements', () => {
-  it.each([undefined, 'Unheard of', 'constructor'])('%s has a colour with readable text on it', (e) => {
-    const [x, y] = [lum(elementColor(e)), lum(onElementColor(e))].sort((a, b) => b - a)
-    expect((x + 0.05) / (y + 0.05)).toBeGreaterThanOrEqual(4.5)
-  })
+  it.each([undefined, 'Unheard of', 'constructor'])(
+    '%s has a colour with readable text on it',
+    (e) => {
+      const [x, y] = [lum(elementColor(e)), lum(onElementColor(e))].sort((a, b) => b - a)
+      expect((x + 0.05) / (y + 0.05)).toBeGreaterThanOrEqual(4.5)
+    }
+  )
 
   it('only Honkai Star Rail names are translated from internal ones', () => {
-    expect([elementName('Thunder', 'hsr'), pathName('Knight', 'hsr')]).toEqual(['Lightning', 'Preservation'])
+    expect([elementName('Thunder', 'hsr'), pathName('Knight', 'hsr')]).toEqual([
+      'Lightning',
+      'Preservation'
+    ])
     expect([elementName('Thunder', 'sp'), pathName('Knight', 'sp')]).toEqual(['Thunder', 'Knight'])
   })
 })

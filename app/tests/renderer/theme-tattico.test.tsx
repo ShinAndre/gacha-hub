@@ -3,7 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { Build, Character, ShowcaseCharacter, SourceState, TierList } from '../../src/shared/types'
+import type {
+  Build,
+  Character,
+  ShowcaseCharacter,
+  SourceState,
+  TierList
+} from '../../src/shared/types'
 import { parseGame8Build } from '../../src/main/providers/hsr/build-game8'
 import { parseCharacters } from '../../src/main/providers/hsr/characters'
 import { parseMihomo } from '../../src/main/providers/hsr/account-mihomo'
@@ -20,8 +26,14 @@ const byName = (n: string): Character => chars.find((c) => c.name === n)!
 const kafka = byName('Kafka')
 const swan = byName('Black Swan')
 const seele = byName('Seele')
-const kafkaBuild = parseGame8Build(fx('game8-kafka.html'), '1005', 'https://game8.co/games/Honkai-Star-Rail/archives/405755')
-const worn = parseMihomo(JSON.parse(fx('mihomo-700000000.json')), '700000000').characters.find((c) => c.id === '1005')!
+const kafkaBuild = parseGame8Build(
+  fx('game8-kafka.html'),
+  '1005',
+  'https://game8.co/games/Honkai-Star-Rail/archives/405755'
+)
+const worn = parseMihomo(JSON.parse(fx('mihomo-700000000.json')), '700000000').characters.find(
+  (c) => c.id === '1005'
+)!
 
 const st = (over: Partial<SourceState> = {}): SourceState => ({
   providerId: 'hsr.build.game8',
@@ -85,7 +97,9 @@ describe('tattico CharacterDetail', () => {
     expect(screen.getByText('Page not found on Game8').getAttribute('title')).toBe(raw)
     expect(screen.queryByText(raw)).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: /Open the source/ }))
-    expect(hub.openExternal).toHaveBeenCalledWith('https://game8.co/games/Honkai-Star-Rail/archives/633162')
+    expect(hub.openExternal).toHaveBeenCalledWith(
+      'https://game8.co/games/Honkai-Star-Rail/archives/633162'
+    )
   })
 
   it('build null without state is still loading', () => {
@@ -117,11 +131,16 @@ describe('tattico CharacterDetail', () => {
 
   it('shows light cone, active sets, relics, traces and level from the showcase', () => {
     detail({ showcase: worn })
-    const box = (name: string): ReturnType<typeof within> => within(screen.getByRole('region', { name }))
+    const box = (name: string): ReturnType<typeof within> =>
+      within(screen.getByRole('region', { name }))
     expect(box('Equipment').getByText(worn.lightCone!.name)).toBeTruthy()
-    for (const s of worn.sets) expect(box('Equipment').getByText(`${s.name} (${s.num})`)).toBeTruthy()
+    for (const s of worn.sets)
+      expect(box('Equipment').getByText(`${s.name} (${s.num})`)).toBeTruthy()
     expect(box('Relics').getAllByRole('listitem')).toHaveLength(worn.relics.length)
-    expect(box('Relics').getAllByText(`${worn.relics[0].main.name} ${worn.relics[0].main.display}`).length).toBeGreaterThan(0)
+    expect(
+      box('Relics').getAllByText(`${worn.relics[0].main.name} ${worn.relics[0].main.display}`)
+        .length
+    ).toBeGreaterThan(0)
     expect(box('Traces').getAllByRole('listitem')).toHaveLength(worn.skills.length)
     expect(screen.getByText(`Level ${worn.level}, Eidolon ${worn.rank}`)).toBeTruthy()
   })
@@ -137,7 +156,17 @@ describe('tattico CharacterDetail', () => {
   })
 
   it('missing fields say "not listed by the source"', () => {
-    const empty: Build = { ...kafkaBuild, variants: [], weapons: [], sets: [], planars: [], mainStats: {}, subStats: [], skillPriority: null, teams: [] }
+    const empty: Build = {
+      ...kafkaBuild,
+      variants: [],
+      weapons: [],
+      sets: [],
+      planars: [],
+      mainStats: {},
+      subStats: [],
+      skillPriority: null,
+      teams: []
+    }
     detail({ build: empty })
     // light cone, relic sets, ornament sets, main stats, substats, traces, teams
     expect(screen.getAllByText('not listed by the source')).toHaveLength(7)
@@ -145,8 +174,16 @@ describe('tattico CharacterDetail', () => {
 
   it('order as in the prototype: equipment and stats, then relics; build and teams follow', () => {
     detail({ showcase: worn })
-    const order = (): (string | null)[] => screen.getAllByRole('region').map((s) => s.getAttribute('aria-label'))
-    expect(order()).toEqual(['Equipment', 'Final stats', 'Recommended build', 'Relics', 'Traces', 'Recommended teams'])
+    const order = (): (string | null)[] =>
+      screen.getAllByRole('region').map((s) => s.getAttribute('aria-label'))
+    expect(order()).toEqual([
+      'Equipment',
+      'Final stats',
+      'Recommended build',
+      'Relics',
+      'Traces',
+      'Recommended teams'
+    ])
     cleanup()
     detail()
     expect(order()).toEqual(['Recommended build', 'Recommended teams'])
@@ -154,8 +191,12 @@ describe('tattico CharacterDetail', () => {
 
   it('the equipment note lists the recommended sets and warns about a different set', () => {
     const text = 'Different set from the recommended build'
-    const withSets = (sets: string[]): Build => ({ ...kafkaBuild, variants: kafkaBuild.variants.map((v) => ({ ...v, sets })) })
-    const equipment = (): ReturnType<typeof within> => within(screen.getByRole('region', { name: 'Equipment' }))
+    const withSets = (sets: string[]): Build => ({
+      ...kafkaBuild,
+      variants: kafkaBuild.variants.map((v) => ({ ...v, sets }))
+    })
+    const equipment = (): ReturnType<typeof within> =>
+      within(screen.getByRole('region', { name: 'Equipment' }))
     detail({ showcase: worn, build: withSets(['Another Set']) })
     expect(equipment().getByText('Another Set + Lushaka, the Sunken Seas')).toBeTruthy()
     expect(equipment().getByText(text)).toBeTruthy()
@@ -193,7 +234,9 @@ describe('tattico CharacterDetail', () => {
     rerender(element({ showcase: worn, owned: new Set([kafka.id]) }))
     expect(document.activeElement).toBe(own)
     rerender(element({ character: swan }))
-    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: 'Black Swan' }))
+    expect(document.activeElement).toBe(
+      screen.getByRole('heading', { level: 2, name: 'Black Swan' })
+    )
   })
 
   it('starts from the top of the page when a character opens', () => {
@@ -210,13 +253,25 @@ describe('tattico CharacterDetail', () => {
       const group = screen.getByRole('group', { name: 'Build variants' })
       return within(group).getByRole('button', { name }).getAttribute('aria-pressed')
     }
-    fireEvent.click(within(screen.getByRole('group', { name: 'Build variants' })).getByRole('button', { name: 'DoT DPS' }))
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'Build variants' })).getByRole('button', {
+        name: 'DoT DPS'
+      })
+    )
     fireEvent.error(screen.getByAltText('Portrait of Kafka'))
     expect(pressed('DoT DPS')).toBe('true')
-    rerender(element({ character: swan, build: { ...kafkaBuild, characterId: swan.id }, showcase: { ...worn, id: swan.id, name: swan.name } }))
+    rerender(
+      element({
+        character: swan,
+        build: { ...kafkaBuild, characterId: swan.id },
+        showcase: { ...worn, id: swan.id, name: swan.name }
+      })
+    )
     expect(pressed('DoT Support')).toBe('true')
     expect(pressed('DoT DPS')).toBe('false')
-    expect(screen.getByAltText('Portrait of Black Swan').getAttribute('src')).toBe(toImgUrl(portraitUrl(swan)))
+    expect(screen.getByAltText('Portrait of Black Swan').getAttribute('src')).toBe(
+      toImgUrl(portraitUrl(swan))
+    )
   })
 
   it('portrait falls back to art; --el and --on-el are set', () => {
@@ -258,7 +313,9 @@ describe('tattico CharacterGrid', () => {
     render(<CharacterGrid characters={[kafka, swan]} owned={new Set([kafka.id])} onOpen={onOpen} />)
     const card = screen.getByRole('button', { name: 'Black Swan, not owned' })
     expect(card.classList.contains('not-owned')).toBe(true)
-    expect(screen.getByRole('button', { name: 'Kafka' }).classList.contains('not-owned')).toBe(false)
+    expect(screen.getByRole('button', { name: 'Kafka' }).classList.contains('not-owned')).toBe(
+      false
+    )
     fireEvent.click(card)
     expect(onOpen).toHaveBeenCalledWith(swan.id)
   })
@@ -295,9 +352,20 @@ describe('tattico TierListView', () => {
       }
     ]
   }
-  const sources = [st({ providerId: 'hsr.tier.game8', kind: 'tier' }), st({ providerId: 'hsr.tier.beebom', kind: 'tier', label: 'Beebom' })]
+  const sources = [
+    st({ providerId: 'hsr.tier.game8', kind: 'tier' }),
+    st({ providerId: 'hsr.tier.beebom', kind: 'tier', label: 'Beebom' })
+  ]
   const view = (onOpen = vi.fn()): ReturnType<typeof render> =>
-    render(<TierListView tiers={[g8, bb]} sources={sources} characters={[kafka, swan, seele]} owned={new Set([kafka.id])} onOpen={onOpen} />)
+    render(
+      <TierListView
+        tiers={[g8, bb]}
+        sources={sources}
+        characters={[kafka, swan, seele]}
+        owned={new Set([kafka.id])}
+        onOpen={onOpen}
+      />
+    )
   const row = (name: string): HTMLElement => screen.getByRole('region', { name })
 
   it('switches between Game8 and Beebom', () => {
@@ -336,12 +404,16 @@ describe('tattico TierListView', () => {
 describe('tattico colours', () => {
   const dir = join(__dirname, '../../src/renderer/src/themes/tattico')
   const tokens = Object.fromEntries(
-    [...readFileSync(join(dir, 'tokens.css'), 'utf8').matchAll(/--([\w-]+):\s*(#[0-9a-f]{6});/gi)].map((m) => [m[1], m[2]])
+    [
+      ...readFileSync(join(dir, 'tokens.css'), 'utf8').matchAll(/--([\w-]+):\s*(#[0-9a-f]{6});/gi)
+    ].map((m) => [m[1], m[2]])
   )
   const css = readFileSync(join(dir, 'views.css'), 'utf8')
   const rgb = (hex: string): number[] => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
   const lum = (c: number[]): number => {
-    const [r, g, b] = c.map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+    const [r, g, b] = c
+      .map((v) => v / 255)
+      .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
     return 0.2126 * r + 0.7152 * g + 0.0722 * b
   }
   const contrast = (a: number[], b: number[]): number => {
@@ -381,7 +453,8 @@ describe('tattico colours', () => {
 })
 
 describe('tattico stat bars', () => {
-  const share = (field: string, display: string): number | null => statShare({ field, name: field, display })
+  const share = (field: string, display: string): number | null =>
+    statShare({ field, name: field, display })
 
   it('scales by the prototype maximum', () => {
     expect(STAT_MAX.hp).toBe(5000)

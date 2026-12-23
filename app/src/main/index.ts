@@ -20,7 +20,10 @@ protocol.registerSchemesAsPrivileged([
   { scheme: 'img', privileges: { secure: true, supportFetchAPI: true } },
   // stream: media elements need it to play and seek. standard: without it an <audio> on this scheme
   // crashes the renderer (Electron 44).
-  { scheme: 'music', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }
+  {
+    scheme: 'music',
+    privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true }
+  }
 ])
 
 let mainWin: BrowserWindow | null = null

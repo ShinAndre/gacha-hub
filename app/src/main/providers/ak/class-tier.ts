@@ -16,7 +16,16 @@ import {
 import { loadPage } from '../load-page'
 
 /** Classes by their names in the game, in its order: the modes of both lists, which are compared mode by mode. */
-const CLASSES = ['Vanguard', 'Guard', 'Defender', 'Sniper', 'Caster', 'Medic', 'Supporter', 'Specialist'] as const
+const CLASSES = [
+  'Vanguard',
+  'Guard',
+  'Defender',
+  'Sniper',
+  'Caster',
+  'Medic',
+  'Supporter',
+  'Specialist'
+] as const
 
 export interface ClassTableOptions {
   source: 'PocketGamer' | 'Pocket Tactics'
@@ -49,12 +58,18 @@ function namesOf(cell: string): string[] {
  * without a class, see skipNotes for a row without a tier), when the page is cut off and when a class is missing or
  * clearly shortened.
  */
-export function readClassTables(html: string, { source, min, known, acceptNote }: ClassTableOptions): TierList['modes'] {
+export function readClassTables(
+  html: string,
+  { source, min, known, acceptNote }: ClassTableOptions
+): TierList['modes'] {
   // Only the part with the tables: the rest of these pages is many times larger and reading it holds up the window.
   // A table without an end stays in it, for requireClosed.
   const lower = html.toLowerCase()
   const end = lower.lastIndexOf('</table>') + 8
-  const part = html.slice(Math.max(0, html.search(/<h1[\s>]/i)), lower.includes('<table', end) ? undefined : end)
+  const part = html.slice(
+    Math.max(0, html.search(/<h1[\s>]/i)),
+    lower.includes('<table', end) ? undefined : end
+  )
   const $ = loadPage(part, { sourceCodeLocationInfo: true })
   const cellText = (cell: Parameters<typeof $>[0]): string => {
     const copy = $(cell).clone()
@@ -74,9 +89,13 @@ export function readClassTables(html: string, { source, min, known, acceptNote }
       continue
     }
     const [head, ...rows] = $(el).find('tr').toArray()
-    const header = $(head).children().toArray().map((c) => clean($(c).text()))
+    const header = $(head)
+      .children()
+      .toArray()
+      .map((c) => clean($(c).text()))
     if (!/^Tier\|(Operator|Character)s?$/.test(header.join('|'))) continue
-    if (!current) throw new Error(`${source}: tier table without a class, under "${heading}" (layout changed?)`)
+    if (!current)
+      throw new Error(`${source}: tier table without a class, under "${heading}" (layout changed?)`)
     requireClosed(source, el)
     for (const row of rows) {
       const [first, second, ...rest] = $(row).children().toArray()
@@ -86,7 +105,8 @@ export function readClassTables(html: string, { source, min, known, acceptNote }
       unread.get(current.mode)!.push(isTier(tier) ? more : [tier, cell, ...more])
       if (!isTier(tier)) continue
       const names = namesOf(cell)
-      if (names.length === 0) requireEmptyTier(`${source}, ${current.mode}`, tier, cell.replace(/[,;]/g, ''))
+      if (names.length === 0)
+        requireEmptyTier(`${source}, ${current.mode}`, tier, cell.replace(/[,;]/g, ''))
       for (const sourceName of names) {
         if (!current.tiers.includes(tier)) current.tiers.push(tier)
         current.entries.push({ characterId: null, sourceName, tier })
@@ -95,9 +115,15 @@ export function readClassTables(html: string, { source, min, known, acceptNote }
   }
   requireNames(source, modes)
   const entries = modes.flatMap((m) => m.entries)
-  for (const [mode, rows] of unread) skipNotes(`${source}, ${mode}`, rows, entries, known, acceptNote)
+  for (const [mode, rows] of unread)
+    skipNotes(`${source}, ${mode}`, rows, entries, known, acceptNote)
   const counts = modes.map((m) => distinctNames(m.entries))
-  for (const [i, mode] of CLASSES.entries()) requireEntries(`${source}, ${mode}`, counts[i], min[mode])
-  requireEntries(source, counts.reduce((a, b) => a + b), min.total)
+  for (const [i, mode] of CLASSES.entries())
+    requireEntries(`${source}, ${mode}`, counts[i], min[mode])
+  requireEntries(
+    source,
+    counts.reduce((a, b) => a + b),
+    min.total
+  )
   return orderTiers('ak', source, modes)
 }

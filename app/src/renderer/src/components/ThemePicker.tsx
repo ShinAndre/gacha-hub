@@ -53,7 +53,13 @@ export function ThemePicker({
             <span className="theme-swatch-side" />
             <span className="theme-swatch-text">Aa</span>
           </span>
-          <input type="radio" name="theme" value={t} checked={shown === t} onChange={() => choose(t)} />
+          <input
+            type="radio"
+            name="theme"
+            value={t}
+            checked={shown === t}
+            onChange={() => choose(t)}
+          />
           {THEMES[t].label}
         </label>
       ))}

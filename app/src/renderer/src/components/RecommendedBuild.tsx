@@ -60,12 +60,18 @@ export function RecommendedBuild({
         {altCones.length > 0 && row('Alternatives', values(altCones))}
         {row('Relic sets', values(v.sets))}
         {row('Ornament sets', values(v.planars))}
-        {mains.length === 0 ? row('Main stats', missing) : mains.map(([slot, stat]) => row(slot, <b>{stat}</b>))}
+        {mains.length === 0
+          ? row('Main stats', missing)
+          : mains.map(([slot, stat]) => row(slot, <b>{stat}</b>))}
         {row('Substats', v.subStats.length > 0 ? v.subStats.join(' › ') : missing)}
         {row('Trace priority', build.skillPriority ?? missing)}
       </dl>
       {build.summary && <p className={classes.summary}>{build.summary}</p>}
-      <button type="button" className={classes.button} onClick={() => void window.hub.openExternal(build.sourceUrl)}>
+      <button
+        type="button"
+        className={classes.button}
+        onClick={() => void window.hub.openExternal(build.sourceUrl)}
+      >
         Open on {build.source}
       </button>
     </section>

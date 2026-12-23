@@ -2,7 +2,12 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { DEFAULT_SETTINGS, loadSettings, saveSettings, type Settings } from '../../src/main/settings'
+import {
+  DEFAULT_SETTINGS,
+  loadSettings,
+  saveSettings,
+  type Settings
+} from '../../src/main/settings'
 
 let dir: string
 beforeEach(async () => {
@@ -38,7 +43,13 @@ describe('settings', () => {
       owned: { hsr: ['1001', '1002'] },
       disabledProviders: ['hsr.codes.x'],
       lastGame: 'zzz',
-      music: { enabled: true, volume: 20, dir: 'D:\\Music', source: { hsr: 'youtube' }, customPlaylists: {} }
+      music: {
+        enabled: true,
+        volume: 20,
+        dir: 'D:\\Music',
+        source: { hsr: 'youtube' },
+        customPlaylists: {}
+      }
     }
     await saveSettings(f, s)
     expect(await loadSettings(f)).toEqual(s)
@@ -92,7 +103,9 @@ describe('settings hardening', () => {
   })
   it('a patch given as a function sees every earlier change', async () => {
     const f = join(dir, 's.json')
-    const add = (id: string) => (cur: Settings) => ({ owned: { hsr: [...(cur.owned.hsr ?? []), id] } })
+    const add = (id: string) => (cur: Settings) => ({
+      owned: { hsr: [...(cur.owned.hsr ?? []), id] }
+    })
     await Promise.all(['a', 'b', 'c'].map((id) => updateSettings(f, add(id))))
     expect((await loadSettings(f)).owned.hsr).toEqual(['a', 'b', 'c'])
   })
@@ -169,28 +182,62 @@ describe('music settings', () => {
   })
   it('a file from before the player loads with the music defaults', async () => {
     const f = join(dir, 's.json')
-    await writeFile(f, JSON.stringify({ theme: 'jade', uid: {}, owned: {}, disabledProviders: [], lastGame: 'zzz' }))
+    await writeFile(
+      f,
+      JSON.stringify({ theme: 'jade', uid: {}, owned: {}, disabledProviders: [], lastGame: 'zzz' })
+    )
     const s = await loadSettings(f)
     expect(s.theme).toBe('jade')
-    expect(s.music).toEqual({ enabled: false, volume: 50, dir: '', source: {}, customPlaylists: {} })
+    expect(s.music).toEqual({
+      enabled: false,
+      volume: 50,
+      dir: '',
+      source: {},
+      customPlaylists: {}
+    })
   })
   it('one bad music field does not touch the others', async () => {
     const f = join(dir, 's.json')
     await writeFile(
       f,
-      JSON.stringify({ music: { enabled: true, volume: 900, dir: 'relative', source: { hsr: 'local', zzz: 'spotify', foo: 'local' } } })
+      JSON.stringify({
+        music: {
+          enabled: true,
+          volume: 900,
+          dir: 'relative',
+          source: { hsr: 'local', zzz: 'spotify', foo: 'local' }
+        }
+      })
     )
-    expect((await loadSettings(f)).music).toEqual({ enabled: true, volume: 50, dir: '', source: { hsr: 'local' }, customPlaylists: {} })
+    expect((await loadSettings(f)).music).toEqual({
+      enabled: true,
+      volume: 50,
+      dir: '',
+      source: { hsr: 'local' },
+      customPlaylists: {}
+    })
   })
   it('merges per key and per game', async () => {
     const f = join(dir, 's.json')
     await updateSettings(f, { music: { volume: 10, source: { hsr: 'youtube' } } })
     const s = await updateSettings(f, { music: { enabled: true, source: { zzz: 'local' } } })
-    expect(s.music).toEqual({ enabled: true, volume: 10, dir: '', source: { hsr: 'youtube', zzz: 'local' }, customPlaylists: {} })
+    expect(s.music).toEqual({
+      enabled: true,
+      volume: 10,
+      dir: '',
+      source: { hsr: 'youtube', zzz: 'local' },
+      customPlaylists: {}
+    })
   })
   it('rejects invalid music patches', async () => {
     const f = join(dir, 's.json')
-    for (const music of [{ volume: 101 }, { volume: -1 }, { source: { hsr: 'x' } }, { evil: 1 }, { dir: 'relative' }])
+    for (const music of [
+      { volume: 101 },
+      { volume: -1 },
+      { source: { hsr: 'x' } },
+      { evil: 1 },
+      { dir: 'relative' }
+    ])
       await expect(updateSettings(f, { music })).rejects.toThrow()
   })
 })
@@ -217,30 +264,38 @@ async function lock(file: string): Promise<() => Promise<void>> {
 describe('a settings file that cannot be read is never replaced by defaults', () => {
   const mine = { uid: { hsr: '800000000' }, owned: { hsr: ['1005'] } }
 
-  it.runIf(process.platform === 'win32')('locked: reads and updates fail, then all is as before', async () => {
-    const f = join(dir, 's.json')
-    await updateSettings(f, mine)
-    const before = await readFile(f, 'utf8')
-    const unlock = await lock(f)
-    try {
-      await expect(loadSettings(f)).rejects.toMatchObject({ code: 'EBUSY' })
-      await expect(updateSettings(f, { theme: 'jade' })).rejects.toMatchObject({ code: 'EBUSY' })
-    } finally {
-      await unlock()
-    }
-    expect(await readFile(f, 'utf8')).toBe(before)
-    expect(await updateSettings(f, { theme: 'jade' })).toMatchObject({ ...mine, theme: 'jade' })
-  }, 20_000)
+  it.runIf(process.platform === 'win32')(
+    'locked: reads and updates fail, then all is as before',
+    async () => {
+      const f = join(dir, 's.json')
+      await updateSettings(f, mine)
+      const before = await readFile(f, 'utf8')
+      const unlock = await lock(f)
+      try {
+        await expect(loadSettings(f)).rejects.toMatchObject({ code: 'EBUSY' })
+        await expect(updateSettings(f, { theme: 'jade' })).rejects.toMatchObject({ code: 'EBUSY' })
+      } finally {
+        await unlock()
+      }
+      expect(await readFile(f, 'utf8')).toBe(before)
+      expect(await updateSettings(f, { theme: 'jade' })).toMatchObject({ ...mine, theme: 'jade' })
+    },
+    20_000
+  )
 
-  it.runIf(process.platform === 'win32')('locked for a moment: the update waits', async () => {
-    const f = join(dir, 's.json')
-    await updateSettings(f, mine)
-    const unlock = await lock(f)
-    const update = updateSettings(f, { theme: 'jade' })
-    await new Promise((r) => setTimeout(r, 100))
-    await unlock()
-    expect(await update).toMatchObject({ ...mine, theme: 'jade' })
-  }, 20_000)
+  it.runIf(process.platform === 'win32')(
+    'locked for a moment: the update waits',
+    async () => {
+      const f = join(dir, 's.json')
+      await updateSettings(f, mine)
+      const unlock = await lock(f)
+      const update = updateSettings(f, { theme: 'jade' })
+      await new Promise((r) => setTimeout(r, 100))
+      await unlock()
+      expect(await update).toMatchObject({ ...mine, theme: 'jade' })
+    },
+    20_000
+  )
 
   it('truncated: a copy is kept before starting from defaults, and an earlier different copy too', async () => {
     const f = join(dir, 's.json')
@@ -320,7 +375,9 @@ describe('updates started together inside one queued task', () => {
   it('all survive', async () => {
     const f = join(dir, 's.json')
     await enqueueSettings(() =>
-      Promise.all((['hsr', 'zzz', 'ak', 'ef'] as const).map((g) => updateSettings(f, { uid: { [g]: g } })))
+      Promise.all(
+        (['hsr', 'zzz', 'ak', 'ef'] as const).map((g) => updateSettings(f, { uid: { [g]: g } }))
+      )
     )
     expect((await loadSettings(f)).uid).toEqual({ hsr: 'hsr', zzz: 'zzz', ak: 'ak', ef: 'ef' })
   })

@@ -74,7 +74,10 @@ describe('handlers', () => {
   })
   it('setSettings rejects invalid patch', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'gh-ipc-'))
-    const h = createHandlers({ userData: dir, getWindow: () => null, providers: [] }, async () => {})
+    const h = createHandlers(
+      { userData: dir, getWindow: () => null, providers: [] },
+      async () => {}
+    )
     await expect(h.setSettings({ theme: 'x' } as never)).rejects.toThrow()
     await rm(dir, { recursive: true, force: true })
   })
@@ -82,7 +85,14 @@ describe('handlers', () => {
 
 describe('image prefetch', () => {
   const chars = [
-    { id: '1005', game: 'hsr', name: 'Kafka', rarity: 5, icon: 'https://x.test/i.png', art: 'https://x.test/a.png' }
+    {
+      id: '1005',
+      game: 'hsr',
+      name: 'Kafka',
+      rarity: 5,
+      icon: 'https://x.test/i.png',
+      art: 'https://x.test/a.png'
+    }
   ]
   const mk = (id: string, data: unknown, fail = false): Provider<unknown> => ({
     id,
@@ -126,14 +136,27 @@ describe('image prefetch', () => {
   it('prefetches on saved state (cached chars, fetch fails)', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'gh-ipc-'))
     const ok = createHandlers(
-      { userData: dir, getWindow: () => null, providers: [mk('hsr.characters', chars)], fetchBuf: async () => png },
+      {
+        userData: dir,
+        getWindow: () => null,
+        providers: [mk('hsr.characters', chars)],
+        fetchBuf: async () => png
+      },
       async () => {}
     )
     await ok.refreshAll()
     await finished(ok)
     const fetched: string[] = []
     const h2 = createHandlers(
-      { userData: dir, getWindow: () => null, providers: [mk('hsr.characters', null, true)], fetchBuf: async (u) => { fetched.push(u); return png } },
+      {
+        userData: dir,
+        getWindow: () => null,
+        providers: [mk('hsr.characters', null, true)],
+        fetchBuf: async (u) => {
+          fetched.push(u)
+          return png
+        }
+      },
       async () => {}
     )
     await rm(join(dir, 'images'), { recursive: true, force: true })
@@ -174,7 +197,15 @@ describe('image prefetch', () => {
 
   it('prefetches every game that refreshes', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'gh-ipc-'))
-    const zzz = ['a', 'b'].map((n) => ({ id: n, game: 'zzz', name: n, rarity: 0, icon: `https://z.test/${n}.png`, art: `https://z.test/${n}-art.png`, portrait: 'https://x.test/shared.png' }))
+    const zzz = ['a', 'b'].map((n) => ({
+      id: n,
+      game: 'zzz',
+      name: n,
+      rarity: 0,
+      icon: `https://z.test/${n}.png`,
+      art: `https://z.test/${n}-art.png`,
+      portrait: 'https://x.test/shared.png'
+    }))
     let release: () => void = () => {}
     const gate = new Promise<void>((r) => (release = r))
     const fetched: string[] = []
@@ -207,20 +238,30 @@ describe('image prefetch', () => {
     await vi.waitFor(async () => expect(await h.getImageProgress()).toEqual({ done: 8, total: 8 }))
     expect(new Set(fetched).size).toBe(8)
     expect(fetched).toHaveLength(8)
-    expect(seen.every((p, i) => i === 0 || (p.done >= seen[i - 1].done && p.total >= seen[i - 1].total))).toBe(true)
+    expect(
+      seen.every((p, i) => i === 0 || (p.done >= seen[i - 1].done && p.total >= seen[i - 1].total))
+    ).toBe(true)
     await rm(dir, { recursive: true, force: true })
   })
 
   it('a game that arrives when the images of another are done adds to them', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'gh-ipc-'))
-    const zzz = { ...mk('zzz.characters', [{ ...chars[0], game: 'zzz', icon: 'https://z.test/i.png', art: 'https://z.test/a.png' }]), game: 'zzz' as const }
+    const zzz = {
+      ...mk('zzz.characters', [
+        { ...chars[0], game: 'zzz', icon: 'https://z.test/i.png', art: 'https://z.test/a.png' }
+      ]),
+      game: 'zzz' as const
+    }
     let arrive: () => void = () => {}
     const gate = new Promise<void>((r) => (arrive = r))
     const h = createHandlers(
       {
         userData: dir,
         getWindow: () => null,
-        providers: [mk('hsr.characters', chars), { ...zzz, fetch: () => gate.then(() => zzz.fetch()) }],
+        providers: [
+          mk('hsr.characters', chars),
+          { ...zzz, fetch: () => gate.then(() => zzz.fetch()) }
+        ],
         fetchBuf: async () => png
       },
       async () => {}
@@ -236,10 +277,21 @@ describe('image prefetch', () => {
 
   describe('one game finished, another still downloading', () => {
     const roster = (host: string): unknown[] =>
-      [1, 2, 3].map((n) => ({ ...chars[0], id: String(n), game: 'zzz', icon: `https://${host}/i${n}.png`, art: `https://${host}/a${n}.png` }))
+      [1, 2, 3].map((n) => ({
+        ...chars[0],
+        id: String(n),
+        game: 'zzz',
+        icon: `https://${host}/i${n}.png`,
+        art: `https://${host}/a${n}.png`
+      }))
     const setup = async (
       fetchBuf: (u: string) => Promise<Buffer>
-    ): Promise<{ dir: string; h: ReturnType<typeof createHandlers>; seen: ({ done: number; total: number } | null)[]; release: () => void }> => {
+    ): Promise<{
+      dir: string
+      h: ReturnType<typeof createHandlers>
+      seen: ({ done: number; total: number } | null)[]
+      release: () => void
+    }> => {
       const dir = await mkdtemp(join(tmpdir(), 'gh-ipc-'))
       let release: () => void = () => {}
       const gate = new Promise<void>((r) => (release = r))
@@ -264,7 +316,9 @@ describe('image prefetch', () => {
         async () => {}
       )
       await h.refreshAll()
-      await vi.waitFor(async () => expect(await h.getImageProgress()).toEqual({ done: 7, total: 12 }))
+      await vi.waitFor(async () =>
+        expect(await h.getImageProgress()).toEqual({ done: 7, total: 12 })
+      )
       return { dir, h, seen, release }
     }
     const complete = async (dir: string, h: ReturnType<typeof createHandlers>): Promise<void> => {
@@ -294,10 +348,14 @@ describe('image prefetch', () => {
       })
       offline = false
       await h.refreshAll()
-      await vi.waitFor(async () => expect((await readdir(join(dir, 'images'))).length).toBeGreaterThanOrEqual(7))
+      await vi.waitFor(async () =>
+        expect((await readdir(join(dir, 'images'))).length).toBeGreaterThanOrEqual(7)
+      )
       release()
       await complete(dir, h)
-      expect(seen.every((p, i) => p && p.done <= p.total && (i === 0 || p.done >= seen[i - 1]!.done))).toBe(true)
+      expect(
+        seen.every((p, i) => p && p.done <= p.total && (i === 0 || p.done >= seen[i - 1]!.done))
+      ).toBe(true)
       await rm(dir, { recursive: true, force: true })
     })
   })
@@ -322,24 +380,40 @@ describe('image prefetch', () => {
 
   it('"Clear cache" during a refresh and its image download leaves both working', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'gh-ipc-'))
-    const many = Array.from({ length: 30 }, (_, i) => ({ ...chars[0], id: String(i), icon: `https://x.test/i${i}.png`, art: `https://x.test/a${i}.png` }))
+    const many = Array.from({ length: 30 }, (_, i) => ({
+      ...chars[0],
+      id: String(i),
+      icon: `https://x.test/i${i}.png`,
+      art: `https://x.test/a${i}.png`
+    }))
     const other = Array.from({ length: 10 }, (_, i) => mk(`tier${i}`, [i]))
     const h = createHandlers(
-      { userData: dir, getWindow: () => null, providers: [mk('hsr.characters', many), ...other], fetchBuf: async () => png },
+      {
+        userData: dir,
+        getWindow: () => null,
+        providers: [mk('hsr.characters', many), ...other],
+        fetchBuf: async () => png
+      },
       async () => {}
     )
     const refresh = h.refreshAll()
     await h.clearCache()
     await refresh
     for (let i = 0; i < 5; i++) await h.clearCache()
-    await vi.waitFor(async () => expect(await h.getImageProgress()).toEqual({ done: 90, total: 90 }), 5000)
+    await vi.waitFor(
+      async () => expect(await h.getImageProgress()).toEqual({ done: 90, total: 90 }),
+      5000
+    )
     expect((await h.getSources()).map((s) => s.state.state)).toEqual(Array(11).fill('fresh'))
     // the first may have begun before the last "Clear cache", which then asks for another
     for (let i = 0; i < 2; i++) await h.refreshAll()
     expect((await h.getSources()).map((s) => s.state.state)).toEqual(Array(11).fill('fresh'))
     expect(await readdir(join(dir, 'data'))).toHaveLength(11)
     // the images of that refresh
-    await vi.waitFor(async () => expect(await h.getImageProgress()).toEqual({ done: 90, total: 90 }), 5000)
+    await vi.waitFor(
+      async () => expect(await h.getImageProgress()).toEqual({ done: 90, total: 90 }),
+      5000
+    )
     await rm(dir, { recursive: true, force: true })
   }, 20_000)
 
@@ -347,7 +421,12 @@ describe('image prefetch', () => {
     const dir = await mkdtemp(join(tmpdir(), 'gh-ipc-'))
     const fetchBuf = vi.fn(async () => png)
     const h = createHandlers(
-      { userData: dir, getWindow: () => null, providers: [mk('hsr.characters', null, true)], fetchBuf },
+      {
+        userData: dir,
+        getWindow: () => null,
+        providers: [mk('hsr.characters', null, true)],
+        fetchBuf
+      },
       async () => {}
     )
     await h.refreshAll()
@@ -361,9 +440,16 @@ describe('image prefetch', () => {
 describe('setOwned', () => {
   it('changes one character and keeps the ones added meanwhile', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'gh-ipc-'))
-    const h = createHandlers({ userData: dir, getWindow: () => null, providers: [] }, async () => {})
+    const h = createHandlers(
+      { userData: dir, getWindow: () => null, providers: [] },
+      async () => {}
+    )
     await h.setSettings({ owned: { hsr: ['1'], zzz: ['z'] } })
-    await Promise.all([h.setOwned('hsr', '2', true), h.setOwned('hsr', '3', true), h.setOwned('hsr', '1', false)])
+    await Promise.all([
+      h.setOwned('hsr', '2', true),
+      h.setOwned('hsr', '3', true),
+      h.setOwned('hsr', '1', false)
+    ])
     expect((await h.setOwned('hsr', '3', true)).owned).toEqual({ hsr: ['2', '3'], zzz: ['z'] })
     await expect(h.setOwned('xx' as never, '1', true)).rejects.toThrow()
     await expect(h.setOwned('hsr', 5 as never, true)).rejects.toThrow()
@@ -374,7 +460,10 @@ describe('setOwned', () => {
 describe('setSource', () => {
   it('two switches flipped together are both kept', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'gh-ipc-'))
-    const h = createHandlers({ userData: dir, getWindow: () => null, providers: [] }, async () => {})
+    const h = createHandlers(
+      { userData: dir, getWindow: () => null, providers: [] },
+      async () => {}
+    )
     await Promise.all([h.setSource('a', false), h.setSource('b', false), h.setSource('b', false)])
     expect((await h.getSettings()).disabledProviders).toEqual(['a', 'b'])
     expect((await h.setSource('a', true)).disabledProviders).toEqual(['b'])
@@ -398,29 +487,39 @@ describe('data folder', () => {
   const now = (name: string): string => join(dir, 'data', name)
 
   // On Windows the old "cache" folder and Chromium's "Cache" are the same one.
-  it.runIf(process.platform === 'win32')("takes our files out of Chromium's folder and leaves the rest", async () => {
-    await writeFile(old('hsr.characters.json'), 'one')
-    await writeFile(old('zzz.tier.x.json'), 'two')
-    make(dir)
-    expect((await readdir(join(dir, 'data'))).sort()).toEqual(['hsr.characters.json', 'zzz.tier.x.json'])
-    expect((await readdir(join(dir, 'Cache'))).sort()).toEqual(['Cache_Data', 'other.json'])
-    expect(await readFile(now('hsr.characters.json'), 'utf8')).toBe('one')
-  })
+  it.runIf(process.platform === 'win32')(
+    "takes our files out of Chromium's folder and leaves the rest",
+    async () => {
+      await writeFile(old('hsr.characters.json'), 'one')
+      await writeFile(old('zzz.tier.x.json'), 'two')
+      make(dir)
+      expect((await readdir(join(dir, 'data'))).sort()).toEqual([
+        'hsr.characters.json',
+        'zzz.tier.x.json'
+      ])
+      expect((await readdir(join(dir, 'Cache'))).sort()).toEqual(['Cache_Data', 'other.json'])
+      expect(await readFile(now('hsr.characters.json'), 'utf8')).toBe('one')
+    }
+  )
 
-  it.runIf(process.platform === 'win32')('goes on after an interruption and never puts an older file over a newer one', async () => {
-    await mkdir(join(dir, 'data'))
-    await writeFile(now('hsr.a.json'), 'moved')
-    await writeFile(old('hsr.b.json'), 'left')
-    await writeFile(old('hsr.c.json'), 'older')
-    await utimes(old('hsr.c.json'), 1, 1)
-    await writeFile(now('hsr.c.json'), 'newer')
-    make(dir)
-    const read = (): Promise<string[]> => Promise.all(['a', 'b', 'c'].map((n) => readFile(now(`hsr.${n}.json`), 'utf8')))
-    expect(await read()).toEqual(['moved', 'left', 'newer'])
-    make(dir)
-    expect(await read()).toEqual(['moved', 'left', 'newer'])
-    expect((await readdir(join(dir, 'Cache'))).sort()).toEqual(['Cache_Data', 'other.json'])
-  })
+  it.runIf(process.platform === 'win32')(
+    'goes on after an interruption and never puts an older file over a newer one',
+    async () => {
+      await mkdir(join(dir, 'data'))
+      await writeFile(now('hsr.a.json'), 'moved')
+      await writeFile(old('hsr.b.json'), 'left')
+      await writeFile(old('hsr.c.json'), 'older')
+      await utimes(old('hsr.c.json'), 1, 1)
+      await writeFile(now('hsr.c.json'), 'newer')
+      make(dir)
+      const read = (): Promise<string[]> =>
+        Promise.all(['a', 'b', 'c'].map((n) => readFile(now(`hsr.${n}.json`), 'utf8')))
+      expect(await read()).toEqual(['moved', 'left', 'newer'])
+      make(dir)
+      expect(await read()).toEqual(['moved', 'left', 'newer'])
+      expect((await readdir(join(dir, 'Cache'))).sort()).toEqual(['Cache_Data', 'other.json'])
+    }
+  )
 
   it('Clear cache removes data and images, never the folder of Chromium', async () => {
     const h = make(dir)
@@ -441,9 +540,22 @@ describe('data folder', () => {
       height: 113
     }))
     const fetched = vi.fn(async () => ({}))
-    const provider = { id: 'x', game: 'hsr', kind: 'tier', label: 'X', sourceUrl: 'https://x.test', schema: z.object({}), fetch: fetched }
+    const provider = {
+      id: 'x',
+      game: 'hsr',
+      kind: 'tier',
+      label: 'X',
+      sourceUrl: 'https://x.test',
+      schema: z.object({}),
+      fetch: fetched
+    }
     const h = createHandlers(
-      { userData: dir, getWindow: () => null, providers: [provider as unknown as Provider<unknown>], fetchJson: fetchJson as never },
+      {
+        userData: dir,
+        getWindow: () => null,
+        providers: [provider as unknown as Provider<unknown>],
+        fetchJson: fetchJson as never
+      },
       async () => {}
     )
     const facts = { author: 'a', authorUrl: 'https://www.youtube.com/@a', short: false }
@@ -458,22 +570,30 @@ describe('data folder', () => {
     expect(fetchJson).toHaveBeenCalledTimes(2)
   })
 
-  it.runIf(process.platform === 'win32')('Clear cache still removes the images when the data cannot be, then reports it', async () => {
-    const h = make(dir)
-    await mkdir(join(dir, 'data', 'sub'), { recursive: true })
-    await mkdir(join(dir, 'images'))
-    // a program running in a folder keeps Windows from removing it
-    const p = spawn('powershell.exe', ['-NoProfile', '-Command', "'in';[Console]::In.ReadLine()"], { cwd: join(dir, 'data', 'sub') })
-    const closed = new Promise((r) => p.on('close', r))
-    await new Promise((r) => p.stdout.once('data', r))
-    try {
-      await expect(h.clearCache()).rejects.toThrow()
-      expect(await readdir(dir)).not.toContain('images')
-    } finally {
-      p.stdin.end('\n')
-      await closed
-    }
-  }, 20_000)
+  it.runIf(process.platform === 'win32')(
+    'Clear cache still removes the images when the data cannot be, then reports it',
+    async () => {
+      const h = make(dir)
+      await mkdir(join(dir, 'data', 'sub'), { recursive: true })
+      await mkdir(join(dir, 'images'))
+      // a program running in a folder keeps Windows from removing it
+      const p = spawn(
+        'powershell.exe',
+        ['-NoProfile', '-Command', "'in';[Console]::In.ReadLine()"],
+        { cwd: join(dir, 'data', 'sub') }
+      )
+      const closed = new Promise((r) => p.on('close', r))
+      await new Promise((r) => p.stdout.once('data', r))
+      try {
+        await expect(h.clearCache()).rejects.toThrow()
+        expect(await readdir(dir)).not.toContain('images')
+      } finally {
+        p.stdin.end('\n')
+        await closed
+      }
+    },
+    20_000
+  )
 })
 
 describe('disabled sources', () => {
@@ -503,7 +623,13 @@ describe('music', () => {
   ): Promise<{ dir: string; h: ReturnType<typeof createHandlers> }> => {
     const dir = await mkdtemp(join(tmpdir(), 'gh-ipc-'))
     const h = createHandlers(
-      { userData: dir, getWindow: () => null, providers: [], defaultMusicDir: join(dir, 'default'), ...over },
+      {
+        userData: dir,
+        getWindow: () => null,
+        providers: [],
+        defaultMusicDir: join(dir, 'default'),
+        ...over
+      },
       async () => {}
     )
     return { dir, h }
@@ -568,8 +694,19 @@ describe('startup refresh', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     await mkdir(join(dir, 'settings.json'))
     const fetch = vi.fn(async () => 1)
-    const p: Provider<unknown> = { id: 'x', game: 'hsr', kind: 'tier', label: 'X', sourceUrl: 'https://x.test', schema: z.any(), fetch }
-    const h = createHandlers({ userData: dir, getWindow: () => null, providers: [p], settingsRetry: 20 }, async () => {})
+    const p: Provider<unknown> = {
+      id: 'x',
+      game: 'hsr',
+      kind: 'tier',
+      label: 'X',
+      sourceUrl: 'https://x.test',
+      schema: z.any(),
+      fetch
+    }
+    const h = createHandlers(
+      { userData: dir, getWindow: () => null, providers: [p], settingsRetry: 20 },
+      async () => {}
+    )
     const done = h.startupRefresh()
     await new Promise((r) => setTimeout(r, 100))
     expect(fetch).not.toHaveBeenCalled()

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { readPageDate, requireEntries } from '../../src/main/providers/page-date'
 
-const ld = (data: unknown): string => `<script type="application/ld+json">${JSON.stringify(data)}</script>`
-const page = (head: string, body = ''): string => `<html><head>${head}</head><body>${body}</body></html>`
+const ld = (data: unknown): string =>
+  `<script type="application/ld+json">${JSON.stringify(data)}</script>`
+const page = (head: string, body = ''): string =>
+  `<html><head>${head}</head><body>${body}</body></html>`
 const day = (d: string | undefined): string | undefined => d?.slice(0, 10)
 
 describe('readPageDate', () => {
@@ -11,22 +13,49 @@ describe('readPageDate', () => {
     const comment = { '@type': 'Comment', dateModified: '2026-12-20' }
     const other = { '@type': 'Article', url: 'https://a.test/other', dateModified: '2026-12-21' }
     const canonical = '<link rel="canonical" href="https://a.test/x">'
-    expect(day(readPageDate(page(canonical + ld([other, comment, { ...own, comment: [comment] }]))))).toBe('2026-12-07')
+    expect(
+      day(readPageDate(page(canonical + ld([other, comment, { ...own, comment: [comment] }]))))
+    ).toBe('2026-12-07')
     expect(readPageDate(page(canonical + ld(other)))).toBeUndefined()
-    expect(day(readPageDate(page(ld({ '@graph': [{ '@type': 'WebPage', dateModified: '2026-12-08' }, own] }))))).toBe('2026-12-07')
+    expect(
+      day(
+        readPageDate(
+          page(ld({ '@graph': [{ '@type': 'WebPage', dateModified: '2026-12-08' }, own] }))
+        )
+      )
+    ).toBe('2026-12-07')
   })
 
   it('an anchor or a final slash does not make it another page', () => {
     const canonical = '<link rel="canonical" href="https://a.test/x">'
-    for (const url of ['https://a.test/x/', 'https://a.test/x#article', 'https://a.test/x/#article'])
-      expect(day(readPageDate(page(canonical + ld({ '@type': 'Article', url, dateModified: '2026-12-07' }))))).toBe('2026-12-07')
-    expect(readPageDate(page(canonical + ld({ '@type': 'Article', url: 'https://a.test/x?p=2', dateModified: '2026-12-07' })))).toBeUndefined()
+    for (const url of [
+      'https://a.test/x/',
+      'https://a.test/x#article',
+      'https://a.test/x/#article'
+    ])
+      expect(
+        day(
+          readPageDate(
+            page(canonical + ld({ '@type': 'Article', url, dateModified: '2026-12-07' }))
+          )
+        )
+      ).toBe('2026-12-07')
+    expect(
+      readPageDate(
+        page(
+          canonical +
+            ld({ '@type': 'Article', url: 'https://a.test/x?p=2', dateModified: '2026-12-07' })
+        )
+      )
+    ).toBeUndefined()
   })
 
   it('then the meta tag, then the itemprop', () => {
     const time = '<h1>T</h1><time itemprop="dateModified" datetime="2026-12-02T00:00:00Z"></time>'
     const meta = '<meta property="article:modified_time" content="2026-12-03T00:00:00Z">'
-    expect(day(readPageDate(page(`${ld('broken').replace('"broken"', '{')}${meta}`, time)))).toBe('2026-12-03')
+    expect(day(readPageDate(page(`${ld('broken').replace('"broken"', '{')}${meta}`, time)))).toBe(
+      '2026-12-03'
+    )
     expect(day(readPageDate(page('', time)))).toBe('2026-12-02')
   })
 
@@ -41,10 +70,13 @@ describe('readPageDate', () => {
   })
 
   it('reads "Updated on" with an ordinal day, as PocketGamer writes it', () => {
-    const at = (label: string): string | undefined => readPageDate(page('', `<h1>T</h1><p>${label}</p><h2>S</h2>`))
+    const at = (label: string): string | undefined =>
+      readPageDate(page('', `<h1>T</h1><p>${label}</p><h2>S</h2>`))
     expect(at('Updated on December 15th, 2026 - checked')).toBe('2026-12-15T00:00:00.000Z')
     expect(at('Updated on June 1st, 2026')).toBe('2026-06-01T00:00:00.000Z')
-    expect(readPageDate(page('', '<h1>T</h1><h2>S</h2><p>Updated on June 1st, 2026</p>'))).toBeUndefined()
+    expect(
+      readPageDate(page('', '<h1>T</h1><h2>S</h2><p>Updated on June 1st, 2026</p>'))
+    ).toBeUndefined()
   })
 
   it('datePublished counts only without dateModified and without a label', () => {
@@ -52,10 +84,14 @@ describe('readPageDate', () => {
     const label = '<h1>T</h1><p>Updated on December 18th, 2026</p>'
     expect(readPageDate(page(ld(article)))).toBe('2026-12-16T10:00:00.000Z')
     expect(day(readPageDate(page(ld(article), label)))).toBe('2026-12-18')
-    expect(day(readPageDate(page(ld({ ...article, dateModified: '2026-12-17' }), label)))).toBe('2026-12-17')
+    expect(day(readPageDate(page(ld({ ...article, dateModified: '2026-12-17' }), label)))).toBe(
+      '2026-12-17'
+    )
     expect(readPageDate(page(ld([{ ...article, '@type': 'Comment' }])))).toBeUndefined()
     const canonical = '<link rel="canonical" href="https://a.test/x">'
-    expect(readPageDate(page(canonical + ld({ ...article, url: 'https://a.test/other' })))).toBeUndefined()
+    expect(
+      readPageDate(page(canonical + ld({ ...article, url: 'https://a.test/other' })))
+    ).toBeUndefined()
   })
 
   it('a page whose body has a comment class is still read', () => {

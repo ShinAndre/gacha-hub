@@ -5,7 +5,14 @@ import { LINKED_TIER_LIST } from '../../shared/sources'
 import { rankedNames } from '../../shared/tiers'
 import type { GameId, SourceState } from '../../shared/types'
 import type { Settings } from '../../main/settings'
-import { useAutoLink, useBuild, useGameData, useImageProgress, useSearch, useShowcase } from './hooks'
+import {
+  useAutoLink,
+  useBuild,
+  useGameData,
+  useImageProgress,
+  useSearch,
+  useShowcase
+} from './hooks'
 import { initStore, saveOwned, saveSource, updateSettings, useStore } from './store'
 import { Sidebar } from './components/Sidebar'
 import { SettingsView } from './components/SettingsView'
@@ -33,19 +40,28 @@ function NotLoadedAdvice(): React.JSX.Element {
   return (
     <>
       <p>
-        An antivirus or another program may be holding them, or some are missing. Your settings and data are safe.
+        An antivirus or another program may be holding them, or some are missing. Your settings and
+        data are safe.
       </p>
       <p>Wait a moment: Gacha Hub keeps trying and opens as soon as it can.</p>
       <p>
-        If this page stays, close Gacha Hub and open it again. If it comes back, allow Gacha Hub in your antivirus or
-        copy the program here again.
+        If this page stays, close Gacha Hub and open it again. If it comes back, allow Gacha Hub in
+        your antivirus or copy the program here again.
       </p>
     </>
   )
 }
 
 function App(): React.JSX.Element {
-  const { settings, previewTheme, saveFailed, unreadableSettings, notLoaded, sourcesNotLoaded, oldSettingsInUse } = useStore()
+  const {
+    settings,
+    previewTheme,
+    saveFailed,
+    unreadableSettings,
+    notLoaded,
+    sourcesNotLoaded,
+    oldSettingsInUse
+  } = useStore()
   const theme = previewTheme ?? settings?.theme
   const [picked, setPicked] = useState<GameId | null>(null)
   const game = picked ?? settings?.lastGame
@@ -77,8 +93,8 @@ function App(): React.JSX.Element {
           File: <code>{unreadableSettings}</code>
         </p>
         <p>
-          Close any other program that is using it, check that you have permission to read it and, if a folder has that
-          name, move the folder elsewhere. Nothing has been changed.
+          Close any other program that is using it, check that you have permission to read it and,
+          if a folder has that name, move the folder elsewhere. Nothing has been changed.
         </p>
         <p>Gacha Hub keeps trying and opens as soon as the file can be read.</p>
       </div>
@@ -103,7 +119,12 @@ function App(): React.JSX.Element {
     >
       <div className="shell">
         <div className="shell-side">
-          <Sidebar current={game} onSelect={select} onSettings={() => setView('settings')} progress={progress} />
+          <Sidebar
+            current={game}
+            onSelect={select}
+            onSettings={() => setView('settings')}
+            progress={progress}
+          />
           <PlayerVideo />
           <PlayerSlot slot="sidebar" />
         </div>
@@ -120,8 +141,8 @@ function App(): React.JSX.Element {
             )}
             {oldSettingsInUse && (
               <p className="form-error" role="alert">
-                The settings of the earlier version are in use by another program: close it. Until then Gacha Hub shows
-                the default ones, saves no change and keeps trying.
+                The settings of the earlier version are in use by another program: close it. Until
+                then Gacha Hub shows the default ones, saves no change and keeps trying.
               </p>
             )}
             {saveFailed && (
@@ -129,7 +150,18 @@ function App(): React.JSX.Element {
                 Your last change could not be saved.
               </p>
             )}
-            <GameArea game={game} theme={theme} tab={tab} setTab={setTab} view={view} openId={openId} setOpenId={setOpenId} search={search} setSearch={setSearch} keptViews={keptViews} />
+            <GameArea
+              game={game}
+              theme={theme}
+              tab={tab}
+              setTab={setTab}
+              view={view}
+              openId={openId}
+              setOpenId={setOpenId}
+              search={search}
+              setSearch={setSearch}
+              keptViews={keptViews}
+            />
           </main>
           <PlayerSlot slot="bottom" />
         </div>
@@ -192,7 +224,16 @@ function GameArea({
   const views = THEMES[theme].views
 
   if (view === 'settings')
-    return <SettingsView game={game} settings={settings} theme={theme} sources={data.sources} onUpdate={updateSettings} onSource={saveSource} />
+    return (
+      <SettingsView
+        game={game}
+        settings={settings}
+        theme={theme}
+        sources={data.sources}
+        onUpdate={updateSettings}
+        onSource={saveSource}
+      />
+    )
   if (!info.implemented) return <p className="coming-soon">Coming soon</p>
 
   const kindStates = (kind: string): SourceState[] => data.sources.filter((s) => s.kind === kind)
@@ -205,11 +246,25 @@ function GameArea({
   return (
     <>
       <h1>{info.name}</h1>
-      <Tabs tabs={tabs} current={tab} onSelect={(t) => { setTab(t); setOpenId(null) }} />
+      <Tabs
+        tabs={tabs}
+        current={tab}
+        onSelect={(t) => {
+          setTab(t)
+          setOpenId(null)
+        }}
+      />
       {/* in the tab it was opened from, where Back returns */}
       {shown && (
         <>
-          <button type="button" className="shell-button" onClick={() => { leftWithBack.current = shown.id; setOpenId(null) }}>
+          <button
+            type="button"
+            className="shell-button"
+            onClick={() => {
+              leftWithBack.current = shown.id
+              setOpenId(null)
+            }}
+          >
             Back
           </button>
           <views.CharacterDetail
@@ -231,7 +286,9 @@ function GameArea({
           {kindStates('characters').map((s) => (
             <SourceBadge key={s.providerId} source={s} />
           ))}
-          {data.characters.length > 0 && <SearchField text={search} onChange={setSearch} found={found.length} />}
+          {data.characters.length > 0 && (
+            <SearchField text={search} onChange={setSearch} found={found.length} />
+          )}
           <KeptScroll
             key={game}
             ready={data.characters.length > 0}
@@ -267,10 +324,16 @@ function GameArea({
           />
         </>
       )}
-      {tab === 'codes' && <CodesView codes={data.codes} sources={kindStates('codes').map((s) => {
-        const r = store[s.providerId] as { sourceUpdated?: string; retired?: boolean } | null | undefined
-        return { ...s, sourceUpdated: r?.sourceUpdated, retired: r?.retired }
-      })} />}
+      {tab === 'codes' && (
+        <CodesView
+          codes={data.codes}
+          sources={kindStates('codes').map((s) => {
+            const r = store[s.providerId] as
+              { sourceUpdated?: string; retired?: boolean } | null | undefined
+            return { ...s, sourceUpdated: r?.sourceUpdated, retired: r?.retired }
+          })}
+        />
+      )}
       {tab === 'account' && <AccountView game={game} showcase={showcase} state={accountState} />}
     </>
   )

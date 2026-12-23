@@ -201,8 +201,7 @@ export async function checkInstall({
   await refuseWhileRunning(target, running)
   const shortcut = await lookAtShortcut(join(target, 'app', EXE), shortcutFolder ?? '')
   if (shortcut !== 'lost' || given) return
-  for (const name of ['app', 'app.old', 'user-data'])
-    if (await exists(join(target, name))) return
+  for (const name of ['app', 'app.old', 'user-data']) if (await exists(join(target, name))) return
   throw new Error(
     'The shortcut "Gacha Hub" leads to a program that is not there any more. If its folder was moved, say where it ' +
       'is now: npm run install:local -- --target="..."\n' +

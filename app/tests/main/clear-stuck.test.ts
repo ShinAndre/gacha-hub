@@ -112,7 +112,12 @@ it('"Clear cache" ends with the error and still clears the other folder', async 
 it('the facts about videos being saved do not hold it for ever either', async () => {
   CACHE_LIMIT.ms = 5000
   const release = block(join(dir, 'youtube.videos.json'))
-  const videos = createVideoChecker(dir, async () => ({ author_name: 'a', author_url: 'u', width: 2, height: 1 }))
+  const videos = createVideoChecker(dir, async () => ({
+    author_name: 'a',
+    author_url: 'u',
+    width: 2,
+    height: 1
+  }))
   const check = videos.check('aaaaaaaaaaa')
   await vi.waitFor(async () => expect((await readdir(dir)).join()).toContain('.tmp'))
   const remove = vi.fn()
@@ -122,7 +127,10 @@ it('the facts about videos being saved do not hold it for ever either', async ()
   await check
 })
 
-const source = (fetch: () => Promise<unknown>, kind: 'tier' | 'codes' = 'codes'): Provider<unknown> => ({
+const source = (
+  fetch: () => Promise<unknown>,
+  kind: 'tier' | 'codes' = 'codes'
+): Provider<unknown> => ({
   id: 'hsr.x',
   game: 'hsr',
   kind,
@@ -137,12 +145,18 @@ const cached = (data: string[]): Parameters<typeof writeCache>[1] => ({
   fetchedAt: '2026-12-01T00:00:00.000Z',
   data
 })
-const savedList = async (folder = dir): Promise<unknown> => (await readCache(folder, 'hsr.x', z.array(z.string())))?.data
+const savedList = async (folder = dir): Promise<unknown> =>
+  (await readCache(folder, 'hsr.x', z.array(z.string())))?.data
 
 it('a cache write that hangs does not hold the refresh, and what was downloaded is shown', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {})
   const release = block(join(dir, 'hsr.x.json'))
-  expect(await runProvider(source(async () => ['new']), dir)).toMatchObject({ state: { state: 'fresh' }, data: ['new'] })
+  expect(
+    await runProvider(
+      source(async () => ['new']),
+      dir
+    )
+  ).toMatchObject({ state: { state: 'fresh' }, data: ['new'] })
   release()
   await vi.waitFor(async () => expect(await savedList()).toEqual(['new']))
 })
@@ -174,7 +188,10 @@ it('a saved copy that cannot be read holds neither this refresh nor the next', a
   CACHE_LIMIT.ms = 5000
   const release = block(`read ${join(dir, 'data', 'hsr.x.json')}`)
   const fetch = vi.fn(async () => ['new'])
-  const h = createHandlers({ userData: dir, getWindow: () => null, providers: [source(fetch)] }, async () => {})
+  const h = createHandlers(
+    { userData: dir, getWindow: () => null, providers: [source(fetch)] },
+    async () => {}
+  )
   await h.refreshAll()
   await h.refreshAll()
   expect(fetch).toHaveBeenCalledTimes(2)
@@ -185,7 +202,10 @@ it('while a deletion hangs nothing is downloaded again; it is when the deletion 
   vi.spyOn(console, 'error').mockImplementation(() => {})
   await mkdir(join(dir, 'data'))
   const fetch = vi.fn(async () => ['new'])
-  const h = createHandlers({ userData: dir, getWindow: () => null, providers: [source(fetch)] }, async () => {})
+  const h = createHandlers(
+    { userData: dir, getWindow: () => null, providers: [source(fetch)] },
+    async () => {}
+  )
   const release = block(join(dir, 'data'))
   await expect(h.clearCache()).rejects.toThrow(DISK_STUCK)
   await new Promise((r) => setTimeout(r, 50))
@@ -233,7 +253,10 @@ describe('a file that cannot be read in time is not a missing one', () => {
   it('the new list is shown and the saved copy stays', async () => {
     await writeCache(dir, cached(['a', 'b', 'c', 'd']))
     const release = block(`read ${join(dir, 'hsr.x.json')}`)
-    const r = await runProvider(source(async () => ['a'], 'tier'), dir)
+    const r = await runProvider(
+      source(async () => ['a'], 'tier'),
+      dir
+    )
     expect(r).toMatchObject({ state: { state: 'fresh' }, data: ['a'] })
     release()
     expect(await savedList()).toEqual(['a', 'b', 'c', 'd'])
@@ -242,7 +265,12 @@ describe('a file that cannot be read in time is not a missing one', () => {
   it('without the roster the list was read with fewer checks: the saved copy stays too', async () => {
     await writeCache(dir, cached(['a']))
     const release = block(`read ${join(dir, 'hsr.characters.json')}`)
-    expect(await runProvider(source(async () => ['b'], 'tier'), dir)).toMatchObject({ data: ['b'] })
+    expect(
+      await runProvider(
+        source(async () => ['b'], 'tier'),
+        dir
+      )
+    ).toMatchObject({ data: ['b'] })
     release()
     expect(await savedList()).toEqual(['a'])
   })
@@ -252,7 +280,11 @@ describe('a file that cannot be read in time is not a missing one', () => {
     await writeRefusals(dir, 'hsr.x', record)
     const release = block(`read ${join(dir, 'hsr.x.refusals.json')}`)
     await runProvider(source(failing, 'tier'), dir, () => day(3))
-    await runProvider(source(async () => ['new'], 'tier'), dir, () => day(3))
+    await runProvider(
+      source(async () => ['new'], 'tier'),
+      dir,
+      () => day(3)
+    )
     release()
     expect(await readRefusals(dir, 'hsr.x', day(3))).toEqual(record)
     expect(await savedList()).toEqual(['new'])
@@ -268,7 +300,10 @@ describe('a file that cannot be read in time is not a missing one', () => {
     expect((await videos.check('bbbbbbbbbbb')).facts).toBeTruthy()
     release()
     const ids = async (): Promise<string[]> =>
-      Object.keys((JSON.parse(await readFile(join(dir, 'youtube.videos.json'), 'utf8')) as { data: object }).data).sort()
+      Object.keys(
+        (JSON.parse(await readFile(join(dir, 'youtube.videos.json'), 'utf8')) as { data: object })
+          .data
+      ).sort()
     expect(await ids()).toEqual(['aaaaaaaaaaa'])
     getJson.mockClear()
     now += 60_000

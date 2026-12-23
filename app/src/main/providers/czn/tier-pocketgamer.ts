@@ -17,7 +17,11 @@ const MIN_ENTRIES = 29
  * an item is blank, when a tier is missing or when a section that is no tier has other characters (see skipNotes),
  * so the old cache is kept.
  */
-export function parseCznPocketgamerTier(html: string, known?: KnownNames, acceptNote?: AcceptNote): TierList {
+export function parseCznPocketgamerTier(
+  html: string,
+  known?: KnownNames,
+  acceptNote?: AcceptNote
+): TierList {
   const $ = loadPage(html, { sourceCodeLocationInfo: true })
   const tiers: string[] = []
   const entries: TierEntry[] = []
@@ -42,7 +46,11 @@ export function parseCznPocketgamerTier(html: string, known?: KnownNames, accept
   }
   skipNotes('PocketGamer', unread, entries, known, acceptNote)
   requireAllTiers('czn', tiers, acceptNote)
-  return pocketgamerList('czn', html, { sourceUrl: SOURCE_URL, modes: [{ mode: 'Overall', tiers, entries }], min: MIN_ENTRIES })
+  return pocketgamerList('czn', html, {
+    sourceUrl: SOURCE_URL,
+    modes: [{ mode: 'Overall', tiers, entries }],
+    min: MIN_ENTRIES
+  })
 }
 
 export const cznTierPocketgamer: Provider<TierList> = {
@@ -52,5 +60,6 @@ export const cznTierPocketgamer: Provider<TierList> = {
   label: 'PocketGamer',
   sourceUrl: SOURCE_URL,
   schema: TierListSchema,
-  fetch: async (known, acceptNote) => parseCznPocketgamerTier(await fetchText(SOURCE_URL), known, acceptNote)
+  fetch: async (known, acceptNote) =>
+    parseCznPocketgamerTier(await fetchText(SOURCE_URL), known, acceptNote)
 }

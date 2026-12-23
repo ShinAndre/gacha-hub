@@ -3,7 +3,9 @@ import { pictureCrop } from '../../src/shared/portrait'
 
 describe('pictureCrop', () => {
   it('knows the pictures with empty margins', () => {
-    expect(pictureCrop('https://www.gacha.gg/img/brown-dust-2/dm/chars/60301-card.webp')).toBe('bust')
+    expect(pictureCrop('https://www.gacha.gg/img/brown-dust-2/dm/chars/60301-card.webp')).toBe(
+      'bust'
+    )
     expect(pictureCrop('https://www.gacha.gg/img/silver-palace/chars/rex-face.webp')).toBe('round')
     expect(pictureCrop('https://enka.network/ui/zzz/IconRoleCircle01.png')).toBe('round')
   })

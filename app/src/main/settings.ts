@@ -83,7 +83,11 @@ function loadMusic(raw: unknown): MusicSettings {
     const r = musicFields[k].safeParse(raw[k])
     if (r.success) Object.assign(out, { [k]: r.data })
   }
-  const perGame = <T>(values: unknown, schema: z.ZodType<T>, into: Partial<Record<GameId, T>>): void => {
+  const perGame = <T>(
+    values: unknown,
+    schema: z.ZodType<T>,
+    into: Partial<Record<GameId, T>>
+  ): void => {
     if (!isRecord(values)) return
     for (const [g, v] of Object.entries(values)) {
       const [id, value] = [game.safeParse(g), schema.safeParse(v)]
@@ -99,7 +103,9 @@ function loadMusic(raw: unknown): MusicSettings {
  * Null when the file does not exist, not even under the old name of the app (`imported`). Any other failure is thrown: it must
  * never pass for an empty file.
  */
-async function readSettings(file: string): Promise<{ raw: unknown; damaged: boolean; imported: boolean } | null> {
+async function readSettings(
+  file: string
+): Promise<{ raw: unknown; damaged: boolean; imported: boolean } | null> {
   let text: string
   let imported = false
   try {
@@ -121,18 +127,25 @@ async function readSettings(file: string): Promise<{ raw: unknown; damaged: bool
 
 /** Some field is there with a value that falls back to its default. Missing and unknown ones do not count. */
 function hasInvalid(raw: Record<string, unknown>): boolean {
-  const invalid = (schema: z.ZodType, v: unknown): boolean => v !== undefined && !schema.safeParse(v).success
+  const invalid = (schema: z.ZodType, v: unknown): boolean =>
+    v !== undefined && !schema.safeParse(v).success
   const { music } = raw
-  if (Object.entries(fields).some(([k, schema]) => k !== 'music' && invalid(schema, raw[k]))) return true
+  if (Object.entries(fields).some(([k, schema]) => k !== 'music' && invalid(schema, raw[k])))
+    return true
   if (music === undefined) return false
   if (!isRecord(music)) return true
   // these recover game by game, and unknown games do not count
-  const perGame: Record<string, z.ZodType> = { source: musicSource, customPlaylists: playlistId.or(z.literal('')) }
+  const perGame: Record<string, z.ZodType> = {
+    source: musicSource,
+    customPlaylists: playlistId.or(z.literal(''))
+  }
   return Object.entries(musicFields).some(([k, schema]) => {
     const values = music[k]
     if (!(k in perGame) || values === undefined) return invalid(schema, values)
     if (!isRecord(values)) return true
-    return Object.entries(values).some(([g, v]) => game.safeParse(g).success && invalid(perGame[k], v))
+    return Object.entries(values).some(
+      ([g, v]) => game.safeParse(g).success && invalid(perGame[k], v)
+    )
   })
 }
 
@@ -204,7 +217,7 @@ export function enqueueSettings<T>(task: () => Promise<T>): Promise<T> {
         return await task()
       } finally {
         // operations the task did not wait for
-        for (let seen; seen !== turn.last; ) await (seen = turn.last)
+        for (let seen; seen !== turn.last;) await (seen = turn.last)
         turn.active = false
       }
     })

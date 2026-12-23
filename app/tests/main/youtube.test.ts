@@ -66,7 +66,12 @@ describe('frameNavigation', () => {
 
 describe('guardSession', () => {
   it('questions about a permission get the same answer as requests', () => {
-    type Check = (wc: unknown, permission: string, origin: string, details: { requestingUrl?: string }) => boolean
+    type Check = (
+      wc: unknown,
+      permission: string,
+      origin: string,
+      details: { requestingUrl?: string }
+    ) => boolean
     let check: Check = () => true
     const session = {
       webRequest: { onBeforeSendHeaders: () => {} },
@@ -74,8 +79,12 @@ describe('guardSession', () => {
       setPermissionCheckHandler: (c: Check) => (check = c)
     }
     guardSession(session as never, () => ({ webContents: { getURL: () => `${page}#x` } }) as never)
-    expect(check(null, 'fullscreen', 'https://www.youtube-nocookie.com', { requestingUrl: embed })).toBe(true)
-    expect(check(null, 'geolocation', 'https://www.youtube-nocookie.com', { requestingUrl: embed })).toBe(false)
+    expect(
+      check(null, 'fullscreen', 'https://www.youtube-nocookie.com', { requestingUrl: embed })
+    ).toBe(true)
+    expect(
+      check(null, 'geolocation', 'https://www.youtube-nocookie.com', { requestingUrl: embed })
+    ).toBe(false)
     // a frame of another site does not say its address
     expect(check(null, 'media', 'https://www.youtube-nocookie.com', {})).toBe(false)
     expect(check(null, 'clipboard-sanitized-write', 'file:///', { requestingUrl: page })).toBe(true)

@@ -4,7 +4,12 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
-import { hsrBuildIndexGame8, parseGame8Build, parseGame8BuildIndex, requireBuildIndex } from '../../../src/main/providers/hsr/build-game8'
+import {
+  hsrBuildIndexGame8,
+  parseGame8Build,
+  parseGame8BuildIndex,
+  requireBuildIndex
+} from '../../../src/main/providers/hsr/build-game8'
 import { parseCharacters } from '../../../src/main/providers/hsr/characters'
 import { providersFor } from '../../../src/main/providers/registry'
 import type { Provider } from '../../../src/main/providers/types'
@@ -26,7 +31,8 @@ describe('parseGame8BuildIndex', () => {
   it('maps source names to absolute character page urls', () => {
     expect(Object.keys(index).length).toBeGreaterThanOrEqual(20)
     expect(index['Kafka']).toBe(KAFKA_URL)
-    for (const u of Object.values(index)) expect(u).toMatch(/^https:\/\/game8\.co\/games\/Honkai-Star-Rail\/archives\/[\w-]+$/)
+    for (const u of Object.values(index))
+      expect(u).toMatch(/^https:\/\/game8\.co\/games\/Honkai-Star-Rail\/archives\/[\w-]+$/)
   })
   it('an entry matches Kafka (1005)', () => {
     const hit = Object.keys(index).find((n) => matchCharacter(n, chars, HSR_ALIASES)?.id === '1005')
@@ -53,7 +59,8 @@ describe('parseGame8Build (Kafka)', () => {
     expect(new Set(b.weapons).size).toBe(b.weapons.length)
   })
   it('reads main stats with page labels', () => {
-    for (const k of ['Body', 'Feet', 'Planar Sphere', 'Link Rope']) expect(Object.keys(b.mainStats)).toContain(k)
+    for (const k of ['Body', 'Feet', 'Planar Sphere', 'Link Rope'])
+      expect(Object.keys(b.mainStats)).toContain(k)
     expect(b.mainStats['Feet']).toBe('SPD')
     expect(b.subStats.length).toBeGreaterThanOrEqual(3)
   })
@@ -71,7 +78,9 @@ describe('parseGame8Build (Kafka)', () => {
     expect(b.variants[0].name).toBe('DoT Support')
     expect(b.variants[1].name).toBe('DoT DPS')
     for (const v of b.variants)
-      expect(v.sets.includes('Eagle of Twilight Line') && v.sets.includes('Prisoner in Deep Confinement')).toBe(false)
+      expect(
+        v.sets.includes('Eagle of Twilight Line') && v.sets.includes('Prisoner in Deep Confinement')
+      ).toBe(false)
     expect(b.variants[1].planars).toContain('Revelry by the Sea')
     expect(b.variants[1].mainStats['Link Rope']).toBe('ATK%')
     expect(b.sets).toEqual(b.variants[0].sets)
@@ -80,7 +89,17 @@ describe('parseGame8Build (Kafka)', () => {
   })
   it('html without build section gives empty fields, no throw', () => {
     const e = parseGame8Build('<html><body><p>nothing</p></body></html>', '1005', KAFKA_URL)
-    expect(e).toMatchObject({ weapons: [], sets: [], planars: [], mainStats: {}, subStats: [], skillPriority: null, teams: [], summary: '', variants: [] })
+    expect(e).toMatchObject({
+      weapons: [],
+      sets: [],
+      planars: [],
+      mainStats: {},
+      subStats: [],
+      skillPriority: null,
+      teams: [],
+      summary: '',
+      variants: []
+    })
     expect(e.sourceUpdated).toBeUndefined()
     expect(BuildSchema.safeParse(e).success).toBe(true)
   })
@@ -92,12 +111,18 @@ describe('hsrBuildIndexGame8', () => {
     expect(providersFor('hsr').map((p) => p.id)).toContain('hsr.buildindex.game8')
     expect(hsrBuildIndexGame8.schema.safeParse(index).success).toBe(true)
     expect(requireBuildIndex(index)).toBe(index)
-    expect(() => requireBuildIndex(Object.fromEntries(Object.entries(index).slice(0, 69)))).toThrow(/69 build pages/)
+    expect(() => requireBuildIndex(Object.fromEntries(Object.entries(index).slice(0, 69)))).toThrow(
+      /69 build pages/
+    )
   })
   it('refuses an index that is cut off, even with enough entries', async () => {
-    const rows = Array.from({ length: 80 }, (_, i) => `<tr><td><a class="a-link" href="/${i}">Name ${i}</a></td><td>-</td></tr>`)
+    const rows = Array.from(
+      { length: 80 },
+      (_, i) => `<tr><td><a class="a-link" href="/${i}">Name ${i}</a></td><td>-</td></tr>`
+    )
     const html = `<html><table><tr><th>Character </th><th>Build</th></tr>${rows.join('')}`
-    const answer = (body: string): unknown => vi.stubGlobal('fetch', async () => new Response(body, { status: 200 }))
+    const answer = (body: string): unknown =>
+      vi.stubGlobal('fetch', async () => new Response(body, { status: 200 }))
     answer(html)
     await expect(hsrBuildIndexGame8.fetch()).rejects.toThrow(/Game8.*cut off/)
     answer(`${html}</table></html>`)
@@ -120,10 +145,23 @@ describe('getBuild', () => {
     const cacheDir = join(dir, 'data')
     if (seed) {
       const at = '2026-12-01T00:00:00.000Z'
-      await writeCache(cacheDir, { providerId: 'hsr.characters', sourceUrl: 'x', fetchedAt: at, data: chars })
-      await writeCache(cacheDir, { providerId: 'hsr.buildindex.game8', sourceUrl: 'x', fetchedAt: at, data: index })
+      await writeCache(cacheDir, {
+        providerId: 'hsr.characters',
+        sourceUrl: 'x',
+        fetchedAt: at,
+        data: chars
+      })
+      await writeCache(cacheDir, {
+        providerId: 'hsr.buildindex.game8',
+        sourceUrl: 'x',
+        fetchedAt: at,
+        data: index
+      })
     }
-    return createHandlers({ userData: dir, getWindow: () => null, providers: [], fetchText, ...over }, async () => {})
+    return createHandlers(
+      { userData: dir, getWindow: () => null, providers: [], fetchText, ...over },
+      async () => {}
+    )
   }
   it('unknown game: error, no network', async () => {
     const f = vi.fn()
@@ -171,7 +209,10 @@ describe('getBuild', () => {
       }
     })
     const providers = [provider('hsr.characters', chars), provider('hsr.buildindex.game8', index)]
-    const h = await make(f, false, { providers, fetchBuf: async () => Promise.reject(new Error('offline')) })
+    const h = await make(f, false, {
+      providers,
+      fetchBuf: async () => Promise.reject(new Error('offline'))
+    })
     void h.refreshAll()
     // opened while the sources are still arriving
     expect((await h.getBuild('hsr', '1005')).state.state).toBe('fresh')
@@ -188,7 +229,10 @@ describe('getBuild', () => {
     const ok = await h.getBuild('hsr', '1005')
     // new launch: fresh handlers, same userData
     f.mockRejectedValueOnce(new HttpError('HTTP 403', KAFKA_URL, 403))
-    const h2 = createHandlers({ userData: dir, getWindow: () => null, providers: [], fetchText: f }, async () => {})
+    const h2 = createHandlers(
+      { userData: dir, getWindow: () => null, providers: [], fetchText: f },
+      async () => {}
+    )
     const r = await h2.getBuild('hsr', '1005')
     expect(r.state.state).toBe('saved')
     expect(r.state.fetchedAt).toBe(ok.state.fetchedAt)
@@ -214,7 +258,9 @@ describe('getBuild', () => {
   })
   it('a build that cannot be saved is shown, now and when it is opened again', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
-    const h = await make(async () => kafkaHtml, true, { writeCache: async () => Promise.reject(new Error('disk full')) })
+    const h = await make(async () => kafkaHtml, true, {
+      writeCache: async () => Promise.reject(new Error('disk full'))
+    })
     for (let i = 0; i < 2; i++) expect((await h.getBuild('hsr', '1005')).state.state).toBe('fresh')
     vi.restoreAllMocks()
   })
@@ -228,7 +274,9 @@ describe('getBuild', () => {
   it('character without Game8 page: error "Build not available on Game8"', async () => {
     const f = vi.fn()
     const h = await make(f)
-    const other = chars.find((c) => !Object.keys(index).some((n) => matchCharacter(n, [c], HSR_ALIASES)))
+    const other = chars.find(
+      (c) => !Object.keys(index).some((n) => matchCharacter(n, [c], HSR_ALIASES))
+    )
     expect(other).toBeDefined()
     const r = await h.getBuild('hsr', other!.id)
     expect(r.state.state).toBe('error')
@@ -266,7 +314,10 @@ describe('getBuild', () => {
     const h = await make(f)
     const ok = await h.getBuild('hsr', '1005')
     f.mockResolvedValueOnce('<html><body><p>new layout</p></body></html>')
-    const h2 = createHandlers({ userData: dir, getWindow: () => null, providers: [], fetchText: f }, async () => {})
+    const h2 = createHandlers(
+      { userData: dir, getWindow: () => null, providers: [], fetchText: f },
+      async () => {}
+    )
     const r = await h2.getBuild('hsr', '1005')
     expect(r.state.state).toBe('saved')
     expect(r.state.fetchedAt).toBe(ok.state.fetchedAt)
@@ -274,7 +325,10 @@ describe('getBuild', () => {
     expect(r.data).toEqual(ok.data)
   })
   it('a page that is cut off is no build, and a later call asks again', async () => {
-    const f = vi.fn().mockResolvedValueOnce(kafkaHtml.slice(0, kafkaHtml.lastIndexOf('</html>'))).mockResolvedValueOnce(kafkaHtml)
+    const f = vi
+      .fn()
+      .mockResolvedValueOnce(kafkaHtml.slice(0, kafkaHtml.lastIndexOf('</html>')))
+      .mockResolvedValueOnce(kafkaHtml)
     const h = await make(f)
     expect((await h.getBuild('hsr', '1005')).state.error).toMatch(/cut off/)
     expect((await h.getBuild('hsr', '1005')).state.state).toBe('fresh')

@@ -1,7 +1,8 @@
 import { SRH } from './characters'
 import type { Showcase, ShowcaseCharacter, Stat } from '../../../shared/types'
 
-export const mihomoUrl = (uid: string): string => `https://api.mihomo.me/sr_info_parsed/${uid}?lang=en`
+export const mihomoUrl = (uid: string): string =>
+  `https://api.mihomo.me/sr_info_parsed/${uid}?lang=en`
 
 interface RawStat {
   field?: string
@@ -17,7 +18,8 @@ const str = (v: unknown, what: string): string => {
   if (typeof v !== 'string') throw new Error(`Mihomo: missing field "${what}" (format changed?)`)
   return v
 }
-const arr = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? (v as Record<string, unknown>[]) : [])
+const arr = (v: unknown): Record<string, unknown>[] =>
+  Array.isArray(v) ? (v as Record<string, unknown>[]) : []
 
 const stat = (s: RawStat): Stat => ({
   field: String(s.field ?? ''),
@@ -37,7 +39,12 @@ function finalStats(c: Record<string, unknown>): Stat[] {
     if (!s.field) continue
     const cur = sums.get(s.field)
     if (cur) cur.value += num(s.value)
-    else sums.set(s.field, { name: String(s.name ?? s.field), value: num(s.value), percent: !!s.percent })
+    else
+      sums.set(s.field, {
+        name: String(s.name ?? s.field),
+        value: num(s.value),
+        percent: !!s.percent
+      })
   }
   return [...sums].map(([field, v]) => ({ field, name: v.name, display: fmt(v.value, v.percent) }))
 }
@@ -62,7 +69,12 @@ function parseCharacter(c: Record<string, unknown>): ShowcaseCharacter {
     preview: res(c.preview),
     portrait: res(c.portrait),
     lightCone: lc
-      ? { name: String(lc.name ?? ''), level: num(lc.level), rank: num(lc.rank), icon: res(lc.icon) }
+      ? {
+          name: String(lc.name ?? ''),
+          level: num(lc.level),
+          rank: num(lc.rank),
+          icon: res(lc.icon)
+        }
       : null,
     relics: arr(c.relics).map((r) => ({
       name: String(r.name ?? ''),

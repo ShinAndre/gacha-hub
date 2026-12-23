@@ -1,7 +1,10 @@
 import { expect, it } from 'vitest'
 import { onlyInstance } from '../../src/main/one-instance'
 
-const setup = (first: boolean, win: object | null): { app: object; second: () => void; close: () => void; calls: string[]; ok: boolean } => {
+const setup = (
+  first: boolean,
+  win: object | null
+): { app: object; second: () => void; close: () => void; calls: string[]; ok: boolean } => {
   const calls: string[] = []
   const listeners = new Map<string, () => void>()
   const app = {
@@ -18,7 +21,13 @@ const setup = (first: boolean, win: object | null): { app: object; second: () =>
     focus: () => calls.push('focus')
   }
   const ok = onlyInstance(app as never, () => window as never)
-  return { app, second: () => listeners.get('second-instance')!(), close: () => listeners.get('window-all-closed')!(), calls, ok }
+  return {
+    app,
+    second: () => listeners.get('second-instance')!(),
+    close: () => listeners.get('window-all-closed')!(),
+    calls,
+    ok
+  }
 }
 
 it('a second start leaves at once', () => {

@@ -23,7 +23,9 @@ const RARITY: Record<string, number> = { 3: 4, 4: 5 }
 
 /** An agent with a special attribute ("FireFrost", "Ice") also lists the one it belongs to: that one is used. */
 const elementOf = (types: unknown): string | undefined =>
-  Array.isArray(types) ? types.map((t) => lookup(ELEMENTS, t)).find((e) => e !== undefined) : undefined
+  Array.isArray(types)
+    ? types.map((t) => lookup(ELEMENTS, t)).find((e) => e !== undefined)
+    : undefined
 
 export function parseZzzCharacters(avatars: unknown, locs: unknown): Character[] {
   return parseEnka(avatars, locs, {

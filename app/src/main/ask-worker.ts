@@ -12,8 +12,13 @@ export async function askWorker<T>(worker: Worker, timeoutMs = TIMEOUT): Promise
     return await new Promise<T>((resolve, reject) => {
       worker.once('message', resolve)
       worker.once('error', reject)
-      worker.once('exit', (code) => reject(new Error(`worker ended without an answer (code ${code})`)))
-      timer = setTimeout(() => reject(new Error(`no answer from the worker after ${timeoutMs} ms`)), timeoutMs)
+      worker.once('exit', (code) =>
+        reject(new Error(`worker ended without an answer (code ${code})`))
+      )
+      timer = setTimeout(
+        () => reject(new Error(`no answer from the worker after ${timeoutMs} ms`)),
+        timeoutMs
+      )
     })
   } finally {
     clearTimeout(timer)

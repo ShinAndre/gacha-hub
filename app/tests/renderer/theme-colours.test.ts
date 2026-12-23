@@ -120,9 +120,36 @@ describe('colours of the dark themes', () => {
   })
 
   it('text on the element colour is readable for every element', () => {
-    for (const e of ['Fire', 'Ice', 'Thunder', 'Wind', 'Quantum', 'Imaginary', 'Physical', 'Electric', 'Ether', 'Lumiflux', 'Heat', 'Cryo', 'Nature',
-      'Ignis', 'Alba', 'Gravitas', 'Glacies', 'Ferrugo', 'Fulmen', 'Radiatio', 'Void', 'Instinct', 'Justice', 'Passion',
-      'Order', 'Dark', 'Light', 'Water'])
+    for (const e of [
+      'Fire',
+      'Ice',
+      'Thunder',
+      'Wind',
+      'Quantum',
+      'Imaginary',
+      'Physical',
+      'Electric',
+      'Ether',
+      'Lumiflux',
+      'Heat',
+      'Cryo',
+      'Nature',
+      'Ignis',
+      'Alba',
+      'Gravitas',
+      'Glacies',
+      'Ferrugo',
+      'Fulmen',
+      'Radiatio',
+      'Void',
+      'Instinct',
+      'Justice',
+      'Passion',
+      'Order',
+      'Dark',
+      'Light',
+      'Water'
+    ])
       expect(contrast(rgb(onElementColor(e)), rgb(elementColor(e)))).toBeGreaterThanOrEqual(4.5)
   })
 })
@@ -142,10 +169,13 @@ describe('music player', () => {
   })
   it('text on the Ruby deck is readable', () => {
     const t = tokensOf('ruby')
-    for (const text of ['ink', 'dim', 'warn']) expect(contrast(rgb(t[text]), rgb(t.side))).toBeGreaterThanOrEqual(4.5)
+    for (const text of ['ink', 'dim', 'warn'])
+      expect(contrast(rgb(t[text]), rgb(t.side))).toBeGreaterThanOrEqual(4.5)
   })
   it('the video box is at least 200x200', () => {
-    const m = /\.player-video \{[^}]*width: (\d+)px;\s*height: (\d+)px;/.exec(read('components/player.css'))!
+    const m = /\.player-video \{[^}]*width: (\d+)px;\s*height: (\d+)px;/.exec(
+      read('components/player.css')
+    )!
     expect(Math.min(Number(m[1]), Number(m[2]))).toBeGreaterThanOrEqual(200)
   })
 })

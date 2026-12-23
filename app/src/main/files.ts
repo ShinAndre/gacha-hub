@@ -68,11 +68,18 @@ export function removeFolder(dir: string): Promise<void> {
   const run = (async () => {
     await earlier?.catch(() => undefined)
     refuseWhileDeleting(dir)
-    await within(CLEAR_LIMITS.writes, `${dir} is still being written`, Promise.allSettled(writes.get(dir) ?? []))
-    // a file may still be open for reading
-    const removal = rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }).finally(() =>
-      deleting.delete(dir)
+    await within(
+      CLEAR_LIMITS.writes,
+      `${dir} is still being written`,
+      Promise.allSettled(writes.get(dir) ?? [])
     )
+    // a file may still be open for reading
+    const removal = rm(dir, {
+      recursive: true,
+      force: true,
+      maxRetries: 5,
+      retryDelay: 100
+    }).finally(() => deleting.delete(dir))
     deleting.set(dir, removal)
     await within(CLEAR_LIMITS.removal, `${dir} is still being deleted`, removal)
   })()
@@ -89,7 +96,11 @@ export function removeFolder(dir: string): Promise<void> {
  * the same file go one after the other; one that has waited is left out when a newer one is there. With `sync` the
  * content is on the disk before the rename, which a power cut could otherwise leave with an empty file.
  */
-export async function writeFileAtomic(path: string, data: string | Buffer, sync = false): Promise<void> {
+export async function writeFileAtomic(
+  path: string,
+  data: string | Buffer,
+  sync = false
+): Promise<void> {
   const dir = dirname(path)
   for (let r = removals.get(dir); r; r = removals.get(dir)) await r.catch(() => undefined)
   refuseWhileDeleting(dir)

@@ -24,7 +24,11 @@ const MIN = {
 }
 
 /** PocketGamer Arknights tier list page -> TierList, one mode per class; the page has no overall list. */
-export function parseAkPocketgamerTier(html: string, known?: KnownNames, acceptNote?: AcceptNote): TierList {
+export function parseAkPocketgamerTier(
+  html: string,
+  known?: KnownNames,
+  acceptNote?: AcceptNote
+): TierList {
   const modes = readClassTables(html, { source: 'PocketGamer', min: MIN, known, acceptNote })
   requireWholePage('PocketGamer', html)
   return { source: 'PocketGamer', sourceUrl: SOURCE_URL, modes, ...pocketgamerFacts(html) }
@@ -37,5 +41,6 @@ export const akTierPocketgamer: Provider<TierList> = {
   label: 'PocketGamer',
   sourceUrl: SOURCE_URL,
   schema: TierListSchema,
-  fetch: async (known, acceptNote) => parseAkPocketgamerTier(await fetchText(SOURCE_URL), known, acceptNote)
+  fetch: async (known, acceptNote) =>
+    parseAkPocketgamerTier(await fetchText(SOURCE_URL), known, acceptNote)
 }

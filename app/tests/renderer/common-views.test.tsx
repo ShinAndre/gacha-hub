@@ -1,7 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import type { Build, BuildVariant, Code, ShowcaseCharacter, SourceState } from '../../src/shared/types'
+import type {
+  Build,
+  BuildVariant,
+  Code,
+  ShowcaseCharacter,
+  SourceState
+} from '../../src/shared/types'
 import { parseMihomo } from '../../src/main/providers/hsr/account-mihomo'
 import raw from '../../fixtures/hsr/mihomo-700000000.json'
 import { CodesView } from '../../src/renderer/src/components/CodesView'
@@ -27,7 +33,14 @@ const code = (over: Partial<Code> = {}): Code => ({
   lastSeen: '2026-12-10T10:30:00.000Z',
   ...over
 })
-const variant = (name: string, sets: string[]): BuildVariant => ({ name, weapons: ['W'], sets, planars: ['P'], mainStats: {}, subStats: [] })
+const variant = (name: string, sets: string[]): BuildVariant => ({
+  name,
+  weapons: ['W'],
+  sets,
+  planars: ['P'],
+  mainStats: {},
+  subStats: []
+})
 const build = (variants: BuildVariant[]): Build => ({
   characterId: '1005',
   source: 'Game8',
@@ -47,7 +60,10 @@ let hub: Record<string, ReturnType<typeof vi.fn>>
 beforeEach(() => {
   hub = {
     openExternal: vi.fn(async () => {}),
-    linkAccount: vi.fn(async () => ({ state: state({ providerId: 'hsr.account', kind: 'account', label: 'Mihomo' }), data: showcase })),
+    linkAccount: vi.fn(async () => ({
+      state: state({ providerId: 'hsr.account', kind: 'account', label: 'Mihomo' }),
+      data: showcase
+    })),
     getBuild: vi.fn(async () => ({ state: state({ kind: 'build' }), data: null }))
   }
   vi.stubGlobal('hub', hub)
@@ -65,7 +81,9 @@ describe('CodesView', () => {
     expect(screen.getByText('Hoyo')).toBeTruthy()
   })
   it('uncertain code shows "Uncertain" and disagreeing sources', () => {
-    render(<CodesView codes={[code({ status: 'uncertain', seenExpiredIn: ['Beebom'] })]} sources={[]} />)
+    render(
+      <CodesView codes={[code({ status: 'uncertain', seenExpiredIn: ['Beebom'] })]} sources={[]} />
+    )
     expect(screen.getByText('Uncertain')).toBeTruthy()
     expect(screen.getByText(/Beebom/)).toBeTruthy()
   })
@@ -82,7 +100,9 @@ describe('CodesView', () => {
   it('Redeem encodes the code', () => {
     render(<CodesView codes={[code({ code: 'A&b=1 #é' })]} sources={[]} />)
     fireEvent.click(screen.getByRole('button', { name: 'Redeem' }))
-    expect(hub.openExternal).toHaveBeenCalledWith('https://hsr.hoyoverse.com/gift?code=A%26b%3D1%20%23%C3%A9')
+    expect(hub.openExternal).toHaveBeenCalledWith(
+      'https://hsr.hoyoverse.com/gift?code=A%26b%3D1%20%23%C3%A9'
+    )
   })
   it('Redeem opens the redeem link', () => {
     render(<CodesView codes={[code()]} sources={[]} />)
@@ -90,7 +110,10 @@ describe('CodesView', () => {
     expect(hub.openExternal).toHaveBeenCalledWith('https://hsr.hoyoverse.com/gift?code=ABC')
   })
   it('Copy: success then failure', async () => {
-    const writeText = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('no'))
+    const writeText = vi
+      .fn()
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new Error('no'))
     vi.stubGlobal('navigator', { clipboard: { writeText } })
     render(<CodesView codes={[code()]} sources={[]} />)
     fireEvent.click(screen.getByRole('button', { name: 'Copy' }))
@@ -103,13 +126,20 @@ describe('CodesView', () => {
 
 describe('CodesView source dates', () => {
   it('old or retired source shows stale warning and source date', () => {
-    const old = { ...state({ providerId: 'hsr.codes-pg', label: 'PocketGamer' }), sourceUpdated: '2020-01-01T00:00:00.000Z' }
+    const old = {
+      ...state({ providerId: 'hsr.codes-pg', label: 'PocketGamer' }),
+      sourceUpdated: '2020-01-01T00:00:00.000Z'
+    }
     render(<CodesView codes={[]} sources={[old]} />)
     expect(screen.getByText(/Source updated on/)).toBeTruthy()
     expect(screen.getByText('Possibly outdated')).toBeTruthy()
   })
   it('retired source shows stale warning', () => {
-    const r = { ...state({ label: 'PocketGamer' }), sourceUpdated: new Date().toISOString(), retired: true }
+    const r = {
+      ...state({ label: 'PocketGamer' }),
+      sourceUpdated: new Date().toISOString(),
+      retired: true
+    }
     render(<CodesView codes={[]} sources={[r]} />)
     expect(screen.getByText('Possibly outdated')).toBeTruthy()
   })
@@ -162,7 +192,10 @@ describe('AccountView', () => {
   })
   it('says when the showcase was read but could not be saved', async () => {
     const error = 'it could not be saved'
-    hub.linkAccount.mockResolvedValue({ state: state({ providerId: 'hsr.account', kind: 'account', label: 'Mihomo', error }), data: showcase })
+    hub.linkAccount.mockResolvedValue({
+      state: state({ providerId: 'hsr.account', kind: 'account', label: 'Mihomo', error }),
+      data: showcase
+    })
     render(<AccountView game="hsr" showcase={null} state={null} />)
     fireEvent.change(screen.getByLabelText('UID'), { target: { value: '700000000' } })
     fireEvent.click(screen.getByRole('button', { name: 'Link' }))
@@ -172,7 +205,10 @@ describe('AccountView', () => {
     const { applySource, getState } = await import('../../src/renderer/src/store')
     const before = state({ providerId: 'hsr.account', kind: 'account', label: 'Mihomo' })
     applySource(before, showcase)
-    hub.linkAccount.mockResolvedValue({ state: state({ ...before, state: 'error', fetchedAt: undefined, error: 'wrong UID' }), data: null })
+    hub.linkAccount.mockResolvedValue({
+      state: state({ ...before, state: 'error', fetchedAt: undefined, error: 'wrong UID' }),
+      data: null
+    })
     render(<AccountView game="hsr" showcase={showcase} state={before} />)
     expect(screen.getByText(/UID 700000000/)).toBeTruthy()
     fireEvent.change(screen.getByLabelText('UID'), { target: { value: '123456789' } })
@@ -182,16 +218,35 @@ describe('AccountView', () => {
   })
   it('without a showcase the reason is shown, also in the badge when there is a copy', () => {
     const error = 'Empty or private showcase: add characters'
-    const failed = state({ providerId: 'hsr.account', kind: 'account', label: 'Mihomo', state: 'error', fetchedAt: undefined, error })
+    const failed = state({
+      providerId: 'hsr.account',
+      kind: 'account',
+      label: 'Mihomo',
+      state: 'error',
+      fetchedAt: undefined,
+      error
+    })
     const { unmount } = render(<AccountView game="hsr" showcase={null} state={failed} />)
     expect(screen.getByText(error)).toBeTruthy()
     expect(screen.queryByText('No account linked.')).toBeNull()
     unmount()
-    render(<AccountView game="hsr" showcase={showcase} state={{ ...failed, state: 'saved', fetchedAt: '2026-12-10T10:00:00.000Z' }} />)
+    render(
+      <AccountView
+        game="hsr"
+        showcase={showcase}
+        state={{ ...failed, state: 'saved', fetchedAt: '2026-12-10T10:00:00.000Z' }}
+      />
+    )
     expect(screen.getByText(`Copy from 10/12/2026. ${error}`)).toBeTruthy()
   })
   it('shows grid with badge and opens equip on click', async () => {
-    render(<AccountView game="hsr" showcase={showcase} state={state({ label: 'Mihomo', kind: 'account' })} />)
+    render(
+      <AccountView
+        game="hsr"
+        showcase={showcase}
+        state={state({ label: 'Mihomo', kind: 'account' })}
+      />
+    )
     expect(screen.getByText('Mihomo')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: new RegExp(kafka.name) }))
     expect(await screen.findByText(kafka.lightCone!.name)).toBeTruthy()
@@ -213,15 +268,33 @@ describe('shell button classes', () => {
 })
 
 describe('EquipPanel set matching', () => {
-  const worn = (names: string[]): ShowcaseCharacter => ({ ...kafka, sets: names.map((name) => ({ name, num: 2 })) })
+  const worn = (names: string[]): ShowcaseCharacter => ({
+    ...kafka,
+    sets: names.map((name) => ({ name, num: 2 }))
+  })
   it('ignores casing, apostrophes and leading "The"', () => {
-    render(<EquipPanel character={worn(["The Ashblazing Grand Duke"])} recommended={build([variant('A', ["ashblazing grand duke"])])} />)
+    render(
+      <EquipPanel
+        character={worn(['The Ashblazing Grand Duke'])}
+        recommended={build([variant('A', ['ashblazing grand duke'])])}
+      />
+    )
     expect(screen.queryByText('Different set from the recommended build')).toBeNull()
     cleanup()
-    render(<EquipPanel character={worn(["Musketeer of Wild Wheat"])} recommended={build([variant('A', ["MUSKETEER OF WILD WHEAT"])])} />)
+    render(
+      <EquipPanel
+        character={worn(['Musketeer of Wild Wheat'])}
+        recommended={build([variant('A', ['MUSKETEER OF WILD WHEAT'])])}
+      />
+    )
     expect(screen.queryByText('Different set from the recommended build')).toBeNull()
     cleanup()
-    render(<EquipPanel character={worn(["Duran, Dynasty of Running Wolves"])} recommended={build([variant('A', ["Duran Dynasty of Running Wolves"])])} />)
+    render(
+      <EquipPanel
+        character={worn(['Duran, Dynasty of Running Wolves'])}
+        recommended={build([variant('A', ['Duran Dynasty of Running Wolves'])])}
+      />
+    )
     expect(screen.queryByText('Different set from the recommended build')).toBeNull()
   })
   it('empty recommended sets: no warning, shows missing text', () => {
@@ -233,7 +306,12 @@ describe('EquipPanel set matching', () => {
 
 describe('EquipPanel', () => {
   it('warns when no worn set is in the recommended build', () => {
-    render(<EquipPanel character={kafka} recommended={build([variant('Main', ['Prisoner in Deep Confinement'])])} />)
+    render(
+      <EquipPanel
+        character={kafka}
+        recommended={build([variant('Main', ['Prisoner in Deep Confinement'])])}
+      />
+    )
     expect(screen.getByText('Different set from the recommended build')).toBeTruthy()
     expect(screen.getByText('Recommended build')).toBeTruthy()
     expect(screen.getAllByTestId('relic')).toHaveLength(6)
@@ -241,25 +319,45 @@ describe('EquipPanel', () => {
     expect(screen.getByText('13.7%')).toBeTruthy()
   })
   it('no warning when a worn set matches', () => {
-    render(<EquipPanel character={kafka} recommended={build([variant('Main', ['Band of Sizzling Thunder'])])} />)
+    render(
+      <EquipPanel
+        character={kafka}
+        recommended={build([variant('Main', ['Band of Sizzling Thunder'])])}
+      />
+    )
     expect(screen.queryByText('Different set from the recommended build')).toBeNull()
   })
   it('variants: selector, no warning if another variant matches', () => {
-    render(<EquipPanel character={kafka} recommended={build([variant('DoT', ['Prisoner in Deep Confinement']), variant('Alt', ['Band of Sizzling Thunder'])])} />)
+    render(
+      <EquipPanel
+        character={kafka}
+        recommended={build([
+          variant('DoT', ['Prisoner in Deep Confinement']),
+          variant('Alt', ['Band of Sizzling Thunder'])
+        ])}
+      />
+    )
     expect(screen.queryByText('Different set from the recommended build')).toBeNull()
     expect(screen.getByRole('button', { name: 'DoT' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Alt' }))
     expect(screen.getAllByText(/Band of Sizzling Thunder/).length).toBeGreaterThan(0)
   })
   it('old build without variants uses top-level fields as "Build"', () => {
-    const b = { ...build([variant('x', ['Band of Sizzling Thunder'])]), variants: undefined } as unknown as Build
+    const b = {
+      ...build([variant('x', ['Band of Sizzling Thunder'])]),
+      variants: undefined
+    } as unknown as Build
     render(<EquipPanel character={kafka} recommended={b} />)
     expect(screen.queryByText('Different set from the recommended build')).toBeNull()
   })
   it.each(['list', 'table'] as const)('a relic without substats says so (%s)', (relicLayout) => {
     const bare = { ...kafka, relics: [{ ...kafka.relics[0], subs: [] }] }
     const { container } = render(
-      <EquipPanel character={bare} recommended={build([variant('A', ['S'])])} relicLayout={relicLayout} />
+      <EquipPanel
+        character={bare}
+        recommended={build([variant('A', ['S'])])}
+        relicLayout={relicLayout}
+      />
     )
     const relics = container.querySelector(relicLayout === 'table' ? '.relic-table' : '.relics')!
     expect(relics.textContent).toContain('not listed by the source')

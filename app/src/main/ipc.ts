@@ -2,7 +2,15 @@ import { join } from 'node:path'
 import type { BrowserWindow } from 'electron'
 import { GAMES } from '../shared/games'
 import { KNOWN_SOURCES } from '../shared/sources'
-import type { Build, Character, GameId, Showcase, SourceErrorCode, SourceKind, SourceState } from '../shared/types'
+import type {
+  Build,
+  Character,
+  GameId,
+  Showcase,
+  SourceErrorCode,
+  SourceKind,
+  SourceState
+} from '../shared/types'
 import {
   enqueueSettings,
   loadSettings,
@@ -141,7 +149,11 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
    * Image downloads with one progress count: every game adds a batch. It goes on until a refresh finds no
    * batch running, or "Clear cache" starts another.
    */
-  const newRound = (): { running: Set<Set<string>>; done: number; total: number } => ({ running: new Set(), done: 0, total: 0 })
+  const newRound = (): { running: Set<Set<string>>; done: number; total: number } => ({
+    running: new Set(),
+    done: 0,
+    total: 0
+  })
   let round = newRound()
   let imageProgress: { done: number; total: number } | null = null
   const fetchBuf = deps.fetchBuf ?? fetchBuffer
@@ -162,7 +174,9 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
   // Only what is being downloaded is left out: a finished game may have failed images to try again.
   const startPrefetch = (chars: Character[]): void => {
     const mine = round
-    const batch = new Set(characterImageUrls(chars).filter((u) => ![...mine.running].some((b) => b.has(u))))
+    const batch = new Set(
+      characterImageUrls(chars).filter((u) => ![...mine.running].some((b) => b.has(u)))
+    )
     if (batch.size === 0) return
     const add = (done: number, total: number): void => {
       mine.done += done
@@ -189,7 +203,10 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
     const before = snapshot.get(state.providerId)
     const shown =
       data === null && before && before.data !== null
-        ? { state: { ...state, state: 'saved' as const, fetchedAt: before.state.fetchedAt }, data: before.data }
+        ? {
+            state: { ...state, state: 'saved' as const, fetchedAt: before.state.fetchedAt },
+            data: before.data
+          }
         : { state, data }
     snapshot.set(state.providerId, shown)
     send('hub:source', shown.state, shown.data)
@@ -197,7 +214,11 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
   // Loaded when needed and not at the top: the parsers are the heaviest code of the app.
   const loadProviders =
     deps.loadProviders ??
-    (async () => deps.providers ?? (await import('./providers/registry').then((r) => GAMES.flatMap((g) => r.providersFor(g.id)))))
+    (async () =>
+      deps.providers ??
+      (await import('./providers/registry').then((r) =>
+        GAMES.flatMap((g) => r.providersFor(g.id))
+      )))
   let failedLoads = 0
   let sourcesNotLoaded = false
   const tellNotLoaded = (value: boolean): void => {
@@ -231,7 +252,13 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
       // the network may have answered during the reading
       if (saved && !snapshot.has(p.id))
         publish(
-          { providerId: p.id, kind: p.kind, label: p.label, state: 'saved', fetchedAt: saved.fetchedAt },
+          {
+            providerId: p.id,
+            kind: p.kind,
+            label: p.label,
+            state: 'saved',
+            fetchedAt: saved.fetchedAt
+          },
           saved.data
         )
     }
@@ -251,7 +278,10 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
         return run
       }))
   /** Joins the running refresh, unless that one is about other sources. `only`: ids of the sources to ask. */
-  const refresh = ({ withAccount = true, only }: { withAccount?: boolean; only?: Set<string> } = {}): Promise<void> => {
+  const refresh = ({
+    withAccount = true,
+    only
+  }: { withAccount?: boolean; only?: Set<string> } = {}): Promise<void> => {
     if (inflight) return startedWith === sourcesVersion && !partial ? inflight : refreshAfter()
     startedWith = sourcesVersion
     partial = only !== undefined
@@ -271,7 +301,9 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
         [s.lastGame, ...games.filter((g) => g !== s.lastGame)],
         (deps.providers ?? SAVED_SOURCES).filter(enabled)
       ).finally(() => (showing = null))
-      const providers = (await getProviders()).filter((p) => enabled(p) && (!only || only.has(p.id)))
+      const providers = (await getProviders()).filter(
+        (p) => enabled(p) && (!only || only.has(p.id))
+      )
       tellRefreshing(true)
       const account = withAccount && (!only || only.has(ACCOUNT)) ? relinkAccount() : undefined
       await refreshAll(games, s.lastGame, providers, cacheDir, (state, data) => {
@@ -308,7 +340,9 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
     const old = sinceTry < 0 || sinceFull < 0 || sinceFull >= OLD_REFRESH
     const only = new Set([...unreachable, ...(accountUnreachable ? [ACCOUNT] : [])])
     if (!old && only.size === 0) return
-    await refresh(old ? {} : { only }).catch((e) => console.error('refresh not possible, trying again later', e))
+    await refresh(old ? {} : { only }).catch((e) =>
+      console.error('refresh not possible, trying again later', e)
+    )
   }
   /** Goes on until the settings can be read and the providers loaded: a refresh fails only for them. */
   const startupRefresh = async (): Promise<void> => {
@@ -344,7 +378,14 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
   const readShowcase = async (game: GameId, uid: string): Promise<Result<Showcase>> => {
     const providerId = `${game}.account`
     const fail = (error: string, errorCode?: SourceErrorCode): Result<Showcase> => ({
-      state: { providerId, kind: 'account', label: 'Mihomo', state: 'error', error, ...(errorCode ? { errorCode } : {}) },
+      state: {
+        providerId,
+        kind: 'account',
+        label: 'Mihomo',
+        state: 'error',
+        error,
+        ...(errorCode ? { errorCode } : {})
+      },
       data: null
     })
     if (!GAMES.some((g) => g.id === game)) return fail('Unknown game.')
@@ -364,7 +405,10 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
           'Empty or private showcase: add characters to the in-game profile showcase and try again'
       } else {
         const fetchedAt = new Date().toISOString()
-        return { state: { providerId, kind: 'account', label: 'Mihomo', state: 'fresh', fetchedAt }, data: showcase }
+        return {
+          state: { providerId, kind: 'account', label: 'Mihomo', state: 'fresh', fetchedAt },
+          data: showcase
+        }
       }
     } catch (e) {
       console.error('account linking failed', e)
@@ -388,7 +432,11 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
    * Saves a showcase that has just been downloaded and shows it. With `again` the UID must still be the linked one:
    * false when it is not.
    */
-  const saveShowcase = async (game: GameId, { state, data }: Result<Showcase>, again = false): Promise<boolean> => {
+  const saveShowcase = async (
+    game: GameId,
+    { state, data }: Result<Showcase>,
+    again = false
+  ): Promise<boolean> => {
     const { providerId, fetchedAt } = state
     if (!data || !fetchedAt) return false
     let replaced = false
@@ -398,7 +446,10 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
       await updateSettings(settingsFile, (cur) => {
         replaced = again && cur.uid[game] !== data.uid
         if (replaced) return {}
-        return { uid: { [game]: data.uid }, owned: { [game]: mergeOwned(cur.owned[game] ?? [], data) } }
+        return {
+          uid: { [game]: data.uid },
+          owned: { [game]: mergeOwned(cur.owned[game] ?? [], data) }
+        }
       })
     } catch (e) {
       console.error('showcase not saved', e)
@@ -418,7 +469,10 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
         await saveShowcase(game, r)
         publish(r.state, r.data)
         accountUnreachable = false
-      } else if (r.state.errorCode === 'unreachable' && (await linkedUid().catch(() => undefined)) === uid)
+      } else if (
+        r.state.errorCode === 'unreachable' &&
+        (await linkedUid().catch(() => undefined)) === uid
+      )
         accountUnreachable = true
     })
     return r
@@ -505,7 +559,9 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
     getSourcesNotLoaded: async (): Promise<boolean> => sourcesNotLoaded,
     /** the page is told of changes with hub:refreshing */
     getRefreshing: async (): Promise<boolean> => refreshing,
-    getSources: async (): Promise<{ state: SourceState; data: unknown }[]> => [...snapshot.values()],
+    getSources: async (): Promise<{ state: SourceState; data: unknown }[]> => [
+      ...snapshot.values()
+    ],
     getSettings: (): Promise<Settings> => loadSettings(settingsFile),
     /** getSettings gives defaults for now */
     getWaitingForOldSettings: (): Promise<boolean> => waitingForOldSettings(settingsFile),
@@ -513,7 +569,8 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
     getSettingsFile: async (): Promise<string> => settingsFile,
     setSettings: async (patch: SettingsPatch): Promise<Settings> => {
       // music:// serves what is in this folder, so only the native dialog may change it
-      if (patch?.music && 'dir' in patch.music) throw new Error('the music folder is chosen in the dialog')
+      if (patch?.music && 'dir' in patch.music)
+        throw new Error('the music folder is chosen in the dialog')
       const saved = await updateSettings(settingsFile, patch)
       if (patch.theme) deps.onTheme?.(saved.theme)
       if (patch.disabledProviders) sourcesChanged(saved)
@@ -537,10 +594,18 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
     getBuild: async (game: GameId, characterId: string): Promise<Result<Build>> => {
       const providerId = `${game}.build.${characterId}`
       const fail = (error: string, errorCode?: SourceErrorCode): Result<Build> => ({
-        state: { providerId, kind: 'build', label: 'Game8', state: 'error', error, ...(errorCode ? { errorCode } : {}) },
+        state: {
+          providerId,
+          kind: 'build',
+          label: 'Game8',
+          state: 'error',
+          error,
+          ...(errorCode ? { errorCode } : {})
+        },
         data: null
       })
-      if (!GAMES.some((g) => g.id === game) || game !== 'hsr') return fail('Builds are not available for this game.')
+      if (!GAMES.some((g) => g.id === game) || game !== 'hsr')
+        return fail('Builds are not available for this game.')
       if (typeof characterId !== 'string' || !characterId) return fail('Invalid character.')
       const disabled = await isDisabled('hsr.buildindex.game8')
       if (disabled === null) return fail(SETTINGS_UNREADABLE)
@@ -565,12 +630,20 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
         const saved = (error?: string, errorCode?: SourceErrorCode): Result<Build> | null =>
           cached
             ? {
-                state: { providerId, kind: 'build', label: 'Game8', state: 'saved', fetchedAt: cached.fetchedAt, ...(error ? { error, errorCode } : {}) },
+                state: {
+                  providerId,
+                  kind: 'build',
+                  label: 'Game8',
+                  state: 'saved',
+                  fetchedAt: cached.fetchedAt,
+                  ...(error ? { error, errorCode } : {})
+                },
                 data: cached.data
               }
             : null
         if (buildAttempted.has(characterId)) return saved() ?? fail('Build unavailable right now.')
-        const [, url] = Object.entries(index ?? {}).find(([n]) => matchCharacter(n, [char], HSR_ALIASES)) ?? []
+        const [, url] =
+          Object.entries(index ?? {}).find(([n]) => matchCharacter(n, [char], HSR_ALIASES)) ?? []
         if (!url) return saved() ?? fail('Build not available on Game8', 'not-found')
         let html: string
         try {
@@ -591,15 +664,23 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
           const { parseGame8Build } = await import('./providers/hsr/build-game8')
           const build = parseGame8Build(html, characterId, url)
           // Partial layout drift must not overwrite a full cache.
-          if (!build.variants.length || build.variants.some((v) => !v.sets.length || !Object.keys(v.mainStats).length))
+          if (
+            !build.variants.length ||
+            build.variants.some((v) => !v.sets.length || !Object.keys(v.mainStats).length)
+          )
             throw new Error('Game8 page has no complete build section (layout changed?)')
           BuildSchema.parse(build)
           const fetchedAt = new Date().toISOString()
-          await putCache(cacheDir, { providerId, sourceUrl: url, fetchedAt, data: build }).catch((e) => {
-            console.error('build not saved in the cache', e)
-            buildAttempted.delete(characterId) // no copy to show next time: download again
-          })
-          return { state: { providerId, kind: 'build', label: 'Game8', state: 'fresh', fetchedAt }, data: build }
+          await putCache(cacheDir, { providerId, sourceUrl: url, fetchedAt, data: build }).catch(
+            (e) => {
+              console.error('build not saved in the cache', e)
+              buildAttempted.delete(characterId) // no copy to show next time: download again
+            }
+          )
+          return {
+            state: { providerId, kind: 'build', label: 'Game8', state: 'fresh', fetchedAt },
+            data: build
+          }
         } catch (e) {
           console.error('invalid build', e)
           const msg = `Could not update the build from Game8: ${e instanceof Error ? e.message : String(e)}`
