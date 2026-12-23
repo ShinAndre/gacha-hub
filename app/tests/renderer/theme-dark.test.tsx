@@ -320,7 +320,7 @@ describe.each(DARK)('%s views', (theme) => {
           list('Game8', 'SS', [{ characterId: null, sourceName: 'Mystery', tier: 'T0' }]),
           list('Beebom', 'B')
         ]}
-        sources={[st({ kind: 'tier' }), st({ kind: 'tier', label: 'Beebom' })]}
+        sources={[st({ kind: 'tier' }), st({ providerId: 'hsr.tier.beebom', kind: 'tier', label: 'Beebom' })]}
         characters={[kafka, swan, seele]}
         owned={new Set([kafka.id])}
         onOpen={onOpen}

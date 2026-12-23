@@ -62,13 +62,17 @@ export function useBuildVariant(build: Build): {
 // The return type is the list of what the tier view needs.
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 export function useTierView(tiers: TierList[], sources: SourceState[] | undefined, characters: Character[]) {
-  const [src, setSrc] = useState(0)
-  const [mode, setMode] = useState(0)
+  // By name and not by position: lists arrive one at a time, and what is on screen must not change for that.
+  const [shown, setShown] = useState<{ source: string; mode?: string } | null>(null)
   if (tiers.length === 0) return null
-  const sourceIndex = Math.min(src, tiers.length - 1)
+  const idOf = (i: number): string => sources?.[i]?.providerId ?? tiers[i].source
+  const sourceIndex = Math.max(0, tiers.findIndex((_, i) => idOf(i) === shown?.source))
   const list = tiers[sourceIndex]
-  const modeIndex = Math.min(mode, list.modes.length - 1)
-  const current = list.modes[modeIndex]
+  const source = idOf(sourceIndex)
+  const wanted = shown?.source === source ? list.modes.findIndex((m) => m.mode === shown.mode) : 0
+  const modeIndex = list.modes.length === 0 ? -1 : Math.max(0, wanted)
+  const current = list.modes.at(modeIndex)
+  if (shown?.source !== source || shown.mode !== current?.mode) setShown({ source, mode: current?.mode })
   return {
     list,
     sourceIndex,
@@ -79,10 +83,7 @@ export function useTierView(tiers: TierList[], sources: SourceState[] | undefine
     noteFor: disagreementNotes(tiers, sourceIndex),
     unrated: unratedCharacters(characters, tiers),
     state: sources?.[sourceIndex],
-    selectSource: (i: number) => {
-      setSrc(i)
-      setMode(0)
-    },
-    selectMode: setMode
+    selectSource: (i: number) => setShown({ source: idOf(i), mode: tiers[i].modes[0]?.mode }),
+    selectMode: (i: number) => setShown({ source, mode: list.modes[i].mode })
   }
 }
