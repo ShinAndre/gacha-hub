@@ -23,6 +23,40 @@ const tl = (source: string, tiers: string[], entries: [string, string][]): TierL
   modes: [{ mode: 'Overall', tiers, entries: entries.map(([n, t]) => ({ characterId: null, sourceName: n, tier: t })) }]
 })
 
+describe('two names without a separator', () => {
+  const op = (id: string, name: string): Character => ({ ...ch(id, name), game: 'ak' })
+  const ops = [op('1', 'Alpha'), op('2', 'Beta'), op('3', "Wiš'adel"), op('4', 'W'), op('5', 'Mon3tr'), op('6', "Kal'tsit")]
+  const resolved = (names: string[], list = ops, game: Character['game'] = 'ak'): [string, string | null][] =>
+    resolveTier(tl('PocketGamer', ['S'], names.map((n) => [n, 'S'])), list, game).modes[0].entries.map((e) => [e.sourceName, e.characterId])
+
+  it('are two characters when both halves are names of the roster', () => {
+    expect(resolved(['Alpha Beta'])).toEqual([['Alpha', '1'], ['Beta', '2']])
+    expect(resolved(['Dan Heng Beta'], [...ops, op('7', 'Dan Heng')])).toEqual([['Dan Heng', '7'], ['Beta', '2']])
+  })
+  it('stay one unmatched name when a half is unknown or the split is not clear', () => {
+    expect(resolved(['Alpha Omega'])).toEqual([['Alpha Omega', null]])
+    expect(resolved(['Omega'])).toEqual([['Omega', null]])
+    const unclear = [op('5', 'A'), op('6', 'B C'), op('7', 'A B'), op('8', 'C')]
+    expect(resolved(['A B C'], unclear)).toEqual([['A B C', null]])
+  })
+  it('stay one name when it is a character of its own', () => {
+    expect(resolved(['Alpha Beta'], [...ops, op('9', 'Alpha Beta')])).toEqual([['Alpha Beta', '9']])
+  })
+  it.each(["Wiš'adel (W)", "Mon3tr (Kal'tsit)", "Mon3tr [Kal'tsit]", '(Alpha) Beta', 'Alpha [Beta'])(
+    '%s stays one name: brackets hold another name of the same character',
+    (name) => expect(resolved([name])).toEqual([[name, null]])
+  )
+  it('stay one name when a half has an entry of its own in the same mode', () => {
+    expect(resolved(["Wis'adel W", 'W'])).toEqual([["Wis'adel W", null], ['W', '4']])
+    expect(resolved(['W', "Wis'adel W"])).toEqual([['W', '4'], ["Wis'adel W", null]])
+    expect(resolved(["Wis'adel", "Wis'adel W"])).toEqual([["Wis'adel", '3'], ["Wis'adel W", null]])
+  })
+  it('stay one name in the games whose lists do not need it', () => {
+    const hsr = [ch('1', 'Fugue'), ch('2', 'Tingyun')]
+    for (const name of ['Fugue (Tingyun)', 'Fugue Tingyun']) expect(resolved([name], hsr, 'hsr')).toEqual([[name, null]])
+  })
+})
+
 describe('tierOrdinal', () => {
   it('maps both sources onto a common scale', () => {
     expect(tierOrdinal('hsr', 'Game8', 'SS')).toBe(tierOrdinal('hsr', 'Beebom', 'SS'))

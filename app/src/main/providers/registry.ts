@@ -9,6 +9,9 @@ import { hsrCodesPocketgamer } from './hsr/codes-pocketgamer'
 import { zzzCharacters } from './zzz/characters'
 import { zzzTierGame8 } from './zzz/tier-game8'
 import { zzzTierPocketTactics } from './zzz/tier-pockettactics'
+import { akCharacters } from './ak/characters'
+import { akTierPocketgamer } from './ak/tier-pocketgamer'
+import { akTierPocketTactics } from './ak/tier-pockettactics'
 import { efCharacters } from './ef/characters'
 import { efTierGame8 } from './ef/tier-game8'
 import { efTierPocketgamer } from './ef/tier-pocketgamer'
@@ -16,6 +19,7 @@ import { efTierPocketgamer } from './ef/tier-pocketgamer'
 const PROVIDERS: Partial<Record<GameId, unknown[]>> = {
   hsr: [hsrCharacters, hsrTierGame8, hsrTierBeebom, hsrBuildIndexGame8, hsrCodesHoyo, hsrCodesPocketgamer],
   zzz: [zzzCharacters, zzzTierGame8, zzzTierPocketTactics],
+  ak: [akCharacters, akTierPocketgamer, akTierPocketTactics],
   ef: [efCharacters, efTierGame8, efTierPocketgamer]
 }
 

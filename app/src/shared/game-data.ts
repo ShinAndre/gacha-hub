@@ -6,6 +6,8 @@ export interface GameInfo {
   aliases: Record<string, string>
   /** source -> tier -> level on the scale shared by the sources of the game; higher = better */
   scales: Record<string, Record<string, number>>
+  /** a list of this game writes names one after the other without a separator ("Chongyue Utage") */
+  joinedNames?: true
   features: { builds: boolean; codes: boolean; account: boolean }
 }
 
@@ -16,6 +18,30 @@ const ZZZ_ALIASES: Record<string, string> = {
   soldier0: 'soldier0anby',
   janedoe: 'jane',
   komanomanato: 'manato'
+}
+
+// Names typed by hand: alternate operators named in several ways, class forms of Amiya, misspellings.
+const AK_ALIASES: Record<string, string> = {
+  lapplandalt: 'lapplandthedecadenza',
+  hoshigumaalt: 'hoshigumathebreacher',
+  silverashalter: 'silverashthereignfrost',
+  amiyacaster: 'amiya',
+  amiyaguard: 'amiya',
+  amiyamedic: 'amiya',
+  togawasakiko: 'sakikotogawa',
+  rathalossnoir: 'rathalossnoircorne',
+  yulimited: 'yu',
+  pocarosa: 'rosa',
+  rosapoca: 'rosa',
+  mattherhorn: 'matterhorn',
+  thornsthelodesta: 'thornsthelodestar',
+  greyythelightningbear: 'greyythelightningbearer',
+  skadithecorruptingheeart: 'skadithecorruptingheart',
+  sandreckone: 'sandreckoner',
+  // PocketGamer has it among the Vanguards, like other operators of other classes. One letter off, while the next
+  // closest name is five off; Lutonada is missing among its Defenders.
+  lutomada: 'lutonada',
+  fiametta: 'fiammetta'
 }
 
 // PocketGamer names the operators only in the file names of its pictures, some of them misspelled.
@@ -51,7 +77,16 @@ export const GAME_DATA: Record<GameId, GameInfo> = {
     },
     features: TIERS_ONLY
   },
-  ak: { aliases: {}, scales: {}, features: TIERS_ONLY },
+  ak: {
+    aliases: AK_ALIASES,
+    joinedNames: true,
+    // Pocket Tactics grades more strictly: the same letter is worth one level more there.
+    scales: {
+      PocketGamer: { SS: 5, S: 4, A: 3, B: 2, C: 1 },
+      'Pocket Tactics': { SS: 6, S: 5, A: 4, B: 3, C: 2, D: 1, F: 0 }
+    },
+    features: TIERS_ONLY
+  },
   ef: {
     aliases: EF_ALIASES,
     // PocketGamer has no SS: its S stands for both S+ and S of Game8.

@@ -18,6 +18,12 @@ describe('shared shell styles', () => {
     expect(read(`themes/${theme}/tokens.css`)).toMatch(/--on-accent: #[0-9a-f]{6};/i)
   })
 
+  it('a long name in the Cinematic tier list breaks instead of running into the next one', () => {
+    const rule = /\n\.cine-tier-name \{([^}]*)\}/.exec(read('themes/cinematico/views.css').replace(/\r/g, ''))?.[1]
+    expect(rule).toContain('max-width: 100%')
+    expect(rule).toContain('overflow-wrap: anywhere')
+  })
+
   it('no theme selects the "Other" row by its accessible name', () => {
     for (const theme of ['cinematico', 'collezione', 'tattico'])
       expect(read(`themes/${theme}/views.css`)).not.toContain('aria-label')
