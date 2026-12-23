@@ -18,7 +18,15 @@ export function Sidebar({
 }): React.JSX.Element {
   const { refreshing } = useStore()
   const { at, behind } = useLastUpdate()
-  const showProgress = progress && progress.total > 0 && progress.done < progress.total
+  // One line: in a low window the list of games needs the room.
+  let status = [
+    at && `Updated ${updatedWhen(at)}`,
+    behind > 0 && `${behind} ${behind === 1 ? 'source' : 'sources'} not updated`
+  ]
+    .filter(Boolean)
+    .join(' · ')
+  if (refreshing) status = 'Updating…'
+  if (progress && progress.done < progress.total) status = `Images: ${progress.done}/${progress.total}`
   const nav = useRef<HTMLElement>(null)
   // In a low window the list scrolls: the game being shown must not be out of sight.
   useEffect(() => {
@@ -51,13 +59,7 @@ export function Sidebar({
         ))}
       </nav>
       <div className="sidebar-foot">
-        {showProgress && <p className="image-progress">Images: {progress.done}/{progress.total}</p>}
-        {(refreshing || at) && <p>{refreshing ? 'Updating…' : `Updated ${updatedWhen(at!)}`}</p>}
-        {!refreshing && behind > 0 && (
-          <p>
-            {behind} {behind === 1 ? 'source' : 'sources'} not updated
-          </p>
-        )}
+        {status && <p>{status}</p>}
         <button type="button" onClick={onSettings}>
           Settings
         </button>

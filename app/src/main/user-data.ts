@@ -116,7 +116,10 @@ async function write(to: string, fill: (tmp: string) => Promise<void>): Promise<
   }
 }
 
-/** Pictures being copied, by the folder they go to. */
+/**
+ * Pictures being copied, by the folder they go to. Kept after the end: a request that had looked for the file just
+ * before must still find it here.
+ */
 interface Copy {
   from: string
   stopped: boolean
@@ -232,7 +235,6 @@ async function bring(userData: string): Promise<void> {
         : undefined
     )
     .catch((e) => console.error('pictures of the earlier version not copied', e))
-    .finally(() => copies.delete(images))
 }
 
 /**

@@ -75,11 +75,16 @@ export const SAVED_SOURCES: SavedSource[] = GAMES.flatMap(({ id: game }) =>
 /** Failed attempts at loading the providers before the page is told. */
 const LOAD_ATTEMPTS = 3
 
-/** The app often stays open for the music: a refresh older than this is repeated, sooner when no source answered. */
+/** The app often stays open for the music: a refresh older than this is repeated. */
 const OLD_REFRESH = 6 * 3_600_000
-const OLD_FAILED_REFRESH = 30 * 60_000
+/** Sources that did not answer are asked again after this. */
+const RETRY_UNREACHABLE = 30 * 60_000
 /** How often the age is looked at; it also is when the window is used again. */
 const AGE_CHECK = 10 * 60_000
+/** The network is not back yet when the computer wakes up. */
+const WAKING = 30_000
+
+const ACCOUNT = 'hsr.account'
 
 type Result<T> = { state: SourceState; data: T | null }
 
@@ -116,12 +121,20 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
   let inflight: Promise<void> | null = null
   /** the refresh that follows the running one */
   let next: Promise<void> | null = null
-  let lastRefresh: { at: number; answered: boolean } | null = null
+  /** the running one is about some of the sources only */
+  let partial = false
+  /** when the last refresh ended, and the last one of all the sources; the second goes back to 0 when it could not start */
+  let lastTry: number | null = null
+  let lastFull = 0
+  /** what did not answer the last time it was asked */
+  let unreachable = new Set<string>()
   /** goes up when a source is switched on or off */
   let sourcesVersion = 0
   let startedWith = 0
-  /** goes up when an account is linked by hand */
-  let links = 0
+  /** the latest account linked by hand, until it ends */
+  let handLink: Promise<Result<Showcase>> | null = null
+  /** accounts are saved one at a time: showcase and UID are in two files */
+  let accountSaved: Promise<unknown> = Promise.resolve()
   /**
    * Image downloads with one progress count: every game adds a batch. It goes on until a refresh finds no
    * batch running, or "Clear cache" starts another.
@@ -235,11 +248,15 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
         next = null
         return run
       }))
-  /** Joins the running refresh, unless it began with other sources switched on. */
-  const refresh = (withAccount = true): Promise<void> => {
-    if (inflight) return startedWith === sourcesVersion ? inflight : refreshAfter()
+  /** Joins the running refresh, unless that one is about other sources. `only`: ids of the sources to ask. */
+  const refresh = ({ withAccount = true, only }: { withAccount?: boolean; only?: Set<string> } = {}): Promise<void> => {
+    if (inflight) return startedWith === sourcesVersion && !partial ? inflight : refreshAfter()
     startedWith = sourcesVersion
-    let answered = false
+    partial = only !== undefined
+    const silent = new Set<string>()
+    const note = (state: SourceState): void => {
+      if (state.errorCode === 'unreachable') silent.add(state.providerId)
+    }
     buildAttempted.clear()
     forgetImageFailures()
     if (round.running.size === 0) round = newRound()
@@ -252,45 +269,63 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
         [s.lastGame, ...games.filter((g) => g !== s.lastGame)],
         (deps.providers ?? SAVED_SOURCES).filter(enabled)
       ).finally(() => (showing = null))
-      const providers = (await getProviders()).filter(enabled)
+      const providers = (await getProviders()).filter((p) => enabled(p) && (!only || only.has(p.id)))
       tellRefreshing(true)
-      const account = withAccount ? relinkAccount(s) : undefined
+      const account = withAccount && (!only || only.has(ACCOUNT)) ? relinkAccount().then((state) => state && note(state)) : undefined
       await refreshAll(games, s.lastGame, providers, cacheDir, (state, data) => {
-        if (state.state === 'fresh') answered = true
+        note(state)
         if (state.kind === 'characters' && state.state !== 'error' && Array.isArray(data))
           startPrefetch(data as Character[])
         publish(state, data)
       })
       await account
-    })().finally(() => {
-      inflight = null
-      lastRefresh = { at: Date.now(), answered }
-      if (!next) tellRefreshing(false)
-    })
+    })()
+      .then(
+        () => {
+          unreachable = silent
+          if (!only) lastFull = Date.now()
+        },
+        (e) => {
+          lastFull = 0
+          throw e
+        }
+      )
+      .finally(() => {
+        inflight = null
+        lastTry = Date.now()
+        if (!next) tellRefreshing(false)
+      })
     return inflight
   }
   /** Keeps an app that stays open up to date. Does nothing before the first refresh or while one runs. */
   const refreshIfOld = async (): Promise<void> => {
-    if (!lastRefresh || inflight || next) return
-    const age = Date.now() - lastRefresh.at
+    if (lastTry === null || inflight || next) return
+    const [sinceTry, sinceFull] = [Date.now() - lastTry, Date.now() - lastFull]
+    if (sinceTry >= 0 && sinceTry < RETRY_UNREACHABLE) return
     // negative after the clock was put back
-    if (age >= 0 && age < (lastRefresh.answered ? OLD_REFRESH : OLD_FAILED_REFRESH)) return
-    await refresh().catch((e) => console.error('refresh not possible, trying again later', e))
+    const old = sinceTry < 0 || sinceFull < 0 || sinceFull >= OLD_REFRESH
+    if (!old && unreachable.size === 0) return
+    await refresh(old ? {} : { only: unreachable }).catch((e) => console.error('refresh not possible, trying again later', e))
   }
   /** Goes on until the settings can be read and the providers loaded: a refresh fails only for them. */
   const startupRefresh = async (): Promise<void> => {
     for (let first = true; ; first = false) {
       try {
         // the page itself asks for the account when its game is open
-        return await refresh(false)
+        return await refresh({ withAccount: false })
       } catch (e) {
         if (first) console.error('refresh not possible yet, trying again', e)
         await new Promise((done) => setTimeout(done, deps.settingsRetry ?? 2000))
       }
     }
   }
-  /** Downloads again what was cleared; a refresh already running may have written part of it before. */
+  /**
+   * Downloads again what was cleared; a refresh already running may have written part of it before. What the page has
+   * goes first: a source that does not answer now has nothing left to show.
+   */
   const refillCache = (): void => {
+    snapshot.clear()
+    send('hub:cleared')
     void refreshAfter().catch((e) => console.error('refresh after clearing the cache failed', e))
   }
   /** Null when the settings cannot be read right now. */
@@ -302,12 +337,12 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
         return null
       }
     )
-  /** `unlessStale` runs once the showcase has arrived, before anything is saved: it throws when it is not wanted any more. */
-  const linkAccount = async (game: GameId, uid: string, unlessStale = (): void => {}): Promise<Result<Showcase>> => {
+  /** Downloads a showcase and saves nothing. When it fails the saved copy of the same UID is given back, if any. */
+  const readShowcase = async (game: GameId, uid: string): Promise<Result<Showcase>> => {
     const providerId = `${game}.account`
-    const fail = (error: string, data: Showcase | null = null): Result<Showcase> => ({
-      state: { providerId, kind: 'account', label: 'Mihomo', state: 'error', error },
-      data
+    const fail = (error: string, errorCode?: SourceErrorCode): Result<Showcase> => ({
+      state: { providerId, kind: 'account', label: 'Mihomo', state: 'error', error, ...(errorCode ? { errorCode } : {}) },
+      data: null
     })
     if (!GAMES.some((g) => g.id === game)) return fail('Unknown game.')
     if (game !== 'hsr') return fail('Account linking is not available for this game.')
@@ -316,64 +351,91 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
     if (disabled) return fail('Source disabled in Settings')
     if (typeof uid !== 'string' || !/^\d{9,10}$/.test(uid))
       return fail('Invalid UID: it must have 9 or 10 digits.')
-    const url = mihomoUrl(uid)
     let message =
       'Could not read the showcase: check the UID, that the showcase is public in the game and that Mihomo is reachable.'
-    let showcase: Showcase
+    let errorCode: SourceErrorCode | undefined
     try {
-      showcase = parseMihomo(await getJson<unknown>(url), uid)
+      const showcase = parseMihomo(await getJson<unknown>(mihomoUrl(uid)), uid)
       if (showcase.characters.length === 0) {
         message =
           'Empty or private showcase: add characters to the in-game profile showcase and try again'
-        throw new Error('showcase has no characters')
+      } else {
+        const fetchedAt = new Date().toISOString()
+        return { state: { providerId, kind: 'account', label: 'Mihomo', state: 'fresh', fetchedAt }, data: showcase }
       }
     } catch (e) {
       console.error('account linking failed', e)
-      // Failed lookup: settings and cache stay untouched; hand back the cache for this uid if any.
-      const cached = await readCache(cacheDir, providerId, ShowcaseSchema)
-      if (cached && cached.data.uid === uid)
-        return {
-          state: {
-            providerId,
-            kind: 'account',
-            label: 'Mihomo',
-            state: 'saved',
-            fetchedAt: cached.fetchedAt,
-            error: message,
-            errorCode: sourceErrorCode(e)
-          },
-          data: cached.data
-        }
-      return fail(message)
+      errorCode = sourceErrorCode(e)
     }
-    unlessStale()
-    const fetchedAt = new Date().toISOString()
-    const state: SourceState = { providerId, kind: 'account', label: 'Mihomo', state: 'fresh', fetchedAt }
+    // Failed lookup: settings and cache stay untouched; hand back the cache for this uid if any.
+    const cached = await readCache(cacheDir, providerId, ShowcaseSchema)
+    if (cached?.data.uid !== uid) return fail(message, errorCode)
+    return {
+      state: { ...fail(message, errorCode).state, state: 'saved', fetchedAt: cached.fetchedAt },
+      data: cached.data
+    }
+  }
+  /** Runs when the accounts being saved have been. */
+  const inTurn = <T>(run: () => Promise<T>): Promise<T> => {
+    const mine = accountSaved.then(run)
+    accountSaved = mine.catch(() => undefined)
+    return mine
+  }
+  /**
+   * Saves a showcase that has just been downloaded and shows it. With `again` the UID must still be the linked one:
+   * false when it is not.
+   */
+  const saveShowcase = async (game: GameId, { state, data }: Result<Showcase>, again = false): Promise<boolean> => {
+    const { providerId, fetchedAt } = state
+    if (!data || !fetchedAt) return false
+    let replaced = false
     try {
       // Cache first, settings last: a failed write leaves uid and owned unchanged.
-      await putCache(cacheDir, { providerId, sourceUrl: url, fetchedAt, data: showcase })
-      await updateSettings(settingsFile, (cur) => ({
-        uid: { [game]: uid },
-        owned: { [game]: mergeOwned(cur.owned[game] ?? [], showcase) }
-      }))
+      await putCache(cacheDir, { providerId, sourceUrl: mihomoUrl(data.uid), fetchedAt, data })
+      await updateSettings(settingsFile, (cur) => {
+        replaced = again && cur.uid[game] !== data.uid
+        if (replaced) return {}
+        return { uid: { [game]: data.uid }, owned: { [game]: mergeOwned(cur.owned[game] ?? [], data) } }
+      })
     } catch (e) {
       console.error('showcase not saved', e)
       state.error = 'The showcase was read but could not be saved: link the account again later.'
     }
-    return { state, data: showcase }
+    return !replaced
   }
-  /** Downloads the showcase of the linked account again. One linked by hand meanwhile wins. */
-  const relinkAccount = async (s: Settings): Promise<void> => {
-    const uid = s.uid.hsr
-    if (!uid || s.disabledProviders.includes('hsr.account')) return
-    const mine = links
-    try {
-      const r = await linkAccount('hsr', uid, () => {
-        if (links !== mine) throw new Error('another account was linked meanwhile')
+  const linkAccount = async (game: GameId, uid: string): Promise<Result<Showcase>> => {
+    const r = await readShowcase(game, uid)
+    if (r.state.state === 'fresh')
+      await inTurn(async () => {
+        await saveShowcase(game, r)
+        publish(r.state, r.data)
       })
-      if (r.data && links === mine) publish(r.state, r.data)
+    return r
+  }
+  /**
+   * Downloads the showcase of the linked account again and shows how it went, unless another account has been linked
+   * meanwhile. Gives what it has shown.
+   */
+  const relinkAccount = async (): Promise<SourceState | null> => {
+    try {
+      // one being linked by hand is the newest there can be
+      if ((await handLink?.catch(() => null))?.state.state === 'fresh') return null
+      const linked = async (): Promise<string | undefined> => {
+        const s = await enqueueSettings(() => loadSettings(settingsFile))
+        return s.disabledProviders.includes(ACCOUNT) ? undefined : s.uid.hsr
+      }
+      const uid = await linked()
+      if (!uid) return null
+      const r = await readShowcase('hsr', uid)
+      return await inTurn(async () => {
+        if ((await linked()) !== uid) return null
+        if (r.state.state === 'fresh' && !(await saveShowcase('hsr', r, true))) return null
+        publish(r.state, r.data)
+        return r.state
+      })
     } catch (e) {
       console.error('linked account not updated', e)
+      return null
     }
   }
   let clearing: Promise<void> | null = null
@@ -539,8 +601,11 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
       return run
     },
     linkAccount: (game: GameId, uid: string): Promise<Result<Showcase>> => {
-      links++
-      return linkAccount(game, uid)
+      const mine = linkAccount(game, uid).finally(() => {
+        if (handLink === mine) handLink = null
+      })
+      handLink = mine
+      return mine
     },
     openExternal: (url: string): Promise<void> => openExternalChecked(url, openExternal),
     /** Asked again meanwhile (the settings page was left and opened again), it is the same one. */
@@ -550,11 +615,38 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
 
 export type Handlers = ReturnType<typeof createHandlers>
 
+/** Refreshes an app that stays open: looks at the age when the window is used again and every now and then. */
+export function keepFresh(
+  handlers: Pick<Handlers, 'refreshIfOld'>,
+  app: Pick<Electron.App, 'on'>,
+  power: Pick<Electron.PowerMonitor, 'on'>
+): void {
+  let asleep = false
+  let waking: NodeJS.Timeout | undefined
+  const check = (): void => {
+    if (!asleep) void handlers.refreshIfOld()
+  }
+  app.on('browser-window-focus', check)
+  setInterval(check, AGE_CHECK)
+  const sleep = (): void => {
+    asleep = true
+    clearTimeout(waking)
+  }
+  power.on('suspend', sleep)
+  power.on('resume', () => {
+    sleep()
+    waking = setTimeout(() => {
+      asleep = false
+      check()
+    }, WAKING)
+  })
+}
+
 /** The handlers with the real dialogs and folders of Electron. */
 export function createAppHandlers(deps: IpcDeps): Handlers {
   // Loaded here and not at the top: the tests import this file in plain Node, without Electron.
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { app, dialog, shell } = require('electron') as typeof import('electron')
+  const { app, dialog, powerMonitor, shell } = require('electron') as typeof import('electron')
   const handlers = createHandlers(
     {
       defaultMusicDir: join(app.getPath('music'), 'GachaHub'),
@@ -573,7 +665,6 @@ export function createAppHandlers(deps: IpcDeps): Handlers {
     },
     (u) => shell.openExternal(u)
   )
-  app.on('browser-window-focus', () => void handlers.refreshIfOld())
-  setInterval(() => void handlers.refreshIfOld(), AGE_CHECK)
+  keepFresh(handlers, app, powerMonitor)
   return handlers
 }

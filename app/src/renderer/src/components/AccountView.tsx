@@ -70,7 +70,7 @@ export function AccountView({
         )}
       </form>
       {!showcase ? (
-        <p>No account linked.</p>
+        !error && <p>{state?.error ?? 'No account linked.'}</p>
       ) : (
         <>
           <p>

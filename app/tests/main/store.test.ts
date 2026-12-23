@@ -5,6 +5,7 @@ const quiet = {
   onSourcesNotLoaded: () => () => {},
   getSourcesNotLoaded: async () => false,
   onRefreshing: () => () => {},
+  onCleared: () => () => {},
   getRefreshing: async () => false,
   getWaitingForOldSettings: async () => false
 }

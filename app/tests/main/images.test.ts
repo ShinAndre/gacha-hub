@@ -18,6 +18,14 @@ afterEach(() => {
 const png = Buffer.from('\x89PNG\r\n\x1a\n...', 'latin1')
 
 describe('images', () => {
+  it('an address that is no URL is refused once, with nothing left unhandled', async () => {
+    const unhandled = vi.fn()
+    process.on('unhandledRejection', unhandled)
+    await expect((async () => showImage(dir, 'nope'))()).rejects.toThrow()
+    await new Promise((r) => setTimeout(r, 20))
+    process.off('unhandledRejection', unhandled)
+    expect(unhandled).not.toHaveBeenCalled()
+  })
   it('a picture asked for on screen while the prefetch looks for it on disk goes first', async () => {
     const asked: string[] = []
     let release: () => void = () => {}

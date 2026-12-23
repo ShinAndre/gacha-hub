@@ -5,8 +5,12 @@ import { updatedWhen } from './when'
 const fmtDate = (iso: string): string => new Date(iso).toLocaleDateString('en-GB', { timeZone: 'UTC' })
 const fmtLocalDate = (iso: string): string => new Date(iso).toLocaleDateString('en-GB')
 
-/** What went wrong with a source. `layout`: a page that could not be read, or a list that lost characters. */
-function problemOf({ label, errorCode }: SourceState): string {
+/**
+ * What went wrong with a source. `layout`: a page that could not be read, or a list that lost characters.
+ * The source did answer an account without a code: its message says what to do.
+ */
+function problemOf({ kind, label, error, errorCode }: SourceState): string {
+  if (kind === 'account' && !errorCode && error) return error
   if (errorCode === 'layout') return 'The new data looks incomplete'
   if (errorCode === 'not-found') return `Not found on ${label}`
   if (errorCode === 'refused') return `${label} refused the request`

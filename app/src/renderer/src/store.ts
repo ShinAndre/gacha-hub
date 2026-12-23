@@ -91,6 +91,7 @@ export function initStore(): () => void {
     live.add(s.providerId)
     applySource(s, data)
   })
+  const offCleared = window.hub.onCleared(() => set({ ...state, sources: {}, data: {} }))
   /** A value main tells the changes of; what it is now, unless a change arrives first. */
   const follow = <T>(on: (cb: (value: T) => void) => () => void, get: () => Promise<T>, apply: (value: T) => void): (() => void) => {
     let told = false
@@ -145,6 +146,7 @@ export function initStore(): () => void {
     off()
     offNotLoaded()
     offRefreshing()
+    offCleared()
   }
 }
 
