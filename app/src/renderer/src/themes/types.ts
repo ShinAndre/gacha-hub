@@ -21,22 +21,35 @@ export interface DetailProps {
   onOpen: (id: string) => void
 }
 
-/** Choices made in the tier list of a game, and how far it was scrolled. */
-export interface KeptTierView {
+/** How far down a list was left. */
+export interface KeptScroll {
+  top: number
+  /** height of the page then, for a theme whose cards have another size */
+  height: number
+  theme?: string
+  /** text searched for */
+  text: string
+}
+
+/** The lists of a game as they were left: choices made in the tier list, and how far down each was scrolled. */
+export interface KeptView {
   /** provider of the list on screen and its mode */
   shown?: { source: string; mode?: string } | null
   comparing?: boolean
   /** mode of the comparison, all of them when missing */
   compareMode?: string
   onlyDifferences?: boolean
-  scroll?: number
+  /** of the tier list */
+  scroll?: KeptScroll
+  /** of the character grid */
+  grid?: KeptScroll
 }
 
 export interface TierProps {
   tiers: TierList[]
   /** the choices of the last time, read when the view opens */
-  kept?: KeptTierView
-  onKeep?: (changed: KeptTierView) => void
+  kept?: KeptView
+  onKeep?: (changed: KeptView) => void
   /** source state of each list, same order as `tiers` */
   sources?: SourceState[]
   characters: Character[]

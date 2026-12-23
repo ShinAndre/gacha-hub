@@ -6,7 +6,7 @@ import { toImgUrl } from '../../../shared/imgUrl'
 import { elementColor, elementName, onElementColor, pathName } from '../../../shared/elements'
 import { compareTiers } from '../../../shared/compare'
 import { disagreementNotes, tierRows, unratedCharacters } from '../../../shared/tiers'
-import type { KeptTierView } from '../themes/types'
+import type { KeptScroll, KeptView } from '../themes/types'
 
 // Logic shared by the theme views; each theme only adds its own markup and styles.
 
@@ -81,8 +81,8 @@ export function useTierView(
   tiers: TierList[],
   sources: SourceState[] | undefined,
   characters: Character[],
-  kept?: KeptTierView,
-  onKeep?: (changed: KeptTierView) => void
+  kept?: KeptView,
+  onKeep?: (changed: KeptView) => void
 ) {
   // By name and not by position: lists arrive one at a time, and what is on screen must not change for that.
   const [shown, setShown] = useState(kept?.shown ?? null)
@@ -120,8 +120,8 @@ export const FAR_APART = 2
 export function useComparison(
   tiers: TierList[],
   characters: Character[],
-  kept?: KeptTierView,
-  onKeep?: (changed: KeptTierView) => void
+  kept?: KeptView,
+  onKeep?: (changed: KeptView) => void
 ) {
   const [comparing, setComparing] = useState(kept?.comparing ?? false)
   const [mode, setMode] = useState(kept?.compareMode)
@@ -156,22 +156,39 @@ export function useComparison(
   }
 }
 
-/** Ref for a view that opens the page as far down as it was left. `ready`: the view has something to show. */
-export function useKeptScroll(
-  ready: boolean,
-  kept?: KeptTierView,
-  onKeep?: (changed: KeptTierView) => void
-): RefObject<HTMLDivElement | null> {
+/**
+ * Ref for a list that opens the page as far down as it was left. `ready`: the list has something to show. `text`: what
+ * is searched for; another one is another list, which starts at the top.
+ */
+export function useKeptScroll({
+  ready,
+  kept,
+  onKeep,
+  text = ''
+}: {
+  ready: boolean
+  kept?: KeptScroll
+  onKeep?: (scroll: KeptScroll) => void
+  text?: string
+}): RefObject<HTMLDivElement | null> {
   const root = useRef<HTMLDivElement>(null)
-  const [start] = useState(kept?.scroll ?? 0)
+  const last = useRef(kept)
   useLayoutEffect(() => {
     const main = root.current?.closest('main')
     if (!ready || !main || !onKeep) return
-    main.scrollTop = start
+    const { theme } = document.documentElement.dataset
     // Not read when the view closes: what stands above it may be gone by then, and the browser moves the page for that.
-    const keep = (): void => onKeep({ scroll: main.scrollTop })
+    const keep = (): void => {
+      last.current = { top: main.scrollTop, height: main.scrollHeight, theme, text }
+      onKeep(last.current)
+    }
+    const from = last.current?.text === text ? last.current : undefined
+    const resized = from && from.theme !== theme && from.height > 0
+    // a list that got shorter needs nothing: the browser stops at its end
+    main.scrollTop = resized ? (from.top / from.height) * main.scrollHeight : (from?.top ?? 0)
+    keep()
     main.addEventListener('scroll', keep, { passive: true })
     return () => main.removeEventListener('scroll', keep)
-  }, [ready, start, onKeep])
+  }, [ready, onKeep, text])
   return root
 }

@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react'
+import { useCallback, type ReactNode } from 'react'
 import type { Character } from '../../../shared/types'
-import type { DetailProps, TierProps } from '../themes/types'
+import type { DetailProps, KeptScroll, TierProps } from '../themes/types'
 import { toImgUrl } from '../../../shared/imgUrl'
 import { OTHER_TIER } from '../../../shared/tiers'
 import { CompareControls, CompareTable } from './CompareView'
@@ -42,7 +42,8 @@ export function TierView({
 }): React.JSX.Element | null {
   const view = useTierView(tiers, sources, characters, kept, onKeep)
   const comparison = useComparison(tiers, characters, kept, onKeep)
-  const root = useKeptScroll(view !== null, kept, onKeep)
+  const keepScroll = useCallback((scroll: KeptScroll) => onKeep?.({ scroll }), [onKeep])
+  const root = useKeptScroll({ ready: view !== null, kept: kept?.scroll, onKeep: keepScroll })
   if (!view) return null
   const { list, sourceIndex, modeIndex, rows, byId, noteFor, unrated, state, selectSource, selectMode } = view
   const compared = comparison?.comparing ? comparison : null

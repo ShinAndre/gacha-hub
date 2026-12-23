@@ -1009,3 +1009,81 @@ describe('the tier list keeps its place', () => {
     expect(screen.getByRole('button', { name: 'Blaze, not owned' })).toBeTruthy()
   })
 })
+
+describe('the character grid keeps its scroll', () => {
+  const THEME_IDS: Settings['theme'][] = ['cinematico', 'collezione', 'tattico', 'astral', 'jade', 'ruby']
+  const LABELS = ['Cinematic', 'Collection', 'Tactical', 'Astral', 'Jade', 'Ruby']
+  const snapshot = [
+    { state: src({}), data: chars },
+    { state: src({ providerId: 'ak.characters', label: 'Data' }), data: [{ ...ch('a', 'Aurora'), game: 'ak' }] }
+  ]
+  const press = (name: string | RegExp): void => void fireEvent.click(screen.getByRole('button', { name }))
+  const main = (): HTMLElement => screen.getByRole('main')
+  const scrollTo = (top: number): void => {
+    main().scrollTop = top
+    fireEvent.scroll(main())
+  }
+  const searchFor = (value: string): void => void fireEvent.change(screen.getByRole('searchbox'), { target: { value } })
+  const start = async (theme: Settings['theme'] = 'jade'): Promise<void> => {
+    await mount({ snapshot, settings: { theme } })
+    await screen.findByRole('button', { name: /^Alpha/ })
+  }
+
+  it.each(THEME_IDS)('%s: over an open character, another tab, another game and Settings', async (theme) => {
+    await start(theme)
+    scrollTo(420)
+    press(/^Alpha/)
+    scrollTo(0)
+    press('Back')
+    expect(main().scrollTop).toBe(420)
+    press('Codes')
+    scrollTo(10)
+    press('Characters')
+    expect(main().scrollTop).toBe(420)
+    press('Arknights')
+    expect(main().scrollTop).toBe(0)
+    scrollTo(70)
+    press(/Star Rail/)
+    expect(main().scrollTop).toBe(420)
+    press('Settings')
+    scrollTo(5)
+    press('Arknights')
+    expect(main().scrollTop).toBe(70)
+  })
+
+  it('a changed search text starts at the top, also when it goes back to the one before', async () => {
+    await start()
+    scrollTo(420)
+    searchFor('a')
+    expect(main().scrollTop).toBe(0)
+    scrollTo(90)
+    press('Codes')
+    press('Characters')
+    expect(main().scrollTop).toBe(90)
+    searchFor('')
+    expect(main().scrollTop).toBe(0)
+  })
+
+  it('the place in searched characters is not used for all of them', async () => {
+    await start()
+    searchFor('a')
+    scrollTo(90)
+    press('Arknights')
+    press(/Star Rail/)
+    expect((screen.getByRole('searchbox') as HTMLInputElement).value).toBe('')
+    expect(main().scrollTop).toBe(0)
+  })
+
+  it('another theme, with cards of another size, opens at the same part of the list', async () => {
+    await start()
+    let height = 4000
+    vi.spyOn(main(), 'scrollHeight', 'get').mockImplementation(() => height)
+    scrollTo(1000)
+    press('Settings')
+    fireEvent.click(screen.getByRole('radio', { name: new RegExp(LABELS[1]) }))
+    await waitFor(() => expect(document.documentElement.dataset.theme).toBe('collezione'))
+    height = 2000
+    press(/Star Rail/)
+    expect(main().scrollTop).toBe(500)
+  })
+})

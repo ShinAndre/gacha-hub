@@ -12,11 +12,12 @@ import { SettingsView } from './components/SettingsView'
 import { SourceBadge } from './components/SourceBadge'
 import { CodesView } from './components/CodesView'
 import { AccountView } from './components/AccountView'
+import { KeptScroll } from './components/KeptScroll'
 import { SearchField } from './components/SearchField'
 import { Tabs } from './components/Tabs'
 import { MusicPlayer, PlayerSlot, PlayerVideo } from './components/MusicPlayer'
 import { THEMES } from './themes'
-import type { KeptTierView } from './themes/types'
+import type { KeptScroll as KeptPlace, KeptView } from './themes/types'
 
 type Tab = 'characters' | 'tier' | 'codes' | 'account'
 const TABS: { id: Tab; label: string; feature?: keyof GameInfo['features'] }[] = [
@@ -52,8 +53,8 @@ function App(): React.JSX.Element {
   const [view, setView] = useState<'game' | 'settings'>('game')
   const [openId, setOpenId] = useState<string | null>(null)
   const [search, setSearch] = useState('')
-  /** the tier list of each game as it was left; changed without drawing anything again */
-  const [keptTiers] = useState(() => new Map<GameId, KeptTierView>())
+  /** the lists of each game as they were left; changed without drawing anything again */
+  const [keptViews] = useState(() => new Map<GameId, KeptView>())
   const progress = useImageProgress()
 
   useEffect(() => initStore(), [])
@@ -128,7 +129,7 @@ function App(): React.JSX.Element {
                 Your last change could not be saved.
               </p>
             )}
-            <GameArea game={game} theme={theme} tab={tab} setTab={setTab} view={view} openId={openId} setOpenId={setOpenId} search={search} setSearch={setSearch} keptTiers={keptTiers} />
+            <GameArea game={game} theme={theme} tab={tab} setTab={setTab} view={view} openId={openId} setOpenId={setOpenId} search={search} setSearch={setSearch} keptViews={keptViews} />
           </main>
           <PlayerSlot slot="bottom" />
         </div>
@@ -147,7 +148,7 @@ function GameArea({
   setOpenId,
   search,
   setSearch,
-  keptTiers
+  keptViews
 }: {
   game: GameId
   theme: Settings['theme']
@@ -158,7 +159,7 @@ function GameArea({
   setOpenId: (id: string | null) => void
   search: string
   setSearch: (text: string) => void
-  keptTiers: Map<GameId, KeptTierView>
+  keptViews: Map<GameId, KeptView>
 }): React.JSX.Element {
   const { settings, data: store } = useStore()
   const info = GAMES.find((g) => g.id === game)!
@@ -167,10 +168,11 @@ function GameArea({
   const { showcase, state: accountState } = useShowcase(game)
   const { build, state: buildState } = useBuild(game, openId)
   useAutoLink(game)
-  const keepTiers = useCallback(
-    (changed: KeptTierView) => void keptTiers.set(game, { ...keptTiers.get(game), ...changed }),
-    [keptTiers, game]
+  const keepView = useCallback(
+    (changed: KeptView) => void keptViews.set(game, { ...keptViews.get(game), ...changed }),
+    [keptViews, game]
   )
+  const keepGrid = useCallback((grid: KeptPlace) => keepView({ grid }), [keepView])
   const open = data.characters.find((c) => c.id === openId)
   // Gone from the roster: closed for good, or its page would open by itself if a later refresh brought it back.
   const gone = openId !== null && data.characters.length > 0 && !open
@@ -230,7 +232,15 @@ function GameArea({
             <SourceBadge key={s.providerId} source={s} />
           ))}
           {data.characters.length > 0 && <SearchField text={search} onChange={setSearch} found={found.length} />}
-          <views.CharacterGrid characters={found} owned={data.owned} onOpen={setOpenId} />
+          <KeptScroll
+            key={game}
+            ready={data.characters.length > 0}
+            kept={keptViews.get(game)?.grid}
+            onKeep={keepGrid}
+            text={search}
+          >
+            <views.CharacterGrid characters={found} owned={data.owned} onOpen={setOpenId} />
+          </KeptScroll>
         </>
       )}
       {tab === 'tier' && !shown && (
@@ -251,8 +261,8 @@ function GameArea({
             sources={data.tierSources.map((t) => t.state)}
             characters={data.characters}
             owned={data.owned}
-            kept={keptTiers.get(game)}
-            onKeep={keepTiers}
+            kept={keptViews.get(game)}
+            onKeep={keepView}
             onOpen={setOpenId}
           />
         </>
