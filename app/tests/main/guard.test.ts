@@ -139,7 +139,7 @@ describe('names of the saved roster', () => {
   it('reach the tier lists of the same game', async () => {
     const fetch = vi.fn(async () => tierList(names(3)))
     await runProvider(tier(tierList([]), { fetch }), dir, now)
-    expect(fetch).toHaveBeenLastCalledWith(undefined, expect.any(Function))
+    expect(fetch).toHaveBeenLastCalledWith(undefined, expect.any(Function), expect.any(Function))
     await save('sp.characters', [{ ...character('Red Rose'), aliases: ['Rosa'] }])
     await runProvider(tier(tierList([]), { fetch }), dir, now)
     expect(fetch).toHaveBeenLastCalledWith(
@@ -147,6 +147,7 @@ describe('names of the saved roster', () => {
         ['redrose', 'Red Rose'],
         ['rosa', 'Red Rose']
       ]),
+      expect.any(Function),
       expect.any(Function)
     )
   })

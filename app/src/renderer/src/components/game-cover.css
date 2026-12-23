@@ -1,0 +1,51 @@
+.shell-main {
+  position: relative;
+  isolation: isolate;
+}
+/* the player covers it, unless its theme gives it a colour of its own */
+:where(.shell-main > .player) {
+  background-color: var(--bg);
+}
+/* the quieter texts of a page are nearer to its main colour, to be read on any part of a cover */
+.shell {
+  --plain-dim: var(--dim);
+  --plain-warn: var(--warn);
+}
+.shell-main > main {
+  --dim: color-mix(in srgb, var(--plain-dim) 40%, var(--ink));
+  --warn: color-mix(in srgb, var(--plain-warn) 60%, var(--ink));
+}
+.game-cover {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 60% 25%;
+  /* fainter at the bottom, where the text of the pages is thickest */
+  mask-image: linear-gradient(#000 35%, rgb(0 0 0 / 0.55));
+  opacity: 0;
+  pointer-events: none;
+}
+.game-cover[data-banner] {
+  filter: blur(7px);
+}
+.game-cover[data-shown] {
+  opacity: var(--cover, 0.24);
+  transition: opacity 0.35s ease-out;
+}
+/* dark text on a light page: the dark parts of a cover take more away from it */
+:is([data-theme='collezione'], [data-theme='tattico']) .game-cover {
+  --cover: 0.18;
+}
+@media (prefers-reduced-motion: reduce) {
+  .game-cover[data-shown] {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .game-cover {
+    display: none;
+  }
+}

@@ -13,6 +13,11 @@ export interface Provider<T> {
   /**
    * For tier lists. `known`: names of the saved roster of the game, missing until there is one.
    * `acceptNote`: see AcceptNote.
+   * `saved`: the data of the last time, for a source that puts together more than one page.
    */
-  fetch(known?: KnownNames, acceptNote?: AcceptNote): Promise<T>
+  fetch(
+    known?: KnownNames,
+    acceptNote?: AcceptNote,
+    saved?: () => Promise<T | undefined>
+  ): Promise<T>
 }

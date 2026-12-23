@@ -214,3 +214,14 @@ Each phase ends with the app working and verified. The sources marked "to be ver
 - Behind it an illustration of the same game appears with the hit: files of the app, from gacha.gg (Honkai Star Rail, Zenless Zone Zero, Arknights, Endfield) and the official sites (Browndust 2, Silver Palace, Chaos Zero Nightmare); sparks and gleam have the colour of that game.
 - Right behind the title, the mark in the logo of that game without its words, as in "Honkai: Star Rail" with the moon and the train. Honkai Star Rail and Zenless Zone Zero: from the logos on Wikipedia; Silver Palace: the curl between its two words (logo at RPGFan); Arknights: Rhodes Island (Aceship/Arknight-Images); Endfield, Browndust 2 and Chaos Zero Nightmare: drawn again after the marks on their official sites.
 - The menu shows the logo of each game: files of the app for its own, gacha.gg for the added ones.
+
+## Whole figures of OUTERPLANE (23 Dec 2026)
+
+- gacha.gg has the whole figure of 7 characters of OUTERPLANE out of 110, and only the face (122 px) of the others. All of them come from Outerpedia (`added/figures.ts`), matched by the address of the page (its names leave out the title: two are called "Astei"); its robots.txt allows it. The icon stays the face.
+- The figures are shown from head to foot, never cut (`data-crop="whole-card"`).
+- When Outerpedia does not answer, the figures of the saved roster stay; a character it does not have keeps the picture of gacha.gg.
+
+## Cover of the game behind its pages (23 Dec 2026)
+
+- `GameCover.tsx`: behind the pages of a game its cover shows through, at 24% in the dark themes and 18% in the light ones, and the quieter texts are a little stronger so as to be read on it; the menu and the player stay as they are.
+- The seven games use the illustration of the start. OUTERPLANE has a file of the app (background of its Steam page), because the banner of gacha.gg is an advertisement full of words. The other added games use `<slug>-hero.webp` of gacha.gg, else the banner, blurred for its words; without either, nothing.

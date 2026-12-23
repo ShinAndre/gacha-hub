@@ -43,10 +43,14 @@ export async function runProvider<T>(
     })
   try {
     const known = (await unlessStuck(rosterNames(p, cacheDir))) ?? undefined
-    const raw = await p.fetch(known, (note) => {
-      if (lenient) acceptedNotes.add(note)
-      return acceptedNotes.has(note)
-    })
+    const raw = await p.fetch(
+      known,
+      (note) => {
+        if (lenient) acceptedNotes.add(note)
+        return acceptedNotes.has(note)
+      },
+      async () => (await unlessStuck(checkCache(cacheDir, p.id, p.schema)))?.data
+    )
     const data = p.schema.parse(raw)
     if (p.kind === 'tier' || p.kind === 'characters') {
       const saved = await unlessStuck(checkCache(cacheDir, p.id, p.schema))

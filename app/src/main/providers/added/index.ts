@@ -175,7 +175,7 @@ export function addedProviders(game: Pick<AddedGame, 'id' | 'name'>): Provider<u
       label: rosterLabel(id),
       sourceUrl: gachaggUrl(slugOf(id)),
       schema: CharacterListSchema,
-      fetch: () => addedCharacters(id)
+      fetch: (_known, _acceptNote, saved) => addedCharacters(id, saved)
     }),
     provider({
       part: 'tier.gachagg',

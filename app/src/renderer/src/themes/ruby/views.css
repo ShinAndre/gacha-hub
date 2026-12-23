@@ -74,6 +74,10 @@
 [data-theme='ruby'] .art-card.ruby-dashed {
   border: 1px dashed var(--line-off);
 }
+/* the cover of the game stays behind the cards */
+[data-theme='ruby'] .art-card.ruby-dashed {
+  background: var(--bg);
+}
 [data-theme='ruby'] .ruby-dashed .art-card-in {
   background: var(--surface-off);
   opacity: 0.55;
