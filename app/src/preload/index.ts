@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { CatalogueGame, GamePreview } from '../shared/added-games'
+import type { BuildCount, CatalogueGame, GamePreview } from '../shared/added-games'
 import type { AddedGameId, Build, GameId, Showcase, SourceState } from '../shared/types'
 import type { Squad, SquadStep, StageDetail } from '../shared/guides'
 import type { LocalTrack, VideoAnswer } from '../shared/music'
@@ -66,6 +66,9 @@ const hub = {
   /** what the sources have about one of them; null when they have no characters */
   previewGame: (id: AddedGameId): Promise<GamePreview | null> =>
     ipcRenderer.invoke('hub:previewGame', id),
+  /** builds in the next pages of that game; null when another one was looked at since */
+  countBuilds: (id: AddedGameId, from: number): Promise<BuildCount | null> =>
+    ipcRenderer.invoke('hub:countBuilds', id, from),
   addGame: (id: AddedGameId): Promise<Settings> => ipcRenderer.invoke('hub:addGame', id),
   removeGame: (id: AddedGameId): Promise<Settings> => ipcRenderer.invoke('hub:removeGame', id),
   /** the copy on disk, if any, to show while getBuild asks the source */

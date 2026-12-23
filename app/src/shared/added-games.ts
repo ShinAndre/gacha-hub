@@ -18,6 +18,16 @@ export interface CatalogueGame {
   icon: string
 }
 
+/** How far the reading of the build pages of a game has come. */
+export interface BuildCount {
+  /** build pages there are */
+  pages: number
+  /** the next one to read */
+  next: number
+  /** builds in those read this time */
+  found: number
+}
+
 /** What was found about a game that is not there yet. */
 export interface GamePreview {
   characters: number
@@ -25,11 +35,25 @@ export interface GamePreview {
   samples: { name: string; icon: string }[]
   /** sources with a tier list */
   tiers: string[]
-  /** sources with builds: of these characters */
+  /** sources with builds: of as many characters at most, see BuildCount */
   builds: { source: string; characters: number | null }[]
   codes: number | null
   guides: string[]
 }
+
+/**
+ * Games gacha.gg has no characters of, and the site whose tier list names them. Looked at one by one: the pages of other
+ * games on these sites may rank something else.
+ */
+export const ROSTER_ELSEWHERE: Record<string, 'Game8' | 'PocketGamer'> = {
+  'digimon-up': 'Game8',
+  'dissidia-duellum-final-fantasy': 'PocketGamer',
+  'medabots-survivors': 'PocketGamer',
+  'my-hero-academia-united-survival': 'PocketGamer'
+}
+/** Where the characters of a game come from. */
+export const rosterLabel = (id: AddedGameId): string =>
+  ['gacha.gg', ROSTER_ELSEWHERE[slugOf(id)]].filter(Boolean).join(' or ')
 
 export const GACHAGG = 'https://www.gacha.gg'
 
@@ -69,9 +93,12 @@ export function setAddedGames(games: AddedGame[]): void {
     if (Object.hasOwn(GAME_DATA, id)) continue
     const site = `${GACHAGG}/${slugOf(id)}`
     KNOWN_SOURCES[id] = [
-      { id: `${id}.characters`, kind: 'characters', label: 'gacha.gg' },
+      { id: `${id}.characters`, kind: 'characters', label: rosterLabel(id) },
       { id: `${id}.tier.gachagg`, kind: 'tier', label: 'gacha.gg' },
       { id: `${id}.tier.game8`, kind: 'tier', label: 'Game8' },
+      ...(ROSTER_ELSEWHERE[slugOf(id)] === 'PocketGamer'
+        ? [{ id: `${id}.tier.pocketgamer`, kind: 'tier' as const, label: 'PocketGamer' }]
+        : []),
       { id: `${id}.builds`, kind: 'build', label: 'gacha.gg and Game8 (builds)' },
       { id: `${id}.codes.gachagg`, kind: 'codes', label: 'gacha.gg' },
       { id: `${id}.codes.game8`, kind: 'codes', label: 'Game8' },
@@ -81,7 +108,11 @@ export function setAddedGames(games: AddedGame[]): void {
     BUILD_SOURCES[id] = { index: `${id}.builds`, label: 'gacha.gg', url: `${site}/characters` }
     GAME_DATA[id] = {
       aliases: {},
-      scales: { 'gacha.gg': GACHAGG_SCALE, Game8: GAME8_SCALE },
+      scales: {
+        'gacha.gg': GACHAGG_SCALE,
+        Game8: GAME8_SCALE,
+        PocketGamer: { S: 5, A: 4, B: 3, C: 2, D: 1 }
+      },
       account: false,
       redeem: { howTo: `${site}/codes` }
     }

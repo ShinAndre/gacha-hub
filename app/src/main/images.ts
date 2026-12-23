@@ -164,7 +164,9 @@ export async function showImage(
 
 /** Images to download in advance: icon, art and large portrait of every character. */
 export function characterImageUrls(chars: Character[]): string[] {
-  return [...new Set(chars.flatMap((c) => [c.icon, c.art, portraitUrl(c)]))].filter(Boolean)
+  return [...new Set(chars.flatMap((c) => [c.icon, c.art, portraitUrl(c)]))].filter((url) =>
+    /^https?:/.test(url)
+  )
 }
 
 /** Network errors in a row after which a host is left alone until the next prefetch. */

@@ -22,6 +22,12 @@ address pasted by hand (every site is written differently, so the result would b
 - Tier lists and guides of Game8 older than 365 days count as not found.
 - One request at a time per site, like the rest of the app: the pictures of a new game arrive over some minutes.
 - The first download of a game does not wait for the refresh of the others.
+- A game gacha.gg has no roster of gets the characters of its tier list there. For four games looked at by hand
+  (`ROSTER_ELSEWHERE`) the tier list of Pocket Gamer or Game8 names them. A character without a picture shows its initials.
+- Game8 has pages of characters without a build: the preview says "up to" until it has read them all, a few at a time,
+  then the real number. Leaving the preview stops the reading.
+- Looked at and not used: MeowDB (its robots.txt asks for permission first), GameWith (its picture host refuses automatic
+  downloads, its list is from August 2026), fan pages with one undated list.
 - Names that gacha.gg lists with no picture and no data yet are left out; they do not stop the game from being added.
 
 ## Not included

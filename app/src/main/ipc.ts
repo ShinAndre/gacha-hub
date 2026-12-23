@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import type { BrowserWindow } from 'electron'
 import type { z } from 'zod'
-import type { CatalogueGame, GamePreview } from '../shared/added-games'
+import type { BuildCount, CatalogueGame, GamePreview } from '../shared/added-games'
 import { isAddedId } from '../shared/added-id'
 import { GAMES } from '../shared/games'
 import { KNOWN_SOURCES } from '../shared/sources'
@@ -692,6 +692,12 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
     previewGame: async (id: AddedGameId): Promise<GamePreview | null> => {
       const { previewGame } = await import('./providers/added')
       return previewGame(await catalogueGame(id))
+    },
+    /** the builds in the next pages of the game looked at last; null when it is another one */
+    countBuilds: async (id: AddedGameId, from: number): Promise<BuildCount | null> => {
+      if (!isAddedId(id) || !Number.isInteger(from) || from < 0) throw new Error('invalid count')
+      const { countBuilds } = await import('./providers/added')
+      return countBuilds(id, from)
     },
     addGame: async (id: AddedGameId): Promise<Settings> => {
       const { name } = await catalogueGame(id)

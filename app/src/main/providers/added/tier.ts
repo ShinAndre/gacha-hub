@@ -8,11 +8,24 @@ import { clean, isTier } from '../tier-label'
 
 type Mode = TierList['modes'][number]
 
-/** gacha.gg: a list under each heading, in sections S to D whose links lead to the characters. */
+/** Id of a character known by its name alone. */
+export const slugFor = (name: string): string =>
+  name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f'’"]/g, '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, '-')
+    .replace(/^-|-$/g, '')
+
+/**
+ * gacha.gg: a list under each heading, in sections S to D whose links lead to the characters. A game without pages of its
+ * characters has their names alone.
+ */
 export function parseGachaggTiers(html: string, url: string): TierList {
   requireWholePage('gacha.gg', html)
   const $ = loadPage(html)
   const modes: Mode[] = []
+  const linked = $('main section li a[href*="/characters/"]').length > 0
   let title = ''
   $('main')
     .find('h2, section')
@@ -25,7 +38,17 @@ export function parseGachaggTiers(html: string, url: string): TierList {
       if ($(e).closest('details').length > 0 || /^What each|^How this/i.test(title)) return
       const tier = clean($(e).find('h3').first().text())
       if (!isTier(tier)) return
-      const entries = $(e)
+      const named = linked
+        ? []
+        : $(e)
+            .find('li')
+            .toArray()
+            .flatMap((li): TierEntry[] => {
+              // the first title is the name, another says "New on the list"
+              const sourceName = clean($(li).find('span[title]').first().attr('title'))
+              return sourceName ? [{ characterId: slugFor(sourceName), sourceName, tier }] : []
+            })
+      const links = $(e)
         .find('li a[href*="/characters/"]')
         .toArray()
         .flatMap((a): TierEntry[] => {
@@ -33,6 +56,7 @@ export function parseGachaggTiers(html: string, url: string): TierList {
           const sourceName = clean($(a).attr('aria-label') ?? $(a).text())
           return id && sourceName ? [{ characterId: decodeURIComponent(id), sourceName, tier }] : []
         })
+      const entries = linked ? links : named
       if (entries.length === 0) return
       const name = /^Tier list$/i.test(title) ? 'Overall' : title
       let mode = modes.find((m) => m.mode === name)

@@ -11,6 +11,7 @@ const CHANNELS: Record<Exclude<keyof Handlers, 'startupRefresh' | 'refreshIfOld'
   setSource: true,
   getCatalogue: true,
   previewGame: true,
+  countBuilds: true,
   addGame: true,
   removeGame: true,
   getImageProgress: true,
