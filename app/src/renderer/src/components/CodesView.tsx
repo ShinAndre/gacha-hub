@@ -5,6 +5,9 @@ import { isStale } from '../../../shared/freshness'
 import { SourceBadge } from './SourceBadge'
 
 const fmtDate = (iso: string): string => new Date(iso).toLocaleDateString('en-GB')
+/** The day the source writes: the last second of it, in UTC, is already the next one here. */
+const fmtEnd = (iso: string): string =>
+  new Date(iso).toLocaleDateString('en-GB', { timeZone: 'UTC' })
 
 function CopyButton({ code }: { code: string }): React.JSX.Element {
   const [res, setRes] = useState<'ok' | 'fail' | null>(null)
@@ -80,7 +83,7 @@ export function CodesView({
               <span className="code-rewards">{c.rewards || 'not listed by the source'}</span>
               <small className="code-meta">
                 Sources: {c.seenActiveIn.join(', ')}
-                {c.expires && ` · valid until ${fmtDate(c.expires)}`}
+                {c.expires && ` · valid until ${fmtEnd(c.expires)}`}
                 {c.lastSeen && ` · checked on ${fmtDate(c.lastSeen)}`}
               </small>
               <span className="code-actions">

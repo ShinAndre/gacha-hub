@@ -147,9 +147,9 @@ describe('CodesView of the other games', () => {
   it('Redeem opens the page of the game; the end date is shown', () => {
     const openExternal = vi.fn(async () => {})
     window.hub = { openExternal } as unknown as typeof window.hub
-    const dated = [{ ...codes[0], expires: '2026-12-31T14:59:59.000Z' }]
+    const dated = [{ ...codes[0], expires: '2026-12-31T23:59:59.000Z' }]
     render(<CodesView game="zzz" codes={dated} sources={[]} />)
-    expect(screen.getByText(/valid until .*2026/)).toBeTruthy()
+    expect(screen.getByText(/valid until 31\/12\/2026/)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Redeem' }))
     expect(openExternal).toHaveBeenCalledWith('https://zenless.hoyoverse.com/redemption?code=A1B2')
   })

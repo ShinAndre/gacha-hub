@@ -4,7 +4,9 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  min-height: calc(100cqh - 108px);
+  /* what is seen on opening: figure and light stay there, however long the build is */
+  --first-view: calc(100cqh - 108px);
+  min-height: var(--first-view);
   border-radius: var(--radius);
   padding: 34px 34px 28px;
 }
@@ -14,19 +16,20 @@
   z-index: -2;
   background:
     radial-gradient(
-      120% 90% at 78% 40%,
-      color-mix(in srgb, var(--el) 55%, transparent),
-      transparent 60%
-    ),
+        120% 90% at 78% 40%,
+        color-mix(in srgb, var(--el) 55%, transparent),
+        transparent 60%
+      )
+      top / 100% var(--first-view) no-repeat,
     var(--bg);
   transition: background 0.6s;
 }
 .cine-art {
   position: absolute;
   right: -4%;
-  bottom: 0;
+  top: 0;
   z-index: -1;
-  height: min(100%, 100vh);
+  height: var(--first-view);
   max-width: 62%;
   object-fit: contain;
   object-position: bottom right;
@@ -34,7 +37,7 @@
   mask-image: linear-gradient(to left, #000 55%, transparent 98%);
   animation: cine-fade 0.5s ease-out both;
 }
-/* whole figures of the games without builds: nothing cut at the edge or faded, beside the text and not behind it */
+/* whole figures of these games: nothing cut at the edge or faded, beside the text and not behind it */
 .cine-art:is([data-game='zzz'], [data-game='bd2'], [data-game='sp'], [data-game='czn']) {
   right: 2%;
   max-width: max(40%, 98% - 520px);

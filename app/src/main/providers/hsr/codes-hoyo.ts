@@ -8,6 +8,13 @@ const SOURCE_NAME = 'hoyo-codes'
 
 const KNOWN_STATUS = ['OK', 'NOT_OK']
 
+/** Some come as "Polychrome*60;Denny*6,666". */
+const tidyRewards = (s: string): string =>
+  s
+    .trim()
+    .replace(/\s*\*\s*(?=\d)/g, ' x')
+    .replace(/\s*;\s*/g, ', ')
+
 /** hoyo-codes JSON -> CodeReport. status "OK" = active, anything else = expired, as long as a known one appears. */
 export function parseHoyoCodes(json: unknown): CodeReport {
   const list = (json as { codes?: unknown } | null)?.codes
@@ -23,7 +30,10 @@ export function parseHoyoCodes(json: unknown): CodeReport {
     known ||= KNOWN_STATUS.includes(o.status)
     const code = o.code.trim()
     if (o.status === 'OK')
-      report.active.push({ code, rewards: typeof o.rewards === 'string' ? o.rewards.trim() : '' })
+      report.active.push({
+        code,
+        rewards: typeof o.rewards === 'string' ? tidyRewards(o.rewards) : ''
+      })
     else report.expired.push(code)
   }
   if (list.length > 0 && report.active.length + report.expired.length === 0)

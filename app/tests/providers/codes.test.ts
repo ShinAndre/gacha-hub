@@ -5,6 +5,7 @@ import { parseBd2WikiCodes } from '../../src/main/providers/bd2/codes-wiki'
 import { parseGachaggCodes } from '../../src/main/providers/codes-gachagg'
 import { parseGame8Codes } from '../../src/main/providers/codes-game8'
 import { parseCodeLists } from '../../src/main/providers/codes-lists'
+import { parseHoyoCodes } from '../../src/main/providers/hsr/codes-hoyo'
 import { endOfDay, endOfDayNear, saysNoCodes } from '../../src/main/providers/codes-shared'
 import { providersFor } from '../../src/main/providers/registry'
 import { GAMES } from '../../src/shared/games'
@@ -56,6 +57,11 @@ describe('Game8 codes', () => {
     expect(() => parseGame8Codes(page('<h2>Active Codes</h2><p>See below</p>'))).toThrow(/layout/)
     expect(() => parseGame8Codes('<html><body><h2>Active')).toThrow(/cut off/)
   })
+})
+
+it('hoyo-codes: rewards written for a machine are made readable', () => {
+  const codes = [{ code: 'A', status: 'OK', rewards: 'Polychrome*60;Denny*6,666' }]
+  expect(parseHoyoCodes({ codes }).active[0].rewards).toBe('Polychrome x60, Denny x6,666')
 })
 
 describe('gacha.gg codes', () => {
