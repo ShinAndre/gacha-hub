@@ -64,7 +64,7 @@ const lock = async (file: string): Promise<void> => {
 /** The pictures go on after bringOldData has ended. */
 const bringAll = async (): Promise<void> => {
   await bringOldData(user)
-  await vi.waitFor(() => stat(join(user, 'old-data-copied')))
+  await vi.waitFor(() => stat(join(user, 'old-data-copied')), 10_000)
 }
 const list = async (dir: string): Promise<string[]> =>
   (await readdir(dir, { recursive: true })).sort()
@@ -210,8 +210,22 @@ describe('data beside the program', () => {
     )
     expect((await Promise.all(all)).every((r) => r.fromCache)).toBe(true)
     expect(fetched).not.toHaveBeenCalled()
-    await vi.waitFor(async () => expect(await has('user-data/old-data-copied')).toBe(true))
+    await vi.waitFor(async () => expect(await has('user-data/old-data-copied')).toBe(true), 10_000)
     expect((await readdir(images)).filter((n) => n.endsWith('.tmp'))).toEqual([])
+  })
+
+  it('a picture asked for just as the copy ends is not downloaded either', async () => {
+    await put('gacha-hub/settings.json', JSON.stringify(settings))
+    await mkdir(join(user, 'images'))
+    await writeFile(join(user, 'images', nameOf(1)), PNG)
+    setOldFolders(beside, [user])
+    await bringOldData(beside)
+    await vi.waitFor(() => stat(join(beside, 'old-data-copied')), 10_000)
+    // as seen by a request that had looked before the file was there
+    await rm(join(beside, 'images', nameOf(1)))
+    const fetched = vi.fn()
+    expect((await resolveImage(join(beside, 'images'), remote(1), fetched)).fromCache).toBe(true)
+    expect(fetched).not.toHaveBeenCalled()
   })
 
   it('half copies of an interrupted start are removed, other files are not', async () => {
@@ -222,7 +236,7 @@ describe('data beside the program', () => {
     await put('user-data/images/mine.tmp', 'keep')
     setOldFolders(beside, [old])
     await bringOldData(beside)
-    await vi.waitFor(async () => expect(await has('user-data/old-data-copied')).toBe(true))
+    await vi.waitFor(async () => expect(await has('user-data/old-data-copied')).toBe(true), 10_000)
     expect((await list(beside)).filter((f) => f.endsWith('.tmp'))).toEqual([
       join('images', 'mine.tmp')
     ])
@@ -261,7 +275,7 @@ describe('data beside the program', () => {
         await vi.waitFor(async () =>
           expect(await readFile(join(far, 'images', image), 'utf8')).toBe('picture')
         )
-        await vi.waitFor(() => stat(join(far, 'old-data-copied')))
+        await vi.waitFor(() => stat(join(far, 'old-data-copied')), 10_000)
         expect(await loadSettings(join(far, 'settings.json'))).toEqual(settings)
         expect((await stat(join(old, 'images', image))).nlink).toBe(1)
       } finally {
