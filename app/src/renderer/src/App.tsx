@@ -72,7 +72,13 @@ function App(): React.JSX.Element {
   const [tab, setTab] = useState<Tab>('characters')
   const [view, setView] = useState<'game' | 'settings'>('game')
   const [openId, setOpen] = useState<string | null>(null)
-  const setOpenId = useCallback((id: string | null): void => smoothly(() => setOpen(id)), [])
+  const shownId = useRef<string | null>(null)
+  const setOpenId = useCallback((id: string | null): void => {
+    const card = pictureOf(id ?? shownId.current)
+    shownId.current = id
+    // the picture of the card grows into the portrait, and goes back to its place
+    smoothly(() => setOpen(id), id ? { from: card, to: portrait } : { from: portrait, to: card })
+  }, [])
   const [search, setSearch] = useState('')
   /** the lists of each game as they were left; changed without drawing anything again */
   const [keptViews] = useState(() => new Map<GameId, KeptView>())
@@ -184,6 +190,14 @@ function App(): React.JSX.Element {
     </MusicPlayer>
   )
 }
+
+/** The large picture of a character page, in any theme. */
+const portrait = (): HTMLElement | null =>
+  document.querySelector('main :is(.part-portrait, .coll-portrait, .cine-art, .tact-file > img)')
+const pictureOf = (id: string | null) => (): HTMLElement | null | undefined =>
+  [...document.querySelectorAll<HTMLElement>('main [data-character]')]
+    .find((b) => b.dataset.character === id)
+    ?.querySelector('img')
 
 function GameArea({
   game,

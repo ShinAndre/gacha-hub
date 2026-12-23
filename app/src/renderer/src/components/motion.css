@@ -1,0 +1,91 @@
+/* Movement in the whole app: it answers what the person does, is short, and never moves the layout.
+   None of it for who asked the system for less motion. */
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    interpolate-size: allow-keywords;
+  }
+
+  /* buttons and cards answer the pointer */
+  :is(.shell-button, .tabs button, .sidebar button, .stage-buttons button, .map-enemy) {
+    transition:
+      background-color 0.15s,
+      border-color 0.15s,
+      color 0.15s,
+      transform 0.12s ease-out;
+  }
+  :is(.shell-button, .tabs button, .stage-buttons button, .map-enemy, [data-character]):active {
+    transform: scale(0.96);
+  }
+  .stage-buttons button:hover {
+    transform: translateY(-2px);
+  }
+  main [data-character] img {
+    transition: scale 0.25s ease-out;
+  }
+  main [data-character]:hover img {
+    scale: 1.05;
+  }
+
+  /* lists come in one after the other, those out of view at once */
+  main :is([data-character], .stage-buttons li, .guide-card, .code-row, .material-list li) {
+    animation: rise 0.28s ease-out calc(min(sibling-index(), 16) * 16ms) backwards;
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      translate: 0 10px;
+    }
+  }
+
+  /* what opens unfolds */
+  .guide-card::details-content,
+  .squad-choice::details-content {
+    height: 0;
+    overflow: clip;
+    transition:
+      height 0.25s ease-out,
+      content-visibility 0.25s allow-discrete;
+  }
+  :is(.guide-card, .squad-choice)[open]::details-content {
+    height: auto;
+  }
+  .squad-steps {
+    animation: rise 0.25s ease-out;
+  }
+
+  .loading {
+    animation: breathe 1.2s ease-in-out infinite alternate;
+  }
+  @keyframes breathe {
+    to {
+      opacity: 0.45;
+    }
+  }
+
+  /* an operator lands on its tile; the one that acts now stands out */
+  .map-unit {
+    animation: land 0.3s cubic-bezier(0.2, 1.4, 0.4, 1);
+  }
+  @keyframes land {
+    from {
+      opacity: 0;
+      transform: scale(1.7);
+    }
+  }
+  .map-unit-deploy,
+  .map-unit-skill {
+    outline: 2px solid var(--accent);
+  }
+  .map-unit-skill {
+    animation: skill 0.7s ease-out 2;
+  }
+  @keyframes skill {
+    from {
+      outline-offset: 0;
+    }
+    to {
+      outline-color: transparent;
+      outline-offset: 14px;
+    }
+  }
+}

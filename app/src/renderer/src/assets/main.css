@@ -123,7 +123,28 @@ h3 {
 }
 ::view-transition-old(page),
 ::view-transition-new(page) {
-  animation-duration: 0.16s;
+  animation-duration: 0.18s;
+}
+::view-transition-new(page) {
+  animation-name: page-in;
+  animation-timing-function: ease-out;
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+/* the picture of a card that becomes the portrait (App.tsx) */
+::view-transition-group(figure) {
+  animation-duration: 0.3s;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+::view-transition-old(figure),
+::view-transition-new(figure) {
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
 }
 
 /* Pictures with empty margins (pictureCrop): only the part with the character counts. */

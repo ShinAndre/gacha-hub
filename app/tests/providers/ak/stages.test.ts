@@ -8,6 +8,7 @@ import {
   readUnits
 } from '../../../src/main/providers/ak/parse-stages'
 import { parseLevel } from '../../../src/main/providers/ak/parse-level'
+import { findWay } from '../../../src/main/providers/ak/routes'
 import { parseMaterials } from '../../../src/main/providers/ak/materials-penguin'
 import { parseSquads, parseSteps, squadsUrl } from '../../../src/main/providers/ak/parse-squads'
 
@@ -203,6 +204,7 @@ describe('parseLevel', () => {
       limit: 8,
       life: 3,
       dp: 10,
+      routes: [],
       // one that comes only under a condition counts 0
       enemies: [
         { id: 'e1', level: 1, count: 5 },
@@ -216,6 +218,91 @@ describe('parseLevel', () => {
   })
   it('refuses what is no level', () => {
     expect(() => parseLevel({ error: 1 })).toThrow(/not a level file/)
+  })
+})
+
+describe('the ways of the enemies', () => {
+  const open = (rows: string[]): boolean[][] => rows.map((r) => [...r].map((c) => c === '.'))
+
+  it('go around what is closed, without cutting corners, and turn only where needed', () => {
+    const map = open(['...', '.#.', '.#.'])
+    expect(findWay(map, [0, 2], [2, 2], false)).toEqual([
+      [0, 0],
+      [2, 0],
+      [2, 2]
+    ])
+    expect(findWay(open(['...', '...', '...']), [0, 0], [2, 2], false)).toEqual([[2, 2]])
+  })
+  it('are straight for those that fly and where there is no way through', () => {
+    const map = open(['.#.'])
+    expect(findWay(map, [0, 0], [2, 0], true)).toEqual([[2, 0]])
+    expect(findWay(map, [0, 0], [2, 0], false)).toEqual([[2, 0]])
+    expect(findWay(map, [0, 0], [0, 0], false)).toEqual([])
+  })
+  it('are read from the level: rows from the bottom, each way once with all its enemies', () => {
+    const at = (col: number, row: number): object => ({ col, row })
+    const spawn = (key: string, routeIndex: number): object => ({
+      actionType: 'SPAWN',
+      key,
+      count: 1,
+      routeIndex
+    })
+    const detail = parseLevel({
+      options: {},
+      mapData: {
+        map: [
+          [0, 0, 0],
+          [0, 1, 0]
+        ],
+        tiles: [
+          { tileKey: 'tile_road', passableMask: 'ALL' },
+          { tileKey: 'tile_wall', passableMask: 'FLY_ONLY' }
+        ]
+      },
+      routes: [
+        { motionMode: 'WALK', startPosition: at(0, 0), endPosition: at(2, 0), checkpoints: null },
+        {
+          motionMode: 'FLY',
+          startPosition: at(0, 0),
+          endPosition: at(2, 1),
+          checkpoints: [
+            { type: 'MOVE', position: at(1, 0) },
+            { type: 'DISAPPEAR' },
+            { type: 'APPEAR_AT_POS', position: at(2, 0) }
+          ]
+        },
+        null
+      ],
+      waves: [{ fragments: [{ actions: [spawn('a', 0), spawn('b', 0), spawn('own', 1)] }] }],
+      enemyDbRefs: [{ useDb: false, id: 'own', overwrittenData: { prefabKey: { m_value: 'c' } } }]
+    })
+    expect(detail.routes).toEqual([
+      {
+        parts: [
+          [
+            [0, 1],
+            [0, 0],
+            [2, 0],
+            [2, 1]
+          ]
+        ],
+        enemies: ['a', 'b']
+      },
+      {
+        flying: true,
+        parts: [
+          [
+            [0, 1],
+            [1, 1]
+          ],
+          [
+            [2, 1],
+            [2, 0]
+          ]
+        ],
+        enemies: ['c']
+      }
+    ])
   })
 })
 

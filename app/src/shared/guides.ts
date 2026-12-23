@@ -15,6 +15,8 @@ export interface GuidePage {
   title: string
   topic: GuideTopic
   url: string
+  /** address of a picture of what the page is about */
+  picture?: string
   /** ISO date (UTC) the page says it was last updated */
   sourceUpdated?: string
   /** none: the page could not be read, only its link is left */
@@ -107,6 +109,15 @@ export interface StageIndex {
   units: Record<string, { id: string; name: string }>
 }
 
+/** A way enemies take over the map. */
+export interface StageRoute {
+  /** corners as [column, row] from the top left; a new part begins where the enemies disappear and come back */
+  parts: [number, number][][]
+  flying?: boolean
+  /** ids of the enemies that take it */
+  enemies: string[]
+}
+
 export interface StageDetail {
   /** `count` 0: it only appears under some conditions; `stats`: where this stage changes them */
   enemies: { id: string; level: number; count: number; stats?: Partial<EnemyStats> }[]
@@ -119,6 +130,7 @@ export interface StageDetail {
    * ground for operators, `H`/`L` the same without operators, `X` closed, `O` hole
    */
   map: string[]
+  routes: StageRoute[]
   /** the Story version is not published: these are the data of the Standard one, which is harder */
   standard?: boolean
 }

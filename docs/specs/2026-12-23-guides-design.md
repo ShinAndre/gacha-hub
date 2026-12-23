@@ -40,3 +40,16 @@ No written English guide stage by stage exists. Considered:
 - Advice on a stage is computed from the statistics of its enemies: flying units, DEF from 800, RES from 50, bosses, Arts damage.
 - Level files and squads are read only when a stage is opened, and at most once a day.
 - Stages only with a story are left out. The challenge version of a stage is a note on it, Story/Standard/Adverse are its modes.
+
+## Pictures and movement
+
+Asked by the user on 23 December 2026, after the first version.
+
+- Pictures: operators, enemies and items from the repositories of the game; currencies from StarRailRes, the Endfield wiki and
+  browndust2.wiki. Game8 does not let its pictures be downloaded, so its headings, and the pages of the games without another
+  source, get signs drawn by the app (`GuideIcon.tsx`).
+- The map of a stage shows the ways of the enemies, computed from the routes of the level file (`routes.ts`), with the enemies
+  walking on them; one enemy can be picked and the movement stopped. The steps of a squad play on the map one after the other.
+- In the whole app (`motion.css`, `smoothly.ts`): the picture of a card grows into the portrait, lists come in one after the
+  other, what opens unfolds, buttons answer the press. Short, only transform and opacity where it matters, and none of it with
+  "reduce motion" in Windows.

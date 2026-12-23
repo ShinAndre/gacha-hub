@@ -9,11 +9,12 @@ import type {
 import { isStale } from '../../../shared/freshness'
 import { toImgUrl } from '../../../shared/imgUrl'
 import { smoothly } from '../smoothly'
+import { GuideIcon, signFor, type Sign } from './GuideIcon'
 
-const TOPICS: { id: GuideTopic; label: string }[] = [
-  { id: 'premium', label: 'Currency for pulls' },
-  { id: 'resources', label: 'Resources' },
-  { id: 'routine', label: 'Daily and weekly' }
+const TOPICS: { id: GuideTopic; label: string; sign: Sign }[] = [
+  { id: 'premium', label: 'Currency for pulls', sign: 'gem' },
+  { id: 'resources', label: 'Resources', sign: 'material' },
+  { id: 'routine', label: 'Daily and weekly', sign: 'calendar' }
 ]
 
 export function FarmingView({
@@ -47,6 +48,7 @@ export function FarmingView({
               smoothly(() => setTopic(t.id))
             }}
           >
+            <GuideIcon sign={t.sign} />
             {t.label}
           </button>
         ))}
@@ -63,6 +65,20 @@ export function FarmingView({
   )
 }
 
+/** What the page is about; the sign of its title where there is no picture. */
+function PagePicture({ page }: { page: GuidePage }): React.JSX.Element {
+  const [failed, setFailed] = useState(false)
+  return (
+    <span className="guide-picture">
+      {page.picture && !failed ? (
+        <img src={toImgUrl(page.picture)} alt="" onError={() => setFailed(true)} />
+      ) : (
+        <GuideIcon sign={signFor(page.title)} />
+      )}
+    </span>
+  )
+}
+
 function Page({
   page,
   source,
@@ -76,6 +92,7 @@ function Page({
   return (
     <details className="guide-card" open={open}>
       <summary>
+        <PagePicture page={page} />
         <h2>{page.title}</h2>
         <small className="guide-dim">
           {updated
@@ -91,7 +108,10 @@ function Page({
         const Title = s.level === 2 ? 'h3' : 'h4'
         return (
           <section key={i} className="guide-section">
-            <Title>{s.title}</Title>
+            <Title>
+              <GuideIcon sign={signFor(s.title)} />
+              {s.title}
+            </Title>
             {s.text && <p>{s.text}</p>}
             {s.list && (
               <ul>

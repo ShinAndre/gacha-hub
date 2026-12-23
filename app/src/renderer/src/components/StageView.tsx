@@ -13,30 +13,17 @@ import {
 } from '../../../shared/guides'
 import type { Character, SourceState } from '../../../shared/types'
 import { toImgUrl } from '../../../shared/imgUrl'
+import { EnemyPicture } from './EnemyPicture'
 import { Picture } from './Picture'
 import { SourceBadge } from './SourceBadge'
+import { EnemyMap, StepsMap } from './StageMap'
 
-const TILES: Record<string, { name: string; look: string }> = {
-  S: { name: 'Enemy entrance', look: 'start' },
-  F: { name: 'Entrance of flying enemies', look: 'start' },
-  E: { name: 'Objective to defend', look: 'end' },
-  h: { name: 'High ground, for ranged operators', look: 'high' },
-  l: { name: 'Ground, for melee operators', look: 'low' },
-  H: { name: 'High ground, no operators', look: 'high-closed' },
-  L: { name: 'Ground, no operators', look: 'low-closed' },
-  O: { name: 'Hole', look: 'hole' },
-  X: { name: 'Closed', look: 'closed' }
-}
-const LEGEND = ['S', 'E', 'h', 'l', 'L', 'O']
 const DROPS: { kind: DropKind; label: string }[] = [
   { kind: 'first', label: 'First clear' },
   { kind: 'regular', label: 'Regular' },
   { kind: 'special', label: 'Special' },
   { kind: 'extra', label: 'Extra' }
 ]
-
-/** "D5": column and row as written around the map. */
-const tileName = ([x, y]: [number, number]): string => `${String.fromCharCode(65 + x)}${y + 1}`
 
 type Answer<T> = { state: SourceState; data: T | null }
 
@@ -187,7 +174,7 @@ export function StageView({
             )
           }
         >
-          Enemy paths on myrtle.moe
+          Open on myrtle.moe
         </button>
       </div>
 
@@ -232,7 +219,7 @@ export function StageView({
 
       <section className="guide-card">
         <h3>Map and enemies</h3>
-        {!level && <p>Loading…</p>}
+        {!level && <p className="loading">Loading…</p>}
         {level && <SourceBadge source={level.state} />}
         {level && !detail && <p>The map of this stage is not available.</p>}
         {detail?.standard && (
@@ -241,63 +228,12 @@ export function StageView({
             version, whose enemies are stronger.
           </p>
         )}
-        {detail && detail.map.length > 0 && <StageMap map={detail.map} />}
+        {detail && detail.map.length > 0 && <EnemyMap detail={detail} index={index} />}
         {detail && <Enemies detail={detail} index={index} />}
       </section>
 
       <Drops stage={stage} index={index} characters={characters} />
     </article>
-  )
-}
-
-function StageMap({ map, steps = [] }: { map: string[]; steps?: SquadStep[] }): React.JSX.Element {
-  const marks = new Map<string, number[]>()
-  steps.forEach((s, i) => {
-    if (s.do === 'deploy' && s.at)
-      marks.set(tileName(s.at), [...(marks.get(tileName(s.at)) ?? []), i + 1])
-  })
-  const used = LEGEND.filter((t) => map.some((row) => row.includes(t)))
-  return (
-    <figure className="stage-map">
-      <div
-        className="stage-tiles"
-        role="img"
-        aria-label={`Map of ${map[0].length} columns and ${map.length} rows`}
-        style={{ gridTemplateColumns: `18px repeat(${map[0].length}, 1fr)` }}
-      >
-        <span />
-        {[...map[0]].map((_, x) => (
-          <span key={x} className="tile-label">
-            {String.fromCharCode(65 + x)}
-          </span>
-        ))}
-        {map.flatMap((row, y) => [
-          <span key={`row ${y}`} className="tile-label">
-            {y + 1}
-          </span>,
-          ...[...row].map((t, x) => {
-            const name = tileName([x, y])
-            const mark = marks.get(name)
-            return (
-              <span
-                key={name}
-                className={`tile tile-${TILES[t]?.look ?? 'closed'}${mark ? ' tile-marked' : ''}`}
-                title={`${name}: ${TILES[t]?.name ?? 'Closed'}`}
-              >
-                {mark?.join(' ')}
-              </span>
-            )
-          })
-        ])}
-      </div>
-      <figcaption>
-        {used.map((t) => (
-          <span key={t}>
-            <i className={`tile tile-${TILES[t].look}`} /> {TILES[t].name}
-          </span>
-        ))}
-      </figcaption>
-    </figure>
   )
 }
 
@@ -333,6 +269,7 @@ function Enemies({
           {rows.map((r, i) => (
             <tr key={`${r.id} ${i}`}>
               <td>
+                <EnemyPicture id={r.id} />
                 <strong>{r.enemy.name}</strong>
                 <small className="guide-dim">
                   {[
@@ -384,10 +321,11 @@ function Squads({
   if (answer?.state.errorCode === 'disabled') return null
   const byId = new Map(characters.map((c) => [c.id, c]))
   const nameOf = (written: string): string => index.units[written]?.name ?? written
+  const characterOf = (written: string): Character | undefined =>
+    byId.get(index.units[written]?.id ?? '')
   const list = answer?.data ?? []
   const unit = (u: SquadUnit): React.JSX.Element => {
-    const known = index.units[u.name]
-    const c = known && byId.get(known.id)
+    const c = characterOf(u.name)
     return (
       <span className="squad-unit">
         {c ? <Picture url={c.icon} shape="face" loading="lazy" /> : <span className="squad-face" />}
@@ -411,7 +349,7 @@ function Squads({
   return (
     <section className="guide-card">
       <h3>Squads that cleared it</h3>
-      {!answer && <p>Loading…</p>}
+      {!answer && <p className="loading">Loading…</p>}
       {answer && <SourceBadge source={answer.state} />}
       <p className="guide-dim">
         Shared by players of the Chinese server, the most trusted first. Results also depend on
@@ -460,7 +398,9 @@ function Squads({
             >
               {shown === s.id ? 'Hide the steps' : 'Show the steps'}
             </button>
-            {shown === s.id && <Steps answer={steps} map={map} nameOf={nameOf} />}
+            {shown === s.id && (
+              <Steps answer={steps} map={map} nameOf={nameOf} characterOf={characterOf} />
+            )}
           </li>
         ))}
       </ol>
@@ -468,41 +408,17 @@ function Squads({
   )
 }
 
-const VERBS = { deploy: 'Deploy', skill: 'Use the skill of', retreat: 'Retreat' }
-
 function Steps({
   answer,
-  map,
-  nameOf
-}: {
-  answer: Answer<SquadStep[]> | null
-  map: string[]
-  nameOf: (written: string) => string
-}): React.JSX.Element {
-  if (!answer) return <p>Loading…</p>
+  ...rest
+}: { answer: Answer<SquadStep[]> | null } & Omit<
+  React.ComponentProps<typeof StepsMap>,
+  'steps'
+>): React.JSX.Element {
+  if (!answer) return <p className="loading">Loading…</p>
   if (!answer.data) return <p>The steps could not be read. Try again shortly.</p>
   if (answer.data.length === 0) return <p>This squad has no written steps.</p>
-  return (
-    <div className="squad-steps">
-      {map.length > 0 && <StageMap map={map} steps={answer.data} />}
-      <ol>
-        {answer.data.map((s, i) => {
-          const conditions = [
-            s.kills && `after ${s.kills} ${s.kills === 1 ? 'enemy is' : 'enemies are'} defeated`,
-            s.dp && `at ${s.dp} deployment points`
-          ].filter(Boolean)
-          return (
-            <li key={i}>
-              {VERBS[s.do]} <strong>{s.name ? nameOf(s.name) : 'the operator'}</strong>
-              {s.at && ` ${s.do === 'deploy' ? 'on' : 'from'} ${tileName(s.at)}`}
-              {s.facing && `, facing ${s.facing}`}
-              {conditions.length > 0 && ` (${conditions.join(', ')})`}
-            </li>
-          )
-        })}
-      </ol>
-    </div>
-  )
+  return <StepsMap {...rest} steps={answer.data} />
 }
 
 function Drops({

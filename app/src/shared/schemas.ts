@@ -178,6 +178,7 @@ export const FarmingGuideSchema = z.object({
         title: z.string(),
         topic: z.enum(['premium', 'resources', 'routine']),
         url: z.string(),
+        picture: z.string().optional(),
         sourceUpdated: z.string().optional(),
         sections: z.array(
           z.object({
@@ -292,6 +293,13 @@ export const StageDetailSchema = z.object({
   life: z.number(),
   dp: z.number(),
   map: z.array(z.string()),
+  routes: z.array(
+    z.object({
+      parts: z.array(z.array(z.tuple([z.number(), z.number()]))),
+      flying: z.boolean().optional(),
+      enemies: z.array(z.string())
+    })
+  ),
   standard: z.boolean().optional()
 })
 

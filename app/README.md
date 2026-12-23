@@ -1,6 +1,6 @@
 # Gacha Hub
 
-A Windows program that shows tier lists, characters, builds and codes of seven gacha games in one window, with their
+A Windows program that shows tier lists, characters, builds, guides and codes of seven gacha games in one window, with their
 music: Honkai Star Rail, Zenless Zone Zero, Arknights, Arknights: Endfield, Browndust 2, Silver Palace and Chaos Zero
 Nightmare.
 

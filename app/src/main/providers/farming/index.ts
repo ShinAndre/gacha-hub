@@ -7,7 +7,7 @@ import { parseSourceDate } from '../../../shared/freshness'
 import type { Provider } from '../types'
 import { readArticle } from './article'
 
-type Entry = [title: string, topic: GuideTopic, address: string]
+type Entry = [title: string, topic: GuideTopic, address: string, picture?: string]
 
 interface Site {
   name: string
@@ -49,15 +49,14 @@ export async function readGuide(
 ): Promise<FarmingGuide> {
   let failure: unknown
   const pages: GuidePage[] = []
-  for (const [title, topic, address] of entries) {
+  for (const [title, topic, address, picture] of entries) {
     const url = site.base + address
+    const about = { title, topic, url, ...(picture ? { picture } : {}) }
     try {
       const html = await getText(url)
       const sourceUpdated = pageDate(html)
       pages.push({
-        title,
-        topic,
-        url,
+        ...about,
         ...(sourceUpdated ? { sourceUpdated } : {}),
         sections: readArticle(site.name, html, site.root)
       })
@@ -66,12 +65,21 @@ export async function readGuide(
       if (code === 'unreachable') throw e
       console.error(`${site.name}: ${url} not read`, e)
       failure = e
-      pages.push({ title, topic, url, sections: [] })
+      pages.push({ ...about, sections: [] })
     }
   }
   if (pages.every((p) => p.sections.length === 0)) throw failure
   return { source: site.name, pages }
 }
+
+// Pictures of the currencies. Game8 does not let its own be downloaded (isBlockedImage): where no other source has them the
+// app draws a sign instead.
+const starRailItem = (id: number): string =>
+  `https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/icon/item/${id}.png`
+const endfieldItem = (name: string): string => `https://endfield.wiki.gg/images/${name}_icon.png`
+const arknightsItem = (id: string): string =>
+  `https://raw.githubusercontent.com/yuanyan3060/ArknightsGameResource/main/item/${id}.png`
+const bd2Scene = (name: string): string => `${BD2_WIKI.base}images/ss-${name}.jpg`
 
 function farming(
   id: string,
@@ -94,21 +102,21 @@ function farming(
 const game8 = (
   game: GameId,
   folder: string,
-  entries: [title: string, topic: GuideTopic, page: number][]
+  entries: [title: string, topic: GuideTopic, page: number, picture?: string][]
 ): Provider<FarmingGuide> =>
   farming(
     `${game}.farming.game8`,
     game,
     { ...GAME8, base: `${GAME8.base}${folder}/archives/` },
     `${GAME8.base}${folder}`,
-    entries.map(([title, topic, page]) => [title, topic, String(page)])
+    entries.map(([title, topic, page, picture]) => [title, topic, String(page), picture])
   )
 
 export const hsrFarming = game8('hsr', 'Honkai-Star-Rail', [
-  ['How to get Stellar Jades', 'premium', 409454],
-  ['What to spend currencies on', 'premium', 410826],
-  ['Trailblaze Power', 'resources', 406311],
-  ['Credits', 'resources', 409295],
+  ['How to get Stellar Jades', 'premium', 409454, starRailItem(900001)],
+  ['What to spend currencies on', 'premium', 410826, starRailItem(101)],
+  ['Trailblaze Power', 'resources', 406311, starRailItem(11)],
+  ['Credits', 'resources', 409295, starRailItem(2)],
   ['Daily tasks', 'routine', 410567]
 ])
 export const zzzFarming = game8('zzz', 'Zenless-Zone-Zero', [
@@ -119,10 +127,10 @@ export const zzzFarming = game8('zzz', 'Zenless-Zone-Zero', [
   ['Daily and weekly errands', 'routine', 460069]
 ])
 export const efFarming = game8('ef', 'Arknights-Endfield', [
-  ['How to get Oroberyl', 'premium', 575475],
-  ['What to spend currencies on', 'premium', 538463],
-  ['Sanity', 'resources', 535826],
-  ['T-Creds', 'resources', 580562],
+  ['How to get Oroberyl', 'premium', 575475, endfieldItem('Oroberyl')],
+  ['What to spend currencies on', 'premium', 538463, endfieldItem('Origeometry')],
+  ['Sanity', 'resources', 535826, endfieldItem('Sanity')],
+  ['T-Creds', 'resources', 580562, endfieldItem('T-Creds')],
   ['Stock Bills', 'resources', 574428],
   ['Essence', 'resources', 536056],
   ['Dailies', 'routine', 574824]
@@ -141,21 +149,21 @@ export const cznFarming = game8('czn', 'Chaos-Zero-Nightmare', [
   ['Dailies', 'routine', 559691]
 ])
 export const bd2Farming = farming('bd2.farming.wiki', 'bd2', BD2_WIKI, `${BD2_WIKI.base}guides/`, [
-  ['How to get Dia', 'premium', 'guides/dia-farming/'],
-  ['Gold', 'resources', 'guides/gold-farming/'],
-  ['Stamina', 'resources', 'guides/stamina/'],
-  ['Items', 'resources', 'guides/item-farming/'],
+  ['How to get Dia', 'premium', 'guides/dia-farming/', bd2Scene('03-characters')],
+  ['Gold', 'resources', 'guides/gold-farming/', bd2Scene('04-story')],
+  ['Stamina', 'resources', 'guides/stamina/', bd2Scene('01-adventure')],
+  ['Items', 'resources', 'guides/item-farming/', bd2Scene('06-cast')],
   ['Leveling', 'resources', 'guides/leveling/'],
   ['What to upgrade first', 'resources', 'guides/upgrade-priority/'],
   ['Daily and weekly checklist', 'routine', 'tools/daily-checklist/']
 ])
 export const akFarming = farming('ak.farming.wiki', 'ak', TERRA, `${TERRA.base}Orundum`, [
-  ['How to get Orundum', 'premium', 'Orundum'],
-  ['Originite Prime', 'premium', 'Originite_Prime'],
-  ['Distinction Certificates', 'premium', 'Distinction_Certificate'],
-  ['LMD', 'resources', 'LMD'],
-  ['Commendation Certificates', 'resources', 'Commendation_Certificate'],
+  ['How to get Orundum', 'premium', 'Orundum', arknightsItem('DIAMOND_SHD')],
+  ['Originite Prime', 'premium', 'Originite_Prime', arknightsItem('DIAMOND')],
+  ['Distinction Certificates', 'premium', 'Distinction_Certificate', arknightsItem('HGG_SHD')],
+  ['LMD', 'resources', 'LMD', arknightsItem('GOLD')],
+  ['Commendation Certificates', 'resources', 'Commendation_Certificate', arknightsItem('LGG_SHD')],
   ['Base', 'resources', 'Rhodes_Island_Infrastructure_Complex'],
-  ['Credits', 'routine', 'Credit'],
-  ['Recruitment', 'routine', 'Recruitment']
+  ['Credits', 'routine', 'Credit', arknightsItem('SOCIAL_PT')],
+  ['Recruitment', 'routine', 'Recruitment', arknightsItem('TKT_RECRUIT')]
 ])
