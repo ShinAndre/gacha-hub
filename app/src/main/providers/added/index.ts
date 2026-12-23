@@ -61,6 +61,20 @@ async function articleOf(
   return { url, html: await getPage(url) }
 }
 
+/**
+ * Nobody chose these pages of Game8, and each game has its own: one that lists things in another way ("9.5/10 Heroes") has
+ * nothing for the app, which is no change of the site to warn about.
+ */
+function ifListed<T>(what: string, url: string, read: () => T): T {
+  try {
+    return read()
+  } catch (e) {
+    if (!(e instanceof Error) || !/: no (?:tier list|active code)/.test(e.message)) throw e
+    console.warn(`${url}: ${e.message}`)
+    throw notThere(what, url)
+  }
+}
+
 /** "Aino", "Aemeath Best Build", "Shinku Build and Teams" -> the name */
 const buildOf = (text: string): string =>
   nameInAlt(text)
@@ -171,7 +185,8 @@ export function addedProviders(game: Pick<AddedGame, 'id' | 'name'>): Provider<u
       schema: TierListSchema,
       fetch: async () => {
         const { url, html } = await articleOf(game, 'Tier list', isTierLink)
-        const list = parseGame8Tiers(html, url, await roster(id))
+        const chars = await roster(id)
+        const list = ifListed('Tier list', url, () => parseGame8Tiers(html, url, chars))
         // Game8 left some games years ago: better no list than one of then
         if (isStale(list.sourceUpdated, new Date().toISOString(), LEFT_DAYS))
           throw notThere('Up-to-date tier list', url)
@@ -218,7 +233,10 @@ export function addedProviders(game: Pick<AddedGame, 'id' | 'name'>): Provider<u
       label: 'Game8',
       sourceUrl: game8,
       schema: CodeReportSchema,
-      fetch: async () => parseGame8Codes((await articleOf(game, 'Codes', isCodesLink)).html)
+      fetch: async () => {
+        const { url, html } = await articleOf(game, 'Codes', isCodesLink)
+        return ifListed('Codes', url, () => parseGame8Codes(html))
+      }
     }),
     provider({
       part: 'farming.game8',
@@ -321,7 +339,19 @@ export async function previewGame(game: CatalogueGame): Promise<GamePreview | nu
       })
     )
   ])
-  const onGame8 = Object.keys(index ?? {}).length
+  // a page about each character is not a build of each: some of them are read
+  const pages = Object.entries(index ?? {})
+  const readable = await Promise.all(
+    samplesOf(pages).map(async ([name, url]) => {
+      const c = chars.find((o) => o.name === name)
+      try {
+        return Boolean(c && parseGame8AnyBuild(await getPage(url), c, url, chars))
+      } catch {
+        return false
+      }
+    })
+  )
+  const onGame8 = readable.some(Boolean) ? pages.length : 0
   const codes = [codesA, codesB].filter((c) => c !== null)
   return {
     characters: chars.length,

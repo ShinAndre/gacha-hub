@@ -1,4 +1,4 @@
-import type { AnyNode } from 'domhandler'
+import type { AnyNode, Element } from 'domhandler'
 import { characterFinder } from '../../../shared/names'
 import type { Build, BuildField, BuildVariant, Character } from '../../../shared/types'
 import { loadPage } from '../load-page'
@@ -131,6 +131,15 @@ export function parseGame8AnyBuild(
   requireWholePage('Game8', html)
   const $ = loadPage(html)
   const root = $('.archive-style-wrapper').first()
+  // the text of a picture ends at the first apostrophe, "Haru Urara (Urara": its pop-up begins with the whole name
+  root.find('img[alt*="("]').each((_, img) => {
+    const said = $(img).attr('alt') ?? ''
+    if (said.includes(')')) return
+    const whole = /^[^()]+\([^()]*\)/.exec(
+      clean($(img).parent().find('template').first().text())
+    )?.[0]
+    $(img).attr('alt', whole ?? clean(said.replace(/\(.*$/, '')))
+  })
   root.find('template, script, style').remove()
   const find = characterFinder(chars, {})
   const alt = (e: AnyNode): string =>
@@ -169,16 +178,40 @@ export function parseGame8AnyBuild(
     const out: BuildField[] = []
     const put = (label: string, cell: AnyNode | undefined): void => {
       const values = cell ? valuesOf(cell) : []
-      if (!label || NO_FIELD.test(label) || values.length === 0) return
+      // 【Boosted】 is a note about a skill
+      if (!label || NO_FIELD.test(label) || label.includes('【') || values.length === 0) return
       if (values.some((v) => v.length > LONGEST)) return
       out.push({ label: tidy(label) || label, values })
     }
+    // "[Weapon Skill Icon]： Blue Yule Axe": a line for each piece, named by its picture
+    $(table)
+      .find('td img')
+      .each((_, img) => {
+        const line = $(img).parent()
+        if (!/^\s*[：:]/.test(line.text()) || line.find('img').length !== 1) return
+        const value = clean(line.text().replace(/^\s*[：:]/, ''))
+        if (/[\p{L}\p{N}]/u.test(value) && value.length <= LONGEST && alt(img))
+          out.push({ label: alt(img), values: [value] })
+      })
+    if (out.length > 1) return out
+    out.length = 0
     rows.forEach((row, i) => {
       const heads = row.filter((c) => c.tagName === 'th')
       const next = rows[i + 1]
       if (row.length === 2 && heads.length === 1 && row[0].tagName === 'th')
         put(clean($(row[0]).text()), row[1])
-      else if (heads.length === row.length && next?.length === row.length && row.length > 1) {
+      else if (row.length === 1 && heads.length === 1 && (next?.length ?? 0) > 1) {
+        // "Recommended Cards" over the cards side by side
+        const label = clean($(row[0]).text())
+        const values = next.map((c) => valuesOf(c)[0]).filter((v) => v && v.length <= 60)
+        if (
+          /\b(?:best|recommended)\b/i.test(label) &&
+          !NO_FIELD.test(label) &&
+          next.every((c) => c.tagName === 'td') &&
+          values.length > 0
+        )
+          out.push({ label: tidy(label) || label, values })
+      } else if (heads.length === row.length && next?.length === row.length && row.length > 1) {
         // rows of the same kind under one head are a list to compare, not a build
         const after = rows[i + 2]
         if (next.every((c) => c.tagName === 'td') && !after?.every((c) => c.tagName === 'td'))
@@ -190,10 +223,18 @@ export function parseGame8AnyBuild(
 
   /** "Set | Set Bonus" with a set in each row, under "Best Artifacts": the names, best first. */
   const listOf = (table: AnyNode): string[] => {
-    const [head, ...items] = $(table)
+    const all = $(table)
       .find('tr')
       .toArray()
       .map((r) => $(r).children('th, td').toArray())
+    const [head, ...items] = all
+    const firstOf = (cells: Element[]): string[] =>
+      cells.map((c) => valuesOf(c)[0]).filter((v) => v && v.length <= 60)
+    // three skills side by side; or one item, with what it gives beside and below
+    if (all.length === 1 && head.length > 1 && head.every((c) => c.tagName === 'td'))
+      return firstOf(head)
+    if (head?.length === 3 && head.map((c) => c.tagName).join() === 'td,th,td')
+      return firstOf([head[0]])
     if (!head || head.length !== 2 || items.length === 0) return []
     if (head.some((c) => c.tagName !== 'th')) return []
     if (items.some((r) => r.length !== 2 || r[0].tagName !== 'td')) return []
@@ -239,6 +280,24 @@ export function parseGame8AnyBuild(
     )
       return
     const fields = fieldsOf(e)
+    // "1 | Lightning Legs, 2 | Thief Tactics": one order, named by its heading
+    if (fields.length > 1 && fields.every((f, i) => f.label === String(i + 1))) {
+      const label = tidy(h4 || h3 || h2) || 'Priority'
+      fields.splice(0, Infinity, { label, values: [fields.map((f) => f.values[0]).join(' > ')] })
+    }
+    // "Attack ★★★★★, Regen ★★★★": how much each statistic counts
+    const stars = fields.filter((f) => f.values.length === 1 && /^★+☆*$/.test(f.values[0]))
+    if (stars.length > 2) {
+      const weight = (f: BuildField): number => f.values[0].replace(/☆/g, '').length
+      const order = [...new Set(stars.map(weight))].sort((a, b) => b - a)
+      const by = (w: number): string =>
+        stars
+          .filter((f) => weight(f) === w)
+          .map((f) => f.label)
+          .join(' = ')
+      lists.push({ label: 'Stat priority', values: [order.map(by).join(' > ')] })
+      return
+    }
     if (fields.length === 0) {
       const values = listOf(e)
       const label = clean(tidy(h3).replace(/^(?:Best|Recommended)\s+/i, ''))

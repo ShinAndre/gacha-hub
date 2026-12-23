@@ -90,7 +90,10 @@ const rules = new Map<AddedGameId, FigureRule | null>()
 
 /** A few characters that say how the pages of a game are made. */
 export const samplesOf = <T>(all: T[]): T[] =>
-  [...new Set([0, all.length >> 1, all.length - 1])].flatMap((i) => all[i] ?? []).slice(0, SAMPLES)
+  [...new Set([0, all.length >> 1, all.length - 1])]
+    .filter((i) => i in all)
+    .map((i) => all[i])
+    .slice(0, SAMPLES)
 
 async function figureRule(game: AddedGameId, entries: RosterEntry[]): Promise<FigureRule | null> {
   const known = rules.get(game)

@@ -10,7 +10,7 @@ import {
   mostLinked
 } from '../../src/main/providers/added/pages'
 import { addedProviders, buildIndex, farmingEntries, spaced } from '../../src/main/providers/added'
-import { findRule, shapeOf, wholeFigure } from '../../src/main/providers/added/roster'
+import { findRule, samplesOf, shapeOf, wholeFigure } from '../../src/main/providers/added/roster'
 import { parseGachaggTiers, parseGame8Tiers, tierOf } from '../../src/main/providers/added/tier'
 import { parseGame8Codes } from '../../src/main/providers/codes-game8'
 import type { Character } from '../../src/shared/types'
@@ -64,7 +64,8 @@ describe('folder on Game8', () => {
   it.each([
     ['Genshin Impact', 'genshin-impact', ['Genshin-Impact', 'Umamusume-Pretty-Derby'], 0],
     ['Umamusume', 'umamusume', ['Genshin-Impact', 'Umamusume-Pretty-Derby'], 1],
-    ['The Seven Deadly Sins: Origin', 'seven-deadly-sins-origin', ['Seven-Deadly-Sins-Origin'], 0]
+    ['The Seven Deadly Sins: Origin', 'seven-deadly-sins-origin', ['Seven-Deadly-Sins-Origin'], 0],
+    ['Persona 5 X', 'persona-5-x', ['Persona-3-Reload', 'Persona-5-Phantom-X'], 1]
   ])('%s', (name, slug, folders, at) =>
     expect(findFolder(list(...folders), name, slug, [])).toBe(folders[at])
   )
@@ -348,6 +349,100 @@ describe('whole figures', () => {
       ])
     ).toBe(null)
   })
+})
+
+it('codes beside the day they were added', () => {
+  const box = (code: string): string =>
+    `<div class="a-clipboard__container"><input value="${code}"><button></button><div>Copied</div></div>`
+  const { active } = parseGame8Codes(
+    `<html><body><div class="archive-style-wrapper"><h2>All Redeem Codes</h2><table>
+     <tr><th>Date Added</th><th>Code &amp; Reward</th></tr>
+     <tr><td>09/24/2026</td><td>${box('WEBSTORE1YEAR')}<hr>100 Stamps</td></tr></table></div></body></html>`
+  )
+  expect(active).toEqual([{ code: 'WEBSTORE1YEAR', rewards: '100 Stamps' }])
+})
+
+it('codes in a list instead of a table', () => {
+  const li = (code: string, rewards: string): string => `<li><b>${code}</b> - ${rewards}</li>`
+  const report = parseGame8Codes(
+    `<html><body><div class="archive-style-wrapper"><h2>Origin Codes</h2><h3>Livestream Codes</h3>
+     <ul>${li('NEWYEAR2027', 'Gold x1,000')}${li('Tip', 'use it soon')}</ul><h2>How to Redeem</h2>
+     <ul>${li('SETTINGS', 'open them')}</ul><h2>Expired Origin Codes</h2><h3>All Codes</h3>
+     <ul>${li('KEEPFAITH', 'Gold x5')}</ul></div></body></html>`
+  )
+  expect(report.active).toEqual([{ code: 'NEWYEAR2027', rewards: 'Gold x1,000' }])
+  expect(report.expired).toEqual(['KEEPFAITH'])
+})
+
+it('a build whose pieces are named by their pictures', () => {
+  const line = (alt: string, name: string): string =>
+    `<div><img alt="${alt} Icon">： <a href="/games/X/archives/1">${name}</a></div>`
+  const hero = { id: 'a', game: 'x-t' as const, name: 'Aino', rarity: 5, icon: '', art: '' }
+  const build = parseGame8AnyBuild(
+    `<html><body><div class="archive-style-wrapper"><h2>Aino Best Builds</h2><h3>General Use Aino</h3>
+     <table><tr><th colspan="2">HOT</th></tr><tr><td>${line('Weapon Skill', 'Blue Axe')}<div><img alt="Emblem Icon">： -</div></td>
+     <td>${line('Passive Skill A', 'Prime 4')}</td></tr></table></div></body></html>`,
+    hero,
+    'https://game8.co/games/X/archives/2',
+    [hero]
+  )
+  expect(build.variants[0].fields).toEqual([
+    { label: 'Weapon Skill', values: ['Blue Axe'] },
+    { label: 'Passive Skill A', values: ['Prime 4'] }
+  ])
+})
+
+it('a build told by skills side by side, stars and one item', () => {
+  const hero = { id: 'a', game: 'x-t' as const, name: 'Aino', rarity: 0, icon: '', art: '' }
+  const star = (name: string, n: number): string =>
+    `<tr><th>${name}</th><td>${'★'.repeat(n)}</td></tr>`
+  const build = parseGame8AnyBuild(
+    `<html><body><div class="archive-style-wrapper"><h2>Aino Best Build</h2><h3>Best Skills</h3>
+     <table><tr><td><a href="/games/X/archives/1">Draw</a></td><td><a href="/games/X/archives/2">Wave</a></td></tr></table>
+     <h3>Best Stat Priority</h3><table>${star('HP', 5)}${star('Attack', 3)}${star('Break', 5)}</table>
+     <h3>Best Held Item</h3><table><tr><td>Amulet</td><th>Main Stat</th><td>HP</td></tr><tr><th>Effects</th></tr></table>
+     <table><tr><th>Draw 【BOOSTED】</th><td>It gives more</td></tr></table></div></body></html>`,
+    hero,
+    'https://game8.co/games/X/archives/3',
+    [hero]
+  )
+  expect(build.variants).toHaveLength(1)
+  expect(build.variants[0].fields).toEqual([
+    { label: 'Skills', values: ['Draw', 'Wave'] },
+    { label: 'Stat priority', values: ['HP = Break > Attack'] },
+    { label: 'Held Item', values: ['Amulet'] }
+  ])
+})
+
+it('a numbered order is one field, and names under one title are another', () => {
+  const hero = { id: 'a', game: 'x-t' as const, name: 'Aino', rarity: 0, icon: '', art: '' }
+  const { variants } = parseGame8AnyBuild(
+    `<html><body><div class="archive-style-wrapper"><h2>Aino Build</h2><h3>Skill Priority</h3>
+     <table><tr><th>Priority</th><th>Skill</th></tr><tr><th>1</th><td>Legs</td></tr><tr><th>2</th><td>Tactics</td></tr></table>
+     <h3>Card Sets</h3><table><tr><th colspan="2">Recommended Cards</th></tr><tr><td>Creation</td><td>Truth</td></tr></table>
+     </div></body></html>`,
+    hero,
+    'https://game8.co/games/X/archives/4',
+    [hero]
+  )
+  expect(variants.flatMap((v) => v.fields)).toEqual([
+    { label: 'Skill Priority', values: ['Legs > Tactics'] },
+    { label: 'Recommended Cards', values: ['Creation', 'Truth'] }
+  ])
+})
+
+it('samples are the items themselves, also when they are lists', () => {
+  expect(
+    samplesOf([
+      ['a', 1],
+      ['b', 2]
+    ])
+  ).toEqual([
+    ['a', 1],
+    ['b', 2]
+  ])
+  expect(samplesOf([])).toEqual([])
+  expect(samplesOf([1, 2, 3, 4, 5])).toEqual([1, 3, 5])
 })
 
 it('words of gacha.gg that only its styles keep apart', () =>

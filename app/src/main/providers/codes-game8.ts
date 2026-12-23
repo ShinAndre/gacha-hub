@@ -71,9 +71,20 @@ export function parseGame8Codes(html: string): CodeReport {
   let tables = 0
   /** level of the heading "Expired ..." the page is under; its subheadings do not end it */
   let expiredFrom = 0
-  $('h2, h3, h4, table').each((_, table) => {
+  /** "NEWYEAR2027 - Gold x100" under a heading about codes, on a page without tables of them */
+  const listed: { past: boolean; code: ActiveCode }[] = []
+  let aboutCodes = false
+  $('h2, h3, h4, table, li').each((_, table) => {
     const level = Number(/^h(\d)$/.exec(table.tagName)?.[1] ?? 0)
+    if (table.tagName === 'li') {
+      const code = clean($(table).children('b').first().text())
+      const said = /^\s*(\S+) [-–] (.+)$/.exec(clean($(table).text()))
+      if (aboutCodes && said?.[1] === code && /^[A-Z\d_]{5,}$/.test(code) && isCode(code))
+        listed.push({ past: expiredFrom > 0, code: { code, rewards: said[2] } })
+      return
+    }
     if (level) {
+      aboutCodes = /\bcodes?\b/i.test($(table).text())
       if (/expired/i.test($(table).text())) expiredFrom ||= level
       else if (level <= expiredFrom) expiredFrom = 0
       return
@@ -82,13 +93,19 @@ export function parseGame8Codes(html: string): CodeReport {
     const title = clean(rows.first().children('th').first().text())
     // one column with the code above its rewards: Wuthering Waves
     const column = /^(?:All )?(Active|Expired) Codes?\b/i.exec(title)?.[1]
-    const stacked = column !== undefined && rows.first().children().length === 1
+    // the same beside the day it was added: Persona 5: The Phantom X
+    const beside = rows
+      .first()
+      .children('th')
+      .toArray()
+      .findIndex((th) => /^Codes? (?:&|and) Rewards?$/i.test(clean($(th).text())))
+    const stacked = beside >= 0 || (column !== undefined && rows.first().children().length === 1)
     if (!stacked && !/^(?:Redeem )?Codes?$/i.test(title)) return
-    const past = expiredFrom > 0 || (stacked && /expired/i.test(column))
+    const past = expiredFrom > 0 || (stacked && /expired/i.test(column ?? ''))
     if (!past) tables++
     rows.slice(1).each((__, row) => {
       const cells = $(row).children('td')
-      const cell = cells.first().clone()
+      const cell = cells.eq(Math.max(0, beside)).clone()
       const field = cell.find('input').first().attr('value')
       if (stacked) {
         const code = clean(field ?? cell.find('b').first().text())
@@ -121,6 +138,11 @@ export function parseGame8Codes(html: string): CodeReport {
       })
     })
   })
+  if (tables === 0)
+    for (const { past, code } of listed) {
+      if (past) expired.push(code.code)
+      else active.push(code)
+    }
   const heading = $('h2, h3')
     .filter((_, h) => /active/i.test($(h).text()) && !/expired/i.test($(h).text()))
     .last()

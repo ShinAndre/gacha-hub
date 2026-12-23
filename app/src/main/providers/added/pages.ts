@@ -48,6 +48,9 @@ const words = (name: string): string[] =>
     .map(normalizeName)
     .filter(Boolean)
 
+/** Games the two sites call by names too far apart: slug of gacha.gg, name of the folder of Game8. */
+const CALLED: Record<string, string> = { 'persona-5-x': 'Persona 5 Phantom X' }
+
 /**
  * Folder of a game in the list of Game8. The same name first; else the one folder that goes on after the name, or that the
  * name goes on after ("Uma Musume" is in "Umamusume-Pretty-Derby"), unless that one is another game of the catalogue:
@@ -65,7 +68,7 @@ export function findFolder(
     const folder = /\/games\/([\w-]+)\/?$/.exec($(a).attr('href') ?? '')?.[1]
     if (folder) folders.set(folder, folder.replace(/-/g, ' '))
   })
-  const wanted = new Set([key(name), key(slug.replace(/-/g, ' '))])
+  const wanted = new Set([key(name), key(slug.replace(/-/g, ' ')), key(CALLED[slug] ?? name)])
   const same = [...folders].find(([, title]) => wanted.has(key(title)))
   if (same) return same[0]
   const taken = new Set(
