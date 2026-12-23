@@ -33,12 +33,23 @@ export class NoBuildError extends Error {
   }
 }
 
+/** Address of a Game8 page, only when it is really one of that site. */
+export function game8Url(href: string | undefined): string | undefined {
+  if (!href || !URL.canParse(href, 'https://game8.co')) return undefined
+  const url = new URL(href, 'https://game8.co')
+  return url.origin === 'https://game8.co' && /\/archives\/\d+$/.test(url.pathname)
+    ? `${url.origin}${url.pathname}`
+    : undefined
+}
+
 export interface FieldBuild {
   source: string
   characterId: string
   url: string
   html: string
   variants: BuildVariant[]
+  /** labels every variant has: without one of them the page changed, and half a build is worse than the saved one */
+  required?: string[]
   /** the same for every variant */
   fields?: BuildField[]
   teams?: Build['teams']
@@ -50,6 +61,9 @@ export function fieldBuild(b: FieldBuild): Build {
   const variants = b.variants.filter((v) => v.fields?.length)
   const fields = (b.fields ?? []).filter((f) => f.values.length > 0)
   if (variants.length === 0) throw new Error(`${b.source}: the page has no build (layout changed?)`)
+  for (const label of b.required ?? [])
+    if (variants.some((v) => !v.fields?.some((f) => f.label === label)))
+      throw new Error(`${b.source}: a build without "${label}" (layout changed?)`)
   const sourceUpdated = readPageDate(b.html)
   return {
     characterId: b.characterId,
@@ -67,6 +81,16 @@ export function fieldBuild(b: FieldBuild): Build {
     summary: shorten(b.summary),
     ...(sourceUpdated ? { sourceUpdated } : {})
   }
+}
+
+/** Throws when the page no longer gives something the saved build has for every variant: skills, motives, teams. */
+export function requireNoLostParts(build: Build, saved: Build): void {
+  const lost = (saved.fields ?? [])
+    .map((f) => f.label)
+    .filter((l) => !build.fields?.some((f) => f.label === l))
+  if (saved.teams.length > 0 && build.teams.length === 0) lost.push('teams')
+  if (lost.length > 0)
+    throw new Error(`${build.source}: ${lost.join(', ')} no longer on the page (layout changed?)`)
 }
 
 /** What follows the first heading that matches, up to the next one of the same or a higher level. */

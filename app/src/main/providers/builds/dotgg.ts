@@ -1,7 +1,7 @@
 import type { AnyNode } from 'domhandler'
 import type { Build, BuildVariant } from '../../../shared/types'
 import { loadPage } from '../load-page'
-import { clean, fieldBuild, fieldVariant, section } from './shared'
+import { clean, fieldBuild, fieldVariant, lines, section } from './shared'
 
 export const DOTGG = 'dotGG'
 
@@ -118,7 +118,8 @@ export function parseDotggBuild(html: string, characterId: string, url: string):
       .find('p')
       .addBack('p')
       .toArray()
-      .flatMap((p) => /^[^—]*Substat[^—]*—\s*(.+)$/i.exec(clean($(p).text()))?.[1] ?? [])
+      .flatMap((p) => lines($, $(p)))
+      .flatMap((l) => /^[^—]*Substat[^—]*—\s*(.+)$/i.exec(l)?.[1] ?? [])
     const found = gear(nodes)
     // only pictures without a name: nothing to say about the equipment
     const named = found.some((g) => !/shown only as/.test(g))

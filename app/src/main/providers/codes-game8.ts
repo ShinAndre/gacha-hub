@@ -18,6 +18,10 @@ import { readPageDate, requireWholePage } from './page-date'
 import type { Provider } from './types'
 
 const SOURCE_NAME = 'Game8'
+/** the end is not known or there is none */
+const NO_END = /^(?:TBA|TBD|N\/?A|unknown|none|never|permanent|-+)$/i
+/** what a code says about its end */
+const END = /\b(?:Expires|Duration|Valid until)\b:? *(.+)$/i
 
 /** Lines of a cell: they end at a <br> or at a box, not where the page itself wraps its text. */
 const lines = (cell: cheerio.Cheerio<Element>): string[] => {
@@ -30,14 +34,28 @@ const lines = (cell: cheerio.Cheerio<Element>): string[] => {
     .filter(Boolean)
 }
 
-/** End of a code: "Expires 12/31/2027", or "Duration: December 19 - December 31" without a year. */
-function readEnd(text: string, pageDate: string | undefined): string | undefined {
-  const day = /Expires:? (\d{1,2}\/\d{1,2}\/\d{4})/i.exec(text)?.[1]
-  if (day) return endOfDay(day)
-  const end = /Duration:? .*[-–] ?([A-Za-z]+ \d{1,2})(?:, (\d{4}))?/i.exec(text)
-  if (!end) return undefined
-  if (end[2]) return endOfDay(`${end[1]}, ${end[2]}`)
-  return pageDate && endOfDayNear(end[1], pageDate)
+/**
+ * End of a code: "Expires 12/31/2027", "Duration: December 19 - December 31", "Dec. 1 - 5, 2026". What it says in another way is
+ * kept as `unread`, to be shown as it is.
+ */
+function readEnd(text: string, pageDate?: string): { expires?: string; unread?: string } {
+  const said = END.exec(text)?.[1].trim()
+  if (!said || NO_END.test(said)) return {}
+  const s = said.replace(/\./g, '')
+  const numbers = [...s.matchAll(/(\d{1,2}\/\d{1,2})\/(\d{4}|\d{2})\b/g)].map(([, day, y]) =>
+    endOfDay(`${day}/${y.length === 2 ? `20${y}` : y}`)
+  )
+  const words = [
+    ...s.matchAll(
+      /([A-Za-z]{3,9}) (\d{1,2})(?!\d|:)(?:st|nd|rd|th)?(?:,? (\d{4}))?(?: ?[-–] ?(\d{1,2})(?!\d|:|\/)(?:st|nd|rd|th)?(?:,? (\d{4}))?)?/g
+    )
+  ].map(([, month, first, y1, last, y2]) => {
+    const day = `${month} ${last ?? first}`
+    const year = y2 ?? y1
+    return year ? endOfDay(`${day}, ${year}`) : pageDate && endOfDayNear(day, pageDate)
+  })
+  const expires = [...numbers, ...words].filter(Boolean).at(-1)
+  return expires ? { expires } : { unread: said }
 }
 
 /**
@@ -51,27 +69,36 @@ export function parseGame8Codes(html: string): CodeReport {
   const active: ActiveCode[] = []
   const expired: string[] = []
   let tables = 0
-  $('table').each((_, table) => {
+  /** level of the heading "Expired ..." the page is under; its subheadings do not end it */
+  let expiredFrom = 0
+  $('h2, h3, h4, table').each((_, table) => {
+    const level = Number(/^h(\d)$/.exec(table.tagName)?.[1] ?? 0)
+    if (level) {
+      if (/expired/i.test($(table).text())) expiredFrom ||= level
+      else if (level <= expiredFrom) expiredFrom = 0
+      return
+    }
     const rows = $(table).find('tr')
     if (!/^(?:Redeem )?Codes?$/i.test(clean(rows.first().children('th').first().text()))) return
-    const past = /expired/i.test($(table).prevAll('h2, h3, h4').first().text())
+    const past = expiredFrom > 0
     if (!past) tables++
     rows.slice(1).each((__, row) => {
       const cells = $(row).children('td')
       const cell = cells.first().clone()
       const field = cell.find('input').first().attr('value')
       cell.find('.a-clipboard__container, a').remove()
-      const text = clean(cell.text())
-      const code = clean(field ?? text.split(' ')[0])
+      const words = clean(cell.text())
+      const code = clean(field ?? words.split(' ')[0])
+      const text = clean(words.startsWith(code) ? words.slice(code.length) : words)
       if (!isCode(code)) return
-      if (past) {
+      if (past || /\bExpired\b/i.test(text)) {
         expired.push(code)
         return
       }
       // what is left beside the code: "(Asia Server)", "Only for PC Users"
-      const note = text.replace(/(?:Expires|Duration)\b.*$/i, '').replace(/^\((.*)\)$/, '$1')
+      const { expires, unread } = readEnd(text, sourceUpdated)
+      const note = (unread ? text : text.replace(END, '')).replace(/^\((.*)\)$/, '$1')
       const rewards = lines(cells.eq(1)).join(', ')
-      const expires = readEnd(text, sourceUpdated)
       active.push({
         code,
         rewards: note.trim() ? `${rewards} (${clean(note).replace(/[()]/g, '')})` : rewards,

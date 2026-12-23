@@ -35,6 +35,7 @@ import {
   ShowcaseSchema,
   TierListSchema
 } from '../shared/schemas'
+import { isStale } from '../shared/freshness'
 import { GAME_DATA } from '../shared/game-data'
 import { buildPage } from '../shared/builds'
 import { BUILD_SOURCES } from '../shared/sources'
@@ -151,8 +152,15 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
    * Image downloads with one progress count: every game adds a batch. It goes on until a refresh finds no
    * batch running, or "Clear cache" starts another.
    */
-  const newRound = (): { running: Set<Set<string>>; done: number; total: number } => ({
+  const newRound = (): {
+    running: Set<Set<string>>
+    /** each image is in the total once, also when a refresh goes over it again */
+    counted: Set<string>
+    done: number
+    total: number
+  } => ({
     running: new Set(),
+    counted: new Set(),
     done: 0,
     total: 0
   })
@@ -188,11 +196,14 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
       emitImages()
     }
     mine.running.add(batch)
-    add(0, batch.size)
-    let counted = 0
-    void prefetchImages(imagesDir, [...batch], fetchBuf, (done) => {
-      add(done - counted, 0)
-      counted = done
+    const again = [...batch].filter((u) => mine.counted.has(u)).length
+    for (const u of batch) mine.counted.add(u)
+    add(0, batch.size - again)
+    let told = 0
+    void prefetchImages(imagesDir, [...batch], fetchBuf, (finished) => {
+      const now = Math.max(0, finished - again)
+      add(now - told, 0)
+      told = now
     })
       .catch((e) => console.error('image prefetch failed', e))
       .finally(() => mine.running.delete(batch))
@@ -647,6 +658,17 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
         if (buildAttempted.has(providerId)) return saved() ?? fail('Build unavailable right now.')
         const url = buildPage(index ?? {}, char, chars, GAME_DATA[game].aliases)
         if (!url) return saved() ?? fail(`No build on ${label} yet`, 'not-found')
+        // the index comes from a page: it may only lead to the site of the source
+        if (!URL.canParse(url) || new URL(url).origin !== new URL(source.url).origin)
+          return saved() ?? fail(`The build page is not on ${label}.`, 'layout')
+        /** a second page the build needs did not answer: a later call asks again */
+        let partMissing = false
+        const getPart = (address: string): Promise<string> =>
+          getText(address).catch((e) => {
+            const status = (e as { status?: number }).status
+            partMissing = status === undefined || status >= 500
+            throw e
+          })
         let html: string
         try {
           html = await getText(url)
@@ -664,15 +686,20 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
         buildAttempted.add(providerId)
         try {
           const { parseBuild } = await import('./providers/builds')
-          const build = await parseBuild(html, char, url, getText, cached?.data)
+          const { requireNoLostParts } = await import('./providers/builds/shared')
+          const build = await parseBuild(html, char, url, getPart, cached?.data)
           BuildSchema.parse(build)
           const fetchedAt = new Date().toISOString()
+          // after 30 days the page is believed: it may really have dropped something
+          if (cached && game !== 'hsr' && !isStale(cached.fetchedAt, fetchedAt))
+            requireNoLostParts(build, cached.data)
           await putCache(cacheDir, { providerId, sourceUrl: url, fetchedAt, data: build }).catch(
             (e) => {
               console.error('build not saved in the cache', e)
               buildAttempted.delete(providerId) // no copy to show next time: download again
             }
           )
+          if (partMissing) buildAttempted.delete(providerId)
           return {
             state: { providerId, kind: 'build', label, state: 'fresh', fetchedAt },
             data: build

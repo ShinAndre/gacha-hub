@@ -1,3 +1,5 @@
+import { GAME_DATA } from '../../../shared/game-data'
+import { characterFinder } from '../../../shared/names'
 import type { Build, Character } from '../../../shared/types'
 import { parseGame8Build } from '../hsr/build-game8'
 import { requireWholePage } from '../page-date'
@@ -23,16 +25,17 @@ function hsrBuild(html: string, id: string, url: string): Build {
   return build
 }
 
-/** The teams of Endfield are on a page of their own. Without it the saved ones stay: the build is still good. */
+/** Most teams of Endfield are on a page of their own. Without it the saved ones stay: the build is still good. */
 async function efBuild(
   html: string,
   id: string,
   url: string,
+  isCharacter: (name: string) => boolean,
   getText: (url: string) => Promise<string>,
   saved: Build | undefined
 ): Promise<Build> {
   const build = parseEfBuild(html, id, url)
-  const teamsUrl = efTeamsUrl(html)
+  const teamsUrl = build.teams.length ? undefined : efTeamsUrl(html, isCharacter)
   if (!teamsUrl) return build
   let teams: Build['teams'] = []
   try {
@@ -42,11 +45,10 @@ async function efBuild(
   } catch (e) {
     console.error('teams page failed', e)
   }
-  if (teams.length === 0) teams = build.teams.length ? build.teams : (saved?.teams ?? [])
-  return { ...build, teams }
+  return { ...build, teams: teams.length ? teams : (saved?.teams ?? []) }
 }
 
-/** Build page of a character -> Build. Throws when it has none, NoBuildError when that is what the page says. */
+/** Build page of a character -> Build, with the teams it is in. Throws when it has none, NoBuildError when that is what the page says. */
 export async function parseBuild(
   html: string,
   character: Character,
@@ -54,7 +56,22 @@ export async function parseBuild(
   getText: (url: string) => Promise<string>,
   saved?: Build
 ): Promise<Build> {
-  const { id, name, game } = character
+  if (character.game === 'hsr') return hsrBuild(html, character.id, url)
+  const find = characterFinder([character], GAME_DATA[character.game].aliases)
+  const isCharacter = (name: string): boolean => !!find(name)
+  const build = await readPage(html, character, url, isCharacter, getText, saved)
+  // a page may show the team of someone else as an example
+  return { ...build, teams: build.teams.filter((t) => t.members.some(isCharacter)) }
+}
+
+async function readPage(
+  html: string,
+  { id, name, game }: Character,
+  url: string,
+  isCharacter: (name: string) => boolean,
+  getText: (url: string) => Promise<string>,
+  saved: Build | undefined
+): Promise<Build> {
   switch (game) {
     case 'hsr':
       return hsrBuild(html, id, url)
@@ -63,7 +80,7 @@ export async function parseBuild(
     case 'ak':
       return parseRhodesBuild(html, id, url)
     case 'ef':
-      return efBuild(html, id, url, getText, saved)
+      return efBuild(html, id, url, isCharacter, getText, saved)
     case 'bd2':
       return parseDotggBuild(html, id, url)
     case 'sp':

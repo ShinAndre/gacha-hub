@@ -118,7 +118,8 @@ describe('hsrBuildIndexGame8', () => {
   it('refuses an index that is cut off, even with enough entries', async () => {
     const rows = Array.from(
       { length: 80 },
-      (_, i) => `<tr><td><a class="a-link" href="/${i}">Name ${i}</a></td><td>-</td></tr>`
+      (_, i) =>
+        `<tr><td><a class="a-link" href="/games/x/archives/${i}">Name ${i}</a></td><td>-</td></tr>`
     )
     const html = `<html><table><tr><th>Character </th><th>Build</th></tr>${rows.join('')}`
     const answer = (body: string): unknown =>

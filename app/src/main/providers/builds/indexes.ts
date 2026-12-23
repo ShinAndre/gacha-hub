@@ -7,13 +7,10 @@ import { requireWholePage } from '../page-date'
 import type { Provider } from '../types'
 import { parseDotggIndex } from './dotgg'
 import { parseRhodesIndex } from './rhodes'
-import { clean } from './shared'
+import { clean, game8Url } from './shared'
 
 type Index = Record<string, string>
 const RHODES_SITEMAP = 'https://arknightsguide.com/sitemap.xml'
-
-const pageUrl = (href: string | undefined): string | undefined =>
-  href && /\/archives\/\d+$/.test(href) ? new URL(href, 'https://game8.co').href : undefined
 
 /** Links whose text is the name of a character and a fixed ending ("Gilberta Build"). */
 export function parseLinkIndex(html: string, text: RegExp): Index {
@@ -21,7 +18,7 @@ export function parseLinkIndex(html: string, text: RegExp): Index {
   const out: Index = {}
   $('a').each((_, a) => {
     const name = text.exec(clean($(a).text()))?.[1]
-    const url = pageUrl($(a).attr('href'))
+    const url = game8Url($(a).attr('href'))
     if (name && url && !/^All\b/.test(name)) out[name] ??= url
   })
   return out
@@ -37,7 +34,7 @@ export function parseZzzIndex(html: string): Index {
     .find('a')
     .each((_, a) => {
       const name = clean($(a).text())
-      const url = pageUrl($(a).attr('href'))
+      const url = game8Url($(a).attr('href'))
       if (name && url && !/^All\b/.test(name)) out[name] ??= url
     })
   return out
@@ -54,7 +51,7 @@ export function parseSpIndex(html: string): Index {
       .each((__, row) => {
         const a = $(row).children('td').first().find('a').first()
         const name = clean(a.text()) || clean(a.find('img').attr('alt') ?? '')
-        const url = pageUrl(a.attr('href'))
+        const url = game8Url(a.attr('href'))
         if (name && url) out[name] ??= url
       })
   })

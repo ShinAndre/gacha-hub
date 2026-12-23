@@ -24,7 +24,7 @@ export function parseGachaggCodes(html: string): CodeReport {
       .filter((_, h) => title.test(clean($(h).text())))
       .first()
       .parent()
-    return head.nextUntil(':has(> h2)')
+    return head.nextUntil(':is(h2, h3, h4), :has(> :is(h2, h3, h4))')
   }
   const read = (part: cheerio.Cheerio<Element>): { code: string; rewards: string }[] =>
     part

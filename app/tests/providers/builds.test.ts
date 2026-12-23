@@ -124,6 +124,26 @@ describe('Endfield', () => {
       }
     ])
   })
+  it('the pages of the other operators in the menu are not its teams', async () => {
+    const page = fx('ef/game8-build-gilberta.html').replaceAll(
+      'Gilberta Best Team Comps',
+      'Akekuri Team Comps'
+    )
+    const get = vi.fn(async () => teamsPage)
+    const b = await parseBuild(page, char('ef', 'Gilberta'), 'u', get)
+    expect(get).not.toHaveBeenCalled()
+    expect(b.teams).toEqual([])
+  })
+  it('teams on its own page come before another page, and only those it is in', async () => {
+    const team = (...names: string[]): string =>
+      `<tr>${names.map((n) => `<td><a href="#">${n}</a></td>`).join('')}</tr>`
+    const own = `<h2>Gilberta Best Teams</h2><h3>Freeze</h3><table><tr><th>Team</th></tr>${team('Gilberta', 'Yvonne')}${team('Kay', 'Yvonne')}</table>`
+    const page = fx('ef/game8-build-gilberta.html').replace('</body>', `${own}</body>`)
+    const get = vi.fn(async () => teamsPage)
+    const b = await parseBuild(page, char('ef', 'Gilberta'), 'u', get)
+    expect(get).not.toHaveBeenCalled()
+    expect(b.teams).toEqual([{ name: 'Freeze 1', members: ['Gilberta', 'Yvonne'] }])
+  })
   it('without the page of the teams the build is shown with the saved teams', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const page = fx('ef/game8-build-gilberta.html')
@@ -141,6 +161,27 @@ describe('Endfield', () => {
       'WILL Form Support'
     ])
     for (let i = 0; i < 3; i++) expect(said(b, i).Gear).toHaveLength(4)
+  })
+})
+
+describe('a page that lost a part is refused, never read as half a build', () => {
+  it.each([
+    ['zzz', 'Trigger', 'zzz/game8-build-trigger.html', 'Drive Disc', 'Discs'],
+    ['zzz', 'Trigger', 'zzz/game8-build-trigger.html', 'Best Build', 'Setup'],
+    ['ef', 'Gilberta', 'ef/game8-build-gilberta.html', 'Best Gear', 'Kit'],
+    ['sp', 'Cinderella', 'sp/game8-build-cinderella.html', 'Epiphany', 'Card'],
+    ['czn', 'Ethea', 'czn/game8-build-ethea.html', 'Cards', 'Deck']
+  ] as const)('%s %s without "%s"', async (game, name, file, from, to) => {
+    const page = fx(file).replaceAll(from, to)
+    const result = parseBuild(page, char(game, name), 'u', none)
+    await expect(result).rejects.toThrow(/layout/)
+    await expect(result).rejects.not.toMatchObject({ name: 'NoBuildError' })
+  })
+  it('Chaos Zero Nightmare: the sets are found by what they are, also without their title', async () => {
+    const page = fx('czn/game8-build-ethea.html').replaceAll('Memory Fragments', 'Something')
+    const b = await parseBuild(page, char('czn', 'Ethea'), 'u', none)
+    expect(said(b)['Memory Fragments']).toEqual(['Research and Proof Set', "Tetra's Authority Set"])
+    expect(said(b)['Stat priority'][0]).toBe('Defense')
   })
 })
 
@@ -223,7 +264,30 @@ it('Brown Dust 2: equipment by the names of its pictures; what has no name is co
   expect(b.sourceUpdated).toBe('2026-01-02T04:12:58.000Z')
 })
 
+it('Brown Dust 2: the substats end with their line', async () => {
+  const page = fx('bd2/dotgg-build-darian.html').replace(
+    /10 CDMG substats/,
+    '10 CDMG substats<br>Bond Potentials — Prophetic Dream'
+  )
+  const b = await parseBuild(page, char('bd2', 'Darian'), 'u', none)
+  expect(said(b).Substats).toEqual(['5 ATK% substats + 10 CDMG substats'])
+})
+
 describe('lists of the pages', () => {
+  it('only addresses of the source', () => {
+    const row = (href: string): string => `<a href="${href}">A Build</a>`
+    for (const href of [
+      'https://evil.test/archives/1',
+      '//evil.test/archives/1',
+      'http://game8.co/archives/1',
+      'https://game8.co.evil.test/archives/1',
+      'https://game8.co/tier'
+    ])
+      expect(parseLinkIndex(row(href), /^(.+?) Build$/)).toEqual({})
+    expect(parseLinkIndex(row('https://game8.co/games/X/archives/1'), /^(.+?) Build$/)).toEqual({
+      A: 'https://game8.co/games/X/archives/1'
+    })
+  })
   it('Zenless Zone Zero: released and upcoming characters of the menu', () => {
     const index = parseZzzIndex(fx('zzz/game8-build-index.html'))
     expect(Object.keys(index)).toHaveLength(66)
@@ -324,6 +388,63 @@ describe('getBuild for the other games', () => {
     })
     expect((await h.getBuild('zzz', '1361')).state.errorCode).toBe('not-found')
     expect((await h.getBuild('ak', '1361')).state.errorCode).toBe('unreachable')
+  })
+  it('a saved address outside the source is never asked', async () => {
+    const get = vi.fn(async () => fx('zzz/game8-build-trigger.html'))
+    const h = await make(get)
+    await writeCache(join(dir, 'data'), {
+      providerId: BUILD_SOURCES.zzz.index,
+      sourceUrl: 'x',
+      fetchedAt: '2026-12-23T00:00:00.000Z',
+      data: { Trigger: 'https://evil.test/archives/1' }
+    })
+    expect((await h.getBuild('zzz', '1361')).state.state).toBe('error')
+    expect(get).not.toHaveBeenCalled()
+  })
+  it('a page that lost skills and teams leaves the saved build, for 30 days', async () => {
+    const page = fx('zzz/game8-build-trigger.html')
+    const less = page.replaceAll('Skill Priority', 'Upgrades').replaceAll('Best Team', 'Group')
+    const saved = await parseBuild(page, char('zzz', 'Trigger', '1361'), PAGE, none)
+    const save = (days: number): Promise<void> =>
+      writeCache(join(dir, 'data'), {
+        providerId: 'zzz.build.1361',
+        sourceUrl: PAGE,
+        fetchedAt: new Date(Date.now() - days * 86400000).toISOString(),
+        data: saved
+      })
+    let h = await make(async () => less)
+    await save(3)
+    const kept = await h.getBuild('zzz', '1361')
+    expect(kept.state).toMatchObject({ state: 'saved', errorCode: 'layout' })
+    expect(kept.data?.teams).toHaveLength(4)
+    h = await make(async () => less)
+    await save(40)
+    const believed = await h.getBuild('zzz', '1361')
+    expect(believed.state.state).toBe('fresh')
+    expect(believed.data?.teams).toEqual([])
+  })
+  it('a page of teams that does not answer is asked again at the next opening', async () => {
+    const BUILD = 'https://game8.co/games/Arknights-Endfield/archives/1'
+    let up = false
+    const h = await make(async (url) => {
+      if (url === BUILD) return fx('ef/game8-build-gilberta.html')
+      if (!up) throw new HttpError('HTTP 503', url, 503)
+      return fx('ef/game8-teams-gilberta.html')
+    })
+    for (const [providerId, data] of [
+      ['ef.characters', [char('ef', 'Gilberta', 'g')]],
+      [BUILD_SOURCES.ef.index, { Gilberta: BUILD }]
+    ] as const)
+      await writeCache(join(dir, 'data'), {
+        providerId,
+        sourceUrl: 'x',
+        fetchedAt: '2026-12-23T00:00:00.000Z',
+        data
+      })
+    const first = await h.getBuild('ef', 'g')
+    expect([first.state.state, first.data?.teams]).toEqual(['fresh', []])
+    up = true
+    expect((await h.getBuild('ef', 'g')).data?.teams.length).toBeGreaterThan(5)
   })
   it('a game that does not exist', async () => {
     const h = await make(none)

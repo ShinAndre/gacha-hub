@@ -12,7 +12,7 @@ import { SourceStateSchema } from '../../src/shared/schemas'
 import { buildErrorMessage } from '../../src/shared/sourceErrors'
 
 // Slug words that must not be read as a format change.
-const URL_WITH_WORDS = 'https://a.test/best-layout-format-schema'
+const URL_WITH_WORDS = 'https://game8.co/best-layout-format-schema'
 
 let dir: string
 beforeEach(async () => {

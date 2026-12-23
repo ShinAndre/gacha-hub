@@ -25,8 +25,9 @@ export function parseCodeLists(source: string, html: string): CodeReport {
   outsideArticle($).remove()
   const active: CodeReport['active'] = []
   const expired: string[] = []
-  let part: 'active' | 'expired' | null = null
+  /** the page says it has no active code */
   let none = false
+  let part: 'active' | 'expired' | null = null
   $('h2, h3, h4, p, li').each((_, e) => {
     const text = clean($(e).text())
     const heading = $(e).is('h2, h3, h4')
@@ -35,10 +36,11 @@ export function parseCodeLists(source: string, html: string): CodeReport {
       if (!item) return
       if (part === 'active') active.push(item)
       else expired.push(item.code)
-    } else if (/^expired\b/i.test(text) && (heading || text.endsWith(':'))) part = 'expired'
+    } else if (heading ? /\bexpired\b/i.test(text) : /^(?:all |the )?expired\b.{0,30}$/i.test(text))
+      part = 'expired'
     else if (heading)
       part =
-        /\bcodes$/i.test(text) && !/livestream|how|more/i.test(text) && active.length === 0
+        /\bcodes$/i.test(text) && !/livestream|how|more/i.test(text) && active.length === 0 && !none
           ? 'active'
           : null
     else if (part === 'active' && saysNoCodes(text)) none = true

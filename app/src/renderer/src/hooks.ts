@@ -27,9 +27,21 @@ export interface GameData {
 }
 
 const EMPTY: string[] = []
+const TEN_MINUTES = 10 * 60 * 1000
+
+/** The time, renewed every ten minutes: a code may end while the app is open. */
+function useNow(): string {
+  const [now, setNow] = useState(() => new Date().toISOString())
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date().toISOString()), TEN_MINUTES)
+    return () => clearInterval(timer)
+  }, [])
+  return now
+}
 
 export function useGameData(game: GameId): GameData {
   const { sources, data, settings } = useStore()
+  const now = useNow()
   const disabled = settings?.disabledProviders ?? EMPTY
   const manual = settings?.owned[game] ?? EMPTY
   const showcase = disabled.includes(`${game}.account`)
@@ -63,11 +75,11 @@ export function useGameData(game: GameId): GameData {
       characters,
       tiers: tierSources.map((t) => t.tier),
       tierSources,
-      codes: mergeCodes(reports, new Date().toISOString()),
+      codes: mergeCodes(reports, now),
       owned: new Set([...manual, ...(showcase?.characters.map((c) => c.id) ?? [])]),
       sources: states
     }
-  }, [sources, data, game, disabled, manual, showcase])
+  }, [sources, data, game, disabled, manual, showcase, now])
 }
 
 /** When something was last downloaded, and how many sources could not be, over all the games. */

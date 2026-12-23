@@ -45,6 +45,7 @@ export function parseRhodesBuild(html: string, characterId: string, url: string)
         fields.map((f) => ({ ...f, values: f.values.filter(Boolean) }))
       )
     ],
+    required: ['Train first', 'How far'],
     summary: clean($('#training-title').nextAll('p').first().text())
   })
 }

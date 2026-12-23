@@ -59,6 +59,46 @@ describe('Game8 codes', () => {
   })
 })
 
+describe('Game8 codes: other ways to write the same page', () => {
+  const table = (...codes: string[]): string =>
+    `<table><tr><th>Code</th><th>Rewards</th></tr>${codes
+      .map((c) => `<tr><td>${c}</td><td>Gems</td></tr>`)
+      .join('')}</table>`
+  const read = (body: string): ReturnType<typeof parseGame8Codes> =>
+    parseGame8Codes(
+      `<html><head><script type="application/ld+json">{"@type":"Article","dateModified":"2026-12-10T00:00:00Z"}</script></head><body><h1>Codes</h1>${body}</body></html>`
+    )
+  it('expired codes stay expired in a box, under a subheading, or marked one by one', () => {
+    const r = read(
+      `<h2>Active Codes</h2>${table('NEW1', 'GONE4 Expired 12/1/2026')}<h2>Expired Codes</h2><div>${table('GONE1')}</div><h3>Version 3.3 Codes</h3>${table('GONE2')}<h2>Codes for the Collab</h2>${table('NEW2')}`
+    )
+    expect(names(r)).toEqual(['NEW1', 'NEW2'])
+    expect(r.expired).toEqual(['GONE4', 'GONE1', 'GONE2'])
+  })
+  it.each([
+    ['Expires: December 12, 2026', '2026-12-12'],
+    ['Expires 12/12/26', '2026-12-12'],
+    ['Expires 12/12/2026 23:59 (UTC+8)', '2026-12-12'],
+    ['Duration: Dec. 1 - Dec. 12', '2026-12-12'],
+    ['Duration: December 1 - 12', '2026-12-12'],
+    ['Duration: December 1st - 12th, 2026', '2026-12-12'],
+    ['Duration: 12/01/2026 - 12/12/2026', '2026-12-12'],
+    ['Duration: December 30 - January 5', '2027-01-05']
+  ])('%s', (text, day) => {
+    const [c] = read(`<h2>Active Codes</h2>${table(`ABC1 ${text}`)}`).active
+    expect(c).toEqual({ code: 'ABC1', rewards: 'Gems', expires: `${day}T23:59:59.000Z` })
+  })
+  it('an end that cannot be read is shown in its own words; "TBA" is no end', () => {
+    const r = read(
+      `<h2>Active Codes</h2>${table('ABC1 Expires after the event', 'ABC2 Expires TBA')}`
+    )
+    expect(r.active).toEqual([
+      { code: 'ABC1', rewards: 'Gems (Expires after the event)' },
+      { code: 'ABC2', rewards: 'Gems' }
+    ])
+  })
+})
+
 it('hoyo-codes: rewards written for a machine are made readable', () => {
   const codes = [{ code: 'A', status: 'OK', rewards: 'Polychrome*60;Denny*6,666' }]
   expect(parseHoyoCodes({ codes }).active[0].rewards).toBe('Polychrome x60, Denny x6,666')
@@ -111,6 +151,29 @@ describe('codes in lists of an article', () => {
     expect([r.active, r.expired]).toEqual([[], ['OLD1']])
     expect(() => parseCodeLists('S', page('Follow us for more'))).toThrow(/layout/)
   })
+})
+
+it('lists: expired codes are told by any title or line that says so', () => {
+  const page = (body: string): string => `<html><body><h1>X</h1>${body}</body></html>`
+  const old = '<ul><li>OLD1 - a</li></ul>'
+  const none = '<h2>Active X codes</h2><p>There are no active codes.</p>'
+  for (const title of ['<h2>X expired codes</h2>', '<p>Expired codes</p>', '<p>Expired codes:</p>'])
+    expect(parseCodeLists('S', page(none + title + old))).toMatchObject({
+      active: [],
+      expired: ['OLD1']
+    })
+})
+
+it('gacha.gg: a list under another title, of any level, is not of working codes', () => {
+  const html = fx('ak/gachagg-codes.html')
+  for (const h of ['h3', 'h4']) {
+    const changed = html.replace(
+      /<h2([^>]*)>([^<]*Reported[^<]*)<\/h2>/,
+      (_, a, t) => `<${h}${a}>${t}</${h}>`
+    )
+    expect(changed).not.toBe(html)
+    expect(parseGachaggCodes(changed).active).toEqual([])
+  }
 })
 
 describe('browndust2.wiki codes', () => {

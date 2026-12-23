@@ -7,6 +7,7 @@ import {
   clean,
   fieldBuild,
   fieldVariant,
+  game8Url,
   lines,
   NoBuildError,
   paragraphs,
@@ -42,7 +43,7 @@ function memberIn($: cheerio.CheerioAPI, cell: cheerio.Cheerio<AnyNode>): string
   return pictureName($, cell[0]) || name(cell)
 }
 
-/** What follows the title of the builds; without it the page has none. */
+/** What follows the title of the builds. Only the page of a character with its release still to come may lack it. */
 function buildSection(
   $: cheerio.CheerioAPI,
   level: 2 | 3,
@@ -52,7 +53,11 @@ function buildSection(
     .toArray()
     .map((h) => clean($(h).text()))
     .find((t) => title.test(t))
-  if (heading === undefined) throw new NoBuildError(SOURCE)
+  if (heading === undefined) {
+    const upcoming = $('h2').filter((_, h) => /\bRelease Date$/i.test(clean($(h).text())))
+    if (upcoming.length > 0) throw new NoBuildError(SOURCE)
+    throw new Error(`${SOURCE}: no title of the builds on the page (layout changed?)`)
+  }
   return {
     nodes: section($, level, title),
     character: heading
@@ -230,6 +235,7 @@ export function parseZzzBuild(html: string, characterId: string, url: string): B
     url,
     html,
     variants,
+    required: ['W-Engine', 'Drive Discs', 'Disc 4', 'Disc 5', 'Disc 6', 'Substats'],
     fields: [
       {
         label: 'Skill priority',
@@ -277,7 +283,10 @@ export function parseEfBuild(html: string, characterId: string, url: string): Bu
     const set = gearSets
       .filter((g) => variantName(g.title.replace(/ Gear\b.*$/i, ''), name, 0) === variant)
       .map((g) => $(g.table).find('tr').toArray())
-      .map((r) => r[r.findIndex((x) => /^Gear Set$/i.test(clean($(x).text()))) + 1])[0]
+      .flatMap((r) => {
+        const at = r.findIndex((x) => /^Gear Set$/i.test(clean($(x).text())))
+        return at < 0 ? [] : (r[at + 1] ?? [])
+      })[0]
     variants.push(
       fieldVariant(tab ? `${variant}: ${tab}` : variant, [
         { label: 'Weapon', values: links($, weapon.eq(0)) },
@@ -304,6 +313,7 @@ export function parseEfBuild(html: string, characterId: string, url: string): Bu
     url,
     html,
     variants,
+    required: ['Weapon', 'Essence priority', 'Gear'],
     fields: [
       ranked($, section($, 3, /Skills? Priority/i, upgrades), 'Skill priority'),
       ranked($, section($, 3, /Talents? Priority/i, upgrades), 'Talent priority')
@@ -334,14 +344,19 @@ export function parseEfTeams(html: string): Build['teams'] {
   })
 }
 
-export function efTeamsUrl(html: string): string | undefined {
+/** Page with the teams of this operator; the menu links to those of all the others too. */
+export function efTeamsUrl(
+  html: string,
+  isCharacter: (name: string) => boolean
+): string | undefined {
   const $ = loadPage(html)
-  const href = $('a')
-    .filter((_, a) => /(?:Best )?Team Comps$/i.test(clean($(a).text())))
+  return $('a')
     .toArray()
-    .map((a) => $(a).attr('href') ?? '')
-    .find((h) => /\/archives\/\d+$/.test(h))
-  return href && new URL(href, 'https://game8.co').href
+    .filter((a) => {
+      const name = /^(.+?) (?:Best )?Team Comps$/i.exec(clean($(a).text()))?.[1]
+      return name !== undefined && isCharacter(name)
+    })
+    .flatMap((a) => game8Url($(a).attr('href')) ?? [])[0]
 }
 
 export function parseSpBuild(html: string, characterId: string, url: string): Build {
@@ -380,10 +395,21 @@ export function parseSpBuild(html: string, characterId: string, url: string): Bu
     url,
     html,
     variants,
+    required: ['Epiphany', 'Implement Set'],
     fields: [{ label: 'Motives', values: [...new Set(motives)] }],
     teams,
     summary
   })
+}
+
+/** "1. Critical Chance %", "(About 60%)": a line in brackets is a note to the one before. */
+function statOrder(list: string[]): string[] {
+  const out: string[] = []
+  for (const l of list) {
+    if (l.startsWith('(') && out.length > 0) out.push(`${out.pop()} ${l}`)
+    else out.push(l.replace(/^\d+\. ?/, ''))
+  }
+  return out
 }
 
 /** Cards of a deck: "Music Start 5" is the fifth version of a card; the same card twice is "×2". */
@@ -412,17 +438,25 @@ export function parseCznBuild(
   const found = tables($, overview).filter((t) => /^Character ?Partner/i.test(headOf($, t.table)))
   const variants = found.map(({ tab, table }, i) => {
     const rows = $(table).find('tr').toArray()
-    const under = (head: RegExp): cheerio.Cheerio<Element> =>
-      cellsOf($, rows[rows.findIndex((r) => head.test(clean($(r).text()))) + 1])
+    const under = (head: RegExp): cheerio.Cheerio<Element> => {
+      const at = rows.findIndex((r) => head.test(clean($(r).text())))
+      return cellsOf($, at < 0 ? undefined : rows[at + 1])
+    }
+    const numbered = (cell: cheerio.Cheerio<AnyNode>): boolean =>
+      lines($, cell).some((l) => /^\d+\. /.test(l))
     const gear = under(/^Character ?Partner/i)
-    const fragments = under(/^Memory Fragments?/i)
+    // sets beside a numbered list of stats: some pages leave out the title of this row
+    const fragments = cellsOf(
+      $,
+      rows.find((r) => cellsOf($, r).length === 2 && numbered(cellsOf($, r).eq(1)))
+    )
     return fieldVariant(tab || `Build ${i + 1}`, [
       { label: 'Partner', values: links($, gear.eq(1)) },
       { label: 'Equipment', values: links($, gear.eq(2)) },
       { label: 'Memory Fragments', values: links($, fragments.eq(0)) },
       {
         label: 'Stat priority',
-        values: lines($, fragments.eq(1)).map((l) => l.replace(/^\d+\. ?/, ''))
+        values: statOrder(lines($, fragments.eq(1)))
       },
       { label: 'Cards', values: deck($, under(/^Cards/i)) }
     ])
@@ -447,6 +481,7 @@ export function parseCznBuild(
     url,
     html,
     variants,
+    required: ['Partner', 'Memory Fragments', 'Stat priority', 'Cards'],
     teams,
     summary: paragraphs(
       $,

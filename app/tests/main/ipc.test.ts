@@ -353,6 +353,8 @@ describe('image prefetch', () => {
       )
       release()
       await complete(dir, h)
+      // the images gone over again are not counted twice
+      expect(await h.getImageProgress()).toEqual({ done: 12, total: 12 })
       expect(
         seen.every((p, i) => p && p.done <= p.total && (i === 0 || p.done >= seen[i - 1]!.done))
       ).toBe(true)
