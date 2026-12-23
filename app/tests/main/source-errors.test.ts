@@ -38,8 +38,9 @@ const failure = (p: Promise<unknown>): Promise<Error> =>
 describe('http errors', () => {
   it.each([
     [404, 'Page not found on Game8'],
+    [403, 'Refused by the source'],
     [410, 'Page not found on Game8'],
-    [403, 'Source unreachable']
+    [451, 'Source unreachable']
   ])('HTTP %i', async (status, expected) => {
     stubFetch(async () => new Response('', { status }))
     const error = await failure(fetchText(URL_WITH_WORDS, { retries: 0 }))

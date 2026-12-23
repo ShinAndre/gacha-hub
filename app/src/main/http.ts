@@ -26,6 +26,7 @@ export const isNetworkError = (e: unknown): boolean => e instanceof HttpError &&
 /** What went wrong with a source. Whatever is not a request error comes from reading the page. */
 export function sourceErrorCode(e: unknown): SourceErrorCode {
   if (!(e instanceof HttpError)) return 'layout'
+  if (e.status === 403) return 'refused'
   return e.status === 404 || e.status === 410 ? 'not-found' : 'unreachable'
 }
 
@@ -39,15 +40,18 @@ interface Waiting {
 /** In advance: pictures nobody is looking at yet. On-screen ranks grow from here, pages and data go before them all. */
 const IN_ADVANCE = 0
 const SOURCE = Infinity
-/** Pictures asked for this close together belong to the same view and keep its order, top to bottom. */
-const SAME_VIEW_MS = 100
+/**
+ * Pictures asked for within this time from the first belong to the same view and keep its order, top to bottom. Counted
+ * from the first and not from the latest, or a long scroll would be one view with what is on screen now at its end.
+ */
+const VIEW_MS = 100
 
-let view = { rank: IN_ADVANCE, at: -Infinity }
+let view = { rank: IN_ADVANCE, start: -Infinity }
 
 /** The view opened last goes before the one the person has left. */
 function onScreenRank(): number {
   const now = performance.now()
-  view = { rank: now - view.at > SAME_VIEW_MS ? view.rank + 1 : view.rank, at: now }
+  if (now - view.start > VIEW_MS) view = { rank: view.rank + 1, start: now }
   return view.rank
 }
 

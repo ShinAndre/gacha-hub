@@ -89,6 +89,8 @@ export function forgetImageFailures(): void {
 }
 
 const inflight = new Map<string, Promise<{ path: string; fromCache: boolean }>>()
+/** Paths of the images in `inflight` that somebody is looking at. */
+const onScreen = new Set<string>()
 
 export function resolveImage(
   cacheDir: string,
@@ -118,7 +120,7 @@ export function resolveImage(
     }
     if (await isKnownMissing(path)) throw new HttpError(`HTTP 404 for ${remote} (asked less than a day ago)`, remote, 404)
     try {
-      const buf = await fetchBuf(remote)
+      const buf = await (onScreen.has(path) ? fetchOnScreen : fetchBuf)(remote)
       if (!isImage(buf)) throw new HttpError(`not an image: ${remote}`, remote, 200)
       await writeCacheFile(path, buf)
     } catch (error) {
@@ -133,9 +135,21 @@ export function resolveImage(
   inflight.set(key, p)
   const clear = (): void => {
     inflight.delete(key)
+    onScreen.delete(path)
   }
   p.then(clear, clear)
   return p
+}
+
+/** An image of the page. One that is already being downloaded in advance, or looked for on disk, comes forward. */
+export function showImage(cacheDir: string, remote: string): Promise<{ path: string; fromCache: boolean }> {
+  const answer = resolveImage(cacheDir, remote, fetchOnScreen)
+  const path = join(cacheDir, fileName(remote))
+  if (inflight.has(path)) {
+    onScreen.add(path)
+    hurry(remote)
+  }
+  return answer
 }
 
 /** Images to download in advance: icon, art and large portrait of every character. */
@@ -204,8 +218,7 @@ export function registerImageProtocol(cacheDir: string): void {
     try {
       const src = new URL(request.url).searchParams.get('src')
       if (!src) return new Response(null, { status: 404 })
-      hurry(src)
-      const { path } = await resolveImage(cacheDir, src, fetchOnScreen)
+      const { path } = await showImage(cacheDir, src)
       return net.fetch(pathToFileURL(path).toString())
     } catch {
       return new Response(null, { status: 404 })
