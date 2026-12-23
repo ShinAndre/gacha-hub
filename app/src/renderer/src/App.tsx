@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { GAME_DATA, type GameInfo } from '../../shared/game-data'
 import { GAMES } from '../../shared/games'
 import { LINKED_TIER_LIST } from '../../shared/sources'
@@ -171,6 +171,21 @@ function GameArea({
     (changed: KeptTierView) => void keptTiers.set(game, { ...keptTiers.get(game), ...changed }),
     [keptTiers, game]
   )
+  const open = data.characters.find((c) => c.id === openId)
+  // Gone from the roster: closed for good, or its page would open by itself if a later refresh brought it back.
+  const gone = openId !== null && data.characters.length > 0 && !open
+  useEffect(() => {
+    if (gone) setOpenId(null)
+  }, [gone, setOpenId])
+  /** character whose page was just left with Back: its button in the list takes the focus */
+  const leftWithBack = useRef<string | null>(null)
+  useEffect(() => {
+    const id = leftWithBack.current
+    leftWithBack.current = null
+    if (openId !== null || id === null) return
+    const buttons = document.querySelectorAll<HTMLElement>('main [data-character]')
+    ;[...buttons].find((b) => b.dataset.character === id)?.focus({ preventScroll: true })
+  }, [openId])
   if (!settings) return <></>
   const views = THEMES[theme].views
 
@@ -179,7 +194,6 @@ function GameArea({
   if (!info.implemented) return <p className="coming-soon">Coming soon</p>
 
   const kindStates = (kind: string): SourceState[] => data.sources.filter((s) => s.kind === kind)
-  const open = data.characters.find((c) => c.id === openId)
   const tabs = TABS.filter((t) => !t.feature || GAME_DATA[game].features[t.feature])
   // the tab left open in another game may not exist here
   const tab = tabs.some((t) => t.id === picked) ? picked : 'characters'
@@ -193,7 +207,7 @@ function GameArea({
       {/* in the tab it was opened from, where Back returns */}
       {shown && (
         <>
-          <button type="button" className="shell-button" onClick={() => setOpenId(null)}>
+          <button type="button" className="shell-button" onClick={() => { leftWithBack.current = shown.id; setOpenId(null) }}>
             Back
           </button>
           <views.CharacterDetail

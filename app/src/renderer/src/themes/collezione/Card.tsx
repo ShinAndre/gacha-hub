@@ -41,6 +41,7 @@ export function Card({
       style={elementStyle(c.element)}
       aria-label={cardLabel(c.name, owned, note, rankedAs)}
       aria-current={current ? 'true' : undefined}
+      data-character={c.id}
       onClick={() => onOpen(c.id)}
     >
       <span className="coll-card-in">

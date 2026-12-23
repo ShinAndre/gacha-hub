@@ -54,6 +54,7 @@ function Name({ row, owned, onOpen }: { row: ComparedRow; owned: boolean; onOpen
       className={`compare-name${owned ? '' : ' compare-not-owned'}`}
       style={elementStyle(c.element)}
       aria-label={cardLabel(c.name, owned)}
+      data-character={c.id}
       onClick={() => onOpen(c.id)}
     >
       <Picture url={c.icon} shape="face" loading="lazy" />

@@ -959,4 +959,53 @@ describe('the tier list keeps its place', () => {
     press('Back')
     expect(screen.getByRole('button', { name: 'Characters' }).getAttribute('aria-current')).toBe('true')
   })
+
+  const THEME_IDS: Settings['theme'][] = ['cinematico', 'collezione', 'tattico', 'astral', 'jade', 'ruby']
+  it.each(THEME_IDS)('%s: Back gives the focus to the character that was opened, without scrolling', async (theme) => {
+    await mount({ snapshot, settings: { lastGame: 'ak', theme } })
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus')
+    const openAndBack = (): void => {
+      press(/^Blaze/)
+      expect(screen.getByRole('button', { name: 'Back' })).toBeTruthy()
+      press('Back')
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Blaze/ }))
+      expect(focus).toHaveBeenLastCalledWith({ preventScroll: true })
+    }
+    await screen.findByRole('button', { name: /^Blaze/ })
+    openAndBack()
+    press('Tier list')
+    press('Caster')
+    openAndBack()
+    press('Compare')
+    openAndBack()
+    focus.mockRestore()
+  })
+
+  it('Back gives the focus to nobody when the character is not in the list any more', async () => {
+    const hub = await mount({ snapshot, settings: { lastGame: 'ak' } })
+    const { act } = await import('@testing-library/react')
+    fireEvent.click(await screen.findByRole('button', { name: 'Tier list' }))
+    press('Compare')
+    press('Caster')
+    press(/^Blaze/)
+    const [[emit]] = hub.onSource.mock.calls as unknown as [[(s: SourceState, data: unknown) => void]]
+    act(() => emit(snapshot[3].state, akList('PocketGamer', { Guard: [['Aurora', 'S']], Caster: [['Aurora', 'S']] })))
+    act(() => emit(snapshot[4].state, akList('Pocket Tactics', { Guard: [['Aurora', 'S']], Caster: [['Aurora', 'S']] })))
+    press('Back')
+    expect(screen.getByRole('table')).toBeTruthy()
+    expect(document.activeElement).toBe(document.body)
+  })
+
+  it('a character that leaves the roster is closed, and does not open by itself when it returns', async () => {
+    const hub = await mount({ snapshot, settings: { lastGame: 'ak' } })
+    const { act } = await import('@testing-library/react')
+    fireEvent.click(await screen.findByRole('button', { name: 'Blaze, not owned' }))
+    const [[emit]] = hub.onSource.mock.calls as unknown as [[(s: SourceState, data: unknown) => void]]
+    const roster = (list: Character[]): void => act(() => emit(snapshot[2].state, list))
+    roster([ak('a', 'Aurora')])
+    expect(screen.queryByRole('button', { name: 'Back' })).toBeNull()
+    roster([ak('a', 'Aurora'), ak('b', 'Blaze')])
+    expect(screen.queryByRole('button', { name: 'Back' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Blaze, not owned' })).toBeTruthy()
+  })
 })

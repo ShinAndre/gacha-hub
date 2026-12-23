@@ -23,6 +23,7 @@ function Avatar({
       className={`cine-tier-entry${owned ? '' : ' not-owned'}`}
       style={elementStyle(c.element)}
       aria-label={cardLabel(c.name, owned, note, rankedAs)}
+      data-character={c.id}
       onClick={() => onOpen(c.id)}
     >
       <Picture url={c.icon} shape="face" alt="" loading="lazy" />
