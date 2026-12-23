@@ -31,7 +31,7 @@ export function installedData(exe: string): { dir: string; oldFolders: string[] 
 }
 
 const WHAT_TO_DO =
-  'Your settings are safe, and Gacha Hub did not start so as not to begin again without them.\n\n' +
+  'Gacha Hub did not start, so as not to begin again without your settings.\n\n' +
   'Check that the disk is connected and not write-protected, and that the folders "app" and "user-data" are still ' +
   'side by side. Then start Gacha Hub again.'
 
