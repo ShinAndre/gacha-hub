@@ -321,8 +321,8 @@ describe('size limit', () => {
     const sent = { mb: 0, cancelled: false }
     const fetchMock = vi.fn(async () => endless(sent))
     vi.stubGlobal('fetch', fetchMock)
-    await expect(fetchText('https://size.test/a')).rejects.toThrow('more than 3 MB')
-    expect(sent.mb).toBeLessThan(8)
+    await expect(fetchText('https://size.test/a')).rejects.toThrow('more than 8 MB')
+    expect(sent.mb).toBeLessThan(13)
     expect(sent.cancelled).toBe(true)
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
@@ -330,9 +330,9 @@ describe('size limit', () => {
     const sent = { mb: 0, cancelled: false }
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => endless(sent, { 'content-length': String(4 * MB) }))
+      vi.fn(async () => endless(sent, { 'content-length': String(9 * MB) }))
     )
-    await expect(fetchJson('https://size.test/b')).rejects.toThrow('more than 3 MB')
+    await expect(fetchJson('https://size.test/b')).rejects.toThrow('more than 8 MB')
     expect(sent.mb).toBeLessThan(3)
   })
   it('lets the largest file of the sources through, 21 MB for Arknights', async () => {

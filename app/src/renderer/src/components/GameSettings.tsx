@@ -268,7 +268,8 @@ function Preview({
       </h4>
       <p role="status">
         {preview.state === 'loading' && 'Looking at what the sources have…'}
-        {preview.state === 'failed' && 'The sources did not answer. Go back and try again.'}
+        {preview.state === 'failed' &&
+          'The characters of this game could not be read, so it cannot be added now. Go back and try again later.'}
         {preview.state === 'ready' &&
           !p &&
           'The sources have no characters for this game yet, so it cannot be added.'}

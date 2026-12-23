@@ -70,7 +70,7 @@ describe('handlers', () => {
     expect(snap[0].data).toEqual({ a: ['1'] })
     await h.refreshAll()
     expect(calls).toBe(2)
-    await rm(dir, { recursive: true, force: true })
+    await rm(dir, { recursive: true, force: true, maxRetries: 5 })
   })
   it('setSettings rejects invalid patch', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'gh-ipc-'))
@@ -79,7 +79,7 @@ describe('handlers', () => {
       async () => {}
     )
     await expect(h.setSettings({ theme: 'x' } as never)).rejects.toThrow()
-    await rm(dir, { recursive: true, force: true })
+    await rm(dir, { recursive: true, force: true, maxRetries: 5 })
   })
 })
 
@@ -130,7 +130,7 @@ describe('image prefetch', () => {
     await finished(h)
     expect(fetched).toHaveLength(3)
     expect(fetched.some((u) => u.endsWith('image/character_portrait/1005.png'))).toBe(true)
-    await rm(dir, { recursive: true, force: true })
+    await rm(dir, { recursive: true, force: true, maxRetries: 5 })
   })
 
   it('prefetches on saved state (cached chars, fetch fails)', async () => {
@@ -159,12 +159,12 @@ describe('image prefetch', () => {
       },
       async () => {}
     )
-    await rm(join(dir, 'images'), { recursive: true, force: true })
+    await rm(join(dir, 'images'), { recursive: true, force: true, maxRetries: 5 })
     await h2.refreshAll()
     await finished(h2)
     expect((await h2.getSources())[0].state.state).toBe('saved')
     expect(fetched).toHaveLength(3)
-    await rm(dir, { recursive: true, force: true })
+    await rm(dir, { recursive: true, force: true, maxRetries: 5 })
   })
 
   it('overlapping trigger does not start a second loop or reset progress', async () => {
@@ -192,7 +192,7 @@ describe('image prefetch', () => {
     release()
     await finished(h)
     expect(calls).toBe(3)
-    await rm(dir, { recursive: true, force: true })
+    await rm(dir, { recursive: true, force: true, maxRetries: 5 })
   })
 
   it('prefetches every game that refreshes', async () => {
@@ -241,7 +241,7 @@ describe('image prefetch', () => {
     expect(
       seen.every((p, i) => i === 0 || (p.done >= seen[i - 1].done && p.total >= seen[i - 1].total))
     ).toBe(true)
-    await rm(dir, { recursive: true, force: true })
+    await rm(dir, { recursive: true, force: true, maxRetries: 5 })
   })
 
   it('a game that arrives when the images of another are done adds to them', async () => {
@@ -272,7 +272,7 @@ describe('image prefetch', () => {
     await refresh
     expect(await h.getImageProgress()).toMatchObject({ total: 5 })
     await vi.waitFor(async () => expect(await h.getImageProgress()).toEqual({ done: 5, total: 5 }))
-    await rm(dir, { recursive: true, force: true })
+    await rm(dir, { recursive: true, force: true, maxRetries: 5 })
   })
 
   describe('one game finished, another still downloading', () => {
@@ -337,7 +337,7 @@ describe('image prefetch', () => {
       await complete(dir, h)
       expect(await h.getImageProgress()).toEqual({ done: 12, total: 12 })
       expect(seen.every((p) => !p || p.done <= p.total)).toBe(true)
-      await rm(dir, { recursive: true, force: true })
+      await rm(dir, { recursive: true, force: true, maxRetries: 5 })
     })
 
     it('a refresh tries the failed images of the finished game again', async () => {
@@ -358,7 +358,7 @@ describe('image prefetch', () => {
       expect(
         seen.every((p, i) => p && p.done <= p.total && (i === 0 || p.done >= seen[i - 1]!.done))
       ).toBe(true)
-      await rm(dir, { recursive: true, force: true })
+      await rm(dir, { recursive: true, force: true, maxRetries: 5 })
     })
   })
 
@@ -377,7 +377,7 @@ describe('image prefetch', () => {
       await h.refreshAll()
       expect(await readdir(join(dir, 'images'))).toHaveLength(3)
     })
-    await rm(dir, { recursive: true, force: true })
+    await rm(dir, { recursive: true, force: true, maxRetries: 5 })
   })
 
   it('"Clear cache" during a refresh and its image download leaves both working', async () => {
@@ -416,7 +416,7 @@ describe('image prefetch', () => {
       async () => expect(await h.getImageProgress()).toEqual({ done: 90, total: 90 }),
       5000
     )
-    await rm(dir, { recursive: true, force: true })
+    await rm(dir, { recursive: true, force: true, maxRetries: 5 })
   }, 20_000)
 
   it('does not prefetch when refresh fails', async () => {
@@ -435,7 +435,7 @@ describe('image prefetch', () => {
     // the prefetch announces its total before the refresh ends
     expect(await h.getImageProgress()).toBeNull()
     expect(fetchBuf).not.toHaveBeenCalled()
-    await rm(dir, { recursive: true, force: true })
+    await rm(dir, { recursive: true, force: true, maxRetries: 5 })
   })
 })
 
@@ -455,7 +455,7 @@ describe('setOwned', () => {
     expect((await h.setOwned('hsr', '3', true)).owned).toEqual({ hsr: ['2', '3'], zzz: ['z'] })
     await expect(h.setOwned('xx' as never, '1', true)).rejects.toThrow()
     await expect(h.setOwned('hsr', 5 as never, true)).rejects.toThrow()
-    await rm(dir, { recursive: true, force: true })
+    await rm(dir, { recursive: true, force: true, maxRetries: 5 })
   })
 })
 
@@ -470,7 +470,7 @@ describe('setSource', () => {
     expect((await h.getSettings()).disabledProviders).toEqual(['a', 'b'])
     expect((await h.setSource('a', true)).disabledProviders).toEqual(['b'])
     await expect(h.setSource(5 as never, false)).rejects.toThrow()
-    await rm(dir, { recursive: true, force: true })
+    await rm(dir, { recursive: true, force: true, maxRetries: 5 })
   })
 })
 
@@ -484,7 +484,7 @@ describe('data folder', () => {
     await writeFile(join(dir, 'Cache', 'Cache_Data', 'data_0'), 'chromium')
     await writeFile(join(dir, 'Cache', 'other.json'), 'chromium')
   })
-  afterEach(() => rm(dir, { recursive: true, force: true }))
+  afterEach(() => rm(dir, { recursive: true, force: true, maxRetries: 5 }))
   const old = (name: string): string => join(dir, 'Cache', name)
   const now = (name: string): string => join(dir, 'data', name)
 
@@ -615,7 +615,7 @@ describe('disabled sources', () => {
     expect(a.state.error).toBe('Source disabled in Settings')
     expect(fetchText).not.toHaveBeenCalled()
     expect(fetchJson).not.toHaveBeenCalled()
-    await rm(dir, { recursive: true, force: true })
+    await rm(dir, { recursive: true, force: true, maxRetries: 5 })
   })
 })
 
@@ -648,15 +648,15 @@ describe('music', () => {
     expect((await h.chooseMusicDir()).music.dir).toBe(picked)
     expect(pickFolder).toHaveBeenLastCalledWith(join(dir, 'default'))
     expect(await h.getMusicDir()).toBe(picked)
-    await rm(dir, { recursive: true, force: true })
-    await rm(picked, { recursive: true, force: true })
+    await rm(dir, { recursive: true, force: true, maxRetries: 5 })
+    await rm(picked, { recursive: true, force: true, maxRetries: 5 })
   })
 
   it('the renderer cannot set the folder through setSettings', async () => {
     const { dir, h } = await setup()
     await expect(h.setSettings({ music: { dir: 'C:\\' } } as never)).rejects.toThrow()
     expect((await h.setSettings({ music: { volume: 5 } })).music.volume).toBe(5)
-    await rm(dir, { recursive: true, force: true })
+    await rm(dir, { recursive: true, force: true, maxRetries: 5 })
   })
 
   it('openMusicDir creates the game folders, then opens the folder', async () => {
@@ -668,7 +668,7 @@ describe('music', () => {
     expect((await h.listTracks('zzz')).map((t) => t.title)).toEqual(['a'])
     openPath.mockResolvedValue('cannot open')
     await expect(h.openMusicDir()).rejects.toThrow('cannot open')
-    await rm(dir, { recursive: true, force: true })
+    await rm(dir, { recursive: true, force: true, maxRetries: 5 })
   })
 
   it('a picked folder that is missing is an error, the default one is an empty list', async () => {
@@ -679,14 +679,14 @@ describe('music', () => {
     await expect(h.listTracks('hsr')).rejects.toMatchObject({ code: 'ENOENT' })
     await mkdir(picked)
     expect(await h.listTracks('hsr')).toEqual([])
-    await rm(picked, { recursive: true, force: true })
-    await rm(dir, { recursive: true, force: true })
+    await rm(picked, { recursive: true, force: true, maxRetries: 5 })
+    await rm(dir, { recursive: true, force: true, maxRetries: 5 })
   })
 
   it('listTracks accepts only known games', async () => {
     const { dir, h } = await setup()
     expect(await h.listTracks('../x' as never)).toEqual([])
-    await rm(dir, { recursive: true, force: true })
+    await rm(dir, { recursive: true, force: true, maxRetries: 5 })
   })
 })
 
@@ -718,6 +718,6 @@ describe('startup refresh', () => {
     expect(fetch).toHaveBeenCalledTimes(1)
     expect(await h.getSettingsFile()).toBe(join(dir, 'settings.json'))
     vi.restoreAllMocks()
-    await rm(dir, { recursive: true, force: true })
+    await rm(dir, { recursive: true, force: true, maxRetries: 5 })
   })
 })

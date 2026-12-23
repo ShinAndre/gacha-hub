@@ -5,3 +5,4 @@ app/out/
 app/dist/
 /Gacha Hub/
 __pycache__/
+/.tmp/

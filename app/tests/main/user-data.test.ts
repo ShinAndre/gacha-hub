@@ -9,7 +9,7 @@ import {
   writeFile,
   type FileHandle
 } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { homedir, tmpdir } from 'node:os'
 import { dirname, join, parse } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { firstTheme } from '../../src/main/first-theme'
@@ -42,7 +42,7 @@ beforeEach(async () => {
 afterEach(async () => {
   vi.restoreAllMocks()
   await Promise.all(locks.splice(0).map((l) => l.close()))
-  await rm(base, { recursive: true, force: true })
+  await rm(base, { recursive: true, force: true, maxRetries: 5 })
 })
 
 const put = async (file: string, text: string): Promise<void> => {
@@ -324,7 +324,9 @@ describe('data beside the program', () => {
     const copying = bringOldData(other)
     await stopBringing(other)
     await Promise.all(
-      ['data', 'images'].map((d) => rm(join(other, d), { recursive: true, force: true }))
+      ['data', 'images'].map((d) =>
+        rm(join(other, d), { recursive: true, force: true, maxRetries: 5 })
+      )
     )
     await copying
     await new Promise((r) => setTimeout(r, 100))
@@ -372,12 +374,13 @@ describe('data beside the program', () => {
     }
   )
 
-  const here = join(__dirname, '../../node_modules')
-  it.runIf(parse(here).root !== parse(tmpdir()).root)(
+  // the other tests write beside the project: only this one, when it can, needs another disk
+  const elsewhere = homedir()
+  it.runIf(parse(elsewhere).root !== parse(tmpdir()).root)(
     'is really copied from another disk',
     async () => {
       await oldApp()
-      const far = await mkdtemp(join(here, '.gh-user-'))
+      const far = await mkdtemp(join(elsewhere, '.gh-user-'))
       try {
         setOldFolders(far, [old])
         await bringOldData(far)
@@ -388,7 +391,7 @@ describe('data beside the program', () => {
         expect(await loadSettings(join(far, 'settings.json'))).toEqual(settings)
         expect((await stat(join(old, 'images', image))).nlink).toBe(1)
       } finally {
-        await rm(far, { recursive: true, force: true })
+        await rm(far, { recursive: true, force: true, maxRetries: 5 })
       }
     }
   )

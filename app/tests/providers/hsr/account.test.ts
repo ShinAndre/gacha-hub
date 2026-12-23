@@ -69,7 +69,7 @@ describe('linkAccount', () => {
   let dir = ''
   afterEach(async () => {
     vi.restoreAllMocks()
-    if (dir) await rm(dir, { recursive: true, force: true })
+    if (dir) await rm(dir, { recursive: true, force: true, maxRetries: 5 })
   })
   const make = async (
     fetchJson: (u: string) => Promise<unknown>,

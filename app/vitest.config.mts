@@ -1,8 +1,14 @@
+import { resolve } from 'node:path'
 import { defineConfig } from 'vitest/config'
+
+// one per run, so that two can go on together; the folders the tests write stay beside the project, not on the disk of the system
+const temp = resolve(import.meta.dirname, '../.tmp/tests', String(process.pid))
 
 export default defineConfig({
   test: {
     include: ['tests/**/*.test.{ts,tsx}'],
-    environment: 'node'
+    environment: 'node',
+    globalSetup: './tests/temp-folder.ts',
+    env: { TEMP: temp, TMP: temp, TMPDIR: temp }
   }
 })

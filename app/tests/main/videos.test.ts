@@ -14,7 +14,7 @@ beforeEach(async () => {
   now = Date.parse('2026-12-24T12:00:00Z')
 })
 afterEach(async () => {
-  await rm(dir, { recursive: true, force: true })
+  await rm(dir, { recursive: true, force: true, maxRetries: 5 })
 })
 
 const MINUTE = 60_000
@@ -193,7 +193,8 @@ describe('exclusions are checked again after 30 days', () => {
     expect(first.retryIn).toBeGreaterThan(0)
     await vi.waitFor(async () => expect(await c.check(A)).toEqual({ facts: facts(false) }))
     expect(get).toHaveBeenCalledTimes(1)
-    expect(await stored()).toMatchObject({ [A]: { short: false } })
+    // the answer is given before the disk has it
+    await vi.waitFor(async () => expect(await stored()).toMatchObject({ [A]: { short: false } }))
   })
 
   it.each([
@@ -227,7 +228,7 @@ describe('clearing the cache', () => {
     const get = vi.fn<GetJson>(async () => answer(false))
     const c = create(get)
     await c.check(A)
-    await c.clearing(() => rm(dir, { recursive: true, force: true }))
+    await c.clearing(() => rm(dir, { recursive: true, force: true, maxRetries: 5 }))
     await c.check(A)
     expect(get).toHaveBeenCalledTimes(2)
   })
@@ -240,7 +241,7 @@ describe('clearing the cache', () => {
     get.mockImplementationOnce(() => new Promise((r) => (reply = r)))
     const running = c.check(B)
     await vi.waitFor(() => expect(get).toHaveBeenCalledTimes(2))
-    await c.clearing(() => rm(dir, { recursive: true, force: true }))
+    await c.clearing(() => rm(dir, { recursive: true, force: true, maxRetries: 5 }))
     reply(answer(true))
     expect(await running).toEqual({ facts: facts(true) })
     await c.check(C)

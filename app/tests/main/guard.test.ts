@@ -15,7 +15,7 @@ beforeEach(async () => {
   warn.mockReset().mockImplementation(() => {})
   dir = await mkdtemp(join(tmpdir(), 'gh-guard-'))
 })
-afterEach(() => rm(dir, { recursive: true, force: true }))
+afterEach(() => rm(dir, { recursive: true, force: true, maxRetries: 5 }))
 
 const NOW = '2026-12-15T10:00:00.000Z'
 const now = (): Date => new Date(NOW)

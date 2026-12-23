@@ -51,6 +51,17 @@ describe('characterFields', () => {
 })
 
 describe('parseRosterPages', () => {
+  it('leaves out the empty entries of a game added by the person, however many', () => {
+    const stub = (slug: string): Record<string, unknown> =>
+      raw(slug, { imageUrl: null, card: null })
+    const list = [raw('a'), raw('b'), stub('c'), stub('d'), stub('e'), stub('f')]
+    expect(parseRosterPages([page(list)], true).map((e) => e.slug)).toEqual(['a', 'b'])
+    // in a game of the app they are a change to look at
+    expect(() => parseRosterPages([page(list)])).toThrow('without name or picture')
+    // a field with another name is not an empty entry
+    const renamed = list.map((c) => ({ ...c, imageUrl: undefined, card: undefined }))
+    expect(() => parseRosterPages([page(renamed)], true)).toThrow('format changed')
+  })
   it('reads what the page states, with the picture addresses as they are', () => {
     expect(parseRosterPages([page([raw('a', { name: '"A" [B]' })])])).toEqual([
       {

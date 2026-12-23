@@ -125,16 +125,22 @@ function requireOwnPictures(raw: unknown[]): void {
   }
 }
 
+/** A name the site has nothing about yet: it says itself that there is no picture. A renamed field would be missing. */
+const isStub = (raw: unknown): boolean =>
+  isRecord(raw) && raw.imageUrl === null && raw.card === null
+
 /**
  * Characters of all the pages of a roster. Throws unless they are as many as the pages announce, each once. `lenient`: for
- * a game nobody has checked, where a tenth may have no picture at all and most of them only one.
+ * a game nobody has checked: the empty entries are left out, a tenth of the others may not be readable, and most of
+ * them may have only one picture.
  */
 export function parseRosterPages(html: string[], lenient = false): RosterEntry[] {
   const pages = html.map(readPage)
-  const raw = pages.flatMap((p) => p.chars)
+  const all = pages.flatMap((p) => p.chars)
   for (const { total } of pages)
-    if (raw.length !== total)
-      throw new Error(`${SOURCE}: ${raw.length} of ${total} characters (incomplete roster)`)
+    if (all.length !== total)
+      throw new Error(`${SOURCE}: ${all.length} of ${total} characters (incomplete roster)`)
+  const raw = lenient ? all.filter((r) => !isStub(r)) : all
   const entries = raw.map(toEntry).filter((e) => e !== null)
   requireFewSkipped(
     raw.length - entries.length,

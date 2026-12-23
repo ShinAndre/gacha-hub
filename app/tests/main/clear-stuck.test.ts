@@ -55,8 +55,8 @@ const limits = { ...CLEAR_LIMITS }
 const cacheLimit = CACHE_LIMIT.ms
 beforeEach(async () => {
   dir = await mkdtemp(join(tmpdir(), 'gh-stuck-'))
-  Object.assign(CLEAR_LIMITS, { writes: 50, removal: 50 })
-  CACHE_LIMIT.ms = 50
+  Object.assign(CLEAR_LIMITS, { writes: 250, removal: 250 })
+  CACHE_LIMIT.ms = 250
 })
 afterEach(async () => {
   Object.assign(CLEAR_LIMITS, limits)

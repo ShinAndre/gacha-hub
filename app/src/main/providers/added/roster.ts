@@ -1,7 +1,7 @@
 import { slugOf } from '../../../shared/added-id'
 import type { AddedGameId, Character } from '../../../shared/types'
 import { fetchRosterPages, parseRosterPages, type RosterEntry } from '../gachagg'
-import { characterPage, getPage } from './pages'
+import { characterPage, getPage, notThere } from './pages'
 
 /** With fewer the page changed: no gacha has so few. */
 const MIN_CHARACTERS = 5
@@ -139,5 +139,7 @@ export const rosterEntries = async (game: AddedGameId): Promise<RosterEntry[]> =
 
 export async function addedCharacters(game: AddedGameId): Promise<Character[]> {
   const entries = await rosterEntries(game)
+  // names alone, with nothing about them yet
+  if (entries.length === 0) throw notThere('Characters', characterPage(game, ''))
   return toCharacters(game, entries, await figureRule(game, entries))
 }

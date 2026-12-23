@@ -28,7 +28,7 @@ beforeEach(async () => {
   await fs.writeFile(join(dir, 'hsr', 'b.mp3'), 'x')
 })
 afterEach(async () => {
-  await fs.rm(base, { recursive: true, force: true })
+  await fs.rm(base, { recursive: true, force: true, maxRetries: 5 })
 })
 
 it.each(['EACCES', 'EPERM', 'EBUSY', 'EIO', 'ETIMEDOUT', 'EMFILE', 'UNKNOWN'])(

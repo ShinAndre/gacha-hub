@@ -160,8 +160,10 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
   let inflight: Promise<void> | null = null
   /** the refresh that follows the running one */
   let next: Promise<void> | null = null
-  /** the sources that one is about, null for all */
-  let nextOnly: Set<string> | null = null
+  /** first downloads of the games just added: they do not wait for the refresh of all the others */
+  const adding = new Map<GameId, Promise<void>>()
+  /** what did not answer to them while a refresh was running, which rewrites `unreachable` at its end */
+  const lateUnreachable = new Set<string>()
   /** the running one is about some of the sources only */
   let partial = false
   /** when the last refresh ended, and the last one of all the sources; the second goes back to 0 when it could not start */
@@ -316,24 +318,19 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
   const defaultMusicDir = deps.defaultMusicDir ?? join(deps.userData, 'music')
   const getMusicDir = async (): Promise<string> => (await getPickedDir()) || defaultMusicDir
   /** Another refresh as soon as the running one, if any, has ended. */
-  const refreshAfter = (only?: Set<string>): Promise<void> => {
-    if (!only) nextOnly = null
-    else if (!next) nextOnly = new Set(only)
-    else for (const id of only) nextOnly?.add(id)
-    return (next ??= (inflight ?? Promise.resolve())
+  const refreshAfter = (): Promise<void> =>
+    (next ??= (inflight ?? Promise.resolve())
       .catch(() => undefined)
       .then(() => {
-        const run = refresh(nextOnly ? { only: nextOnly } : {})
+        const run = refresh()
         next = null
         return run
       }))
-  }
   /** Joins the running refresh, unless that one is about other sources. `only`: ids of the sources to ask. */
   const refresh = ({
     withAccount = true,
     only
   }: { withAccount?: boolean; only?: Set<string> } = {}): Promise<void> => {
-    if (inflight && only) return refreshAfter(only)
     if (inflight) return startedWith === sourcesVersion && !partial ? inflight : refreshAfter()
     startedWith = sourcesVersion
     partial = only !== undefined
@@ -369,7 +366,8 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
     })()
       .then(
         () => {
-          unreachable = silent
+          unreachable = new Set([...silent, ...lateUnreachable])
+          lateUnreachable.clear()
           if (!only) lastFull = Date.now()
         },
         (e) => {
@@ -380,9 +378,34 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
       .finally(() => {
         inflight = null
         lastTry = Date.now()
-        if (!next) tellRefreshing(false)
+        if (!next && adding.size === 0) tellRefreshing(false)
       })
     return inflight
+  }
+  /** The sources of a game just added, beside the refresh that may be running: http.ts keeps the sites in turn. */
+  const downloadAdded = (id: GameId): Promise<void> => {
+    const run = (adding.get(id) ?? Promise.resolve())
+      .then(async () => {
+        const s = await enqueueSettings(() => loadSettings(settingsFile))
+        const providers = (await getProviders()).filter(
+          (p) => p.game === id && !s.disabledProviders.includes(p.id)
+        )
+        tellRefreshing(true)
+        await refreshAll([id], id, providers, cacheDir, (state, data) => {
+          if (state.errorCode === 'unreachable')
+            (inflight ? lateUnreachable : unreachable).add(state.providerId)
+          if (state.kind === 'characters' && state.state !== 'error' && Array.isArray(data))
+            startPrefetch(data as Character[])
+          publish(state, data)
+        })
+      })
+      .catch((e) => console.error(`${id} not downloaded`, e))
+      .finally(() => {
+        if (adding.get(id) === run) adding.delete(id)
+        if (!inflight && !next && adding.size === 0) tellRefreshing(false)
+      })
+    adding.set(id, run)
+    return run
   }
   /** Keeps an app that stays open up to date. Does nothing before the first refresh or while one runs. */
   const refreshIfOld = async (): Promise<void> => {
@@ -680,8 +703,7 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
       await ensureGameFolders(await getMusicDir()).catch((e) =>
         console.error('music folder of the game not created', e)
       )
-      const only = new Set((KNOWN_SOURCES[id] ?? []).map((s) => s.id))
-      void refresh({ only }).catch((e) => console.error(`${id} not downloaded`, e))
+      void downloadAdded(id)
       return saved
     },
     /** What the person did with it (characters owned, playlist) stays, for when it is added again. */
@@ -701,7 +723,7 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
       }
       await forget()
       // a refresh that is running may still write some of it
-      void inflight?.catch(() => undefined).then(forget)
+      void Promise.allSettled([inflight, adding.get(id)]).then(forget)
       return saved
     },
     startupRefresh,
@@ -766,7 +788,7 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
         const readIndex = (): Promise<Record<string, string> | undefined> =>
           latest(source.index, BuildIndexSchema)
         let [chars, index] = [await readChars(), await readIndex()]
-        const arriving = next ?? inflight
+        const arriving = adding.get(game) ?? next ?? inflight
         if ((!chars || !index) && arriving) {
           await arriving.catch(() => undefined)
           ;[chars, index] = [await readChars(), await readIndex()]

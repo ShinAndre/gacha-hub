@@ -5,6 +5,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { createHandlers, type Handlers } from '../../src/main/ipc'
 import { forgetPages } from '../../src/main/providers/added/pages'
 import { loadSettings, saveSettings, DEFAULT_SETTINGS } from '../../src/main/settings'
+import type { Provider } from '../../src/main/providers/types'
+import { CharacterListSchema } from '../../src/shared/schemas'
 import { setAddedGames } from '../../src/shared/added-games'
 import { GAME_DATA } from '../../src/shared/game-data'
 import { GAMES } from '../../src/shared/games'
@@ -98,6 +100,65 @@ it('is added from the catalogue only, with a color and a music folder', async ()
     expect(sent.filter((x) => x.providerId.startsWith('x-game-1.')).length).toBe(8)
   )
   expect(sent.every((x) => x.providerId.startsWith('x-'))).toBe(true)
+})
+
+it('its download does not wait for the refresh of the other games', async () => {
+  let release = (): void => {}
+  const held = new Promise<void>((done) => (release = done))
+  const slow: Provider<unknown> = {
+    id: 'hsr.characters',
+    game: 'hsr',
+    kind: 'characters',
+    label: 'Slow',
+    sourceUrl: 'https://x.test',
+    schema: CharacterListSchema,
+    fetch: async () => {
+      await held
+      return []
+    }
+  }
+  const quick = { ...slow, id: `${ID}.characters`, game: ID, label: 'Quick' }
+  quick.fetch = async () => [
+    {
+      id: 'aino',
+      game: ID,
+      name: 'Aino',
+      rarity: 5,
+      icon: 'https://x.test/i',
+      art: 'https://x.test/a'
+    }
+  ]
+  const states: SourceState[] = []
+  const busy: boolean[] = []
+  const g = createHandlers(
+    {
+      userData: dir,
+      defaultMusicDir: join(dir, 'music'),
+      providers: [slow, quick] as never,
+      fetchBuf: async () => Buffer.alloc(0),
+      getWindow: () =>
+        ({
+          isDestroyed: () => false,
+          webContents: {
+            send: (channel: string, value: never) => {
+              if (channel === 'hub:source') states.push(value)
+              if (channel === 'hub:refreshing') busy.push(value)
+            }
+          }
+        }) as never
+    },
+    async () => {}
+  )
+  const all = g.startupRefresh()
+  await g.addGame(ID)
+  await vi.waitFor(() =>
+    expect(states).toContainEqual(expect.objectContaining({ label: 'Quick', state: 'fresh' }))
+  )
+  expect(states.some((s) => s.label === 'Slow' && s.state === 'fresh')).toBe(false)
+  expect(busy.at(-1)).toBe(true)
+  release()
+  await all
+  expect(busy.at(-1)).toBe(false)
 })
 
 it('a page cannot write the list of games by itself', async () => {

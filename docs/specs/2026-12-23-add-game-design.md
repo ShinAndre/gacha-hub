@@ -20,7 +20,9 @@ address pasted by hand (every site is written differently, so the result would b
 - Eight sources per game (`src/shared/added-games.ts`). A page that is not there is `not-found`, which is no failure.
 - A build comes from gacha.gg, or else from Game8, and names the one used.
 - Tier lists and guides of Game8 older than 365 days count as not found.
-- One request per second per site, like the rest of the app: the pictures of a new game arrive over some minutes.
+- One request at a time per site, like the rest of the app: the pictures of a new game arrive over some minutes.
+- The first download of a game does not wait for the refresh of the others.
+- Names that gacha.gg lists with no picture and no data yet are left out; they do not stop the game from being added.
 
 ## Not included
 

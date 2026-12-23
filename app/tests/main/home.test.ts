@@ -12,7 +12,7 @@ beforeEach(async () => {
   exe = join(root, 'app', 'Gacha Hub.exe')
   await mkdir(join(root, 'app'))
 })
-afterEach(() => rm(root, { recursive: true, force: true }))
+afterEach(() => rm(root, { recursive: true, force: true, maxRetries: 5 }))
 const mark = (text = '{"oldData":"C:\\\\Roaming"}'): Promise<void> =>
   writeFile(join(root, 'app', INSTALLED), text)
 
