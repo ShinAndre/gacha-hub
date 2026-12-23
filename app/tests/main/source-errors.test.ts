@@ -12,7 +12,7 @@ import { SourceStateSchema } from '../../src/shared/schemas'
 import { buildErrorMessage } from '../../src/shared/sourceErrors'
 
 // Slug words that must not be read as a format change.
-const URL_WITH_WORDS = 'https://a.test/best-layout-format-schema'
+const URL_WITH_WORDS = 'https://game8.co/best-layout-format-schema'
 
 let dir: string
 beforeEach(async () => {
@@ -37,9 +37,9 @@ const failure = (p: Promise<unknown>): Promise<Error> =>
 
 describe('http errors', () => {
   it.each([
-    [404, 'Page not found on Game8'],
+    [404, 'No build found at the source'],
     [403, 'Refused by the source'],
-    [410, 'Page not found on Game8'],
+    [410, 'No build found at the source'],
     [451, 'Source unreachable']
   ])('HTTP %i', async (status, expected) => {
     stubFetch(async () => new Response('', { status }))
@@ -134,13 +134,13 @@ describe('getBuild errors', () => {
 
   it('no page on Game8', async () => {
     const h = await make({}, async () => '')
-    expect(await message(h)).toBe('Page not found on Game8')
+    expect(await message(h)).toBe('No build found at the source')
   })
 
   it('404 from the character page', async () => {
     stubFetch(async () => new Response('', { status: 404 }))
     const h = await make({ Kafka: URL_WITH_WORDS }, (u) => fetchText(u, { retries: 0 }))
-    expect(await message(h)).toBe('Page not found on Game8')
+    expect(await message(h)).toBe('No build found at the source')
   })
 
   it('page without a build section', async () => {

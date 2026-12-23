@@ -137,8 +137,8 @@
   position: absolute;
   inset: 0;
   height: 100%;
-  padding-top: var(--art-room, 10px);
-  object-fit: var(--wide-fit, contain);
+  padding-top: 10px;
+  object-fit: contain;
   object-position: bottom;
 }
 .ruby-cards {

@@ -1,5 +1,6 @@
 import { join } from 'node:path'
 import type { BrowserWindow } from 'electron'
+import type { z } from 'zod'
 import { GAMES } from '../shared/games'
 import { KNOWN_SOURCES } from '../shared/sources'
 import type {
@@ -32,15 +33,23 @@ import {
   CachedBuildSchema,
   CharacterListSchema,
   CodeReportSchema,
+  FarmingGuideSchema,
+  MaterialGuideSchema,
   ShowcaseSchema,
+  StageIndexSchema,
   TierListSchema
 } from '../shared/schemas'
-import { HSR_ALIASES, matchCharacter } from '../shared/names'
+import { isStale } from '../shared/freshness'
+import type { StageIndex } from '../shared/guides'
+import { GAME_DATA } from '../shared/game-data'
+import { buildPage } from '../shared/builds'
+import { BUILD_SOURCES } from '../shared/sources'
 import { mihomoUrl, mergeOwned, parseMihomo } from './providers/hsr/account-mihomo'
 import { pendingDeletion, removeFolder } from './files'
 import { moveOldCache, readCache, writeCache } from './cache'
 import { characterImageUrls, forgetImageFailures, prefetchImages, type FetchBuf } from './images'
 import { forgetOldData, stopBringing } from './user-data'
+import { createStageGuide } from './stage-guide'
 
 export async function openExternalChecked(
   url: string,
@@ -70,7 +79,10 @@ const SAVED_SCHEMAS: Partial<Record<SourceKind, SavedSource['schema']>> = {
   characters: CharacterListSchema,
   tier: TierListSchema,
   build: BuildIndexSchema,
-  codes: CodeReportSchema
+  codes: CodeReportSchema,
+  farming: FarmingGuideSchema,
+  materials: MaterialGuideSchema,
+  stages: StageIndexSchema
 }
 /** What it takes to show the saved copies, also when the providers cannot be loaded. The account has its own way. */
 export const SAVED_SOURCES: SavedSource[] = GAMES.flatMap(({ id: game }) =>
@@ -149,8 +161,15 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
    * Image downloads with one progress count: every game adds a batch. It goes on until a refresh finds no
    * batch running, or "Clear cache" starts another.
    */
-  const newRound = (): { running: Set<Set<string>>; done: number; total: number } => ({
+  const newRound = (): {
+    running: Set<Set<string>>
+    /** each image is in the total once, also when a refresh goes over it again */
+    counted: Set<string>
+    done: number
+    total: number
+  } => ({
     running: new Set(),
+    counted: new Set(),
     done: 0,
     total: 0
   })
@@ -160,7 +179,8 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
   const getJson = deps.fetchJson ?? fetchJson
   const getText = deps.fetchText ?? fetchText
   const videos = createVideoChecker(cacheDir, getJson)
-  const buildAttempted = new Set<string>() // characterIds done this launch (success or non-network failure)
+  /** What the source answered since the last refresh, good or bad; one that did not answer is asked again. */
+  const buildAnswers = new Map<string, Result<Build>>()
   const buildInflight = new Map<string, Promise<Result<Build>>>()
   const putCache = deps.writeCache ?? writeCache
   const send = (channel: string, ...values: unknown[]): void =>
@@ -186,11 +206,14 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
       emitImages()
     }
     mine.running.add(batch)
-    add(0, batch.size)
-    let counted = 0
-    void prefetchImages(imagesDir, [...batch], fetchBuf, (done) => {
-      add(done - counted, 0)
-      counted = done
+    const again = [...batch].filter((u) => mine.counted.has(u)).length
+    for (const u of batch) mine.counted.add(u)
+    add(0, batch.size - again)
+    let told = 0
+    void prefetchImages(imagesDir, [...batch], fetchBuf, (finished) => {
+      const now = Math.max(0, finished - again)
+      add(now - told, 0)
+      told = now
     })
       .catch((e) => console.error('image prefetch failed', e))
       .finally(() => mine.running.delete(batch))
@@ -289,7 +312,8 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
     const note = (state: SourceState): void => {
       if (state.errorCode === 'unreachable') silent.add(state.providerId)
     }
-    buildAttempted.clear()
+    buildAnswers.clear()
+    stageGuide.forget()
     forgetImageFailures()
     if (round.running.size === 0) round = newRound()
     inflight = (async () => {
@@ -501,6 +525,15 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
       console.error('linked account not updated', e)
     }
   }
+  const stageGuide = createStageGuide({
+    cacheDir,
+    getText,
+    writeCache: (c) => putCache(cacheDir, c),
+    isDisabled,
+    getIndex: async () =>
+      (snapshot.get('ak.stages')?.data as StageIndex | null | undefined) ??
+      (await readCache(cacheDir, 'ak.stages', StageIndexSchema))?.data
+  })
   let clearing: Promise<void> | null = null
   const clearCache = async (): Promise<void> => {
     await stopBringing(deps.userData)
@@ -513,7 +546,8 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
     round = newRound()
     imageProgress = null
     emitImages()
-    buildAttempted.clear()
+    buildAnswers.clear()
+    stageGuide.forget()
     // While a deletion goes on nothing can be saved.
     const pending = [cacheDir, imagesDir].flatMap((dir) => pendingDeletion(dir) ?? [])
     if (pending.length === 0) refillCache()
@@ -591,32 +625,63 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
     refreshAll: (): Promise<void> => refresh(),
     startupRefresh,
     refreshIfOld,
+    /** The copy on disk, to be shown while getBuild asks the source. */
+    getSavedBuild: async (game: GameId, characterId: string): Promise<Result<Build> | null> => {
+      if (!Object.hasOwn(BUILD_SOURCES, game) || typeof characterId !== 'string') return null
+      const { index, label } = BUILD_SOURCES[game]
+      const roster = snapshot.get(`${game}.characters`)?.data as Character[] | null | undefined
+      if (!roster?.some((c) => c.id === characterId) || (await isDisabled(index)) !== false)
+        return null
+      const providerId = `${game}.build.${characterId}`
+      const answered = buildAnswers.get(providerId)
+      if (answered) return answered
+      const cached = await readCache(cacheDir, providerId, CachedBuildSchema)
+      return (
+        cached && {
+          state: {
+            providerId,
+            kind: 'build',
+            label,
+            state: 'saved',
+            fetchedAt: cached.fetchedAt
+          },
+          data: cached.data
+        }
+      )
+    },
     getBuild: async (game: GameId, characterId: string): Promise<Result<Build>> => {
       const providerId = `${game}.build.${characterId}`
+      const source = Object.hasOwn(BUILD_SOURCES, game) ? BUILD_SOURCES[game] : null
+      const label = source?.label ?? ''
       const fail = (error: string, errorCode?: SourceErrorCode): Result<Build> => ({
         state: {
           providerId,
           kind: 'build',
-          label: 'Game8',
+          label,
           state: 'error',
           error,
           ...(errorCode ? { errorCode } : {})
         },
         data: null
       })
-      if (!GAMES.some((g) => g.id === game) || game !== 'hsr')
-        return fail('Builds are not available for this game.')
+      if (!source) return fail('Builds are not available for this game.')
       if (typeof characterId !== 'string' || !characterId) return fail('Invalid character.')
-      const disabled = await isDisabled('hsr.buildindex.game8')
+      const disabled = await isDisabled(source.index)
       if (disabled === null) return fail(SETTINGS_UNREADABLE)
       if (disabled) return fail('Source disabled in Settings', 'disabled')
-      const pending = buildInflight.get(characterId)
+      const pending = buildInflight.get(providerId)
       if (pending) return pending
       const run = (async (): Promise<Result<Build>> => {
-        const readChars = async (): Promise<Character[] | undefined> =>
-          (await readCache(cacheDir, 'hsr.characters', CharacterListSchema))?.data
-        const readIndex = async (): Promise<Record<string, string> | undefined> =>
-          (await readCache(cacheDir, 'hsr.buildindex.game8', BuildIndexSchema))?.data
+        const answered = buildAnswers.get(providerId)
+        if (answered) return answered
+        // What the page shows goes first: on a full disk the copy is older, or missing.
+        const latest = async <T>(id: string, schema: z.ZodType<T>): Promise<T | undefined> =>
+          (snapshot.get(id)?.data as T | null | undefined) ??
+          (await readCache(cacheDir, id, schema))?.data
+        const readChars = (): Promise<Character[] | undefined> =>
+          latest(`${game}.characters`, CharacterListSchema)
+        const readIndex = (): Promise<Record<string, string> | undefined> =>
+          latest(source.index, BuildIndexSchema)
         let [chars, index] = [await readChars(), await readIndex()]
         const arriving = next ?? inflight
         if ((!chars || !index) && arriving) {
@@ -633,7 +698,7 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
                 state: {
                   providerId,
                   kind: 'build',
-                  label: 'Game8',
+                  label,
                   state: 'saved',
                   fetchedAt: cached.fetchedAt,
                   ...(error ? { error, errorCode } : {})
@@ -641,57 +706,70 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
                 data: cached.data
               }
             : null
-        if (buildAttempted.has(characterId)) return saved() ?? fail('Build unavailable right now.')
-        const [, url] =
-          Object.entries(index ?? {}).find(([n]) => matchCharacter(n, [char], HSR_ALIASES)) ?? []
-        if (!url) return saved() ?? fail('Build not available on Game8', 'not-found')
+        const remember = (answer: Result<Build>): Result<Build> => {
+          buildAnswers.set(providerId, answer)
+          return answer
+        }
+        const url = buildPage(index ?? {}, char, chars, GAME_DATA[game].aliases)
+        if (!url) return saved() ?? fail(`No build on ${label} yet`, 'not-found')
+        // the index comes from a page: it may only lead to the site of the source
+        if (!URL.canParse(url) || new URL(url).origin !== new URL(source.url).origin)
+          return saved() ?? fail(`The build page is not on ${label}.`, 'layout')
+        /** a second page the build needs did not answer: a later call asks again */
+        let partMissing = false
+        const getPart = (address: string): Promise<string> =>
+          getText(address).catch((e) => {
+            const status = (e as { status?: number }).status
+            partMissing = status === undefined || status >= 500
+            throw e
+          })
         let html: string
         try {
           html = await getText(url)
           const { requireWholePage } = await import('./providers/page-date')
-          requireWholePage('Game8', html)
+          requireWholePage(label, html)
         } catch (e) {
           console.error('build download failed', e)
           // Network error or 5xx: a later call may retry. Other HTTP errors (403, 404) count as attempted.
           const status = (e as { status?: number }).status
-          if (status !== undefined && status < 500) buildAttempted.add(characterId)
-          const msg = `Could not update the build from Game8: ${e instanceof Error ? e.message : String(e)}`
+          const msg = `Could not update the build from ${label}: ${e instanceof Error ? e.message : String(e)}`
           const code = sourceErrorCode(e)
-          return saved(msg, code) ?? fail(msg, code)
+          const answer = saved(msg, code) ?? fail(msg, code)
+          return status !== undefined && status < 500 ? remember(answer) : answer
         }
-        buildAttempted.add(characterId)
         try {
-          const { parseGame8Build } = await import('./providers/hsr/build-game8')
-          const build = parseGame8Build(html, characterId, url)
-          // Partial layout drift must not overwrite a full cache.
-          if (
-            !build.variants.length ||
-            build.variants.some((v) => !v.sets.length || !Object.keys(v.mainStats).length)
-          )
-            throw new Error('Game8 page has no complete build section (layout changed?)')
+          const { parseBuild } = await import('./providers/builds')
+          const { requireNoLostParts } = await import('./providers/builds/shared')
+          const build = await parseBuild(html, char, url, getPart, cached?.data)
           BuildSchema.parse(build)
           const fetchedAt = new Date().toISOString()
+          // after 30 days the page is believed: it may really have dropped something
+          if (cached && game !== 'hsr' && !isStale(cached.fetchedAt, fetchedAt))
+            requireNoLostParts(build, cached.data)
           await putCache(cacheDir, { providerId, sourceUrl: url, fetchedAt, data: build }).catch(
-            (e) => {
-              console.error('build not saved in the cache', e)
-              buildAttempted.delete(characterId) // no copy to show next time: download again
-            }
+            (e) => console.error('build not saved in the cache', e)
           )
-          return {
-            state: { providerId, kind: 'build', label: 'Game8', state: 'fresh', fetchedAt },
+          const answer: Result<Build> = {
+            state: { providerId, kind: 'build', label, state: 'fresh', fetchedAt },
             data: build
           }
+          return partMissing ? answer : remember(answer)
         } catch (e) {
-          console.error('invalid build', e)
-          const msg = `Could not update the build from Game8: ${e instanceof Error ? e.message : String(e)}`
-          return saved(msg, 'layout') ?? fail(msg, 'layout')
+          const none = (e as Error).name === 'NoBuildError'
+          if (!none) console.error('invalid build', e)
+          const msg = `Could not update the build from ${label}: ${e instanceof Error ? e.message : String(e)}`
+          const code = none ? 'not-found' : 'layout'
+          return remember(saved(msg, code) ?? fail(msg, code))
         }
       })().finally(() => {
-        buildInflight.delete(characterId)
+        buildInflight.delete(providerId)
       })
-      buildInflight.set(characterId, run)
+      buildInflight.set(providerId, run)
       return run
     },
+    getStage: stageGuide.getStage,
+    getSquads: stageGuide.getSquads,
+    getSquadSteps: stageGuide.getSquadSteps,
     linkAccount: (game: GameId, uid: string): Promise<Result<Showcase>> => {
       const mine = linkAccount(game, uid).finally(() => {
         if (handLink === mine) handLink = null

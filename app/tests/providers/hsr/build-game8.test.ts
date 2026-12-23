@@ -115,10 +115,19 @@ describe('hsrBuildIndexGame8', () => {
       /69 build pages/
     )
   })
+  it('keeps every page of the site, also one without a number, and no other site', () => {
+    const row = (name: string, href: string): string =>
+      `<tr><td><a class="a-link" href="${href}">${name}</a></td><td>-</td></tr>`
+    const html = `<table><tr><th>Character </th><th>Build</th></tr>${row('Boothill', '/games/x/archives/Boothill-Best-Builds')}${row('Bad', '//evil.test/archives/1')}</table>`
+    expect(parseGame8BuildIndex(html)).toEqual({
+      Boothill: 'https://game8.co/games/x/archives/Boothill-Best-Builds'
+    })
+  })
   it('refuses an index that is cut off, even with enough entries', async () => {
     const rows = Array.from(
       { length: 80 },
-      (_, i) => `<tr><td><a class="a-link" href="/${i}">Name ${i}</a></td><td>-</td></tr>`
+      (_, i) =>
+        `<tr><td><a class="a-link" href="/games/x/archives/${i}">Name ${i}</a></td><td>-</td></tr>`
     )
     const html = `<html><table><tr><th>Character </th><th>Build</th></tr>${rows.join('')}`
     const answer = (body: string): unknown =>
@@ -180,7 +189,7 @@ describe('getBuild', () => {
     expect(r.data).toBeNull()
     expect(f).not.toHaveBeenCalled()
   })
-  it('downloads once per launch, then cache', async () => {
+  it('asks the source once per refresh and gives the same answer again', async () => {
     const f = vi.fn().mockResolvedValue(kafkaHtml)
     const h = await make(f)
     const r1 = await h.getBuild('hsr', '1005')
@@ -190,9 +199,49 @@ describe('getBuild', () => {
     expect(r1.data?.weapons).toContain('Patience Is All You Need')
     const r2 = await h.getBuild('hsr', '1005')
     expect(f).toHaveBeenCalledTimes(1)
-    expect(r2.state.state).toBe('saved')
-    expect(r2.state.fetchedAt).toBe(r1.state.fetchedAt)
-    expect(r2.data).toEqual(r1.data)
+    expect(r2).toEqual(r1)
+  })
+  it('the copy on disk is there at once, without asking the source', async () => {
+    const f = vi.fn().mockResolvedValue(kafkaHtml)
+    const h = await make(f)
+    // no roster has been shown: nothing to open
+    expect(await h.getSavedBuild('hsr', '1005')).toBeNull()
+    const { data } = await h.getBuild('hsr', '1005')
+    const provider: Provider<unknown> = {
+      id: 'hsr.characters',
+      game: 'hsr',
+      kind: 'characters',
+      label: 'X',
+      sourceUrl: 'https://x.test',
+      schema: z.any(),
+      fetch: async () => chars
+    }
+    const later = createHandlers(
+      {
+        userData: dir,
+        getWindow: () => null,
+        providers: [provider],
+        fetchText: f,
+        fetchBuf: async () => Promise.reject(new Error('offline'))
+      },
+      async () => {}
+    )
+    await later.refreshAll()
+    f.mockClear()
+    expect(await later.getSavedBuild('hsr', '1005')).toMatchObject({
+      state: { state: 'saved' },
+      data
+    })
+    expect(await later.getSavedBuild('hsr', '../settings')).toBeNull()
+    expect(f).not.toHaveBeenCalled()
+  })
+  it('a refused update is still told when the page is opened again', async () => {
+    const f = vi.fn().mockRejectedValue(new HttpError('HTTP 403', KAFKA_URL, 403))
+    const h = await make(f)
+    const r1 = await h.getBuild('hsr', '1005')
+    expect(r1.state.errorCode).toBe('refused')
+    expect(await h.getBuild('hsr', '1005')).toEqual(r1)
+    expect(f).toHaveBeenCalledTimes(1)
   })
   it('after "Clear cache" the sources are read again and the build can be opened', async () => {
     const f = vi.fn().mockResolvedValue(kafkaHtml)
@@ -252,6 +301,7 @@ describe('getBuild', () => {
     await save({ ...old, weapons: 'one' })
     expect(await h.getBuild('hsr', '1005')).toMatchObject({ state: { state: 'error' }, data: null })
     await save(old)
+    await h.refreshAll()
     const r = await h.getBuild('hsr', '1005')
     expect(r.state.state).toBe('saved')
     expect(buildVariants(r.data!)[0].weapons).toEqual(variants[0].weapons)
@@ -271,7 +321,7 @@ describe('getBuild', () => {
     expect(r.state.state).toBe('error')
     expect(r.data).toBeNull()
   })
-  it('character without Game8 page: error "Build not available on Game8"', async () => {
+  it('character without Game8 page: error "No build on Game8 yet"', async () => {
     const f = vi.fn()
     const h = await make(f)
     const other = chars.find(
@@ -280,7 +330,7 @@ describe('getBuild', () => {
     expect(other).toBeDefined()
     const r = await h.getBuild('hsr', other!.id)
     expect(r.state.state).toBe('error')
-    expect(r.state.error).toBe('Build not available on Game8')
+    expect(r.state.error).toBe('No build on Game8 yet')
     expect(f).not.toHaveBeenCalled()
   })
   it('concurrent calls share one download', async () => {

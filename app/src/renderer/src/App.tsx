@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { GAME_DATA, type GameInfo } from '../../shared/game-data'
+import { GAME_DATA } from '../../shared/game-data'
 import { GAMES } from '../../shared/games'
 import { LINKED_TIER_LIST } from '../../shared/sources'
 import { rankedNames } from '../../shared/tiers'
@@ -9,16 +9,19 @@ import {
   useAutoLink,
   useBuild,
   useGameData,
+  useGuides,
   useImageProgress,
   useSearch,
   useShowcase
 } from './hooks'
+import { smoothly } from './smoothly'
 import { initStore, saveOwned, saveSource, updateSettings, useStore } from './store'
 import { Sidebar } from './components/Sidebar'
 import { SettingsView } from './components/SettingsView'
 import { SourceBadge } from './components/SourceBadge'
 import { CodesView } from './components/CodesView'
 import { AccountView } from './components/AccountView'
+import { GuidesView, newGuidePlace, type GuidePlace } from './components/GuidesView'
 import { KeptScroll } from './components/KeptScroll'
 import { SearchField } from './components/SearchField'
 import { Tabs } from './components/Tabs'
@@ -26,12 +29,13 @@ import { MusicPlayer, PlayerSlot, PlayerVideo } from './components/MusicPlayer'
 import { THEMES } from './themes'
 import type { KeptScroll as KeptPlace, KeptView } from './themes/types'
 
-type Tab = 'characters' | 'tier' | 'codes' | 'account'
-const TABS: { id: Tab; label: string; feature?: keyof GameInfo['features'] }[] = [
+type Tab = 'characters' | 'tier' | 'guides' | 'codes' | 'account'
+const TABS: { id: Tab; label: string }[] = [
   { id: 'characters', label: 'Characters' },
   { id: 'tier', label: 'Tier list' },
-  { id: 'codes', label: 'Codes', feature: 'codes' },
-  { id: 'account', label: 'Account', feature: 'account' }
+  { id: 'guides', label: 'Guides' },
+  { id: 'codes', label: 'Codes' },
+  { id: 'account', label: 'Account' }
 ]
 
 const NOT_LOADED = 'Gacha Hub could not load all its files'
@@ -67,10 +71,19 @@ function App(): React.JSX.Element {
   const game = picked ?? settings?.lastGame
   const [tab, setTab] = useState<Tab>('characters')
   const [view, setView] = useState<'game' | 'settings'>('game')
-  const [openId, setOpenId] = useState<string | null>(null)
+  const [openId, setOpen] = useState<string | null>(null)
+  const shownId = useRef<string | null>(null)
+  const setOpenId = useCallback((id: string | null): void => {
+    const card = pictureOf(id ?? shownId.current)
+    shownId.current = id
+    // the picture of the card grows into the portrait, and goes back to its place
+    smoothly(() => setOpen(id), id ? { from: card, to: portrait } : { from: portrait, to: card })
+  }, [])
   const [search, setSearch] = useState('')
   /** the lists of each game as they were left; changed without drawing anything again */
   const [keptViews] = useState(() => new Map<GameId, KeptView>())
+  /** the same for the guides */
+  const [guidePlaces] = useState(() => new Map<GameId, GuidePlace>())
   const progress = useImageProgress()
 
   useEffect(() => initStore(), [])
@@ -102,10 +115,12 @@ function App(): React.JSX.Element {
   if (!settings || !game || !theme) return <p className="startup-wait">Loading…</p>
 
   const select = (g: GameId): void => {
-    setPicked(g)
-    setView('game')
-    setOpenId(null)
-    if (g !== game) setSearch('')
+    smoothly(() => {
+      setPicked(g)
+      setView('game')
+      setOpen(null)
+      if (g !== game) setSearch('')
+    })
     void updateSettings({ lastGame: g })
   }
   return (
@@ -122,7 +137,7 @@ function App(): React.JSX.Element {
           <Sidebar
             current={game}
             onSelect={select}
-            onSettings={() => setView('settings')}
+            onSettings={() => smoothly(() => setView('settings'))}
             progress={progress}
           />
           <PlayerVideo />
@@ -154,13 +169,19 @@ function App(): React.JSX.Element {
               game={game}
               theme={theme}
               tab={tab}
-              setTab={setTab}
+              onTab={(t) =>
+                smoothly(() => {
+                  setTab(t)
+                  setOpen(null)
+                })
+              }
               view={view}
               openId={openId}
               setOpenId={setOpenId}
               search={search}
               setSearch={setSearch}
               keptViews={keptViews}
+              guidePlaces={guidePlaces}
             />
           </main>
           <PlayerSlot slot="bottom" />
@@ -170,32 +191,43 @@ function App(): React.JSX.Element {
   )
 }
 
+/** The large picture of a character page, in any theme. */
+const portrait = (): HTMLElement | null =>
+  document.querySelector('main :is(.part-portrait, .coll-portrait, .cine-art, .tact-file > img)')
+const pictureOf = (id: string | null) => (): HTMLElement | null | undefined =>
+  [...document.querySelectorAll<HTMLElement>('main [data-character]')]
+    .find((b) => b.dataset.character === id)
+    ?.querySelector('img')
+
 function GameArea({
   game,
   theme,
   tab: picked,
-  setTab,
+  onTab,
   view,
   openId,
   setOpenId,
   search,
   setSearch,
-  keptViews
+  keptViews,
+  guidePlaces
 }: {
   game: GameId
   theme: Settings['theme']
   tab: Tab
-  setTab: (t: Tab) => void
+  onTab: (t: Tab) => void
   view: 'game' | 'settings'
   openId: string | null
   setOpenId: (id: string | null) => void
   search: string
   setSearch: (text: string) => void
   keptViews: Map<GameId, KeptView>
+  guidePlaces: Map<GameId, GuidePlace>
 }): React.JSX.Element {
   const { settings, data: store } = useStore()
   const info = GAMES.find((g) => g.id === game)!
   const data = useGameData(game)
+  const guides = useGuides(game)
   const found = useSearch(data.characters, search)
   const { showcase, state: accountState } = useShowcase(game)
   const { build, state: buildState } = useBuild(game, openId)
@@ -203,6 +235,14 @@ function GameArea({
   const keepView = useCallback(
     (changed: KeptView) => void keptViews.set(game, { ...keptViews.get(game), ...changed }),
     [keptViews, game]
+  )
+  const guidePlace = useCallback(
+    () => guidePlaces.get(game) ?? newGuidePlace(),
+    [guidePlaces, game]
+  )
+  const keepGuide = useCallback(
+    (changed: Partial<GuidePlace>) => void guidePlaces.set(game, { ...guidePlace(), ...changed }),
+    [guidePlaces, guidePlace, game]
   )
   const keepGrid = useCallback((grid: KeptPlace) => keepView({ grid }), [keepView])
   const open = data.characters.find((c) => c.id === openId)
@@ -237,7 +277,7 @@ function GameArea({
   if (!info.implemented) return <p className="coming-soon">Coming soon</p>
 
   const kindStates = (kind: string): SourceState[] => data.sources.filter((s) => s.kind === kind)
-  const tabs = TABS.filter((t) => !t.feature || GAME_DATA[game].features[t.feature])
+  const tabs = TABS.filter((t) => t.id !== 'account' || GAME_DATA[game].account)
   // the tab left open in another game may not exist here
   const tab = tabs.some((t) => t.id === picked) ? picked : 'characters'
   const shown = tab === 'characters' || tab === 'tier' ? open : undefined
@@ -246,14 +286,7 @@ function GameArea({
   return (
     <>
       <h1>{info.name}</h1>
-      <Tabs
-        tabs={tabs}
-        current={tab}
-        onSelect={(t) => {
-          setTab(t)
-          setOpenId(null)
-        }}
-      />
+      <Tabs tabs={tabs} current={tab} onSelect={onTab} />
       {/* in the tab it was opened from, where Back returns */}
       {shown && (
         <>
@@ -324,8 +357,21 @@ function GameArea({
           />
         </>
       )}
+      {tab === 'guides' && (
+        <GuidesView
+          key={game}
+          game={game}
+          guides={guides}
+          sources={data.sources}
+          characters={data.characters}
+          owned={data.owned}
+          place={guidePlace}
+          onKeep={keepGuide}
+        />
+      )}
       {tab === 'codes' && (
         <CodesView
+          game={game}
           codes={data.codes}
           sources={kindStates('codes').map((s) => {
             const r = store[s.providerId] as

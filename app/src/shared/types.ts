@@ -1,5 +1,14 @@
 export type GameId = 'hsr' | 'zzz' | 'ak' | 'ef' | 'bd2' | 'sp' | 'czn'
-export type SourceKind = 'characters' | 'tier' | 'build' | 'codes' | 'account'
+export type SourceKind =
+  | 'characters'
+  | 'tier'
+  | 'build'
+  | 'codes'
+  | 'account'
+  | 'farming'
+  | 'materials'
+  | 'stages'
+  | 'squads'
 
 /** `not-found`: the page is not there; `refused`: 403; `layout`: it is there but cannot be read any more. */
 export type SourceErrorCode = 'not-found' | 'refused' | 'layout' | 'disabled' | 'unreachable'
@@ -60,6 +69,12 @@ export interface TierList {
   version?: string
 }
 
+/** A line of a build in the words of its game: "W-Engine", "Memory Fragments"... */
+export interface BuildField {
+  label: string
+  values: string[]
+}
+
 export interface BuildVariant {
   name: string
   weapons: string[]
@@ -67,6 +82,8 @@ export interface BuildVariant {
   planars: string[]
   mainStats: Record<string, string>
   subStats: string[]
+  /** for the games other than Star Rail, in place of the lists above */
+  fields?: BuildField[]
 }
 
 export interface Build {
@@ -80,6 +97,8 @@ export interface Build {
   subStats: string[]
   /** one entry per build on the source page; the fields above mirror variants[0] */
   variants: BuildVariant[]
+  /** what is the same for every variant; only with the `fields` of the variants */
+  fields?: BuildField[]
   skillPriority: string | null
   teams: { name: string; members: string[] }[]
   summary: string
@@ -95,6 +114,8 @@ export interface Code {
   seenExpiredIn: string[]
   /** when the newest source that lists it as active was read */
   lastSeen?: string
+  /** ISO time its source says it stops working */
+  expires?: string
 }
 
 export interface Stat {

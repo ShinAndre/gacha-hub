@@ -93,7 +93,7 @@ describe('collezione CharacterDetail', () => {
     const raw = 'Could not update the build from Game8: HTTP 404 for https://game8.co/x'
     detail({ build: null, buildState: st({ state: 'error', error: raw, errorCode: 'not-found' }) })
     expect(screen.getByText('Build unavailable')).toBeTruthy()
-    expect(screen.getByText('Page not found on Game8').getAttribute('title')).toBe(raw)
+    expect(screen.getByText('No build found at the source').getAttribute('title')).toBe(raw)
     expect(screen.queryByText(raw)).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: /Open the source/ }))
     expect(hub.openExternal).toHaveBeenCalledWith(

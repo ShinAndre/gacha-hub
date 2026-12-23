@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Code, SourceState } from '../../../shared/types'
+import type { Code, GameId, SourceState } from '../../../shared/types'
+import { GAME_DATA } from '../../../shared/game-data'
 import { isStale } from '../../../shared/freshness'
 import { SourceBadge } from './SourceBadge'
 
 const fmtDate = (iso: string): string => new Date(iso).toLocaleDateString('en-GB')
-const redeemUrl = (code: string): string =>
-  `https://hsr.hoyoverse.com/gift?code=${encodeURIComponent(code)}`
+/** The day the source writes: the last second of it, in UTC, is already the next one here. */
+const fmtEnd = (iso: string): string =>
+  new Date(iso).toLocaleDateString('en-GB', { timeZone: 'UTC' })
 
 function CopyButton({ code }: { code: string }): React.JSX.Element {
   const [res, setRes] = useState<'ok' | 'fail' | null>(null)
@@ -38,13 +40,16 @@ function CopyButton({ code }: { code: string }): React.JSX.Element {
 export type CodeSource = SourceState & { sourceUpdated?: string; retired?: boolean }
 
 export function CodesView({
+  game,
   codes,
   sources
 }: {
+  game: GameId
   codes: Code[]
   sources: CodeSource[]
 }): React.JSX.Element {
   const now = new Date().toISOString()
+  const { redeem } = GAME_DATA[game]
   return (
     <section className="codes-view">
       {sources.map((s) => (
@@ -60,6 +65,9 @@ export function CodesView({
             )}
         </span>
       ))}
+      {'inGame' in redeem && codes.length > 0 && (
+        <p>Codes are redeemed in the game: {redeem.inGame}.</p>
+      )}
       {codes.length === 0 ? (
         <p>No active codes</p>
       ) : (
@@ -75,17 +83,20 @@ export function CodesView({
               <span className="code-rewards">{c.rewards || 'not listed by the source'}</span>
               <small className="code-meta">
                 Sources: {c.seenActiveIn.join(', ')}
+                {c.expires && ` · valid until ${fmtEnd(c.expires)}`}
                 {c.lastSeen && ` · checked on ${fmtDate(c.lastSeen)}`}
               </small>
               <span className="code-actions">
                 <CopyButton code={c.code} />
-                <button
-                  type="button"
-                  className="shell-button primary"
-                  onClick={() => void window.hub.openExternal(redeemUrl(c.code))}
-                >
-                  Redeem
-                </button>
+                {'url' in redeem && (
+                  <button
+                    type="button"
+                    className="shell-button primary"
+                    onClick={() => void window.hub.openExternal(redeem.url(c.code))}
+                  >
+                    Redeem
+                  </button>
+                )}
               </span>
             </li>
           ))}

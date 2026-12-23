@@ -36,7 +36,6 @@ export function parseAkCharacters(table: unknown): Character[] {
       typeof profession === 'string' && Object.hasOwn(CLASSES, profession)
         ? CLASSES[profession]
         : undefined
-    const portrait = `${IMAGES}/portrait/${id}_1.png`
     list.push({
       id,
       game: 'ak',
@@ -44,8 +43,9 @@ export function parseAkCharacters(table: unknown): Character[] {
       rarity: Number(/^TIER_([1-6])$/.exec(String(raw.rarity))?.[1] ?? 0),
       ...(path ? { path } : {}),
       icon: `${IMAGES}/avatar/${id}.png`,
-      art: portrait,
-      portrait
+      // half a figure for the cards, the whole one for the page of the operator
+      art: `${IMAGES}/portrait/${id}_1.png`,
+      portrait: `${IMAGES}/skin/${id}_1b.png`
     })
   }
   if (list.length < MIN_CHARACTERS)

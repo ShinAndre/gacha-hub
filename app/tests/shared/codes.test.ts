@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest'
 import { mergeCodes, type DatedReport as CodeReport } from '../../src/shared/codes'
 
 const NOW = '2026-12-15T10:00:00.000Z'
-const hoyo = (active: { code: string; rewards: string }[], expired: string[] = []): CodeReport => ({
+const hoyo = (active: CodeReport['active'], expired: string[] = []): CodeReport => ({
   source: 'hoyo-codes',
   active,
   expired,
   fetchedAt: NOW
 })
-const pg = (active: { code: string; rewards: string }[], expired: string[] = []): CodeReport => ({
+const pg = (active: CodeReport['active'], expired: string[] = []): CodeReport => ({
   source: 'PocketGamer',
   active,
   expired
@@ -106,5 +106,18 @@ describe('mergeCodes', () => {
     }
     expect(mergeCodes([old], NOW)).toEqual([])
     expect(mergeCodes([{ ...old, sourceUpdated: '2026-12-10' }], NOW)).toHaveLength(1)
+  })
+  it('past its end date a code is no longer active, and is uncertain when another source still lists it', () => {
+    const dated = pg([{ code: 'A', rewards: '', expires: '2026-12-14T23:59:59.000Z' }])
+    expect(mergeCodes([dated], NOW)).toEqual([])
+    const both = mergeCodes([hoyo([{ code: 'A', rewards: '' }]), dated], NOW)
+    expect(both.map((c) => [c.status, c.seenExpiredIn])).toEqual([['uncertain', ['PocketGamer']]])
+  })
+  it('gives the first of the end dates still to come', () => {
+    const until = (expires: string): { code: string; rewards: string; expires: string }[] => [
+      { code: 'A', rewards: '', expires }
+    ]
+    const r = mergeCodes([hoyo(until('2027-01-31')), pg(until('2026-12-31'))], NOW)
+    expect(r[0].expires).toBe('2026-12-31')
   })
 })

@@ -95,14 +95,15 @@ describe('characterImageUrls', () => {
 })
 
 describe('registry', () => {
-  it('hsr has characters, tier and codes providers', () => {
+  it('hsr has characters, tier, codes and farming providers', () => {
     expect(providersFor('hsr').map((p) => p.id)).toEqual([
       'hsr.characters',
       'hsr.tier.game8',
       'hsr.tier.beebom',
       'hsr.buildindex.game8',
       'hsr.codes.hoyo',
-      'hsr.codes.pocketgamer'
+      'hsr.codes.pocketgamer',
+      'hsr.farming.game8'
     ])
   })
 })

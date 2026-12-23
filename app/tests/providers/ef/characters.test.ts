@@ -26,7 +26,8 @@ describe('parseEfCharacters', () => {
       path: 'Striker',
       icon: 'https://endfield.wiki.gg/images/Last_Rite_icon.png',
       art: 'https://endfield.wiki.gg/images/Last_Rite_Banner.png',
-      portrait: 'https://endfield.wiki.gg/images/Last_Rite_Banner.png'
+      portrait:
+        'https://endfield.wiki.gg/images/thumb/Last_Rite_Splash_Art.png/1024px-Last_Rite_Splash_Art.png'
     })
   })
   it('uses the names shown in the game for elements and classes', () => {
@@ -46,17 +47,16 @@ describe('parseEfCharacters', () => {
       'Vanguard'
     ])
   })
-  it('the Endministrator has the banner of the appearance that is kept', () => {
+  it('the Endministrator has the pictures of the appearance that is kept', () => {
     const c = byName('Endministrator')
     expect(c.id).toBe('chr_0002_endminm')
     expect(c.icon).toMatch(/\/Endministrator_icon\.png$/)
-    expect([c.art, c.portrait]).toEqual(
-      Array(2).fill('https://endfield.wiki.gg/images/Endministrator_(Male)_Banner.png')
-    )
+    expect(c.art).toMatch(/\/Endministrator_\(Male\)_Banner\.png$/)
+    expect(c.portrait).toMatch(/\/1024px-Endministrator_\(Male\)_Splash_Art\.png$/)
   })
   it('every picture is on https', () => {
     for (const url of characterImageUrls(list))
-      expect(url).toMatch(/^https:\/\/endfield\.wiki\.gg\/images\/[\w()]+\.png$/)
+      expect(url).toMatch(/^https:\/\/endfield\.wiki\.gg\/images\/[\w()/.-]+\.png$/)
   })
   it.each(['Element', 'Profession', 'Rarity', 'StrId', 'NameHash'])(
     'throws when %s is renamed',

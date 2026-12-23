@@ -1,0 +1,132 @@
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { HttpError } from '../../src/main/http'
+import { createStageGuide, type StageGuideDeps } from '../../src/main/stage-guide'
+import { writeCache } from '../../src/main/cache'
+import type { StageIndex } from '../../src/shared/guides'
+
+const stage = (id: string, path: string): StageIndex['groups'][number]['stages'][number] => ({
+  id,
+  path,
+  code: '1-1',
+  name: 'One',
+  sanity: 6,
+  exp: 0,
+  lmd: 0,
+  description: '',
+  drops: []
+})
+const index: StageIndex = {
+  groups: [
+    {
+      id: 'm',
+      name: 'M',
+      label: 'Episode 1',
+      kind: 'campaign',
+      stages: [stage('main_01', 'a/main_01'), stage('../x', 'a/x')]
+    }
+  ],
+  items: {},
+  enemies: {},
+  units: {}
+}
+const level = JSON.stringify({ options: {}, mapData: { map: [], tiles: [] }, waves: [] })
+const squads = JSON.stringify({ data: { data: [] } })
+
+let dir: string
+beforeEach(async () => {
+  dir = await mkdtemp(join(tmpdir(), 'gh-stage-'))
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+})
+afterEach(async () => {
+  vi.restoreAllMocks()
+  await rm(dir, { recursive: true, force: true })
+})
+const make = (
+  getText: StageGuideDeps['getText'],
+  over: Partial<StageGuideDeps> = {}
+): ReturnType<typeof createStageGuide> =>
+  createStageGuide({
+    cacheDir: dir,
+    getText,
+    writeCache: (c) => writeCache(dir, c),
+    isDisabled: async () => false,
+    getIndex: async () => index,
+    ...over
+  })
+const HOUR = 3_600_000
+const save = (ageHours: number): Promise<void> =>
+  writeCache(dir, {
+    providerId: 'ak.squads.main_01',
+    sourceUrl: 'https://x.test',
+    fetchedAt: new Date(Date.now() - ageHours * HOUR).toISOString(),
+    data: []
+  })
+
+describe('the page of a stage', () => {
+  it('asks once, also after a restart on the same day', async () => {
+    const get = vi.fn(async () => level)
+    const guide = make(get)
+    const [a, b] = await Promise.all([guide.getStage('main_01'), guide.getStage('main_01')])
+    expect(a).toBe(b)
+    expect(a.state.state).toBe('fresh')
+    guide.forget()
+    expect((await make(get).getStage('main_01')).data).toEqual(a.data)
+    expect(get).toHaveBeenCalledTimes(1)
+  })
+  it('looks in the archive only for a level that is gone', async () => {
+    const get = vi.fn(async (url: string) => {
+      if (url.includes('ArknightsAssets')) throw new HttpError('HTTP 404', url, 404)
+      return level
+    })
+    expect((await make(get).getStage('main_01')).state.state).toBe('fresh')
+    expect(get).toHaveBeenCalledTimes(2)
+    const down = vi.fn(async (url: string) => Promise.reject(new HttpError('HTTP 503', url, 503)))
+    await rm(join(dir, 'ak.stage.main_01.json'))
+    expect((await make(down).getStage('main_01')).state.errorCode).toBe('unreachable')
+    expect(down).toHaveBeenCalledTimes(1)
+  })
+  it('refuses an id that is not a stage, or that is no file name', async () => {
+    const get = vi.fn(async () => level)
+    await expect(make(get).getStage('other')).rejects.toThrow('Unknown stage.')
+    await expect(make(get).getStage('../x')).rejects.toThrow('Unknown stage.')
+    await expect(make(get).getSquadSteps(1.5)).rejects.toThrow('Unknown squad.')
+    expect(get).not.toHaveBeenCalled()
+  })
+})
+
+describe('the squads of a stage', () => {
+  it('a copy of yesterday is asked again, and shown as saved without an answer', async () => {
+    await save(30)
+    const get = vi.fn(async (url: string) => Promise.reject(new HttpError('HTTP 503', url, 503)))
+    const guide = make(get)
+    expect(await guide.getSquads('main_01')).toMatchObject({ state: { state: 'saved' }, data: [] })
+    // no answer is no answer: asked again the next time
+    await guide.getSquads('main_01')
+    expect(get).toHaveBeenCalledTimes(2)
+  })
+  it('a copy of today is used', async () => {
+    await save(2)
+    const get = vi.fn(async () => squads)
+    expect((await make(get).getSquads('main_01')).state.state).toBe('fresh')
+    expect(get).not.toHaveBeenCalled()
+  })
+  it('nothing is asked of a source that is switched off', async () => {
+    const get = vi.fn(async () => squads)
+    const guide = make(get, { isDisabled: async (id) => id === 'ak.squads' })
+    expect((await guide.getSquads('main_01')).state.errorCode).toBe('disabled')
+    expect(get).not.toHaveBeenCalled()
+  })
+  it('a changed format is not asked for again until the next refresh', async () => {
+    const get = vi.fn(async () => '{}')
+    const guide = make(get)
+    for (let i = 0; i < 2; i++)
+      expect((await guide.getSquads('main_01')).state.errorCode).toBe('layout')
+    expect(get).toHaveBeenCalledTimes(1)
+    guide.forget()
+    await guide.getSquads('main_01')
+    expect(get).toHaveBeenCalledTimes(2)
+  })
+})

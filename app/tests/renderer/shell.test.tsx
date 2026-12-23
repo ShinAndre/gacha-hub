@@ -68,7 +68,7 @@ async function mount(o: Opts = {}) {
     })),
     refreshAll: vi.fn(async () => {}),
     getSources: vi.fn(async () => o.snapshot ?? [{ state: src({}), data: chars }]),
-    onSource: vi.fn(() => () => {}),
+    onSource: vi.fn<(cb: (s: SourceState, data: unknown) => void) => () => void>(() => () => {}),
     getImageProgress: vi.fn(async () => o.progress ?? null),
     onImages: vi.fn(() => () => {}),
     getSourcesNotLoaded: vi.fn(async () => false),
@@ -79,7 +79,11 @@ async function mount(o: Opts = {}) {
     getWaitingForOldSettings: vi.fn(async () => false),
     getCacheDir: vi.fn(async () => 'C:\\data\\gacha-hub'),
     openCacheDir: vi.fn(async () => {}),
+    getSavedBuild: vi.fn(async (): Promise<unknown> => null),
     getBuild: vi.fn(async () => ({ state: src({ kind: 'build' }), data: null })),
+    getStage: vi.fn(async () => ({ state: src({ kind: 'stages' }), data: null })),
+    getSquads: vi.fn(async () => ({ state: src({ kind: 'squads' }), data: null })),
+    getSquadSteps: vi.fn(async () => ({ state: src({ kind: 'squads' }), data: null })),
     linkAccount: vi.fn(
       o.linkAccount ??
         (async () => ({
@@ -385,6 +389,53 @@ describe('shell', () => {
     await waitFor(() => expect(hub.getBuild).toHaveBeenLastCalledWith('hsr', '2'))
   })
 
+  it('shows the saved build while the source is being asked', async () => {
+    const hub = await mount()
+    hub.getBuild.mockReturnValue(new Promise(() => {}))
+    hub.getSavedBuild.mockResolvedValue({
+      state: src({ providerId: 'hsr.build.1', kind: 'build', state: 'saved' }),
+      data: null
+    })
+    fireEvent.click(await screen.findByRole('button', { name: 'Alpha, not owned' }))
+    await waitFor(() => expect(hub.getSavedBuild).toHaveBeenCalledWith('hsr', '1'))
+    await waitFor(() => expect(screen.queryByText(/Loading build/)).toBeNull())
+  })
+
+  it('changes of view fade, unless less motion is wanted', async () => {
+    const start = vi.fn((change: () => Promise<void>) => {
+      const done = change()
+      return { ready: done, finished: done, updateCallbackDone: done }
+    })
+    Object.assign(document, { startViewTransition: start })
+    try {
+      for (const reduced of [false, true]) {
+        start.mockClear()
+        vi.stubGlobal('matchMedia', () => ({ matches: reduced }))
+        await mount()
+        fireEvent.click(await screen.findByRole('button', { name: 'Alpha, not owned' }))
+        expect(screen.getByRole('heading', { level: 2, name: 'Alpha' })).toBeTruthy()
+        expect(start).toHaveBeenCalledTimes(reduced ? 0 : 1)
+        cleanup()
+      }
+    } finally {
+      delete (document as { startViewTransition?: unknown }).startViewTransition
+    }
+  })
+
+  it('the build of an open character is asked for again after a refresh, and a failure is told', async () => {
+    const { act } = await import('@testing-library/react')
+    const hub = await mount()
+    fireEvent.click(await screen.findByRole('button', { name: 'Alpha, not owned' }))
+    await waitFor(() => expect(hub.getBuild).toHaveBeenCalledTimes(1))
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    hub.getBuild.mockRejectedValueOnce(new Error('files held'))
+    const arrive = hub.onSource.mock.calls[0][0]
+    act(() => arrive(src({ fetchedAt: '2026-12-10T16:30:00.000Z' }), chars))
+    await waitFor(() => expect(hub.getBuild).toHaveBeenCalledTimes(2))
+    expect(await screen.findByText('Source unreachable')).toBeTruthy()
+    vi.restoreAllMocks()
+  })
+
   it('the page of a character says what the tier list ranks, in full', async () => {
     const alpha = { ...chars[0], aliases: ['Splash Queen', 'Rose'] }
     await mount({
@@ -527,7 +578,7 @@ describe('tier tab', () => {
   })
 })
 
-describe('a game without builds, codes or account', () => {
+describe('a game without an account', () => {
   const zed: Character = { ...ch('z1', 'Zed'), game: 'zzz', rarity: 0 }
   const snapshot = [
     { state: src({}), data: chars },
@@ -541,22 +592,21 @@ describe('a game without builds, codes or account', () => {
     [...document.querySelectorAll('.tabs button')].map((b) => b.textContent)
   const zzz = (): void => void fireEvent.click(screen.getByRole('button', { name: /Zenless/ }))
 
-  it('has only Characters and Tier list, and never asks for a build', async () => {
+  it('has the other tabs, and asks for the build of its own character', async () => {
     const hub = await mount({ snapshot })
-    expect(tabs()).toEqual(['Characters', 'Tier list', 'Codes', 'Account'])
+    expect(tabs()).toEqual(['Characters', 'Tier list', 'Guides', 'Codes', 'Account'])
     zzz()
-    expect(tabs()).toEqual(['Characters', 'Tier list'])
+    expect(tabs()).toEqual(['Characters', 'Tier list', 'Guides', 'Codes'])
     fireEvent.click(await screen.findByRole('button', { name: 'Zed, not owned' }))
-    expect(screen.getByText('Builds are not available for this game yet.')).toBeTruthy()
-    expect(hub.getBuild).not.toHaveBeenCalled()
+    expect(hub.getBuild).toHaveBeenCalledWith('zzz', 'z1')
     fireEvent.click(screen.getByRole('button', { name: 'Tier list' }))
     expect(await screen.findByRole('region', { name: 'Tier S' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Open on Prydwen' })).toBeNull()
   })
 
-  it('switching to it from Codes lands on Characters', async () => {
+  it('switching to it from Account lands on Characters', async () => {
     await mount({ snapshot })
-    fireEvent.click(screen.getByRole('button', { name: 'Codes' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Account' }))
     zzz()
     expect(await screen.findByRole('button', { name: 'Zed, not owned' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Characters' }).getAttribute('aria-current')).toBe(

@@ -152,11 +152,11 @@
   display: block;
   width: 100%;
   height: clamp(240px, 42vh, 400px);
-  padding-top: var(--art-room, 10px);
+  padding-top: 10px;
   margin-bottom: 14px;
   border-radius: 14px;
   background: color-mix(in srgb, var(--el) 22%, var(--surface));
-  object-fit: var(--wide-fit, contain);
+  object-fit: contain;
   object-position: bottom;
 }
 .coll-head {

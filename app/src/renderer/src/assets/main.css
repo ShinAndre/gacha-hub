@@ -111,20 +111,40 @@ h3 {
   padding: 16px 24px;
   /* views size themselves on the room the music player leaves (cqh) */
   container: page / size;
+  view-transition-name: page;
 }
 
-/* Portraits are shown whole. Two games have no whole figure: Endfield has wide banners with the character in the
-   middle, Arknights narrow half figures, cut at the sides, that fill the upright places. */
-[data-game='ef'] {
-  --tall-fit: cover;
-  --wide-fit: cover;
-  --art-room: 0;
-  --orbit-room: 0;
+/* A change of view fades (smoothly.ts); menu and player stay as they are and nothing blocks the next click. */
+:root {
+  view-transition-name: none;
 }
-[data-game='ak'] {
-  --tall-fit: cover;
-  --art-room: 0;
-  --orbit-room: 0;
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(page),
+::view-transition-new(page) {
+  animation-duration: 0.18s;
+}
+::view-transition-new(page) {
+  animation-name: page-in;
+  animation-timing-function: ease-out;
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+/* the picture of a card that becomes the portrait (App.tsx) */
+::view-transition-group(figure) {
+  animation-duration: 0.3s;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+::view-transition-old(figure),
+::view-transition-new(figure) {
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
 }
 
 /* Pictures with empty margins (pictureCrop): only the part with the character counts. */
