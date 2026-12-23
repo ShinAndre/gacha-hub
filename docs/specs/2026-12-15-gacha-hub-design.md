@@ -226,3 +226,5 @@ Each phase ends with the app working and verified. The sources marked "to be ver
 
 - `GameCover.tsx`: behind the pages of a game its cover shows through, at 24% in the dark themes and 18% in the light ones, and the quieter texts are a little stronger so as to be read on it; the menu and the player stay as they are.
 - The seven games use the illustration of the start. OUTERPLANE has a file of the app (background of its Steam page), because the banner of gacha.gg is an advertisement full of words. The other added games use `<slug>-hero.webp` of gacha.gg, else the banner, blurred for its words; without either, nothing.
+- Behind the page of a character there is that character (its large picture), and the cover of the game only when the picture does not load.
+- A character that is not owned is grey, and gets its colours under the mouse or with the focus of the keyboard.

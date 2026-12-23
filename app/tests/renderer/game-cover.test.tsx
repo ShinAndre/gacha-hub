@@ -49,3 +49,23 @@ it('the logo of an added game that did not load is asked for again, not for ever
   expect(img.getAttribute('src')).not.toBe(remote)
   vi.useRealTimers()
 })
+
+it('behind the page of a character there is the character, and the cover when it does not load', () => {
+  const character = {
+    id: 'a',
+    game: 'x-outerplane' as GameId,
+    name: 'A',
+    rarity: 0,
+    icon: 'https://www.gacha.gg/a-icon.webp',
+    art: 'https://www.gacha.gg/a-card.webp',
+    portrait: 'https://www.gacha.gg/a-full.webp'
+  }
+  render(<GameCover id="hsr" character={character} />)
+  expect(src()).toContain('a-full.webp')
+  expect(cover()?.hasAttribute('data-figure')).toBe(true)
+  fireEvent.error(cover()!)
+  expect(src()).toContain('a-card.webp')
+  fireEvent.error(cover()!)
+  expect(cover()?.getAttribute('src')).toBe(GAME_ART.hsr)
+  expect(cover()?.hasAttribute('data-figure')).toBe(false)
+})

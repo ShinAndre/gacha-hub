@@ -28,6 +28,10 @@
   opacity: 0;
   pointer-events: none;
 }
+/* tall: its upper part fills the page, with the face in sight */
+.game-cover[data-figure] {
+  object-position: center 8%;
+}
 .game-cover[data-banner] {
   filter: blur(7px);
 }

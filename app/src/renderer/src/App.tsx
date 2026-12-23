@@ -18,7 +18,7 @@ import {
 import { smoothly } from './smoothly'
 import { initStore, saveOwned, saveSource, updateSettings, useStore } from './store'
 import { Sidebar } from './components/Sidebar'
-import { GameCover } from './components/GameCover'
+import { PageCover } from './components/GameCover'
 import { SettingsView } from './components/SettingsView'
 import { SourceBadge } from './components/SourceBadge'
 import { CodesView } from './components/CodesView'
@@ -147,7 +147,7 @@ function App(): React.JSX.Element {
           <PlayerSlot slot="sidebar" />
         </div>
         <div className="shell-main">
-          <GameCover key={game} id={game} />
+          <PageCover game={game} openId={view === 'game' ? openId : null} />
           <PlayerSlot slot="top" />
           <main>
             {sourcesNotLoaded && (
