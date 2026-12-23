@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="it"><head><meta charset="utf-8"><title>Stile B - Collezione</title>
+<html lang="en"><head><meta charset="utf-8"><title>Style B - Collection</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -42,22 +42,22 @@ td b{display:block;color:var(--el);font-size:13px}
 @media (max-width:1050px){.wrap{grid-template-columns:1fr}.panel{position:static}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
-<header><div class="logo">Gacha Hub</div><nav id="nav" aria-label="Giochi"></nav></header>
-<div class="wrap"><section><h2>La tua vetrina</h2><p class="mut" id="who">Caricamento account...</p><div class="shelf" id="shelf"></div></section><aside class="panel" id="panel"></aside></div>
+<header><div class="logo">Gacha Hub</div><nav id="nav" aria-label="Games"></nav></header>
+<div class="wrap"><section><h2>Your showcase</h2><p class="mut" id="who">Loading account...</p><div class="shelf" id="shelf"></div></section><aside class="panel" id="panel"></aside></div>
 <script src="data.js"></script>
 <script>
 document.getElementById("nav").innerHTML=GAMES.map((g,i)=>`<button class="${i?"":"on"}">${g}</button>`).join("");
 let acc;
 function show(id){const c=acc.characters.find(x=>x.id==id);document.documentElement.style.setProperty("--el",c.element.color);
  document.querySelectorAll(".cardc").forEach(e=>e.classList.toggle("on",e.dataset.id==id));const lc=c.light_cone;
- document.getElementById("panel").innerHTML=`<div class="head"><img src="${SRH+c.icon}" alt=""><div><h2 style="font-size:22px">${esc(c.name)}</h2><div class="mut">Livello ${c.level}, eidolon ${c.rank}</div></div></div>
+ document.getElementById("panel").innerHTML=`<div class="head"><img src="${SRH+c.icon}" alt=""><div><h2 style="font-size:22px">${esc(c.name)}</h2><div class="mut">Level ${c.level}, eidolon ${c.rank}</div></div></div>
  <div class="chips"><span>${esc(c.path.name)}</span><span>${esc(c.element.name)}</span>${activeSets(c).map(s=>`<span>${esc(s.name)} (${s.num})</span>`).join("")}</div>
- ${lc?`<div class="lc"><img src="${SRH+lc.icon}" alt=""><div><b>${esc(lc.name)}</b><div class="mut">Livello ${lc.level}, sovrapposizione ${lc.rank}</div></div></div>`:""}
- ${REC[c.id]?`<div class="rec">Build consigliata: ${esc(REC[c.id])}</div>`:""}
- <h3>Statistiche finali</h3><div class="stats">${finalStats(c).slice(0,10).map(s=>`<div><span>${esc(s.name)}</span>${s.display}</div>`).join("")}</div>
- <h3>Reliquie</h3><table>${c.relics.map(r=>`<tr><td><img src="${SRH+r.icon}" alt=""></td><td><b>${esc(r.main_affix.name)} ${esc(r.main_affix.display)}</b>${esc(r.name)} +${r.level}</td><td class="mut">${r.sub_affix.map(s=>`${esc(s.name)} ${esc(s.display)}`).join("<br>")}</td></tr>`).join("")}</table>`}
-loadAccount().then(j=>{acc=j;document.getElementById("who").textContent=`${j.player.nickname}, livello ${j.player.level}. ${j.characters.length} personaggi in vetrina.`;
+ ${lc?`<div class="lc"><img src="${SRH+lc.icon}" alt=""><div><b>${esc(lc.name)}</b><div class="mut">Level ${lc.level}, superimposition ${lc.rank}</div></div></div>`:""}
+ ${REC[c.id]?`<div class="rec">Recommended build: ${esc(REC[c.id])}</div>`:""}
+ <h3>Final stats</h3><div class="stats">${finalStats(c).slice(0,10).map(s=>`<div><span>${esc(s.name)}</span>${s.display}</div>`).join("")}</div>
+ <h3>Relics</h3><table>${c.relics.map(r=>`<tr><td><img src="${SRH+r.icon}" alt=""></td><td><b>${esc(r.main_affix.name)} ${esc(r.main_affix.display)}</b>${esc(r.name)} +${r.level}</td><td class="mut">${r.sub_affix.map(s=>`${esc(s.name)} ${esc(s.display)}`).join("<br>")}</td></tr>`).join("")}</table>`}
+loadAccount().then(j=>{acc=j;document.getElementById("who").textContent=`${j.player.nickname}, level ${j.player.level}. ${j.characters.length} characters in the showcase.`;
  document.getElementById("shelf").innerHTML=j.characters.map(c=>`<div class="cardc ${c.rarity<5?"r4":""}" tabindex="0" data-id="${c.id}" style="--c:${c.element.color}" onclick="show('${c.id}')" onkeydown="if(event.key=='Enter')show('${c.id}')"><div class="in"><img src="${SRH+c.preview}" alt="${esc(c.name)}"><div class="nm">${esc(c.name)}<small>Lv ${c.level}, E${c.rank}</small></div></div></div>`).join("");
  show(j.characters.find(c=>c.id=="1005")?"1005":j.characters[0].id)})
- .catch(e=>document.getElementById("who").textContent=e.message+". Controlla la connessione e riapri.");
+ .catch(e=>document.getElementById("who").textContent=e.message+". Check the connection and reopen.");
 </script></body></html>

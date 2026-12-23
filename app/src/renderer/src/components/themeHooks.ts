@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import type { Build, BuildVariant, Character, SourceState, TierList } from '../../../shared/types'
 import { buildVariants } from '../../../shared/builds'
 import { pictureCrop, portraitUrl } from '../../../shared/portrait'
 import { toImgUrl } from '../../../shared/imgUrl'
 import { elementColor, elementName, onElementColor, pathName } from '../../../shared/elements'
+import { compareTiers } from '../../../shared/compare'
 import { disagreementNotes, tierRows, unratedCharacters } from '../../../shared/tiers'
+import type { KeptTierView } from '../themes/types'
 
 // Logic shared by the theme views; each theme only adds its own markup and styles.
 
@@ -75,9 +77,16 @@ export function useBuildVariant(build: Build): {
 /** Source / mode switch, rows with "Other", disagreement notes and unrated characters. */
 // The return type is the list of what the tier view needs.
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
-export function useTierView(tiers: TierList[], sources: SourceState[] | undefined, characters: Character[]) {
+export function useTierView(
+  tiers: TierList[],
+  sources: SourceState[] | undefined,
+  characters: Character[],
+  kept?: KeptTierView,
+  onKeep?: (changed: KeptTierView) => void
+) {
   // By name and not by position: lists arrive one at a time, and what is on screen must not change for that.
-  const [shown, setShown] = useState<{ source: string; mode?: string } | null>(null)
+  const [shown, setShown] = useState(kept?.shown ?? null)
+  useEffect(() => onKeep?.({ shown }), [shown, onKeep])
   if (tiers.length === 0) return null
   const idOf = (i: number): string => sources?.[i]?.providerId ?? tiers[i].source
   const sourceIndex = Math.max(0, tiers.findIndex((_, i) => idOf(i) === shown?.source))
@@ -100,4 +109,69 @@ export function useTierView(tiers: TierList[], sources: SourceState[] | undefine
     selectSource: (i: number) => setShown({ source: idOf(i), mode: tiers[i].modes[0]?.mode }),
     selectMode: (i: number) => setShown({ source, mode: list.modes[i].mode })
   }
+}
+
+/** From here on the tier list has its label on the character too (see disagreementNotes). */
+export const FAR_APART = 2
+
+/** The two lists side by side, with the choices of mode and "Only differences"; null when there is nothing to compare. */
+// The return type is the list of what the comparison needs.
+// eslint-disable-next-line @typescript-eslint/explicit-function-return-type
+export function useComparison(
+  tiers: TierList[],
+  characters: Character[],
+  kept?: KeptTierView,
+  onKeep?: (changed: KeptTierView) => void
+) {
+  const [comparing, setComparing] = useState(kept?.comparing ?? false)
+  const [mode, setMode] = useState(kept?.compareMode)
+  const [onlyDifferences, setOnlyDifferences] = useState(kept?.onlyDifferences ?? false)
+  useEffect(
+    () => onKeep?.({ comparing, compareMode: mode, onlyDifferences }),
+    [comparing, mode, onlyDifferences, onKeep]
+  )
+  // No game has more than two tier lists.
+  const [a, b] = tiers.length === 2 ? tiers : []
+  const all = useMemo(() => (a && b ? compareTiers(a, b, characters) : null), [a, b, characters])
+  const shownMode = mode && all?.modes.includes(mode) ? mode : undefined
+  const rows = useMemo(
+    () => (a && b && shownMode ? compareTiers(a, b, characters, shownMode)?.rows : all?.rows) ?? [],
+    [a, b, characters, all, shownMode]
+  )
+  // a source that comes back later must not change what is on screen by itself
+  if (!all && comparing) setComparing(false)
+  if (!all) return null
+  return {
+    comparing,
+    setComparing,
+    lists: [a, b] as [TierList, TierList],
+    whole: all.whole,
+    scale: all.scale,
+    modes: all.modes,
+    mode: shownMode,
+    setMode,
+    onlyDifferences,
+    setOnlyDifferences,
+    rows: onlyDifferences ? rows.filter((r) => r.gap !== null && r.gap >= 1) : rows
+  }
+}
+
+/** Ref for a view that opens the page as far down as it was left. `ready`: the view has something to show. */
+export function useKeptScroll(
+  ready: boolean,
+  kept?: KeptTierView,
+  onKeep?: (changed: KeptTierView) => void
+): RefObject<HTMLDivElement | null> {
+  const root = useRef<HTMLDivElement>(null)
+  const [start] = useState(kept?.scroll ?? 0)
+  useLayoutEffect(() => {
+    const main = root.current?.closest('main')
+    if (!ready || !main || !onKeep) return
+    main.scrollTop = start
+    // Not read when the view closes: what stands above it may be gone by then, and the browser moves the page for that.
+    const keep = (): void => onKeep({ scroll: main.scrollTop })
+    main.addEventListener('scroll', keep, { passive: true })
+    return () => main.removeEventListener('scroll', keep)
+  }, [ready, start, onKeep])
+  return root
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { GAME_DATA, type GameInfo } from '../../shared/game-data'
 import { GAMES } from '../../shared/games'
 import { LINKED_TIER_LIST } from '../../shared/sources'
@@ -16,6 +16,7 @@ import { SearchField } from './components/SearchField'
 import { Tabs } from './components/Tabs'
 import { MusicPlayer, PlayerSlot, PlayerVideo } from './components/MusicPlayer'
 import { THEMES } from './themes'
+import type { KeptTierView } from './themes/types'
 
 type Tab = 'characters' | 'tier' | 'codes' | 'account'
 const TABS: { id: Tab; label: string; feature?: keyof GameInfo['features'] }[] = [
@@ -51,6 +52,8 @@ function App(): React.JSX.Element {
   const [view, setView] = useState<'game' | 'settings'>('game')
   const [openId, setOpenId] = useState<string | null>(null)
   const [search, setSearch] = useState('')
+  /** the tier list of each game as it was left; changed without drawing anything again */
+  const [keptTiers] = useState(() => new Map<GameId, KeptTierView>())
   const progress = useImageProgress()
 
   useEffect(() => initStore(), [])
@@ -125,7 +128,7 @@ function App(): React.JSX.Element {
                 Your last change could not be saved.
               </p>
             )}
-            <GameArea game={game} theme={theme} tab={tab} setTab={setTab} view={view} openId={openId} setOpenId={setOpenId} search={search} setSearch={setSearch} />
+            <GameArea game={game} theme={theme} tab={tab} setTab={setTab} view={view} openId={openId} setOpenId={setOpenId} search={search} setSearch={setSearch} keptTiers={keptTiers} />
           </main>
           <PlayerSlot slot="bottom" />
         </div>
@@ -143,7 +146,8 @@ function GameArea({
   openId,
   setOpenId,
   search,
-  setSearch
+  setSearch,
+  keptTiers
 }: {
   game: GameId
   theme: Settings['theme']
@@ -154,6 +158,7 @@ function GameArea({
   setOpenId: (id: string | null) => void
   search: string
   setSearch: (text: string) => void
+  keptTiers: Map<GameId, KeptTierView>
 }): React.JSX.Element {
   const { settings, data: store } = useStore()
   const info = GAMES.find((g) => g.id === game)!
@@ -162,6 +167,25 @@ function GameArea({
   const { showcase, state: accountState } = useShowcase(game)
   const { build, state: buildState } = useBuild(game, openId)
   useAutoLink(game)
+  const keepTiers = useCallback(
+    (changed: KeptTierView) => void keptTiers.set(game, { ...keptTiers.get(game), ...changed }),
+    [keptTiers, game]
+  )
+  const open = data.characters.find((c) => c.id === openId)
+  // Gone from the roster: closed for good, or its page would open by itself if a later refresh brought it back.
+  const gone = openId !== null && data.characters.length > 0 && !open
+  useEffect(() => {
+    if (gone) setOpenId(null)
+  }, [gone, setOpenId])
+  /** character whose page was just left with Back: its button in the list takes the focus */
+  const leftWithBack = useRef<string | null>(null)
+  useEffect(() => {
+    const id = leftWithBack.current
+    leftWithBack.current = null
+    if (openId !== null || id === null) return
+    const buttons = document.querySelectorAll<HTMLElement>('main [data-character]')
+    ;[...buttons].find((b) => b.dataset.character === id)?.focus({ preventScroll: true })
+  }, [openId])
   if (!settings) return <></>
   const views = THEMES[theme].views
 
@@ -170,45 +194,46 @@ function GameArea({
   if (!info.implemented) return <p className="coming-soon">Coming soon</p>
 
   const kindStates = (kind: string): SourceState[] => data.sources.filter((s) => s.kind === kind)
-  const open = data.characters.find((c) => c.id === openId)
   const tabs = TABS.filter((t) => !t.feature || GAME_DATA[game].features[t.feature])
   // the tab left open in another game may not exist here
   const tab = tabs.some((t) => t.id === picked) ? picked : 'characters'
+  const shown = tab === 'characters' || tab === 'tier' ? open : undefined
   const linkedList = LINKED_TIER_LIST[game]
 
   return (
     <>
       <h1>{info.name}</h1>
       <Tabs tabs={tabs} current={tab} onSelect={(t) => { setTab(t); setOpenId(null) }} />
-      {tab === 'characters' &&
-        (open ? (
-          <>
-            <button type="button" className="shell-button" onClick={() => setOpenId(null)}>
-              Back
-            </button>
-            <views.CharacterDetail
-              character={open}
-              build={build}
-              buildState={buildState}
-              owned={data.owned.has(open.id)}
-              onToggleOwned={() => void saveOwned(game, open.id, !data.owned.has(open.id))}
-              showcase={showcase?.characters.find((c) => c.id === open.id)}
-              characters={data.characters}
-              ownedSet={data.owned}
-              rankedAs={rankedNames(data.tiers, open.id)}
-              onOpen={setOpenId}
-            />
-          </>
-        ) : (
-          <>
-            {kindStates('characters').map((s) => (
-              <SourceBadge key={s.providerId} source={s} />
-            ))}
-            {data.characters.length > 0 && <SearchField text={search} onChange={setSearch} found={found.length} />}
-            <views.CharacterGrid characters={found} owned={data.owned} onOpen={setOpenId} />
-          </>
-        ))}
-      {tab === 'tier' && (
+      {/* in the tab it was opened from, where Back returns */}
+      {shown && (
+        <>
+          <button type="button" className="shell-button" onClick={() => { leftWithBack.current = shown.id; setOpenId(null) }}>
+            Back
+          </button>
+          <views.CharacterDetail
+            character={shown}
+            build={build}
+            buildState={buildState}
+            owned={data.owned.has(shown.id)}
+            onToggleOwned={() => void saveOwned(game, shown.id, !data.owned.has(shown.id))}
+            showcase={showcase?.characters.find((c) => c.id === shown.id)}
+            characters={data.characters}
+            ownedSet={data.owned}
+            rankedAs={rankedNames(data.tiers, shown.id)}
+            onOpen={setOpenId}
+          />
+        </>
+      )}
+      {tab === 'characters' && !shown && (
+        <>
+          {kindStates('characters').map((s) => (
+            <SourceBadge key={s.providerId} source={s} />
+          ))}
+          {data.characters.length > 0 && <SearchField text={search} onChange={setSearch} found={found.length} />}
+          <views.CharacterGrid characters={found} owned={data.owned} onOpen={setOpenId} />
+        </>
+      )}
+      {tab === 'tier' && !shown && (
         <>
           {linkedList && (
             <button
@@ -226,7 +251,9 @@ function GameArea({
             sources={data.tierSources.map((t) => t.state)}
             characters={data.characters}
             owned={data.owned}
-            onOpen={(id) => { setTab('characters'); setOpenId(id) }}
+            kept={keptTiers.get(game)}
+            onKeep={keepTiers}
+            onOpen={setOpenId}
           />
         </>
       )}

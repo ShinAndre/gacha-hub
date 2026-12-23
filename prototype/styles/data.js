@@ -1,4 +1,4 @@
-// Dati condivisi dalle 3 varianti di stile: account HSR reale via Mihomo.
+// Data shared by the 3 style variants: real HSR account through Mihomo.
 const SRH = "https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/";
 const UID = "700000000";
 const GAMES = ["Honkai Star Rail", "Zenless Zone Zero", "Arknights", "Arknights: Endfield", "Browndust 2", "Silver Palace"];
@@ -6,7 +6,7 @@ const REC = { "1005": "Prisoner in Deep Confinement (4) + Firmament Frontline: G
 
 async function loadAccount() {
   const r = await fetch("/api/mihomo/" + UID);
-  if (!r.ok) throw new Error("Account non raggiungibile");
+  if (!r.ok) throw new Error("Account unreachable");
   const j = await r.json();
   return j;
 }

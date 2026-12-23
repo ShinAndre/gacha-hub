@@ -1,4 +1,4 @@
-/* Collection theme views (prototipo/stili/b-collezione.html). Colours: theme tokens and --el only. */
+/* Collection theme views (prototype/styles/b-collection.html). Colours: theme tokens and --el only. */
 
 /* base.css resets every font-weight to normal, so weights are always explicit here. */
 [data-theme='collezione'] :is(.coll-detail, .coll-tier) b {

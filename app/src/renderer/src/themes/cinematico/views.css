@@ -1,4 +1,4 @@
-/* Cinematic theme views (prototipo/stili/a-cinematico.html). Colours: theme tokens and --el only. */
+/* Cinematic theme views (prototype/styles/a-cinematic.html). Colours: theme tokens and --el only. */
 
 [data-theme='cinematico'] .cine-detail {
   position: relative;
@@ -292,7 +292,10 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 18px;
-  margin-bottom: 14px;
+  margin: 12px 0 14px;
+}
+.cine-tier-head .cine-dim {
+  font-size: 13px;
 }
 .cine-tier-head .cine-switch {
   margin: 0;
@@ -366,6 +369,7 @@ button.cine-tier-entry:hover {
 }
 
 /* keyboard focus */
+.cine-detail h2:focus-visible,
 .cine-detail button:focus-visible,
 .cine-grid button:focus-visible,
 .cine-tier button:focus-visible {

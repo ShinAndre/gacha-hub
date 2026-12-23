@@ -1,0 +1,144 @@
+/* Two tier lists side by side, in every theme. Colours and fonts: theme tokens only. */
+.compare-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  text-align: left;
+}
+.compare-table caption {
+  padding-bottom: 10px;
+  color: var(--dim);
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: left;
+}
+.compare-table :is(th, td) {
+  width: 25%;
+  padding: 5px 10px;
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
+  font-weight: inherit;
+  vertical-align: middle;
+}
+.compare-table :is(th, td):first-child {
+  width: 30%;
+  padding-left: 0;
+}
+.compare-table :is(th, td):last-child {
+  width: 20%;
+  padding-right: 0;
+}
+/* the names of the sources stay in sight on a long list */
+.compare-table thead th {
+  position: sticky;
+  /* over the padding of the page, where the rows would show above it */
+  top: -16px;
+  z-index: 1;
+  padding-block: 8px;
+  border-bottom: 0;
+  background: var(--bg);
+  font: 700 16px/1.3 var(--font-display);
+}
+.compare-sources td {
+  padding-block: 0 10px;
+  border-bottom: 2px solid var(--accent);
+  vertical-align: top;
+}
+.compare-sources .source-badge > * {
+  display: block;
+}
+/* the column already has the name of the source */
+.compare-sources .source-badge > .source-label {
+  display: none;
+}
+.compare-table .compare-sources .source-badge > *::before {
+  content: none;
+}
+.compare-sources td > span {
+  display: block;
+  font-size: 12px;
+}
+.compare-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 600 14px/1.25 var(--font-body);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+button.compare-name {
+  /* a name reached with the keyboard must not stop under the names of the sources */
+  scroll-margin-top: 48px;
+  cursor: pointer;
+}
+button.compare-name:hover > span {
+  text-decoration: underline;
+}
+.compare-table button.compare-name:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.compare-name :is(img, .compare-no-picture) {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: min(var(--radius), 8px);
+  background: color-mix(in srgb, var(--el) 30%, var(--surface));
+}
+.compare-name .compare-no-picture {
+  border: 1px dashed var(--dim);
+  background: none;
+}
+.compare-not-owned img {
+  filter: grayscale(1);
+  opacity: 0.65;
+}
+.compare-not-owned > span,
+.compare-none,
+.compare-table small {
+  color: var(--dim);
+}
+.compare-table small {
+  font-size: 12px;
+  margin-left: 4px;
+}
+.compare-table .compare-note {
+  display: block;
+  margin-left: 0;
+  overflow-wrap: anywhere;
+}
+.compare-table .compare-why {
+  display: block;
+  margin-left: 0;
+  line-height: 1.3;
+}
+.compare-level {
+  font: 700 20px/1.2 var(--font-display);
+}
+/* the look of the label on the characters of the tier list */
+.compare-gap {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: min(var(--radius), 6px);
+  background: var(--warn);
+  color: var(--bg);
+  font: 700 12px/1.5 var(--font-body);
+}
+[data-theme='cinematico'] .compare-gap {
+  border-radius: 99px;
+}
+[data-theme='collezione'] .compare-gap {
+  border-radius: 99px;
+  background: var(--gold);
+  color: var(--on-gold);
+}
+[data-theme='tattico'] .compare-gap {
+  border-radius: 0;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: 600 13px/1.5 var(--font-display);
+}

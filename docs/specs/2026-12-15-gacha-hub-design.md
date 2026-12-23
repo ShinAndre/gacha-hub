@@ -1,12 +1,12 @@
-# Gacha Hub: documento di progetto
+# Gacha Hub: design document
 
 > **Language (user rule, 2026-12-22):** the app and everything in this repository is written in English only. This overrides any mention of Italian copy below. New theme ids are English: `astral` (Astrale), `jade` (Giada), `ruby` (Rubino).
 
-Data: 2026-12-15. Stato: in attesa di approvazione.
+Date: 2026-12-15. Status: awaiting approval.
 
-## 1. Intento
+## 1. Intent
 
-Un programma per PC Windows, solo per uso personale, che raccoglie in un posto solo tutto quello che serve per 7 gacha:
+A program for Windows PCs, for personal use only, that brings together in one place everything needed for 7 gacha games:
 
 - Honkai Star Rail (HSR)
 - Zenless Zone Zero (ZZZ)
@@ -16,69 +16,69 @@ Un programma per PC Windows, solo per uso personale, che raccoglie in un posto s
 - Silver Palace (SP)
 - Chaos Zero Nightmare (CZN)
 
-Per ogni gioco l'app mostra tier list, build, team e guide dei personaggi, i codici da riscattare (solo se attivi) e i personaggi del proprio account.
+For each game the app shows tier lists, builds, teams and guides of the characters, the codes to redeem (only if active) and the characters of the user's own account.
 
-Il requisito centrale è che i dati siano sempre "live": a ogni apertura l'app riscarica tutto dalle fonti. Non deve mai mostrare dati vecchi senza dirlo.
+The central requirement is that the data is always "live": every time it opens, the app downloads everything again from the sources. It must never show old data without saying so.
 
-## 2. Obiettivi, non obiettivi, anti-obiettivi
+## 2. Goals, non-goals, anti-goals
 
-**Obiettivi**
+**Goals**
 
-- A ogni avvio, aggiornare tutte le fonti di tutti i giochi. Prima il gioco aperto, gli altri in background.
-- Usare le immagini ufficiali dei personaggi (icone, ritratti, splash) in tutta l'interfaccia.
-- Account HSR e ZZZ tramite UID: personaggi in vetrina con equip completo (arma o cono di luce, reliquie o dischi con statistiche principali e secondarie, set attivi, statistiche finali, tracce o abilità).
-- Personaggi posseduti segnati a mano per tutti i giochi. Per HSR e ZZZ si aggiungono in automatico quelli letti dalla vetrina.
-- Team consigliati con l'indicazione "puoi formarlo" oppure "ti mancano X, Y".
-- 3 temi grafici selezionabili: Cinematico, Collezione, Tattico.
+- At every start, refresh all the sources of all the games. The open game first, the others in the background.
+- Use the official images of the characters (icons, portraits, splash art) throughout the interface.
+- HSR and ZZZ accounts by UID: showcase characters with full equipment (weapon or light cone, relics or discs with main and secondary stats, active sets, final stats, traces or skills).
+- Owned characters marked by hand for all games. For HSR and ZZZ, those read from the showcase are added automatically.
+- Recommended teams with the indication "you can build it" or "you are missing X, Y".
+- 3 selectable visual themes: Cinematic, Collection, Tactical.
 
-**Non obiettivi**
+**Non-goals**
 
-- Versione per telefono o pubblicazione per altri.
-- Login, password o cookie HoYoLAB. Decisione esplicita dell'utente: nessuna credenziale.
-- Servizi a pagamento, chiavi API o Claude dentro l'app.
-- Riscatto automatico dei codici: l'app copia il codice e apre la pagina ufficiale.
+- A phone version, or publishing for others.
+- HoYoLAB login, passwords or cookies. Explicit decision of the user: no credentials.
+- Paid services, API keys or Claude inside the app.
+- Automatic redemption of codes: the app copies the code and opens the official page.
 
-**Anti-obiettivi** (l'app fallisce anche se "funziona")
+**Anti-goals** (the app fails even if it "works")
 
-- Mostrare dati vecchi come se fossero freschi. Ogni blocco di dati riporta fonte e data. Se una fonte non risponde, compare un avviso e la copia salvata con la sua data.
-- Inventare o "unire" tier list e build. Ogni tier list appartiene a una fonte, e se le fonti non concordano lo si mostra.
-- Mostrare dati a metà da un lettore di siti rotto. Se i dati letti non superano il controllo di forma, la fonte risulta "non disponibile".
-- Mostrare codici scaduti come attivi senza segnalarlo.
+- Showing old data as if it were fresh. Every block of data states its source and date. If a source does not answer, a notice appears together with the saved copy and its date.
+- Making up or "merging" tier lists and builds. Every tier list belongs to one source, and if the sources disagree this is shown.
+- Showing partial data from a broken site reader. If the data read does not pass the shape check, the source counts as "unavailable".
+- Showing expired codes as active without pointing it out.
 
-## 3. Vincoli
+## 3. Constraints
 
-- Solo Windows desktop, un solo utente, uso personale non commerciale.
-- Solo fonti gratuite e pubbliche. Le immagini ufficiali sono usate solo in locale, per uso privato.
-- I siti della community cambiano layout: ogni lettore di siti deve essere isolato, testato su pagine di esempio salvate e facile da riparare.
-- Rispetto per le fonti: al massimo un download per fonte per avvio (più il tasto "aggiorna"), User-Agent riconoscibile, nessun download in parallelo massiccio verso lo stesso sito.
+- Windows desktop only, a single user, non-commercial personal use.
+- Only free, public sources. The official images are used only locally, for private use.
+- Community sites change their layout: every site reader must be isolated, tested on saved sample pages and easy to repair.
+- Respect for the sources: at most one download per source per start (plus the "refresh" button), a recognisable User-Agent, no massive parallel downloads towards the same site.
 
-## 4. Approcci considerati
+## 4. Approaches considered
 
-| Approccio | Pro | Contro | Esito |
+| Approach | Pros | Cons | Outcome |
 |---|---|---|---|
-| A. App web installabile + server gratuito (Cloudflare) | Telefono e PC | Server da mantenere, blocchi CORS da aggirare | Scartato: l'utente usa solo il PC |
-| B. Contenuti cercati da Claude a ogni avvio | Copre ogni gioco | A pagamento, lento, può sbagliare | Scartato: niente servizi a pagamento |
-| C. Programma desktop (Electron) che scarica tutto direttamente | Niente server, niente CORS, cache locale, offline | Solo PC | **Scelto** |
+| A. Installable web app + free server (Cloudflare) | Phone and PC | A server to maintain, CORS blocks to work around | Discarded: the user only uses the PC |
+| B. Content looked up by Claude at every start | Covers every game | Paid, slow, can be wrong | Discarded: no paid services |
+| C. Desktop program (Electron) that downloads everything directly | No server, no CORS, local cache, offline | PC only | **Chosen** |
 
-## 5. Architettura
+## 5. Architecture
 
-- **Electron + React + TypeScript**, costruito con electron-vite. Pacchetto finale: un `.exe` per Windows (electron-builder).
-- **Processo principale (main):** fa tutti i download, attraverso dei "fornitori" (provider). Ogni provider:
-  - legge una fonte, per esempio "tier list HSR da Prydwen";
-  - restituisce dati in un formato comune;
-  - li valida con zod.
-- **Cache locale** nella cartella dati dell'app:
-  - un file JSON per provider, con `fetchedAt` e `sourceUrl`;
-  - le immagini salvate su disco al primo download e servite tramite un protocollo interno (`img://`), così l'app resta veloce e funziona anche offline. All'avvio si scaricano in background tutte le immagini mancanti, compresi i ritratti grandi (decisione dell'utente).
-- **Interfaccia (renderer):** riceve i dati dal processo principale tramite IPC tipizzato. Non fa mai richieste di rete da sola.
-- **Stato di ogni fonte:**
-  - `fresca`: scaricata in questo avvio;
-  - `salvata`: copia precedente, con la sua data;
-  - `errore`: nessuna copia disponibile.
-  L'interfaccia mostra sempre questo stato.
-- **Dati personali** (UID, personaggi posseduti, tema scelto): in un file locale di impostazioni. Mai inviati altrove, tranne l'UID a Mihomo ed Enka.
+- **Electron + React + TypeScript**, built with electron-vite. Final package: one `.exe` for Windows (electron-builder).
+- **Main process (main):** makes all the downloads, through "providers". Each provider:
+  - reads one source, for example "HSR tier list from Prydwen";
+  - returns data in a common format;
+  - validates it with zod.
+- **Local cache** in the app's data folder:
+  - one JSON file per provider, with `fetchedAt` and `sourceUrl`;
+  - the images saved to disk at the first download and served through an internal protocol (`img://`), so the app stays fast and also works offline. At start all the missing images are downloaded in the background, including the large portraits (decision of the user).
+- **Interface (renderer):** receives the data from the main process through typed IPC. It never makes network requests itself.
+- **State of each source:**
+  - `fresh`: downloaded in this start;
+  - `saved`: earlier copy, with its date;
+  - `error`: no copy available.
+  The interface always shows this state.
+- **Personal data** (UID, owned characters, chosen theme): in a local settings file. Never sent elsewhere, except the UID to Mihomo and Enka.
 
-### Interfaccia dei provider (indicativa)
+### Provider interface (indicative)
 
 ```ts
 interface Provider<T> {
@@ -86,80 +86,80 @@ interface Provider<T> {
   game: GameId;          // "hsr" | "zzz" | "ak" | "ef" | "bd2" | "sp" | "czn"
   kind: "characters" | "tier" | "build" | "codes" | "account";
   sourceUrl: string;
-  fetch(ctx: FetchCtx): Promise<T>; // lancia un errore se i dati non superano lo schema
+  fetch(ctx: FetchCtx): Promise<T>; // throws an error if the data does not pass the schema
 }
 ```
 
-## 6. Fonti per gioco
+## 6. Sources per game
 
-Situazione verificata il 2026-12-15. Le voci segnate "da verificare" le sceglie chi costruisce, con la regola: fonte gratuita, aggiornata nel 2026, leggibile in modo stabile.
+Situation verified on 2026-12-15. The entries marked "to be verified" are chosen by whoever builds the app, with this rule: a free source, updated in 2026, that can be read in a stable way.
 
-| Gioco | Personaggi e immagini | Tier list | Build, team, guide | Codici | Account |
+| Game | Characters and images | Tier list | Builds, teams, guides | Codes | Account |
 |---|---|---|---|---|---|
-| HSR | StarRailRes (GitHub, Mar-7th): `index_new/en/*.json`, `icon/`, `image/` | Prydwen | Prydwen | hoyo-codes (`hoyo-codes.seria.moe/codes?game=hkrpg`) | UID tramite Mihomo (`api.mihomo.me/sr_info_parsed/{uid}`) |
-| ZZZ | Enka store (`EnkaNetwork/API-docs/store/zzz/*.json`), immagini da `enka.network/ui/zzz/` | Prydwen | Prydwen | hoyo-codes (`game=nap`) | UID tramite Enka (`enka.network/api/zzz/uid/{uid}`) + store Enka per decodificare |
-| AK | ArknightsGameData (GitHub, Kengxxiao) + immagini Aceship (`Arknight-Images`) | da verificare | da verificare | da verificare (codici rari) | manuale |
-| EF | endfield.wiki.gg (API MediaWiki, `*_icon.png`) | Prydwen (`/arknights-endfield`), da verificare | Prydwen, da verificare | da verificare | manuale |
-| BD2 | DotGG (`dotgg.gg/brown-dust-2/characters/`) | Pocket Tactics | DotGG | PocketGamer + Pocket Tactics, confrontati | manuale |
-| SP | Icy Veins (`static.icy-veins.com/images/silver-palace/characters/busts/*.webp`) | Icy Veins, Prydwen | Icy Veins, Prydwen | Icy Veins (pagina codici) | manuale |
-| CZN | Prydwen (`cdn.prydwen.gg/images/chaos/characters/{nome}_icon.webp`, `_card.webp`, `_full.webp`) | Prydwen | Prydwen | Destructoid + PocketGamer, confrontati | manuale |
+| HSR | StarRailRes (GitHub, Mar-7th): `index_new/en/*.json`, `icon/`, `image/` | Prydwen | Prydwen | hoyo-codes (`hoyo-codes.seria.moe/codes?game=hkrpg`) | UID through Mihomo (`api.mihomo.me/sr_info_parsed/{uid}`) |
+| ZZZ | Enka store (`EnkaNetwork/API-docs/store/zzz/*.json`), images from `enka.network/ui/zzz/` | Prydwen | Prydwen | hoyo-codes (`game=nap`) | UID through Enka (`enka.network/api/zzz/uid/{uid}`) + Enka store for decoding |
+| AK | ArknightsGameData (GitHub, Kengxxiao) + Aceship images (`Arknight-Images`) | to be verified | to be verified | to be verified (codes are rare) | manual |
+| EF | endfield.wiki.gg (MediaWiki API, `*_icon.png`) | Prydwen (`/arknights-endfield`), to be verified | Prydwen, to be verified | to be verified | manual |
+| BD2 | DotGG (`dotgg.gg/brown-dust-2/characters/`) | Pocket Tactics | DotGG | PocketGamer + Pocket Tactics, compared | manual |
+| SP | Icy Veins (`static.icy-veins.com/images/silver-palace/characters/busts/*.webp`) | Icy Veins, Prydwen | Icy Veins, Prydwen | Icy Veins (codes page) | manual |
+| CZN | Prydwen (`cdn.prydwen.gg/images/chaos/characters/{name}_icon.webp`, `_card.webp`, `_full.webp`) | Prydwen | Prydwen | Destructoid + PocketGamer, compared | manual |
 
-Già verificato con il prototipo: StarRailRes, Enka (immagini e API ZZZ), Aceship, endfield.wiki.gg, DotGG, Icy Veins (immagini), immagini Prydwen di CZN, hoyo-codes e Mihomo (con UID reale).
+Already verified with the prototype: StarRailRes, Enka (ZZZ images and API), Aceship, endfield.wiki.gg, DotGG, Icy Veins (images), Prydwen's CZN images, hoyo-codes and Mihomo (with a real UID).
 
-Prydwen blocca di proposito i suoi file dati interni (`/page-data/...` risponde 410). Va letto dalle pagine visibili, e questa scelta va rispettata: niente tentativi di aggirarla.
+Prydwen blocks its internal data files on purpose (`/page-data/...` answers 410). It must be read from the visible pages, and this choice must be respected: no attempts to work around it.
 
-## 7. Regole dei dati
+## 7. Data rules
 
-- **Tier list:** una scheda per fonte. Dove esiste, anche la vista "Confronto" che affianca le fonti e segnala le differenze. Il filtro per modalità (endgame, storia, ecc.) compare solo se la fonte la distingue.
-- **Build e guide:** l'app estrae le parti strutturate (arma, set, statistiche, priorità delle abilità, team) e un breve riassunto. La guida completa si apre con il link alla fonte. Niente testo inventato: se un campo manca, l'app scrive "non indicato dalla fonte".
-- **Codici:**
-  - Un codice è "attivo" se almeno una fonte lo segnala attivo.
-  - Se le fonti non concordano, viene mostrato come "incerto" con i dettagli.
-  - Ogni codice indica le ricompense e quando è stato visto l'ultima volta.
-  - I codici di HSR e ZZZ hanno il tasto Riscatta, che apre la pagina ufficiale (`hsr.hoyoverse.com/gift?code=`, `zenless.hoyoverse.com/redemption?code=`).
-  - I codici che compaiono anche nelle liste "scaduti" di altre fonti vanno marcati come incerti. Nel prototipo hoyo-codes segnava come attivo anche STARRAILGIFT.
-  - Se non ci sono codici attivi, l'app scrive "Nessun codice attivo".
-- **Possesso:** l'unione di quelli segnati a mano e di quelli letti dalla vetrina. Quelli letti dalla vetrina si aggiornano a ogni collegamento.
-- **Statistiche finali** (HSR): somma di attributi e aggiunte di Mihomo. Vanno mostrate così come arrivano, senza ricalcoli propri.
-- **Statistiche finali** (ZZZ): Enka non le fornisce già calcolate. Nella prima versione si mostrano W-Engine, dischi (statistiche principali e secondarie), set e livelli delle abilità, senza statistiche finali. Scelta mia.
-- **Abbinamento dei nomi tra fonti:** ogni gioco ha un elenco di riferimento dei personaggi, preso dalla fonte "personaggi". Le altre fonti si abbinano tramite il nome normalizzato (minuscolo, senza accenti e senza punteggiatura) più una piccola tabella di alias per gioco. Un personaggio che non si riesce ad abbinare viene mostrato comunque, con nome e immagine della sua fonte, e registrato nel log.
-- **Test:** ogni provider ha test su una pagina o una risposta di esempio salvata in `fixtures/`. Quando un sito cambia, si aggiorna la fixture e si ripara il lettore.
+- **Tier list:** one tab per source. Where it exists, also the "Compare" view, which puts the sources side by side and points out the differences. The filter by mode (endgame, story, etc.) appears only if the source distinguishes it.
+- **Builds and guides:** the app extracts the structured parts (weapon, sets, stats, skill priority, teams) and a short summary. The full guide opens with the link to the source. No made-up text: if a field is missing, the app writes "not listed by the source".
+- **Codes:**
+  - A code is "active" if at least one source reports it as active.
+  - If the sources disagree, it is shown as "uncertain" with the details.
+  - Every code states its rewards and when it was last seen.
+  - HSR and ZZZ codes have the Redeem button, which opens the official page (`hsr.hoyoverse.com/gift?code=`, `zenless.hoyoverse.com/redemption?code=`).
+  - Codes that also appear in the "expired" lists of other sources must be marked as uncertain. In the prototype hoyo-codes reported STARRAILGIFT as active too.
+  - If there are no active codes, the app writes "No active codes".
+- **Ownership:** the union of those marked by hand and those read from the showcase. Those read from the showcase are updated at every link.
+- **Final stats** (HSR): sum of Mihomo's attributes and additions. They must be shown as they arrive, without recalculations of our own.
+- **Final stats** (ZZZ): Enka does not provide them already calculated. The first version shows W-Engine, discs (main and secondary stats), sets and skill levels, without final stats. My choice.
+- **Matching names between sources:** each game has a reference list of characters, taken from the "characters" source. The other sources are matched through the normalised name (lower case, without accents and without punctuation) plus a small alias table per game. A character that cannot be matched is shown anyway, with the name and image of its source, and recorded in the log.
+- **Tests:** every provider has tests on a sample page or response saved in `fixtures/`. When a site changes, the fixture is updated and the reader repaired.
 
-## 8. Schermate
+## 8. Screens
 
-- **Barra laterale:** i 7 giochi, l'ora dell'ultimo aggiornamento e lo stato delle fonti (per esempio "1 fonte offline").
-- **Schede per gioco:**
-  - **Tier list:** per fonte o a confronto. I personaggi posseduti sono a colori, gli altri in grigio.
-  - **Personaggi:** griglia con ricerca. La scheda di un personaggio contiene ritratto, dati, build consigliata, team con "puoi formarlo", guida e link alla fonte, e il tasto "segna posseduto".
-  - **Codici:** elenco con tasti Copia e Riscatta.
-  - **Account:** UID e vetrina con equip completo (HSR, ZZZ), oppure possesso manuale (gli altri giochi). Nella scheda equip compare anche il confronto con la build consigliata.
-- **Impostazioni:** tema, UID per gioco, attivazione o disattivazione delle singole fonti, tasto "aggiorna tutto", cartella cache con tasto "svuota".
+- **Sidebar:** the 7 games, the time of the last refresh and the state of the sources (for example "1 source offline").
+- **Tabs per game:**
+  - **Tier list:** per source or compared. Owned characters are in colour, the others in grey.
+  - **Characters:** grid with search. A character's page contains portrait, data, recommended build, teams with "you can build it", guide and link to the source, and the "mark as owned" button.
+  - **Codes:** list with Copy and Redeem buttons.
+  - **Account:** UID and showcase with full equipment (HSR, ZZZ), or manual ownership (the other games). The equipment page also shows the comparison with the recommended build.
+- **Settings:** theme, UID per game, turning single sources on or off, "refresh everything" button, cache folder with a "clear" button.
 
-## 9. Temi
+## 9. Themes
 
-Sono 3, selezionabili dalle Impostazioni e salvati tra un avvio e l'altro. Il riferimento visivo sono le pagine in `prototipo/stili/`.
+There are 3, selectable from Settings and saved between one start and the next. The visual reference is the pages in `prototype/styles/`.
 
-| Tema | Carattere | Font | Tratti distintivi |
+| Theme | Character | Fonts | Distinctive traits |
 |---|---|---|---|
-| Cinematico | Scuro, il personaggio protagonista | Saira Condensed + Saira | Ritratto a tutta altezza, sfondo tinto dal colore dell'elemento, pannelli trasparenti |
-| Collezione | Chiaro, da collezionista | Unbounded + Manrope | Carte 3:4 con bordo per rarità (oro 5★, viola 4★), pannello dettagli fisso |
-| Tattico | Industriale, denso | Chakra Petch + IBM Plex Sans | Cemento e giallo, cornici ad angoli tagliati, statistiche come barre |
+| Cinematic | Dark, the character as protagonist | Saira Condensed + Saira | Full-height portrait, background tinted with the element's colour, transparent panels |
+| Collection | Light, for collectors | Unbounded + Manrope | 3:4 cards with a border by rarity (gold 5★, purple 4★), fixed details panel |
+| Tactical | Industrial, dense | Chakra Petch + IBM Plex Sans | Concrete and yellow, frames with cut corners, stats as bars |
 
-Struttura (scelta mia): dati e logica sono unici e condivisi. Ogni tema fornisce i propri token (colori, font, raggi) e le proprie versioni di 3 schermate chiave:
-- scheda personaggio ed equip;
-- griglia dei personaggi;
+Structure (my choice): data and logic are single and shared. Each theme provides its own tokens (colours, fonts, radii) and its own versions of 3 key screens:
+- character and equipment page;
+- character grid;
 - tier list.
 
-Codici, Impostazioni e le parti minori usano componenti comuni stilizzati con i token del tema. Così i 3 temi restano davvero diversi senza triplicare tutto. I font vengono inclusi nell'app, non scaricati da Google Fonts.
+Codes, Settings and the minor parts use common components styled with the theme's tokens. This way the 3 themes stay truly different without tripling everything. The fonts are included in the app, not downloaded from Google Fonts.
 
-## 9b. Lettore musicale OST (aggiunto il 2026-12-15)
+## 9b. OST music player (added on 2026-12-15)
 
-Musica di sottofondo con le OST del gioco aperto. Decisioni dell'utente:
-- Due sorgenti. **Locale:** una cartella per gioco con file audio dell'utente; ha la precedenza se contiene file. **YouTube:** altrimenti si usano solo playlist dei canali **ufficiali** degli studi, mai caricamenti non ufficiali.
-- Aspetto approvato (anteprima del 2026-12-15): Cinematico = barra a capsula sospesa in basso; Collezione = scheda "disco" in fondo alla barra laterale; Tattico = modulo radio nella barra in alto con canale e misuratore a tacche.
-- Comandi: play/pausa, precedente, successiva, volume. La musica continua quando si cambia pagina; cambiando gioco passa alla sua playlist.
-- Il player YouTube è un'eccezione dichiarata alla regola "il renderer non fa richieste di rete": un iframe nascosto `youtube-nocookie.com`, consentito solo nella CSP.
-- Niente animazioni dei personaggi: l'utente le ha escluse.
+Background music with the OSTs of the open game. Decisions of the user:
+- Two sources. **Local:** one folder per game with the user's audio files; it takes precedence if it contains files. **YouTube:** otherwise only playlists of the studios' **official** channels are used, never unofficial uploads.
+- Approved look (preview of 2026-12-15): Cinematic = capsule bar floating at the bottom; Collection = "record" card at the bottom of the sidebar; Tactical = radio module in the top bar with channel and notched meter.
+- Controls: play/pause, previous, next, volume. The music continues when the page changes; when the game changes it moves to that game's playlist.
+- The YouTube player is a declared exception to the rule "the renderer makes no network requests": a hidden `youtube-nocookie.com` iframe, allowed only in the CSP.
+- No character animations: the user ruled them out.
 
 **Update (user decision, 2026-12-22), overrides the points above where they differ:**
 
@@ -168,40 +168,40 @@ Musica di sottofondo con le OST del gioco aperto. Decisioni dell'utente:
 - All six themes get a player skin; Astral, Jade and Ruby follow their own visual language.
 - Silver Palace has no official music playlist, so it only offers local files.
 
-## 9c. Temi scuri aggiuntivi (approvati il 2026-12-17)
+## 9c. Additional dark themes (approved on 2026-12-17)
 
-Oltre ai 3 temi, l'utente ha approvato altri 3 temi scuri, selezionabili allo stesso modo:
+Besides the 3 themes, the user approved 3 more dark themes, selectable in the same way:
 
-| Tema | Colori | Font | Tratti distintivi |
+| Theme | Colours | Fonts | Distinctive traits |
 |---|---|---|---|
-| Astrale | blu notte #0B1022, oro #D9B46A, testo #E8E4D8, attenuato #8b93ad, carte #121a33 con bordo #2d3a5e | Marcellus + Nunito Sans | linee da carta stellare, bordi sottili oro sulla voce attiva, raggio 4-6px |
-| Giada | verde inchiostro #0F1A18, giada #4FBF9A / #7FD1B0, testo #E6EDE8, attenuato #86a097, carte #17261f | Shippori Mincho + Zen Kaku Gothic New | linea giada sotto i personaggi posseduti, raggio 2px, voce attiva con barra a sinistra |
-| Rubino | vinaccia #140B0F, rubino #D2344C, testo #F2E9EA, attenuato #a8949a, carte #22121a con bordo #4a1f2b | Syne + Karla | rarità a rombi ◆, non posseduti con bordo tratteggiato e opacità .55, raggio 8px |
+| Astral | night blue #0B1022, gold #D9B46A, text #E8E4D8, dimmed #8b93ad, cards #121a33 with border #2d3a5e | Marcellus + Nunito Sans | star-chart lines, thin gold borders on the active item, radius 4-6px |
+| Jade | ink green #0F1A18, jade #4FBF9A / #7FD1B0, text #E6EDE8, dimmed #86a097, cards #17261f | Shippori Mincho + Zen Kaku Gothic New | jade line under owned characters, radius 2px, active item with a bar on the left |
+| Ruby | wine #140B0F, ruby #D2344C, text #F2E9EA, dimmed #a8949a, cards #22121a with border #4a1f2b | Syne + Karla | rarity as diamonds ◆, characters not owned with a dashed border and opacity .55, radius 8px |
 
-Videoteca è stato scartato dall'utente. Ogni tema scuro riusa la struttura delle 3 schermate e ha la propria pelle del lettore OST.
+Videoteca was discarded by the user. Each dark theme reuses the structure of the 3 screens and has its own skin of the OST player.
 
-## 10. Ordine di costruzione
+## 10. Build order
 
-1. Struttura dell'app, cache, sistema dei provider, stato delle fonti, impostazioni, 3 temi.
-2. HSR completo: personaggi, tier list, build, team e guide, codici, account con equip.
-3. ZZZ completo, con l'equip dei dischi da Enka.
+1. App structure, cache, provider system, source states, settings, 3 themes.
+2. Complete HSR: characters, tier list, builds, teams and guides, codes, account with equipment.
+3. Complete ZZZ, with disc equipment from Enka.
 4. Arknights.
 5. Endfield, Browndust 2, Silver Palace, Chaos Zero Nightmare.
 
-Ogni fase termina con l'app funzionante e verificata. Le fonti segnate "da verificare" si scelgono all'inizio della fase del loro gioco.
+Each phase ends with the app working and verified. The sources marked "to be verified" are chosen at the beginning of their game's phase.
 
-## 11. Lasciato a chi costruisce
+## 11. Left to whoever builds it
 
-- I selettori e il metodo di lettura di ogni sito, cioè HTML oppure i JSON interni (Prydwen e simili spesso li hanno).
-- Le fonti "da verificare" in tabella, secondo la regola della sezione 6.
-- Formato esatto della cache e tempi di timeout. Regola indicativa: 15 s per fonte, 2 tentativi.
-- Come gestire più varianti dello stesso personaggio (forme, costumi BD2).
+- The selectors and the reading method of each site, that is HTML or the internal JSON files (Prydwen and similar sites often have them).
+- The "to be verified" sources in the table, following the rule in section 6.
+- Exact cache format and timeouts. Indicative rule: 15 s per source, 2 attempts.
+- How to handle several variants of the same character (forms, BD2 costumes).
 
-## 12. Scelte fatte da me (da controllare)
+## 12. Choices I made (to be checked)
 
-- Electron con React e TypeScript, invece di Tauri: leggere i siti con Node è più semplice.
-- A ogni avvio si aggiornano tutti i giochi, non solo quello aperto.
-- Chaos Zero Nightmare entra nell'ultima fase, insieme agli altri giochi senza account automatico.
-- I temi cambiano anche il layout delle 3 schermate chiave, non solo i colori.
-- Nessuna fusione tra le tier list: una per fonte, più il confronto.
-- I codici con fonti in disaccordo vengono mostrati come "incerti", non nascosti.
+- Electron with React and TypeScript, instead of Tauri: reading the sites with Node is simpler.
+- At every start all the games are refreshed, not only the open one.
+- Chaos Zero Nightmare goes into the last phase, together with the other games without an automatic account.
+- The themes also change the layout of the 3 key screens, not only the colours.
+- No merging of tier lists: one per source, plus the comparison.
+- Codes with disagreeing sources are shown as "uncertain", not hidden.

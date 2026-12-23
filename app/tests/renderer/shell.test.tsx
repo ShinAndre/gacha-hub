@@ -485,7 +485,7 @@ describe('data of earlier versions', () => {
     expect(await screen.findByRole('button', { name: 'Alpha, not owned' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Tier list' }))
     const sources = within(await screen.findByRole('group', { name: 'Source' })).getAllByRole('button')
-    expect(sources.map((b) => b.textContent)).toEqual(['Game8', 'Beebom'])
+    expect(sources.map((b) => b.textContent)).toEqual(['Game8', 'Beebom', 'Compare'])
     const row = screen.getByRole('region', { name: 'Tier S' })
     expect(within(row).getByText('Alpha')).toBeTruthy()
     expect(within(row).getByText('New One')).toBeTruthy()
@@ -872,5 +872,140 @@ describe('personal playlists in Settings', () => {
     save('Arknights')
     await screen.findByText('Your last change could not be saved.')
     expect(screen.queryByText('Saved')).toBeNull()
+  })
+})
+
+describe('the tier list keeps its place', () => {
+  const ak = (id: string, name: string): Character => ({ ...ch(id, name), game: 'ak' })
+  const akList = (source: string, tiers: Record<string, [string, string][]>): TierList => ({
+    source,
+    sourceUrl: 'https://x.test',
+    modes: Object.entries(tiers).map(([mode, entries]) => ({
+      mode,
+      tiers: [...new Set(entries.map((e) => e[1]))],
+      entries: entries.map(([sourceName, tier]) => ({ characterId: null, sourceName, tier }))
+    }))
+  })
+  const tierSrc = (id: string, label: string): SourceState => src({ providerId: id, kind: 'tier', label })
+  const snapshot = [
+    { state: src({}), data: chars },
+    { state: tierSrc('hsr.tier.game8', 'Game8'), data: tierList('Game8', ['Alpha']) },
+    { state: src({ providerId: 'ak.characters', label: 'Data' }), data: [ak('a', 'Aurora'), ak('b', 'Blaze')] },
+    { state: tierSrc('ak.tier.pocketgamer', 'PocketGamer'), data: akList('PocketGamer', { Guard: [['Aurora', 'S']], Caster: [['Blaze', 'S']] }) },
+    { state: tierSrc('ak.tier.pockettactics', 'Pocket Tactics'), data: akList('Pocket Tactics', { Guard: [['Aurora', 'B']], Caster: [['Blaze', 'A']] }) }
+  ]
+  const press = (name: string | RegExp): void => void fireEvent.click(screen.getByRole('button', { name }))
+  const pressed = (name: string): string | null => screen.getByRole('button', { name }).getAttribute('aria-pressed')
+  const main = (): HTMLElement => screen.getByRole('main')
+  const compareGuards = async (): Promise<void> => {
+    await mount({ snapshot, settings: { lastGame: 'ak' } })
+    fireEvent.click(await screen.findByRole('button', { name: 'Tier list' }))
+    press('Compare')
+    press('Guard')
+    press('Only differences')
+    main().scrollTop = 420
+    fireEvent.scroll(main())
+  }
+  const expectSame = (): void => {
+    expect(['Compare', 'Guard', 'Only differences'].map(pressed)).toEqual(['true', 'true', 'true'])
+    expect(screen.getByRole('table')).toBeTruthy()
+    expect(main().scrollTop).toBe(420)
+  }
+
+  it('when a character is opened: Back returns to it', async () => {
+    await compareGuards()
+    press('Aurora, not owned')
+    expect(screen.queryByRole('table')).toBeNull()
+    expect(main().scrollTop).toBe(0)
+    press('Back')
+    expectSame()
+  })
+
+  it('over Settings, another tab and another game', async () => {
+    await compareGuards()
+    press('Settings')
+    press('Arknights')
+    expectSame()
+    press('Characters')
+    press('Tier list')
+    expectSame()
+    press(/Star Rail/)
+    expect(main().scrollTop).toBe(0)
+    press('Arknights')
+    expectSame()
+  })
+
+  it('and Settings over an open character ends in the list too', async () => {
+    await compareGuards()
+    press('Aurora, not owned')
+    press('Settings')
+    press('Arknights')
+    expectSame()
+  })
+
+  it('also the chosen source and mode', async () => {
+    await mount({ snapshot, settings: { lastGame: 'ak' } })
+    fireEvent.click(await screen.findByRole('button', { name: 'Tier list' }))
+    press('Pocket Tactics')
+    press('Caster')
+    press('Characters')
+    press('Tier list')
+    expect(['Pocket Tactics', 'Caster', 'Compare'].map(pressed)).toEqual(['true', 'true', 'false'])
+  })
+
+  it('a character opened in the grid goes back to the grid', async () => {
+    await mount({ snapshot, settings: { lastGame: 'ak' } })
+    fireEvent.click(await screen.findByRole('button', { name: 'Aurora, not owned' }))
+    press('Back')
+    expect(screen.getByRole('button', { name: 'Characters' }).getAttribute('aria-current')).toBe('true')
+  })
+
+  const THEME_IDS: Settings['theme'][] = ['cinematico', 'collezione', 'tattico', 'astral', 'jade', 'ruby']
+  it.each(THEME_IDS)('%s: Back gives the focus to the character that was opened, without scrolling', async (theme) => {
+    await mount({ snapshot, settings: { lastGame: 'ak', theme } })
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus')
+    const openAndBack = (): void => {
+      press(/^Blaze/)
+      expect(screen.getByRole('button', { name: 'Back' })).toBeTruthy()
+      press('Back')
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Blaze/ }))
+      expect(focus).toHaveBeenLastCalledWith({ preventScroll: true })
+    }
+    await screen.findByRole('button', { name: /^Blaze/ })
+    openAndBack()
+    press('Tier list')
+    press('Caster')
+    openAndBack()
+    press('Compare')
+    openAndBack()
+    focus.mockRestore()
+  })
+
+  it('Back gives the focus to nobody when the character is not in the list any more', async () => {
+    const hub = await mount({ snapshot, settings: { lastGame: 'ak' } })
+    const { act } = await import('@testing-library/react')
+    fireEvent.click(await screen.findByRole('button', { name: 'Tier list' }))
+    press('Compare')
+    press('Caster')
+    press(/^Blaze/)
+    const [[emit]] = hub.onSource.mock.calls as unknown as [[(s: SourceState, data: unknown) => void]]
+    act(() => emit(snapshot[3].state, akList('PocketGamer', { Guard: [['Aurora', 'S']], Caster: [['Aurora', 'S']] })))
+    act(() => emit(snapshot[4].state, akList('Pocket Tactics', { Guard: [['Aurora', 'S']], Caster: [['Aurora', 'S']] })))
+    press('Back')
+    expect(screen.getByRole('table')).toBeTruthy()
+    expect(document.activeElement).toBe(document.body)
+  })
+
+  it('a character that leaves the roster is closed, and does not open by itself when it returns', async () => {
+    const hub = await mount({ snapshot, settings: { lastGame: 'ak' } })
+    const { act } = await import('@testing-library/react')
+    fireEvent.click(await screen.findByRole('button', { name: 'Blaze, not owned' }))
+    const [[emit]] = hub.onSource.mock.calls as unknown as [[(s: SourceState, data: unknown) => void]]
+    const roster = (list: Character[]): void => act(() => emit(snapshot[2].state, list))
+    roster([ak('a', 'Aurora')])
+    expect(screen.queryByRole('button', { name: 'Back' })).toBeNull()
+    roster([ak('a', 'Aurora'), ak('b', 'Blaze')])
+    expect(screen.queryByRole('button', { name: 'Back' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Blaze, not owned' })).toBeTruthy()
   })
 })

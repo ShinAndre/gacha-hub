@@ -23,6 +23,7 @@ function Avatar({
       className={`cine-tier-entry${owned ? '' : ' not-owned'}`}
       style={elementStyle(c.element)}
       aria-label={cardLabel(c.name, owned, note, rankedAs)}
+      data-character={c.id}
       onClick={() => onOpen(c.id)}
     >
       <Picture url={c.icon} shape="face" alt="" loading="lazy" />
@@ -49,6 +50,8 @@ export function TierListView({ owned, onOpen, ...lists }: TierProps): React.JSX.
   return (
     <TierView
       {...lists}
+      owned={owned}
+      onOpen={onOpen}
       classes={classes}
       renderCharacter={(c, note, rankedAs) => (
         <Avatar c={c} owned={owned.has(c.id)} onOpen={onOpen} note={note} rankedAs={rankedAs} />

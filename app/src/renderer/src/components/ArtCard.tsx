@@ -42,6 +42,7 @@ export function ArtCard({
         .join(' ')}
       style={elementStyle(c.element)}
       aria-label={cardLabel(c.name, owned, note, rankedAs)}
+      data-character={c.id}
       onClick={() => onOpen(c.id)}
     >
       <span className="art-card-in">

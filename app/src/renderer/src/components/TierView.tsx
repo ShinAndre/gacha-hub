@@ -3,9 +3,10 @@ import type { Character } from '../../../shared/types'
 import type { DetailProps, TierProps } from '../themes/types'
 import { toImgUrl } from '../../../shared/imgUrl'
 import { OTHER_TIER } from '../../../shared/tiers'
+import { CompareControls, CompareTable } from './CompareView'
 import { SourceBadge } from './SourceBadge'
 import { Switch } from './Switch'
-import { useTierView } from './themeHooks'
+import { useComparison, useKeptScroll, useTierView } from './themeHooks'
 
 export interface TierClasses {
   root: string
@@ -23,41 +24,67 @@ export interface TierClasses {
   unmatchedName?: string
 }
 
-/** Tier list: source and mode switches, one row per tier, "Not rated yet". The theme draws each character. */
+/** Tier list: source and mode switches, one row per tier, "Not rated yet", or two sources side by side. The theme draws each character. */
 export function TierView({
   tiers,
   sources,
   characters,
+  owned,
+  onOpen,
+  kept,
+  onKeep,
   classes,
   renderCharacter
-}: Pick<TierProps, 'tiers' | 'sources' | 'characters'> & {
+}: TierProps & {
   classes: TierClasses
   /** `note`: tier given by the other source when they disagree; `rankedAs`: see RankedAs */
   renderCharacter: (c: Character, note?: string, rankedAs?: string[]) => ReactNode
 }): React.JSX.Element | null {
-  const view = useTierView(tiers, sources, characters)
+  const view = useTierView(tiers, sources, characters, kept, onKeep)
+  const comparison = useComparison(tiers, characters, kept, onKeep)
+  const root = useKeptScroll(view !== null, kept, onKeep)
   if (!view) return null
   const { list, sourceIndex, modeIndex, rows, byId, noteFor, unrated, state, selectSource, selectMode } = view
-  return (
-    <div className={classes.root}>
-      <div className={classes.head}>
-        <Switch
-          className={classes.switch}
-          label="Source"
-          items={tiers.map((t) => t.source)}
-          selected={sourceIndex}
-          onSelect={selectSource}
-        />
-        <Switch
-          className={classes.switch}
-          label="Mode"
-          items={list.modes.map((m) => m.mode)}
-          selected={modeIndex}
-          onSelect={selectMode}
-        />
-        {state && <SourceBadge source={state} sourceUpdated={list.sourceUpdated} />}
-        {list.version && <span className={classes.version}>Version {list.version}</span>}
+  const compared = comparison?.comparing ? comparison : null
+  const head = (
+    <div className={classes.head}>
+      <Switch
+        className={classes.switch}
+        label="Source"
+        items={[...tiers.map((t) => t.source), ...(comparison ? ['Compare'] : [])]}
+        selected={compared ? tiers.length : sourceIndex}
+        onSelect={(i) => {
+          comparison?.setComparing(i === tiers.length)
+          if (i < tiers.length) selectSource(i)
+        }}
+      />
+      {compared ? (
+        <CompareControls compared={compared} classes={classes} />
+      ) : (
+        <>
+          <Switch
+            className={classes.switch}
+            label="Mode"
+            items={list.modes.map((m) => m.mode)}
+            selected={modeIndex}
+            onSelect={selectMode}
+          />
+          {state && <SourceBadge source={state} sourceUpdated={list.sourceUpdated} />}
+          {list.version && <span className={classes.version}>Version {list.version}</span>}
+        </>
+      )}
+    </div>
+  )
+  if (compared)
+    return (
+      <div className={classes.root} ref={root}>
+        {head}
+        <CompareTable compared={compared} sources={sources} owned={owned} onOpen={onOpen} classes={classes} />
       </div>
+    )
+  return (
+    <div className={classes.root} ref={root}>
+      {head}
       {rows.map(({ tier, entries }) => (
         <section
           key={tier}

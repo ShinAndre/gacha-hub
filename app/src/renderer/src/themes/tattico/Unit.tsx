@@ -32,6 +32,7 @@ export function Unit({
       style={elementStyle(c.element)}
       aria-label={cardLabel(c.name, owned, note, rankedAs)}
       aria-current={current ? 'true' : undefined}
+      data-character={c.id}
       onClick={() => onOpen(c.id)}
     >
       <Picture url={c.icon} shape="face" alt="" loading="lazy" />
