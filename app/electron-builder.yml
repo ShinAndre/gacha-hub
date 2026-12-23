@@ -1,4 +1,4 @@
-# Windows only, one portable program that needs no installation.
+# Windows only, a folder that needs no installation. `npm run install:local` puts it in its place.
 appId: com.gachahub.desktop
 productName: Gacha Hub
 copyright: For personal use only, not for distribution
@@ -13,9 +13,6 @@ files:
 # The copy npm has already installed: nothing to download.
 electronDist: node_modules/electron/dist
 electronLanguages: en-US
-# The portable file unpacks at every start: 1.8 s to the window like this, 6.4 s with normal compression. The price is
-# 341 MB instead of 104.
-compression: store
 electronFuses:
   runAsNode: false
   enableNodeOptionsEnvironmentVariable: false
@@ -25,11 +22,7 @@ electronFuses:
 win:
   executableName: Gacha Hub
   icon: build/icon.ico
-  target: portable
-portable:
-  artifactName: ${productName}.${ext}
-  # A new folder at each start. A fixed one is deleted by a second start while the first is still using it.
-  unpackDirName: true
+  target: dir
 npmRebuild: false
 # This app is never published. Without this line electron-builder looks for a place to publish by itself.
 publish: null

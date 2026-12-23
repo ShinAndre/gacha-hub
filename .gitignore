@@ -3,4 +3,5 @@ node_modules/
 app/node_modules/
 app/out/
 app/dist/
+/Gacha Hub/
 __pycache__/
