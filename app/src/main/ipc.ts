@@ -32,6 +32,7 @@ import { mihomoUrl, mergeOwned, parseMihomo } from './providers/hsr/account-miho
 import { pendingDeletion, removeFolder } from './files'
 import { moveOldCache, readCache, writeCache } from './cache'
 import { characterImageUrls, forgetImageFailures, prefetchImages, type FetchBuf } from './images'
+import { stopBringing } from './user-data'
 
 export async function openExternalChecked(
   url: string,
@@ -377,6 +378,7 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
   }
   let clearing: Promise<void> | null = null
   const clearCache = async (): Promise<void> => {
+    await stopBringing(deps.userData)
     const removed = await Promise.allSettled([
       videos.clearing(() => removeFolder(cacheDir)),
       removeFolder(imagesDir)

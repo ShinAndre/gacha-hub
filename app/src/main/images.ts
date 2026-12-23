@@ -8,6 +8,7 @@ import type { Character } from '../shared/types'
 import { isDiskStuck } from '../shared/disk'
 import { CACHE_LIMIT, within, writeCacheFile } from './files'
 import { fetchOnScreen, HttpError, hurry, isNetworkError } from './http'
+import { bringImage } from './user-data'
 
 export type FetchBuf = (url: string) => Promise<Buffer>
 
@@ -113,6 +114,7 @@ export function resolveImage(
 
   const p = (async () => {
     if (await isCached(path)) return { path, fromCache: true }
+    if ((await bringImage(path)) && (await isCached(path))) return { path, fromCache: true }
     const failed = failures.get(path)
     if (failed) {
       const answered = failed.error instanceof HttpError && failed.error.status !== undefined

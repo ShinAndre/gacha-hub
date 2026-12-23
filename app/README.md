@@ -15,16 +15,25 @@ npm run dev
 
 `npm test`, `npm run typecheck` and `npm run lint` check the code.
 
-## Build
+## Install and update
 
 ```bash
-npm run build:win      # dist/Gacha Hub.exe, one portable file; unpacks at each start, about 2 s
-npm run build:unpack   # dist/win-unpacked, a folder that opens in about a quarter of a second
-npm run icon           # draws build/icon.ico again
+npm run install:local   # builds, puts the program in "Gacha Hub" beside "app", makes the desktop shortcut
 ```
+
+Close Gacha Hub first: the script does nothing while it is running. The folder it makes holds everything:
+
+- `Gacha Hub\app`: the program, replaced by each update.
+- `Gacha Hub\user-data`: settings, saved data and pictures, never touched by an update.
+
+The whole `Gacha Hub` folder can be moved, to another disk too; the two folders inside must stay side by side. After a
+move, make a new shortcut to `app\Gacha Hub.exe`.
+
+Other commands: `npm run build:win` only builds, in `dist/win-unpacked`; `npm run icon` draws `build/icon.ico` again.
 
 ## Where things are kept
 
-- Settings, saved data and pictures: `%APPDATA%\gacha-hub`. The first start copies them from `%APPDATA%\app`, the folder
-  of earlier versions, and leaves that one as it is.
+- Installed: in `user-data`, as above. The first start copies what earlier versions saved in `%APPDATA%\gacha-hub`, or in
+  `%APPDATA%\app` when that is not there, and leaves those folders as they are.
+- `npm run dev`, or the program outside that layout: `%APPDATA%\gacha-hub`.
 - Your own music: `GachaHub` in the Windows Music folder, or the folder chosen in the settings.
