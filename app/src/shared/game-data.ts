@@ -8,7 +8,10 @@ export interface GameInfo {
   scales: Record<string, Record<string, number>>
   /** a list of this game writes names one after the other without a separator ("Chongyue Utage") */
   joinedNames?: true
-  features: { builds: boolean; codes: boolean; account: boolean }
+  /** an account can be linked */
+  account: boolean
+  /** where a code is redeemed: the official page, or the way to it for a game that only does it inside */
+  redeem: { url: (code: string) => string } | { inGame: string }
 }
 
 // Game8 and Pocket Tactics shorten some names or write them in full.
@@ -41,7 +44,9 @@ const AK_ALIASES: Record<string, string> = {
   // PocketGamer has it among the Vanguards, like other operators of other classes. One letter off, while the next
   // closest name is five off; Lutonada is missing among its Defenders.
   lutomada: 'lutonada',
-  fiametta: 'fiammetta'
+  fiametta: 'fiammetta',
+  // GALLUS², in the address of its page
+  gallus2: 'gallus'
 }
 
 // PocketGamer names the operators only in the file names of its pictures, some of them misspelled.
@@ -74,8 +79,6 @@ const BD2_ALIASES: Record<string, string> = {
   nebrisavatar: 'nebris'
 }
 
-const TIERS_ONLY = { builds: false, codes: false, account: false }
-
 /** What differs from game to game, apart from its sources (providers/registry.ts). */
 export const GAME_DATA: Record<GameId, GameInfo> = {
   hsr: {
@@ -85,7 +88,8 @@ export const GAME_DATA: Record<GameId, GameInfo> = {
       Game8: { SS: 6, 'S+': 5, S: 4, A: 3, B: 2, C: 1 },
       Beebom: { SS: 6, S: 4, A: 3, B: 2, C: 1, D: 0 }
     },
-    features: { builds: true, codes: true, account: true }
+    account: true,
+    redeem: { url: (code) => `https://hsr.hoyoverse.com/gift?code=${encodeURIComponent(code)}` }
   },
   zzz: {
     aliases: ZZZ_ALIASES,
@@ -93,7 +97,10 @@ export const GAME_DATA: Record<GameId, GameInfo> = {
       Game8: { T0: 5, 'T1+': 4, T1: 3, T2: 2, T3: 1, T4: 0 },
       'Pocket Tactics': { SS: 5, S: 4, A: 3, B: 2, C: 1 }
     },
-    features: TIERS_ONLY
+    account: false,
+    redeem: {
+      url: (code) => `https://zenless.hoyoverse.com/redemption?code=${encodeURIComponent(code)}`
+    }
   },
   ak: {
     aliases: AK_ALIASES,
@@ -103,7 +110,8 @@ export const GAME_DATA: Record<GameId, GameInfo> = {
       PocketGamer: { SS: 5, S: 4, A: 3, B: 2, C: 1 },
       'Pocket Tactics': { SS: 6, S: 5, A: 4, B: 3, C: 2, D: 1, F: 0 }
     },
-    features: TIERS_ONLY
+    account: false,
+    redeem: { url: () => 'https://arknights.global/gift' }
   },
   ef: {
     aliases: EF_ALIASES,
@@ -112,12 +120,14 @@ export const GAME_DATA: Record<GameId, GameInfo> = {
       Game8: { SS: 5, 'S+': 4, S: 3, A: 2, B: 1, C: 0 },
       PocketGamer: { 'S+': 5, S: 3.5, A: 2, B: 1, C: 0 }
     },
-    features: TIERS_ONLY
+    account: false,
+    redeem: { inGame: 'Settings, then Platform & Account, then Exchange Code' }
   },
   bd2: {
     aliases: BD2_ALIASES,
     scales: { PocketGamer: { S: 4, A: 3, 'A-': 2.5, 'B/C': 1.5 } },
-    features: TIERS_ONLY
+    account: false,
+    redeem: { url: () => 'https://redeem.bd2.pmang.cloud/bd2/' }
   },
   sp: {
     aliases: {},
@@ -125,7 +135,8 @@ export const GAME_DATA: Record<GameId, GameInfo> = {
       Game8: { SS: 5, S: 4, A: 3, B: 2, C: 1 },
       PocketGamer: { 'S+': 5, S: 4, A: 3, B: 2, C: 1 }
     },
-    features: TIERS_ONLY
+    account: false,
+    redeem: { url: () => 'https://silverpalace.elementagames.com/special/gift/' }
   },
   czn: {
     aliases: { maribel: 'maribell' },
@@ -134,6 +145,7 @@ export const GAME_DATA: Record<GameId, GameInfo> = {
       Game8: { SS: 5, 'S+': 4, S: 3, A: 2, B: 1, C: 0 },
       PocketGamer: { S: 4, A: 2.5, B: 1, C: 0 }
     },
-    features: TIERS_ONLY
+    account: false,
+    redeem: { inGame: 'Settings, then Account Settings, then Register Coupon' }
   }
 }

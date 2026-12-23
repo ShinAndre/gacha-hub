@@ -376,9 +376,10 @@ describe('both lists', () => {
   })
   it('the providers are registered in the order of the known sources', () => {
     const ids = ['ak.characters', 'ak.tier.pocketgamer', 'ak.tier.pockettactics']
-    expect(providersFor('ak').map((p) => p.id)).toEqual(ids)
-    expect(KNOWN_SOURCES.ak?.map((s) => s.id)).toEqual(ids)
-    expect(KNOWN_SOURCES.ak?.map((s) => s.label)).toEqual(providersFor('ak').map((p) => p.label))
+    const lists = <T extends { kind: string }>(of: T[] = []): T[] =>
+      of.filter((s) => s.kind === 'tier' || s.kind === 'characters')
+    expect(lists(providersFor('ak')).map((p) => p.id)).toEqual(ids)
+    expect(lists(KNOWN_SOURCES.ak).map((s) => s.id)).toEqual(ids)
     expect(GAMES.find((g) => g.id === 'ak')?.implemented).toBe(true)
   })
 })

@@ -4,7 +4,19 @@ import { hsrCharacters } from './hsr/characters'
 import { hsrTierGame8 } from './hsr/tier-game8'
 import { hsrTierBeebom } from './hsr/tier-beebom'
 import { hsrBuildIndexGame8 } from './hsr/build-game8'
-import { hsrCodesHoyo } from './hsr/codes-hoyo'
+import {
+  akBuildIndex,
+  bd2BuildIndex,
+  cznBuildIndex,
+  efBuildIndex,
+  spBuildIndex,
+  zzzBuildIndex
+} from './builds/indexes'
+import { game8Codes } from './codes-game8'
+import { gachaggCodes } from './codes-gachagg'
+import { listedCodes } from './codes-lists'
+import { bd2CodesWiki } from './bd2/codes-wiki'
+import { hoyoCodes, hsrCodesHoyo } from './hsr/codes-hoyo'
 import { hsrCodesPocketgamer } from './hsr/codes-pocketgamer'
 import { zzzCharacters } from './zzz/characters'
 import { zzzTierGame8 } from './zzz/tier-game8'
@@ -24,6 +36,8 @@ import { cznCharacters } from './czn/characters'
 import { cznTierGame8 } from './czn/tier-game8'
 import { cznTierPocketgamer } from './czn/tier-pocketgamer'
 
+const G8 = 'https://game8.co/games'
+
 const PROVIDERS: Partial<Record<GameId, unknown[]>> = {
   hsr: [
     hsrCharacters,
@@ -33,12 +47,62 @@ const PROVIDERS: Partial<Record<GameId, unknown[]>> = {
     hsrCodesHoyo,
     hsrCodesPocketgamer
   ],
-  zzz: [zzzCharacters, zzzTierGame8, zzzTierPocketTactics],
-  ak: [akCharacters, akTierPocketgamer, akTierPocketTactics],
-  ef: [efCharacters, efTierGame8, efTierPocketgamer],
-  bd2: [bd2Characters, bd2TierPocketgamer],
-  sp: [spCharacters, spTierGame8, spTierPocketgamer],
-  czn: [cznCharacters, cznTierGame8, cznTierPocketgamer]
+  zzz: [
+    zzzCharacters,
+    zzzTierGame8,
+    zzzTierPocketTactics,
+    zzzBuildIndex,
+    hoyoCodes('zzz', 'nap'),
+    game8Codes('zzz', `${G8}/Zenless-Zone-Zero/archives/435683`)
+  ],
+  ak: [
+    akCharacters,
+    akTierPocketgamer,
+    akTierPocketTactics,
+    akBuildIndex,
+    gachaggCodes('ak', 'arknights')
+  ],
+  ef: [
+    efCharacters,
+    efTierGame8,
+    efTierPocketgamer,
+    efBuildIndex,
+    game8Codes('ef', `${G8}/Arknights-Endfield/archives/571509`),
+    gachaggCodes('ef', 'arknights-endfield')
+  ],
+  bd2: [
+    bd2Characters,
+    bd2TierPocketgamer,
+    bd2BuildIndex,
+    gachaggCodes('bd2', 'brown-dust-2'),
+    bd2CodesWiki
+  ],
+  sp: [
+    spCharacters,
+    spTierGame8,
+    spTierPocketgamer,
+    spBuildIndex,
+    listedCodes(
+      'sp',
+      'pockettactics',
+      'Pocket Tactics',
+      'https://www.pockettactics.com/silver-palace/codes'
+    ),
+    gachaggCodes('sp', 'silver-palace')
+  ],
+  czn: [
+    cznCharacters,
+    cznTierGame8,
+    cznTierPocketgamer,
+    cznBuildIndex,
+    game8Codes('czn', `${G8}/Chaos-Zero-Nightmare/archives/557967`),
+    listedCodes(
+      'czn',
+      'pocketgamer',
+      'PocketGamer',
+      'https://www.pocketgamer.com/chaos-zero-nightmare/codes/'
+    )
+  ]
 }
 
 export function providersFor(game: GameId): Provider<unknown>[] {

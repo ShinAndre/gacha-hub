@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import type { Build, Character, SourceState } from '../../../../shared/types'
 import type { DetailProps } from '../types'
+import { buildFields } from '../../../../shared/builds'
 import { Picture } from '../../components/Picture'
 import { SourceBadge } from '../../components/SourceBadge'
 import { EquipPanel } from '../../components/EquipPanel'
@@ -40,6 +41,7 @@ function BuildContent({
   buildState: SourceState | null
 }): React.JSX.Element {
   const { variants, variant: v, selected, select } = useBuildVariant(build)
+  const fields = buildFields(build, v)
   const [cone, ...altCones] = v.weapons
   const mains = Object.entries(v.mainStats)
   return (
@@ -53,57 +55,74 @@ function BuildContent({
         selected={selected}
         onSelect={select}
       />
-      <div className="coll-lc">
-        <span className="coll-dim">Light cone</span>
-        {cone ? <b>{cone}</b> : <span className="coll-missing">{MISSING}</span>}
-        {altCones.length > 0 && (
-          <>
-            <span className="coll-dim">Alternatives</span>
-            <Values items={altCones} />
-          </>
-        )}
-      </div>
-      <table className="coll-table" aria-label="Recommended relics">
-        <tbody>
-          <tr>
-            <th scope="row">Relic sets</th>
-            <td>
-              <Values items={v.sets} />
-            </td>
-          </tr>
-          <tr>
-            <th scope="row">Ornament sets</th>
-            <td>
-              <Values items={v.planars} />
-            </td>
-          </tr>
-          {mains.length === 0 ? (
-            <tr>
-              <th scope="row">Main stats</th>
-              <td>
-                <Values items={[]} />
-              </td>
-            </tr>
-          ) : (
-            mains.map(([slot, val]) => (
-              <tr key={slot}>
-                <th scope="row">{slot}</th>
+      {fields ? (
+        <table className="coll-table" aria-label="Recommended equipment">
+          <tbody>
+            {fields.map((f) => (
+              <tr key={f.label}>
+                <th scope="row">{f.label}</th>
                 <td>
-                  <b>{val}</b>
+                  <Values items={f.values} />
                 </td>
               </tr>
-            ))
-          )}
-          <tr>
-            <th scope="row">Substats</th>
-            <td>{v.subStats.length > 0 ? v.subStats.join(' › ') : <Values items={[]} />}</td>
-          </tr>
-          <tr>
-            <th scope="row">Trace priority</th>
-            <td>{build.skillPriority ?? <Values items={[]} />}</td>
-          </tr>
-        </tbody>
-      </table>
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        <>
+          <div className="coll-lc">
+            <span className="coll-dim">Light cone</span>
+            {cone ? <b>{cone}</b> : <span className="coll-missing">{MISSING}</span>}
+            {altCones.length > 0 && (
+              <>
+                <span className="coll-dim">Alternatives</span>
+                <Values items={altCones} />
+              </>
+            )}
+          </div>
+          <table className="coll-table" aria-label="Recommended relics">
+            <tbody>
+              <tr>
+                <th scope="row">Relic sets</th>
+                <td>
+                  <Values items={v.sets} />
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Ornament sets</th>
+                <td>
+                  <Values items={v.planars} />
+                </td>
+              </tr>
+              {mains.length === 0 ? (
+                <tr>
+                  <th scope="row">Main stats</th>
+                  <td>
+                    <Values items={[]} />
+                  </td>
+                </tr>
+              ) : (
+                mains.map(([slot, val]) => (
+                  <tr key={slot}>
+                    <th scope="row">{slot}</th>
+                    <td>
+                      <b>{val}</b>
+                    </td>
+                  </tr>
+                ))
+              )}
+              <tr>
+                <th scope="row">Substats</th>
+                <td>{v.subStats.length > 0 ? v.subStats.join(' › ') : <Values items={[]} />}</td>
+              </tr>
+              <tr>
+                <th scope="row">Trace priority</th>
+                <td>{build.skillPriority ?? <Values items={[]} />}</td>
+              </tr>
+            </tbody>
+          </table>
+        </>
+      )}
       {build.summary && <p className="coll-rec">{build.summary}</p>}
       <button
         type="button"

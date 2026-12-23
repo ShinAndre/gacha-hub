@@ -1,9 +1,9 @@
 import { fetchJson } from '../../http'
 import { CodeReportSchema } from '../../../shared/schemas'
 import type { CodeReport } from '../../../shared/codes'
+import type { GameId } from '../../../shared/types'
 import type { Provider } from '../types'
 
-const SOURCE_URL = 'https://hoyo-codes.seria.moe/codes?game=hkrpg'
 const SOURCE_NAME = 'hoyo-codes'
 
 const KNOWN_STATUS = ['OK', 'NOT_OK']
@@ -33,14 +33,18 @@ export function parseHoyoCodes(json: unknown): CodeReport {
   return report
 }
 
-export const hsrCodesHoyo: Provider<CodeReport> = {
-  id: 'hsr.codes.hoyo',
-  game: 'hsr',
-  kind: 'codes',
-  label: 'hoyo-codes',
-  sourceUrl: SOURCE_URL,
-  schema: CodeReportSchema,
-  async fetch() {
-    return parseHoyoCodes(await fetchJson<unknown>(SOURCE_URL))
+/** `key`: the game as the source calls it. */
+export function hoyoCodes(game: GameId, key: string): Provider<CodeReport> {
+  const sourceUrl = `https://hoyo-codes.seria.moe/codes?game=${key}`
+  return {
+    id: `${game}.codes.hoyo`,
+    game,
+    kind: 'codes',
+    label: SOURCE_NAME,
+    sourceUrl,
+    schema: CodeReportSchema,
+    fetch: async () => parseHoyoCodes(await fetchJson<unknown>(sourceUrl))
   }
 }
+
+export const hsrCodesHoyo = hoyoCodes('hsr', 'hkrpg')

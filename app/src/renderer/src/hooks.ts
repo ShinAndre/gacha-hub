@@ -115,7 +115,7 @@ export function useBuild(
     build: Build | null
     state: SourceState | null
   } | null>(null)
-  const key = id && GAME_DATA[game].features.builds ? `${game}:${id}` : null
+  const key = id && `${game}:${id}`
   useEffect(() => {
     if (!id || !key) return
     let alive = true
@@ -158,8 +158,7 @@ export function useAutoLink(game: GameId): void {
   const uid = settings?.uid[game]
   const has = Boolean(data[`${game}.account`])
   const off =
-    !GAME_DATA[game].features.account ||
-    (settings?.disabledProviders.includes(`${game}.account`) ?? false)
+    !GAME_DATA[game].account || (settings?.disabledProviders.includes(`${game}.account`) ?? false)
   useEffect(() => {
     if (!uid || has || off) return
     const key = `${game}:${uid}`

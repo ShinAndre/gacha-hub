@@ -1,7 +1,7 @@
 import type { SourceErrorCode } from './types'
 
 const MESSAGES: Record<SourceErrorCode, string> = {
-  'not-found': 'Page not found on Game8',
+  'not-found': 'No build found at the source',
   refused: 'Refused by the source',
   layout: 'Page format changed',
   disabled: 'Source disabled in Settings',

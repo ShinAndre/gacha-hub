@@ -5,10 +5,10 @@ import { fetchText } from '../../http'
 import type { Build, BuildVariant } from '../../../shared/types'
 import type { Provider } from '../types'
 import { readPageDate, requireWholePage } from '../page-date'
-import { BUILD_INDEX_URL } from '../../../shared/sources'
+import { BUILD_SOURCES } from '../../../shared/sources'
 import { loadPage } from '../load-page'
 
-export const GAME8_BUILDS_INDEX_URL = BUILD_INDEX_URL.hsr as string
+export const GAME8_BUILDS_INDEX_URL = BUILD_SOURCES.hsr.url
 const BASE = 'https://game8.co'
 const SUMMARY_MAX = 500
 

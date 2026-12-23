@@ -527,7 +527,7 @@ describe('tier tab', () => {
   })
 })
 
-describe('a game without builds, codes or account', () => {
+describe('a game without an account', () => {
   const zed: Character = { ...ch('z1', 'Zed'), game: 'zzz', rarity: 0 }
   const snapshot = [
     { state: src({}), data: chars },
@@ -541,22 +541,21 @@ describe('a game without builds, codes or account', () => {
     [...document.querySelectorAll('.tabs button')].map((b) => b.textContent)
   const zzz = (): void => void fireEvent.click(screen.getByRole('button', { name: /Zenless/ }))
 
-  it('has only Characters and Tier list, and never asks for a build', async () => {
+  it('has the other tabs, and asks for the build of its own character', async () => {
     const hub = await mount({ snapshot })
     expect(tabs()).toEqual(['Characters', 'Tier list', 'Codes', 'Account'])
     zzz()
-    expect(tabs()).toEqual(['Characters', 'Tier list'])
+    expect(tabs()).toEqual(['Characters', 'Tier list', 'Codes'])
     fireEvent.click(await screen.findByRole('button', { name: 'Zed, not owned' }))
-    expect(screen.getByText('Builds are not available for this game yet.')).toBeTruthy()
-    expect(hub.getBuild).not.toHaveBeenCalled()
+    expect(hub.getBuild).toHaveBeenCalledWith('zzz', 'z1')
     fireEvent.click(screen.getByRole('button', { name: 'Tier list' }))
     expect(await screen.findByRole('region', { name: 'Tier S' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Open on Prydwen' })).toBeNull()
   })
 
-  it('switching to it from Codes lands on Characters', async () => {
+  it('switching to it from Account lands on Characters', async () => {
     await mount({ snapshot })
-    fireEvent.click(screen.getByRole('button', { name: 'Codes' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Account' }))
     zzz()
     expect(await screen.findByRole('button', { name: 'Zed, not owned' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Characters' }).getAttribute('aria-current')).toBe(

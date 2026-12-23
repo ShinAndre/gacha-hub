@@ -3,7 +3,8 @@ import { isStale } from './freshness'
 
 export interface CodeReport {
   source: string
-  active: { code: string; rewards: string }[]
+  /** `expires`: ISO time after which the source says the code stops working */
+  active: { code: string; rewards: string; expires?: string }[]
   expired: string[]
   /** ISO date the source says it was last updated */
   sourceUpdated?: string
@@ -25,12 +26,13 @@ interface Acc {
   activeIn: string[]
   expiredIn: string[]
   lastSeen?: string
+  expires?: string
 }
 
 /**
  * Merges code reports from several sources. Case-insensitive.
  * active = active somewhere, expired nowhere; uncertain = active in one, expired in another;
- * expired-only codes are dropped. Retired or >30-day-old sources contribute only their expired list. Longest rewards text wins. Order: active, then uncertain.
+ * expired-only codes are dropped. Past its end date a code is expired for the source that gave the date. Retired or >30-day-old sources contribute only their expired list. Longest rewards text wins. Order: active, then uncertain.
  */
 export function mergeCodes(reports: DatedReport[], now: string): Code[] {
   const map = new Map<string, Acc>()
@@ -47,6 +49,12 @@ export function mergeCodes(reports: DatedReport[], now: string): Code[] {
     const stale = isUntrusted(r, now)
     for (const c of stale ? [] : r.active) {
       const a = get(c.code)
+      if (c.expires && c.expires < now) {
+        if (!a.expiredIn.includes(r.source)) a.expiredIn.push(r.source)
+        continue
+      }
+      // of several dates the first: better early than a code that no longer works
+      if (c.expires && c.expires < (a.expires ?? '~')) a.expires = c.expires
       if (!a.activeIn.includes(r.source)) a.activeIn.push(r.source)
       if (r.fetchedAt && r.fetchedAt > (a.lastSeen ?? '')) a.lastSeen = r.fetchedAt
       if (c.rewards.length > a.rewards.length) a.rewards = c.rewards
@@ -65,7 +73,8 @@ export function mergeCodes(reports: DatedReport[], now: string): Code[] {
       status: a.expiredIn.length === 0 ? 'active' : 'uncertain',
       seenActiveIn: a.activeIn,
       seenExpiredIn: a.expiredIn,
-      lastSeen: a.lastSeen
+      lastSeen: a.lastSeen,
+      ...(a.expires ? { expires: a.expires } : {})
     })
   }
   return [

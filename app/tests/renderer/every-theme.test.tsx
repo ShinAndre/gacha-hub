@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import type { Settings } from '../../src/main/settings'
 import { THEMES } from '../../src/renderer/src/themes'
@@ -74,10 +74,59 @@ describe.each(ALL)('%s', (theme) => {
     expect(screen.getAllByText('not listed by the source').length).toBeGreaterThan(0)
   })
 
-  it('a game without builds says so', () => {
-    render(page(bare))
-    expect(screen.getByText('Builds are not available for this game yet.')).toBeTruthy()
-    expect(screen.queryByText('Loading build…')).toBeNull()
+  it('a build with labelled fields shows them in its own words, and nothing of Star Rail', () => {
+    const variant = (name: string, engine: string): Build['variants'][number] => ({
+      name,
+      weapons: [],
+      sets: [],
+      planars: [],
+      mainStats: {},
+      subStats: [],
+      fields: [
+        { label: 'W-Engine', values: [engine] },
+        // the same piece twice is not a mistake
+        { label: 'Gear', values: ['Ring', 'Ring'] }
+      ]
+    })
+    const build: Build = {
+      ...variant('', ''),
+      characterId: '1',
+      source: 'Game8',
+      sourceUrl: 'https://x.test',
+      variants: [variant('Stun', 'Spectral Gaze'), variant('DPS', 'Six Shooter')],
+      fields: [{ label: 'Skill priority', values: ['Core', 'Dodge'] }],
+      skillPriority: null,
+      teams: [{ name: 'First', members: ['Alpha', 'Astra', 'Beta'] }],
+      summary: 'Stun enemies.'
+    }
+    const errors = vi.spyOn(console, 'error')
+    const chars: Character[] = [bare, { ...bare, id: '2', name: 'Astra Yao' }]
+    render(
+      <CharacterDetail
+        character={bare}
+        build={build}
+        buildState={null}
+        owned={false}
+        onToggleOwned={() => {}}
+        characters={chars}
+        ownedSet={new Set(['1', '2'])}
+        onOpen={() => {}}
+      />
+    )
+    const part = within(screen.getByRole('region', { name: 'Recommended build' }))
+    expect(part.getByText('Spectral Gaze')).toBeTruthy()
+    expect(part.getAllByText('Ring')).toHaveLength(2)
+    expect(part.getByText('Skill priority')).toBeTruthy()
+    expect(part.getByText('Core › Dodge')).toBeTruthy()
+    expect(part.getByText('Stun enemies.')).toBeTruthy()
+    expect(part.queryByText(/Light cone|Relic|Ornament|Trace|not listed/i)).toBeNull()
+    fireEvent.click(part.getByRole('button', { name: 'DPS' }))
+    expect(part.getByText('Six Shooter')).toBeTruthy()
+    expect(part.queryByText('Spectral Gaze')).toBeNull()
+    // "Astra" is Astra Yao by the aliases of the game
+    expect(screen.getByText('Missing: Beta')).toBeTruthy()
+    expect(errors).not.toHaveBeenCalled()
+    errors.mockRestore()
   })
 
   it.each([

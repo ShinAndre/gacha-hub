@@ -1,5 +1,6 @@
-import type { Build, BuildVariant, Character, ShowcaseCharacter } from './types'
-import { HSR_ALIASES, matchCharacter, normalizeName } from './names'
+import type { Build, BuildField, BuildVariant, Character, ShowcaseCharacter } from './types'
+import { GAME_DATA } from './game-data'
+import { characterFinder, normalizeName } from './names'
 
 /** Every build on the source page; an old cache without `variants` becomes one variant from the top-level fields. */
 export function buildVariants(b: Build): BuildVariant[] {
@@ -14,6 +15,27 @@ export function buildVariants(b: Build): BuildVariant[] {
       subStats: b.subStats
     }
   ]
+}
+
+/** Lines of a build with labelled fields, null for one of Star Rail. A priority is one line, highest first. */
+export function buildFields(b: Build, v: BuildVariant): BuildField[] | null {
+  if (!v.fields) return null
+  return [...v.fields, ...(b.fields ?? [])].map((f) =>
+    /priority$/i.test(f.label) ? { ...f, values: [f.values.join(' › ')] } : f
+  )
+}
+
+/** Page of a character in the index of a source: the one with its exact name first, then one of its other names. */
+export function buildPage(
+  index: Record<string, string>,
+  character: Character,
+  chars: Character[],
+  aliases: Record<string, string>
+): string | undefined {
+  const find = characterFinder(chars, aliases)
+  const own = Object.entries(index).filter(([n]) => find(n)?.character.id === character.id)
+  const exact = own.find(([n]) => normalizeName(n) === normalizeName(character.name))
+  return (exact ?? own[0])?.[1]
 }
 
 const normSet = (s: string): string => normalizeName(s.replace(/^the\s+/i, ''))
@@ -38,8 +60,9 @@ export function teamMembers(
   chars: Character[],
   owned: Set<string>
 ): TeamMember[] {
+  const find = characterFinder(chars, chars.length ? GAME_DATA[chars[0].game].aliases : {})
   return members.map((name) => {
-    const character = matchCharacter(name, chars, HSR_ALIASES)
+    const character = find(name)?.character ?? null
     return { name, character, owned: !!character && owned.has(character.id) }
   })
 }

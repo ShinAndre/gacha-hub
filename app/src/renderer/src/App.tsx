@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { GAME_DATA, type GameInfo } from '../../shared/game-data'
+import { GAME_DATA } from '../../shared/game-data'
 import { GAMES } from '../../shared/games'
 import { LINKED_TIER_LIST } from '../../shared/sources'
 import { rankedNames } from '../../shared/tiers'
@@ -27,11 +27,11 @@ import { THEMES } from './themes'
 import type { KeptScroll as KeptPlace, KeptView } from './themes/types'
 
 type Tab = 'characters' | 'tier' | 'codes' | 'account'
-const TABS: { id: Tab; label: string; feature?: keyof GameInfo['features'] }[] = [
+const TABS: { id: Tab; label: string }[] = [
   { id: 'characters', label: 'Characters' },
   { id: 'tier', label: 'Tier list' },
-  { id: 'codes', label: 'Codes', feature: 'codes' },
-  { id: 'account', label: 'Account', feature: 'account' }
+  { id: 'codes', label: 'Codes' },
+  { id: 'account', label: 'Account' }
 ]
 
 const NOT_LOADED = 'Gacha Hub could not load all its files'
@@ -237,7 +237,7 @@ function GameArea({
   if (!info.implemented) return <p className="coming-soon">Coming soon</p>
 
   const kindStates = (kind: string): SourceState[] => data.sources.filter((s) => s.kind === kind)
-  const tabs = TABS.filter((t) => !t.feature || GAME_DATA[game].features[t.feature])
+  const tabs = TABS.filter((t) => t.id !== 'account' || GAME_DATA[game].account)
   // the tab left open in another game may not exist here
   const tab = tabs.some((t) => t.id === picked) ? picked : 'characters'
   const shown = tab === 'characters' || tab === 'tier' ? open : undefined
@@ -326,6 +326,7 @@ function GameArea({
       )}
       {tab === 'codes' && (
         <CodesView
+          game={game}
           codes={data.codes}
           sources={kindStates('codes').map((s) => {
             const r = store[s.providerId] as

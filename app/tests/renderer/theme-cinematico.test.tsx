@@ -211,14 +211,14 @@ describe('element colours and names', () => {
 describe('build error messages', () => {
   it('maps error codes to short messages', () => {
     expect(buildErrorMessage('unreachable')).toBe('Source unreachable')
-    expect(buildErrorMessage('not-found')).toBe('Page not found on Game8')
+    expect(buildErrorMessage('not-found')).toBe('No build found at the source')
     expect(buildErrorMessage('layout')).toBe('Page format changed')
     expect(buildErrorMessage('disabled')).toBe('Source disabled in Settings')
   })
   it('the box shows the short message, raw error only as tooltip', () => {
     const raw = 'Could not update the build from Game8: HTTP 404 for https://game8.co/x'
     detail({ build: null, buildState: st({ state: 'error', error: raw, errorCode: 'not-found' }) })
-    const msg = screen.getByText('Page not found on Game8')
+    const msg = screen.getByText('No build found at the source')
     expect(msg.getAttribute('title')).toBe(raw)
     expect(screen.queryByText(raw)).toBeNull()
   })

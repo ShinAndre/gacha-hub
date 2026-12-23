@@ -193,7 +193,7 @@ describe.each(DARK)('%s views', (theme) => {
       })
     )
     expect(screen.getByText('Build unavailable')).toBeTruthy()
-    expect(screen.getByText('Page not found on Game8').getAttribute('title')).toBe(raw)
+    expect(screen.getByText('No build found at the source').getAttribute('title')).toBe(raw)
     expect(screen.queryByText(raw)).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: /Open the source/ }))
     expect(hub.openExternal).toHaveBeenCalledWith(

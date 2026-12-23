@@ -66,13 +66,16 @@ export const TierListSchema = z.object({
     .min(1)
 })
 
+const BuildFieldSchema = z.object({ label: z.string(), values: z.array(z.string()) })
+
 export const BuildVariantSchema = z.object({
   name: z.string(),
   weapons: z.array(z.string()),
   sets: z.array(z.string()),
   planars: z.array(z.string()),
   mainStats: z.record(z.string(), z.string()),
-  subStats: z.array(z.string())
+  subStats: z.array(z.string()),
+  fields: z.array(BuildFieldSchema).optional()
 })
 
 export const BuildSchema = z.object({
@@ -85,6 +88,7 @@ export const BuildSchema = z.object({
   mainStats: z.record(z.string(), z.string()),
   subStats: z.array(z.string()),
   variants: z.array(BuildVariantSchema),
+  fields: z.array(BuildFieldSchema).optional(),
   skillPriority: z.string().nullable(),
   teams: z.array(z.object({ name: z.string(), members: z.array(z.string()) })),
   summary: z.string(),
@@ -102,7 +106,8 @@ export const CodeSchema = z.object({
   status: z.enum(['active', 'uncertain']),
   seenActiveIn: z.array(z.string()),
   seenExpiredIn: z.array(z.string()),
-  lastSeen: z.string()
+  lastSeen: z.string(),
+  expires: z.string().optional()
 })
 
 export const StatSchema = z.object({ field: z.string(), name: z.string(), display: z.string() })
@@ -147,7 +152,9 @@ export const BuildIndexSchema = z.record(z.string(), z.string())
 
 export const CodeReportSchema = z.object({
   source: z.string(),
-  active: z.array(z.object({ code: z.string(), rewards: z.string() })),
+  active: z.array(
+    z.object({ code: z.string(), rewards: z.string(), expires: z.string().optional() })
+  ),
   expired: z.array(z.string()),
   sourceUpdated: z.string().optional(),
   retired: z.boolean().optional()

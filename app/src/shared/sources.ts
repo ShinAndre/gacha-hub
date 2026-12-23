@@ -16,37 +16,91 @@ export const KNOWN_SOURCES: Partial<
   zzz: [
     { id: 'zzz.characters', kind: 'characters', label: 'Enka.Network' },
     { id: 'zzz.tier.game8', kind: 'tier', label: 'Game8' },
-    { id: 'zzz.tier.pockettactics', kind: 'tier', label: 'Pocket Tactics' }
+    { id: 'zzz.tier.pockettactics', kind: 'tier', label: 'Pocket Tactics' },
+    { id: 'zzz.buildindex.game8', kind: 'build', label: 'Game8 (build index)' },
+    { id: 'zzz.codes.hoyo', kind: 'codes', label: 'hoyo-codes' },
+    { id: 'zzz.codes.game8', kind: 'codes', label: 'Game8' }
   ],
   ak: [
     { id: 'ak.characters', kind: 'characters', label: 'ArknightsGamedata' },
     { id: 'ak.tier.pocketgamer', kind: 'tier', label: 'PocketGamer' },
-    { id: 'ak.tier.pockettactics', kind: 'tier', label: 'Pocket Tactics' }
+    { id: 'ak.tier.pockettactics', kind: 'tier', label: 'Pocket Tactics' },
+    { id: 'ak.buildindex.rhodes', kind: 'build', label: 'Rhodes Field Guide (build index)' },
+    { id: 'ak.codes.gachagg', kind: 'codes', label: 'gacha.gg' }
   ],
   ef: [
     { id: 'ef.characters', kind: 'characters', label: 'Enka.Network' },
     { id: 'ef.tier.game8', kind: 'tier', label: 'Game8' },
-    { id: 'ef.tier.pocketgamer', kind: 'tier', label: 'PocketGamer' }
+    { id: 'ef.tier.pocketgamer', kind: 'tier', label: 'PocketGamer' },
+    { id: 'ef.buildindex.game8', kind: 'build', label: 'Game8 (build index)' },
+    { id: 'ef.codes.game8', kind: 'codes', label: 'Game8' },
+    { id: 'ef.codes.gachagg', kind: 'codes', label: 'gacha.gg' }
   ],
   bd2: [
     { id: 'bd2.characters', kind: 'characters', label: 'gacha.gg' },
-    { id: 'bd2.tier.pocketgamer', kind: 'tier', label: 'PocketGamer' }
+    { id: 'bd2.tier.pocketgamer', kind: 'tier', label: 'PocketGamer' },
+    { id: 'bd2.buildindex.dotgg', kind: 'build', label: 'dotGG (build index)' },
+    { id: 'bd2.codes.gachagg', kind: 'codes', label: 'gacha.gg' },
+    { id: 'bd2.codes.wiki', kind: 'codes', label: 'browndust2.wiki' }
   ],
   sp: [
     { id: 'sp.characters', kind: 'characters', label: 'gacha.gg' },
     { id: 'sp.tier.game8', kind: 'tier', label: 'Game8' },
-    { id: 'sp.tier.pocketgamer', kind: 'tier', label: 'PocketGamer' }
+    { id: 'sp.tier.pocketgamer', kind: 'tier', label: 'PocketGamer' },
+    { id: 'sp.buildindex.game8', kind: 'build', label: 'Game8 (build index)' },
+    { id: 'sp.codes.pockettactics', kind: 'codes', label: 'Pocket Tactics' },
+    { id: 'sp.codes.gachagg', kind: 'codes', label: 'gacha.gg' }
   ],
   czn: [
     { id: 'czn.characters', kind: 'characters', label: 'gacha.gg' },
     { id: 'czn.tier.game8', kind: 'tier', label: 'Game8' },
-    { id: 'czn.tier.pocketgamer', kind: 'tier', label: 'PocketGamer' }
+    { id: 'czn.tier.pocketgamer', kind: 'tier', label: 'PocketGamer' },
+    { id: 'czn.buildindex.game8', kind: 'build', label: 'Game8 (build index)' },
+    { id: 'czn.codes.game8', kind: 'codes', label: 'Game8' },
+    { id: 'czn.codes.pocketgamer', kind: 'codes', label: 'PocketGamer' }
   ]
 }
 
-/** Page that lists every build of a game (also the fallback link when a character build is unavailable). */
-export const BUILD_INDEX_URL: Partial<Record<GameId, string>> = {
-  hsr: 'https://game8.co/games/Honkai-Star-Rail/archives/633162'
+/**
+ * Where the builds of a game come from. `index`: provider of the list of their pages; `url`: the page with every build,
+ * also the link shown when the build of a character is unavailable.
+ */
+export const BUILD_SOURCES: Record<GameId, { index: string; label: string; url: string }> = {
+  hsr: {
+    index: 'hsr.buildindex.game8',
+    label: 'Game8',
+    url: 'https://game8.co/games/Honkai-Star-Rail/archives/633162'
+  },
+  zzz: {
+    index: 'zzz.buildindex.game8',
+    label: 'Game8',
+    url: 'https://game8.co/games/Zenless-Zone-Zero/archives/435685'
+  },
+  ak: {
+    index: 'ak.buildindex.rhodes',
+    label: 'Rhodes Field Guide',
+    url: 'https://arknightsguide.com/'
+  },
+  ef: {
+    index: 'ef.buildindex.game8',
+    label: 'Game8',
+    url: 'https://game8.co/games/Arknights-Endfield/archives/522751'
+  },
+  bd2: {
+    index: 'bd2.buildindex.dotgg',
+    label: 'dotGG',
+    url: 'https://dotgg.gg/brown-dust-2/all-character-guides/'
+  },
+  sp: {
+    index: 'sp.buildindex.game8',
+    label: 'Game8',
+    url: 'https://game8.co/games/Silver-Palace/archives/651619'
+  },
+  czn: {
+    index: 'czn.buildindex.game8',
+    label: 'Game8',
+    url: 'https://game8.co/games/Chaos-Zero-Nightmare/archives/558105'
+  }
 }
 
 /** Tier list the app only links to. */

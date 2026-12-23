@@ -1,7 +1,8 @@
+import { Fragment } from 'react'
 import type { Build, Character, SourceState } from '../../../../shared/types'
 import type { DetailProps } from '../types'
 import { Picture } from '../../components/Picture'
-import type { TeamMember } from '../../../../shared/builds'
+import { buildFields, type TeamMember } from '../../../../shared/builds'
 import { SourceBadge } from '../../components/SourceBadge'
 import { EquipPanel } from '../../components/EquipPanel'
 import { BuildGate } from '../../components/BuildGate'
@@ -21,8 +22,8 @@ function Chips({ items }: { items: string[] }): React.JSX.Element {
   if (items.length === 0) return <p className="cine-missing">{MISSING}</p>
   return (
     <ul className="cine-chips">
-      {items.map((s) => (
-        <li key={s}>{s}</li>
+      {items.map((s, i) => (
+        <li key={`${s}-${i}`}>{s}</li>
       ))}
     </ul>
   )
@@ -40,6 +41,7 @@ function BuildContent({
   buildState: SourceState | null
 }): React.JSX.Element {
   const { variants, variant: v, selected, select } = useBuildVariant(build)
+  const fields = buildFields(build, v)
   const [cone, ...altCones] = v.weapons
   const mains = Object.entries(v.mainStats)
   return (
@@ -55,46 +57,57 @@ function BuildContent({
         selected={selected}
         onSelect={select}
       />
-      <div className="cine-lc">
-        <span className="cine-label">Light cone</span>
-        {cone ? (
-          <>
-            <b>{cone}</b>
-            {altCones.length > 0 && (
-              <>
-                <span className="cine-label">Alternatives</span>
-                <Chips items={altCones} />
-              </>
-            )}
-          </>
-        ) : (
-          <p className="cine-missing">{MISSING}</p>
-        )}
-      </div>
-      <span className="cine-label">Relic sets</span>
-      <Chips items={v.sets} />
-      <span className="cine-label">Ornament sets</span>
-      <Chips items={v.planars} />
-      <span className="cine-label">Main stats</span>
-      {mains.length === 0 ? (
-        <p className="cine-missing">{MISSING}</p>
+      {fields ? (
+        fields.map((f) => (
+          <Fragment key={f.label}>
+            <span className="cine-label">{f.label}</span>
+            <Chips items={f.values} />
+          </Fragment>
+        ))
       ) : (
-        <dl className="cine-stats">
-          {mains.map(([slot, val]) => (
-            <div className="cine-stat" key={slot}>
-              <dt>{slot}</dt>
-              <dd>{val}</dd>
-            </div>
-          ))}
-        </dl>
+        <>
+          <div className="cine-lc">
+            <span className="cine-label">Light cone</span>
+            {cone ? (
+              <>
+                <b>{cone}</b>
+                {altCones.length > 0 && (
+                  <>
+                    <span className="cine-label">Alternatives</span>
+                    <Chips items={altCones} />
+                  </>
+                )}
+              </>
+            ) : (
+              <p className="cine-missing">{MISSING}</p>
+            )}
+          </div>
+          <span className="cine-label">Relic sets</span>
+          <Chips items={v.sets} />
+          <span className="cine-label">Ornament sets</span>
+          <Chips items={v.planars} />
+          <span className="cine-label">Main stats</span>
+          {mains.length === 0 ? (
+            <p className="cine-missing">{MISSING}</p>
+          ) : (
+            <dl className="cine-stats">
+              {mains.map(([slot, val]) => (
+                <div className="cine-stat" key={slot}>
+                  <dt>{slot}</dt>
+                  <dd>{val}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          <p className="cine-rec">
+            <span className="cine-label">Substats</span>{' '}
+            {v.subStats.length ? v.subStats.join(' › ') : MISSING}
+          </p>
+          <p className="cine-rec">
+            <span className="cine-label">Trace priority</span> {build.skillPriority ?? MISSING}
+          </p>
+        </>
       )}
-      <p className="cine-rec">
-        <span className="cine-label">Substats</span>{' '}
-        {v.subStats.length ? v.subStats.join(' › ') : MISSING}
-      </p>
-      <p className="cine-rec">
-        <span className="cine-label">Trace priority</span> {build.skillPriority ?? MISSING}
-      </p>
       {build.summary && <p className="cine-rec">{build.summary}</p>}
       <button
         type="button"

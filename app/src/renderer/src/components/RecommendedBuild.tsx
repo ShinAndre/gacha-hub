@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { Build, SourceState } from '../../../shared/types'
+import { buildFields } from '../../../shared/builds'
 import { SourceBadge } from './SourceBadge'
 import { Switch } from './Switch'
 import { MISSING, useBuildVariant } from './themeHooks'
@@ -25,6 +26,7 @@ export function RecommendedBuild({
   classes: BuildClasses
 }): React.JSX.Element {
   const { variants, variant: v, selected, select } = useBuildVariant(build)
+  const fields = buildFields(build, v)
   const [cone, ...altCones] = v.weapons
   const mains = Object.entries(v.mainStats)
   const missing = <span className={classes.missing}>{MISSING}</span>
@@ -56,15 +58,21 @@ export function RecommendedBuild({
         onSelect={select}
       />
       <dl className={classes.rows}>
-        {row('Light cone', cone ? <b>{cone}</b> : missing)}
-        {altCones.length > 0 && row('Alternatives', values(altCones))}
-        {row('Relic sets', values(v.sets))}
-        {row('Ornament sets', values(v.planars))}
-        {mains.length === 0
-          ? row('Main stats', missing)
-          : mains.map(([slot, stat]) => row(slot, <b>{stat}</b>))}
-        {row('Substats', v.subStats.length > 0 ? v.subStats.join(' › ') : missing)}
-        {row('Trace priority', build.skillPriority ?? missing)}
+        {fields ? (
+          fields.map((f) => row(f.label, values(f.values)))
+        ) : (
+          <>
+            {row('Light cone', cone ? <b>{cone}</b> : missing)}
+            {altCones.length > 0 && row('Alternatives', values(altCones))}
+            {row('Relic sets', values(v.sets))}
+            {row('Ornament sets', values(v.planars))}
+            {mains.length === 0
+              ? row('Main stats', missing)
+              : mains.map(([slot, stat]) => row(slot, <b>{stat}</b>))}
+            {row('Substats', v.subStats.length > 0 ? v.subStats.join(' › ') : missing)}
+            {row('Trace priority', build.skillPriority ?? missing)}
+          </>
+        )}
       </dl>
       {build.summary && <p className={classes.summary}>{build.summary}</p>}
       <button

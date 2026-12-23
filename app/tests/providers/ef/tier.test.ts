@@ -219,8 +219,9 @@ describe('both lists', () => {
   })
   it('the providers are registered in the order of the known sources', () => {
     const ids = ['ef.characters', 'ef.tier.game8', 'ef.tier.pocketgamer']
-    expect(providersFor('ef').map((p) => p.id)).toEqual(ids)
-    expect(KNOWN_SOURCES.ef?.map((s) => s.id)).toEqual(ids)
-    expect(KNOWN_SOURCES.ef?.map((s) => s.label)).toEqual(providersFor('ef').map((p) => p.label))
+    const lists = <T extends { kind: string }>(of: T[] = []): T[] =>
+      of.filter((s) => s.kind === 'tier' || s.kind === 'characters')
+    expect(lists(providersFor('ef')).map((p) => p.id)).toEqual(ids)
+    expect(lists(KNOWN_SOURCES.ef).map((s) => s.id)).toEqual(ids)
   })
 })

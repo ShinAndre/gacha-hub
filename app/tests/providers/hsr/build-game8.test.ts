@@ -271,7 +271,7 @@ describe('getBuild', () => {
     expect(r.state.state).toBe('error')
     expect(r.data).toBeNull()
   })
-  it('character without Game8 page: error "Build not available on Game8"', async () => {
+  it('character without Game8 page: error "No build on Game8 yet"', async () => {
     const f = vi.fn()
     const h = await make(f)
     const other = chars.find(
@@ -280,7 +280,7 @@ describe('getBuild', () => {
     expect(other).toBeDefined()
     const r = await h.getBuild('hsr', other!.id)
     expect(r.state.state).toBe('error')
-    expect(r.state.error).toBe('Build not available on Game8')
+    expect(r.state.error).toBe('No build on Game8 yet')
     expect(f).not.toHaveBeenCalled()
   })
   it('concurrent calls share one download', async () => {
