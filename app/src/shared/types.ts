@@ -1,5 +1,14 @@
 export type GameId = 'hsr' | 'zzz' | 'ak' | 'ef' | 'bd2' | 'sp' | 'czn'
-export type SourceKind = 'characters' | 'tier' | 'build' | 'codes' | 'account'
+export type SourceKind =
+  | 'characters'
+  | 'tier'
+  | 'build'
+  | 'codes'
+  | 'account'
+  | 'farming'
+  | 'materials'
+  | 'stages'
+  | 'squads'
 
 /** `not-found`: the page is not there; `refused`: 403; `layout`: it is there but cannot be read any more. */
 export type SourceErrorCode = 'not-found' | 'refused' | 'layout' | 'disabled' | 'unreachable'

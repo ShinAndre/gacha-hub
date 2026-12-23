@@ -11,6 +11,7 @@ export const KNOWN_SOURCES: Partial<
     { id: 'hsr.buildindex.game8', kind: 'build', label: 'Game8 (build index)' },
     { id: 'hsr.codes.hoyo', kind: 'codes', label: 'hoyo-codes' },
     { id: 'hsr.codes.pocketgamer', kind: 'codes', label: 'PocketGamer' },
+    { id: 'hsr.farming.game8', kind: 'farming', label: 'Game8 (farming)' },
     { id: 'hsr.account', kind: 'account', label: 'Mihomo' }
   ],
   zzz: [
@@ -19,14 +20,19 @@ export const KNOWN_SOURCES: Partial<
     { id: 'zzz.tier.pockettactics', kind: 'tier', label: 'Pocket Tactics' },
     { id: 'zzz.buildindex.game8', kind: 'build', label: 'Game8 (build index)' },
     { id: 'zzz.codes.hoyo', kind: 'codes', label: 'hoyo-codes' },
-    { id: 'zzz.codes.game8', kind: 'codes', label: 'Game8' }
+    { id: 'zzz.codes.game8', kind: 'codes', label: 'Game8' },
+    { id: 'zzz.farming.game8', kind: 'farming', label: 'Game8 (farming)' }
   ],
   ak: [
     { id: 'ak.characters', kind: 'characters', label: 'ArknightsGamedata' },
     { id: 'ak.tier.pocketgamer', kind: 'tier', label: 'PocketGamer' },
     { id: 'ak.tier.pockettactics', kind: 'tier', label: 'Pocket Tactics' },
     { id: 'ak.buildindex.rhodes', kind: 'build', label: 'Rhodes Field Guide (build index)' },
-    { id: 'ak.codes.gachagg', kind: 'codes', label: 'gacha.gg' }
+    { id: 'ak.codes.gachagg', kind: 'codes', label: 'gacha.gg' },
+    { id: 'ak.farming.wiki', kind: 'farming', label: 'Arknights Terra Wiki (farming)' },
+    { id: 'ak.materials.penguin', kind: 'materials', label: 'Penguin Statistics' },
+    { id: 'ak.stages', kind: 'stages', label: 'ArknightsGamedata (stages)' },
+    { id: 'ak.squads', kind: 'squads', label: 'PRTS Copilot (squads)' }
   ],
   ef: [
     { id: 'ef.characters', kind: 'characters', label: 'Enka.Network' },
@@ -34,14 +40,16 @@ export const KNOWN_SOURCES: Partial<
     { id: 'ef.tier.pocketgamer', kind: 'tier', label: 'PocketGamer' },
     { id: 'ef.buildindex.game8', kind: 'build', label: 'Game8 (build index)' },
     { id: 'ef.codes.game8', kind: 'codes', label: 'Game8' },
-    { id: 'ef.codes.gachagg', kind: 'codes', label: 'gacha.gg' }
+    { id: 'ef.codes.gachagg', kind: 'codes', label: 'gacha.gg' },
+    { id: 'ef.farming.game8', kind: 'farming', label: 'Game8 (farming)' }
   ],
   bd2: [
     { id: 'bd2.characters', kind: 'characters', label: 'gacha.gg' },
     { id: 'bd2.tier.pocketgamer', kind: 'tier', label: 'PocketGamer' },
     { id: 'bd2.buildindex.dotgg', kind: 'build', label: 'dotGG (build index)' },
     { id: 'bd2.codes.gachagg', kind: 'codes', label: 'gacha.gg' },
-    { id: 'bd2.codes.wiki', kind: 'codes', label: 'browndust2.wiki' }
+    { id: 'bd2.codes.wiki', kind: 'codes', label: 'browndust2.wiki' },
+    { id: 'bd2.farming.wiki', kind: 'farming', label: 'browndust2.wiki (farming)' }
   ],
   sp: [
     { id: 'sp.characters', kind: 'characters', label: 'gacha.gg' },
@@ -49,7 +57,8 @@ export const KNOWN_SOURCES: Partial<
     { id: 'sp.tier.pocketgamer', kind: 'tier', label: 'PocketGamer' },
     { id: 'sp.buildindex.game8', kind: 'build', label: 'Game8 (build index)' },
     { id: 'sp.codes.pockettactics', kind: 'codes', label: 'Pocket Tactics' },
-    { id: 'sp.codes.gachagg', kind: 'codes', label: 'gacha.gg' }
+    { id: 'sp.codes.gachagg', kind: 'codes', label: 'gacha.gg' },
+    { id: 'sp.farming.game8', kind: 'farming', label: 'Game8 (farming)' }
   ],
   czn: [
     { id: 'czn.characters', kind: 'characters', label: 'gacha.gg' },
@@ -57,7 +66,8 @@ export const KNOWN_SOURCES: Partial<
     { id: 'czn.tier.pocketgamer', kind: 'tier', label: 'PocketGamer' },
     { id: 'czn.buildindex.game8', kind: 'build', label: 'Game8 (build index)' },
     { id: 'czn.codes.game8', kind: 'codes', label: 'Game8' },
-    { id: 'czn.codes.pocketgamer', kind: 'codes', label: 'PocketGamer' }
+    { id: 'czn.codes.pocketgamer', kind: 'codes', label: 'PocketGamer' },
+    { id: 'czn.farming.game8', kind: 'farming', label: 'Game8 (farming)' }
   ]
 }
 

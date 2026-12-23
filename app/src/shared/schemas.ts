@@ -1,7 +1,17 @@
 import { z } from 'zod'
 
 export const GameIdSchema = z.enum(['hsr', 'zzz', 'ak', 'ef', 'bd2', 'sp', 'czn'])
-export const SourceKindSchema = z.enum(['characters', 'tier', 'build', 'codes', 'account'])
+export const SourceKindSchema = z.enum([
+  'characters',
+  'tier',
+  'build',
+  'codes',
+  'account',
+  'farming',
+  'materials',
+  'stages',
+  'squads'
+])
 
 export const SourceStateSchema = z.object({
   providerId: z.string(),
@@ -159,3 +169,159 @@ export const CodeReportSchema = z.object({
   sourceUpdated: z.string().optional(),
   retired: z.boolean().optional()
 })
+
+export const FarmingGuideSchema = z.object({
+  source: z.string(),
+  pages: z
+    .array(
+      z.object({
+        title: z.string(),
+        topic: z.enum(['premium', 'resources', 'routine']),
+        url: z.string(),
+        sourceUpdated: z.string().optional(),
+        sections: z.array(
+          z.object({
+            title: z.string(),
+            level: z.number(),
+            text: z.string().optional(),
+            list: z.array(z.string()).optional(),
+            tables: z
+              .array(z.object({ head: z.array(z.string()), rows: z.array(z.array(z.string())) }))
+              .optional()
+          })
+        )
+      })
+    )
+    .min(1)
+})
+
+export const MaterialGuideSchema = z.object({
+  source: z.string(),
+  items: z
+    .array(
+      z.object({
+        id: z.string(),
+        name: z.string(),
+        tier: z.number(),
+        stages: z
+          .array(
+            z.object({
+              stageId: z.string(),
+              code: z.string(),
+              sanity: z.number(),
+              rate: z.number().positive(),
+              runs: z.number()
+            })
+          )
+          .min(1)
+      })
+    )
+    .min(1)
+})
+
+const StageSchema = z.object({
+  id: z.string(),
+  code: z.string(),
+  name: z.string(),
+  mode: z.enum(['Story', 'Standard', 'Adverse']).optional(),
+  sanity: z.number(),
+  level: z.string().optional(),
+  boss: z.boolean().optional(),
+  exp: z.number(),
+  lmd: z.number(),
+  description: z.string(),
+  challenge: z.string().optional(),
+  extreme: z.string().optional(),
+  path: z.string(),
+  drops: z.array(
+    z.object({
+      id: z.string(),
+      kind: z.enum(['first', 'regular', 'special', 'extra']),
+      rate: z.string().optional()
+    })
+  )
+})
+
+const EnemyStatsSchema = z.object({
+  hp: z.number(),
+  atk: z.number(),
+  def: z.number(),
+  res: z.number()
+})
+
+export const StageIndexSchema = z.object({
+  groups: z
+    .array(
+      z.object({
+        id: z.string(),
+        name: z.string(),
+        label: z.string(),
+        kind: z.enum(['campaign', 'event', 'annihilation', 'supplies']),
+        runs: z.array(z.object({ start: z.string(), end: z.string() })).optional(),
+        permanentFrom: z.string().optional(),
+        days: z.array(z.number()).optional(),
+        stages: z.array(StageSchema).min(1)
+      })
+    )
+    .min(1),
+  items: z.record(z.string(), z.object({ name: z.string(), icon: z.string() })),
+  enemies: z.record(
+    z.string(),
+    z.object({
+      name: z.string(),
+      kind: z.enum(['normal', 'elite', 'boss']),
+      flying: z.boolean().optional(),
+      arts: z.boolean().optional(),
+      notes: z.array(z.string()),
+      levels: z.array(EnemyStatsSchema)
+    })
+  ),
+  units: z.record(z.string(), z.object({ id: z.string(), name: z.string() }))
+})
+
+export const StageDetailSchema = z.object({
+  enemies: z.array(
+    z.object({
+      id: z.string(),
+      level: z.number(),
+      count: z.number(),
+      stats: EnemyStatsSchema.partial().optional()
+    })
+  ),
+  limit: z.number(),
+  life: z.number(),
+  dp: z.number(),
+  map: z.array(z.string()),
+  standard: z.boolean().optional()
+})
+
+const SquadUnitSchema = z.object({
+  name: z.string(),
+  skill: z.number().optional(),
+  elite: z.number().optional(),
+  level: z.number().optional()
+})
+
+export const SquadListSchema = z.array(
+  z.object({
+    id: z.number(),
+    author: z.string(),
+    likes: z.number(),
+    dislikes: z.number(),
+    uploaded: z.string(),
+    challenge: z.enum(['no', 'also', 'only']),
+    operators: z.array(SquadUnitSchema),
+    choices: z.array(z.array(SquadUnitSchema))
+  })
+)
+
+export const SquadStepsSchema = z.array(
+  z.object({
+    do: z.enum(['deploy', 'skill', 'retreat']),
+    name: z.string(),
+    at: z.tuple([z.number(), z.number()]).optional(),
+    facing: z.string().optional(),
+    kills: z.number().optional(),
+    dp: z.number().optional()
+  })
+)

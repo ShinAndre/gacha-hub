@@ -33,10 +33,14 @@ import {
   CachedBuildSchema,
   CharacterListSchema,
   CodeReportSchema,
+  FarmingGuideSchema,
+  MaterialGuideSchema,
   ShowcaseSchema,
+  StageIndexSchema,
   TierListSchema
 } from '../shared/schemas'
 import { isStale } from '../shared/freshness'
+import type { StageIndex } from '../shared/guides'
 import { GAME_DATA } from '../shared/game-data'
 import { buildPage } from '../shared/builds'
 import { BUILD_SOURCES } from '../shared/sources'
@@ -45,6 +49,7 @@ import { pendingDeletion, removeFolder } from './files'
 import { moveOldCache, readCache, writeCache } from './cache'
 import { characterImageUrls, forgetImageFailures, prefetchImages, type FetchBuf } from './images'
 import { forgetOldData, stopBringing } from './user-data'
+import { createStageGuide } from './stage-guide'
 
 export async function openExternalChecked(
   url: string,
@@ -74,7 +79,10 @@ const SAVED_SCHEMAS: Partial<Record<SourceKind, SavedSource['schema']>> = {
   characters: CharacterListSchema,
   tier: TierListSchema,
   build: BuildIndexSchema,
-  codes: CodeReportSchema
+  codes: CodeReportSchema,
+  farming: FarmingGuideSchema,
+  materials: MaterialGuideSchema,
+  stages: StageIndexSchema
 }
 /** What it takes to show the saved copies, also when the providers cannot be loaded. The account has its own way. */
 export const SAVED_SOURCES: SavedSource[] = GAMES.flatMap(({ id: game }) =>
@@ -305,6 +313,7 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
       if (state.errorCode === 'unreachable') silent.add(state.providerId)
     }
     buildAnswers.clear()
+    stageGuide.forget()
     forgetImageFailures()
     if (round.running.size === 0) round = newRound()
     inflight = (async () => {
@@ -516,6 +525,15 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
       console.error('linked account not updated', e)
     }
   }
+  const stageGuide = createStageGuide({
+    cacheDir,
+    getText,
+    writeCache: (c) => putCache(cacheDir, c),
+    isDisabled,
+    getIndex: async () =>
+      (snapshot.get('ak.stages')?.data as StageIndex | null | undefined) ??
+      (await readCache(cacheDir, 'ak.stages', StageIndexSchema))?.data
+  })
   let clearing: Promise<void> | null = null
   const clearCache = async (): Promise<void> => {
     await stopBringing(deps.userData)
@@ -529,6 +547,7 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
     imageProgress = null
     emitImages()
     buildAnswers.clear()
+    stageGuide.forget()
     // While a deletion goes on nothing can be saved.
     const pending = [cacheDir, imagesDir].flatMap((dir) => pendingDeletion(dir) ?? [])
     if (pending.length === 0) refillCache()
@@ -748,6 +767,9 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
       buildInflight.set(providerId, run)
       return run
     },
+    getStage: stageGuide.getStage,
+    getSquads: stageGuide.getSquads,
+    getSquadSteps: stageGuide.getSquadSteps,
     linkAccount: (game: GameId, uid: string): Promise<Result<Showcase>> => {
       const mine = linkAccount(game, uid).finally(() => {
         if (handLink === mine) handLink = null

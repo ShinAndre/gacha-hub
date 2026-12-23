@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type { Build, GameId, Showcase, SourceState } from '../shared/types'
+import type { Squad, SquadStep, StageDetail } from '../shared/guides'
 import type { LocalTrack, VideoAnswer } from '../shared/music'
 import type { Settings, SettingsPatch } from '../main/settings'
 
@@ -70,6 +71,14 @@ const hub = {
     characterId: string
   ): Promise<{ state: SourceState; data: Build | null }> =>
     ipcRenderer.invoke('hub:getBuild', game, characterId),
+  /** map and enemies of an Arknights stage */
+  getStage: (stageId: string): Promise<{ state: SourceState; data: StageDetail | null }> =>
+    ipcRenderer.invoke('hub:getStage', stageId),
+  /** squads of players for a stage, the most trusted first */
+  getSquads: (stageId: string): Promise<{ state: SourceState; data: Squad[] | null }> =>
+    ipcRenderer.invoke('hub:getSquads', stageId),
+  getSquadSteps: (squadId: number): Promise<{ state: SourceState; data: SquadStep[] | null }> =>
+    ipcRenderer.invoke('hub:getSquadSteps', squadId),
   linkAccount: (
     game: GameId,
     uid: string

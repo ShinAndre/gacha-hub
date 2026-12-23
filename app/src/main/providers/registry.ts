@@ -35,6 +35,17 @@ import { spTierPocketgamer } from './sp/tier-pocketgamer'
 import { cznCharacters } from './czn/characters'
 import { cznTierGame8 } from './czn/tier-game8'
 import { cznTierPocketgamer } from './czn/tier-pocketgamer'
+import {
+  akFarming,
+  bd2Farming,
+  cznFarming,
+  efFarming,
+  hsrFarming,
+  spFarming,
+  zzzFarming
+} from './farming'
+import { akMaterials } from './ak/materials-penguin'
+import { akStages } from './ak/stages'
 
 const G8 = 'https://game8.co/games'
 
@@ -45,7 +56,8 @@ const PROVIDERS: Partial<Record<GameId, unknown[]>> = {
     hsrTierBeebom,
     hsrBuildIndexGame8,
     hsrCodesHoyo,
-    hsrCodesPocketgamer
+    hsrCodesPocketgamer,
+    hsrFarming
   ],
   zzz: [
     zzzCharacters,
@@ -53,14 +65,18 @@ const PROVIDERS: Partial<Record<GameId, unknown[]>> = {
     zzzTierPocketTactics,
     zzzBuildIndex,
     hoyoCodes('zzz', 'nap'),
-    game8Codes('zzz', `${G8}/Zenless-Zone-Zero/archives/435683`)
+    game8Codes('zzz', `${G8}/Zenless-Zone-Zero/archives/435683`),
+    zzzFarming
   ],
   ak: [
     akCharacters,
     akTierPocketgamer,
     akTierPocketTactics,
     akBuildIndex,
-    gachaggCodes('ak', 'arknights')
+    gachaggCodes('ak', 'arknights'),
+    akFarming,
+    akMaterials,
+    akStages
   ],
   ef: [
     efCharacters,
@@ -68,14 +84,16 @@ const PROVIDERS: Partial<Record<GameId, unknown[]>> = {
     efTierPocketgamer,
     efBuildIndex,
     game8Codes('ef', `${G8}/Arknights-Endfield/archives/571509`),
-    gachaggCodes('ef', 'arknights-endfield')
+    gachaggCodes('ef', 'arknights-endfield'),
+    efFarming
   ],
   bd2: [
     bd2Characters,
     bd2TierPocketgamer,
     bd2BuildIndex,
     gachaggCodes('bd2', 'brown-dust-2'),
-    bd2CodesWiki
+    bd2CodesWiki,
+    bd2Farming
   ],
   sp: [
     spCharacters,
@@ -88,7 +106,8 @@ const PROVIDERS: Partial<Record<GameId, unknown[]>> = {
       'Pocket Tactics',
       'https://www.pockettactics.com/silver-palace/codes'
     ),
-    gachaggCodes('sp', 'silver-palace')
+    gachaggCodes('sp', 'silver-palace'),
+    spFarming
   ],
   czn: [
     cznCharacters,
@@ -101,7 +120,8 @@ const PROVIDERS: Partial<Record<GameId, unknown[]>> = {
       'pocketgamer',
       'PocketGamer',
       'https://www.pocketgamer.com/chaos-zero-nightmare/codes/'
-    )
+    ),
+    cznFarming
   ]
 }
 
