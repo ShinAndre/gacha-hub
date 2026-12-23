@@ -1,0 +1,141 @@
+/* The character on the bar of the player: its feet are on the rail, at the end of what has been played. */
+.player-course {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  min-width: 0;
+  /* room for the head where something stands right above the bar */
+  margin-top: var(--chibi-room, 0px);
+}
+/* the times next to the bar stay level with it */
+:is(.player-time:has(+ .player-course), .player-course + .player-time) {
+  margin-top: var(--chibi-room, 0px);
+}
+.player-course .player-seek {
+  flex: 1 1 0;
+}
+.chibi-place {
+  position: absolute;
+  bottom: calc(50% + var(--rail) / 2 - 1px);
+  /* the thumb stops half its width before each end, and so does the character */
+  left: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--at));
+  height: var(--chibi, 40px);
+  aspect-ratio: 48 / 66;
+  translate: -50% 0;
+  pointer-events: none;
+}
+.chibi {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  /* an outline, like that of a sticker: dark hair on a dark player would be lost */
+  filter: drop-shadow(0 0 0.8px var(--player-ink)) drop-shadow(0 0 0.4px var(--player-ink));
+}
+/* the character is the handle */
+.player-course:has(.chibi) .player-seek::-webkit-slider-thumb {
+  opacity: 0;
+}
+.chibi :is(.chibi-leg, .chibi-arm, .chibi-head, .chibi-behind, .chibi-ears, .chibi-eyes) {
+  transform-box: view-box;
+}
+.chibi-leg {
+  transform-origin: 24px 43px;
+}
+.chibi-arm {
+  transform-origin: 24px 32px;
+}
+.chibi-head {
+  transform-origin: 24px 31px;
+}
+.chibi-behind {
+  transform-origin: 24px 26px;
+}
+.chibi-ears {
+  transform-origin: 24px 8px;
+}
+.chibi-eyes {
+  transform-origin: 24px 23px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* the time comes once a second: the steps in between are drawn here, but a jump is not */
+  .chibi-place[data-smooth='true'] {
+    transition: left 1s linear;
+  }
+  .chibi-eyes {
+    animation: chibi-blink 4.2s infinite;
+  }
+  [data-walking='true'] .chibi-near.chibi-leg,
+  [data-walking='true'] .chibi-far.chibi-arm {
+    animation: chibi-swing 0.64s ease-in-out infinite alternate;
+  }
+  [data-walking='true'] .chibi-far.chibi-leg,
+  [data-walking='true'] .chibi-near.chibi-arm {
+    animation: chibi-swing 0.64s ease-in-out infinite alternate-reverse;
+  }
+  [data-walking='true'] .chibi-bob {
+    animation: chibi-bob 0.32s ease-in-out infinite alternate;
+  }
+  [data-walking='true'] :is(.chibi-behind, .chibi-ears) {
+    animation: chibi-sway 0.64s ease-in-out infinite alternate;
+  }
+  [data-walking='true'] .chibi-head {
+    animation: chibi-nod 1.28s ease-in-out infinite alternate;
+  }
+  [data-walking='false'] .chibi-bob {
+    animation: chibi-breathe 1.8s ease-in-out infinite alternate;
+  }
+}
+@keyframes chibi-swing {
+  from {
+    transform: rotate(24deg);
+  }
+  to {
+    transform: rotate(-24deg);
+  }
+}
+@keyframes chibi-bob {
+  to {
+    transform: translateY(-1.8px);
+  }
+}
+@keyframes chibi-breathe {
+  to {
+    transform: translateY(0.7px);
+  }
+}
+@keyframes chibi-sway {
+  from {
+    transform: rotate(-4deg);
+  }
+  to {
+    transform: rotate(5deg);
+  }
+}
+@keyframes chibi-nod {
+  from {
+    transform: rotate(-2.5deg);
+  }
+  to {
+    transform: rotate(2.5deg);
+  }
+}
+@keyframes chibi-blink {
+  0%,
+  94%,
+  100% {
+    transform: scaleY(1);
+  }
+  97% {
+    transform: scaleY(0.1);
+  }
+}
+
+/* the lower the window, the smaller the character in the column of games */
+@media (max-height: 780px) {
+  .player.player-sidebar {
+    --chibi: 30px;
+    --chibi-room: 20px;
+  }
+}

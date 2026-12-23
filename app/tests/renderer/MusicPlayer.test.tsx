@@ -293,6 +293,31 @@ describe('local playback', () => {
     expect(slider('Seek').getAttribute('aria-valuetext')).toBe('0:40 of 1:40')
   })
 
+  it('a character of the game walks on the bar, where the music is', async () => {
+    await mount()
+    const place = (): HTMLElement => document.querySelector<HTMLElement>('.chibi-place')!
+    const chibi = (): Element => place().querySelector('.chibi')!
+    expect(chibi().getAttribute('data-character-name')).toBe('March 7th')
+    expect(chibi().getAttribute('aria-hidden')).toBe('true')
+    expect(chibi().getAttribute('data-walking')).toBe('false')
+    Object.defineProperty(audio()!, 'duration', { value: 100, configurable: true })
+    fireEvent.durationChange(audio()!)
+    // put there by the person: at once, without a walk across the bar
+    fireEvent.change(slider('Seek'), { target: { value: '40' } })
+    expect(place().style.getPropertyValue('--at')).toBe('0.4')
+    expect(place().dataset.smooth).toBe('false')
+    await act(async () => {
+      audio()!.currentTime = 41
+      fireEvent.timeUpdate(audio()!)
+    })
+    await click('Play')
+    expect(place().style.getPropertyValue('--at')).toBe('0.41')
+    expect(place().dataset.smooth).toBe('true')
+    expect(chibi().getAttribute('data-walking')).toBe('true')
+    await act(async () => controls.setGame('zzz'))
+    expect(chibi().getAttribute('data-character-name')).toBe('Ellen')
+  })
+
   it('volume applies at once and is saved once, after a pause', async () => {
     vi.useFakeTimers()
     await mount()

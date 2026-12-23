@@ -13,6 +13,7 @@
 [data-theme='astral'] .player {
   --rail: 1px;
   --thumb: 16px;
+  --chibi-room: 18px;
   border-top: 1px solid var(--divider);
 }
 .astral-course {
