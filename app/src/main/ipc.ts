@@ -410,7 +410,7 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
 export type Handlers = ReturnType<typeof createHandlers>
 
 /** The handlers with the real dialogs and folders of Electron. */
-export function createBackend(deps: IpcDeps): Handlers {
+export function createAppHandlers(deps: IpcDeps): Handlers {
   // Loaded here and not at the top: the tests import this file in plain Node, without Electron.
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { app, dialog, shell } = require('electron') as typeof import('electron')

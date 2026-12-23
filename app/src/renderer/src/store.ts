@@ -12,6 +12,8 @@ export interface StoreState {
   saveFailed: boolean
   /** path of the settings file, once it could not be read a few times */
   unreadableSettings: string | null
+  /** the code behind the page could not be loaded a few times */
+  notLoaded: boolean
 }
 
 let state: StoreState = {
@@ -20,7 +22,8 @@ let state: StoreState = {
   settings: null,
   previewTheme: null,
   saveFailed: false,
-  unreadableSettings: null
+  unreadableSettings: null,
+  notLoaded: false
 }
 const listeners = new Set<() => void>()
 
@@ -70,21 +73,26 @@ export function initStore(): () => void {
     applySource(s, data)
   })
   // Replay what main already emitted before we subscribed. An event received meanwhile is never older than it.
-  void window.hub.getSources().then((snap) => {
-    if (stopped) return
-    for (const { state: st, data } of snap) if (!live.has(st.providerId)) applySource(st, data)
-  })
+  void window.hub.getSources().then(
+    (snap) => {
+      if (stopped) return
+      for (const { state: st, data } of snap) if (!live.has(st.providerId)) applySource(st, data)
+    },
+    // main has emitted nothing yet when it cannot answer
+    (e) => console.error('sources not read', e)
+  )
   const readSettings = async (attempt = 1): Promise<void> => {
     if (stopped) return
     try {
       const settings = await window.hub.getSettings()
-      set({ ...state, settings, unreadableSettings: null })
+      set({ ...state, settings, unreadableSettings: null, notLoaded: false })
     } catch (e) {
       setTimeout(() => void readSettings(attempt + 1), SETTINGS_RETRY)
       if (attempt === 1) console.error('settings not read', e)
       if (attempt !== SETTINGS_ATTEMPTS) return
-      const file = await window.hub.getSettingsFile()
-      if (!state.settings) set({ ...state, unreadableSettings: file })
+      // Answers even when the file cannot be read: without an answer the trouble is not the file.
+      const file = await window.hub.getSettingsFile().catch(() => null)
+      if (!state.settings) set({ ...state, unreadableSettings: file, notLoaded: file === null })
     }
   }
   void readSettings()

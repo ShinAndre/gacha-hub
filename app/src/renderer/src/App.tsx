@@ -25,7 +25,7 @@ const TABS: { id: Tab; label: string; feature?: keyof GameInfo['features'] }[] =
 ]
 
 function App(): React.JSX.Element {
-  const { settings, previewTheme, saveFailed, unreadableSettings } = useStore()
+  const { settings, previewTheme, saveFailed, unreadableSettings, notLoaded } = useStore()
   const theme = previewTheme ?? settings?.theme
   const [picked, setPicked] = useState<GameId | null>(null)
   const game = picked ?? settings?.lastGame
@@ -39,6 +39,20 @@ function App(): React.JSX.Element {
     if (theme) document.documentElement.dataset.theme = theme
   }, [theme])
 
+  if (!settings && notLoaded)
+    return (
+      <div className="startup-error" role="alert">
+        <h1>Gacha Hub could not load all its files</h1>
+        <p>
+          An antivirus or another program may be holding them, or some are missing. Your settings and data are safe.
+        </p>
+        <p>Wait a moment: Gacha Hub keeps trying and opens as soon as it can.</p>
+        <p>
+          If this page stays, close Gacha Hub and open it again. If it comes back, allow Gacha Hub in your antivirus or
+          copy the program here again.
+        </p>
+      </div>
+    )
   if (!settings && unreadableSettings)
     return (
       <div className="startup-error" role="alert">

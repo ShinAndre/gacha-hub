@@ -2,10 +2,10 @@ import { app, shell, BrowserWindow, ipcMain, protocol, screen, session } from 'e
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { THEME_BACKGROUND } from '../shared/theme-background'
+import { createBackend } from './backend'
 import { firstTheme } from './first-theme'
 import { registerImageProtocol } from './images'
 import { registerHub } from './hub'
-import type { Handlers } from './ipc'
 import { registerMusicProtocol } from './music'
 import { holdQuit } from './quit'
 import { windowSize } from './window-size'
@@ -25,12 +25,9 @@ let mainWin: BrowserWindow | null = null
 let windowShown: () => void
 const shown = new Promise<void>((done) => (windowShown = done))
 
-// The settings and the sources, loaded after the window is on screen: reading that much code blocks the app.
-let loading: Promise<Handlers> | null = null
-const backend = (): Promise<Handlers> =>
-  (loading ??= shown
-    .then(() => import('./ipc'))
-    .then((m) => m.createBackend({ userData: app.getPath('userData'), getWindow: () => mainWin })))
+const backend = createBackend(shown, async () =>
+  (await import('./ipc')).createAppHandlers({ userData: app.getPath('userData'), getWindow: () => mainWin })
+)
 
 function createWindow(): void {
   const theme = firstTheme(join(app.getPath('userData'), 'settings.json'))
@@ -86,20 +83,20 @@ app.whenReady().then(() => {
 
   const userData = app.getPath('userData')
   registerImageProtocol(join(userData, 'images'))
-  registerHub(ipcMain, backend)
-  registerMusicProtocol(async () => (await backend()).getMusicDir())
+  registerHub(ipcMain, backend.get)
+  registerMusicProtocol(async () => (await backend.get()).getMusicDir())
   guardSession(session.defaultSession, () => mainWin)
 
   createWindow()
   // Startup refresh: current game (settings.lastGame) first; results go to the renderer.
-  void backend().then((b) => b.startupRefresh())
+  void backend.start()
 })
 
 // Settings changed just before closing are still written.
 app.on(
   'will-quit',
   holdQuit(
-    async () => loading && (await import('./settings')).settingsSettled(),
+    async () => backend.used() && (await import('./settings')).settingsSettled(),
     () => app.quit()
   )
 )

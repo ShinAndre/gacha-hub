@@ -84,9 +84,12 @@ export function useImageProgress(): { done: number; total: number } | null {
   const [p, setP] = useState<{ done: number; total: number } | null>(null)
   useEffect(() => {
     let alive = true
-    void window.hub.getImageProgress().then((v) => {
-      if (alive) setP((cur) => cur ?? v)
-    })
+    void window.hub.getImageProgress().then(
+      (v) => {
+        if (alive) setP((cur) => cur ?? v)
+      },
+      () => undefined // the next image sends it
+    )
     const off = window.hub.onImages(setP)
     return () => {
       alive = false

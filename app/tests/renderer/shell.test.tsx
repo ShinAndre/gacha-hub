@@ -113,6 +113,30 @@ describe('settings that cannot be read', () => {
   })
 })
 
+describe('code that cannot be loaded', () => {
+  it('says what to do after a few attempts, and opens as soon as it can', async () => {
+    const hub = await mount()
+    const { act } = await import('@testing-library/react')
+    cleanup()
+    vi.resetModules()
+    vi.useFakeTimers()
+    const failed = new Error('Cannot find module')
+    const calls = [hub.getSettings, hub.getSettingsFile, hub.getSources, hub.getImageProgress]
+    for (const call of calls) call.mockRejectedValue(failed)
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { default: App } = await import('../../src/renderer/src/App')
+    render(<App />)
+    await act(() => vi.advanceTimersByTimeAsync(10_000))
+    expect(screen.getByRole('alert').textContent).toMatch(/could not load all its files.*antivirus.*open it again/i)
+    hub.getSettings.mockResolvedValue(baseSettings)
+    await act(() => vi.advanceTimersByTimeAsync(3000))
+    vi.useRealTimers()
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.getByRole('navigation', { name: 'Games' })).toBeTruthy()
+    vi.restoreAllMocks()
+  })
+})
+
 describe('shell', () => {
   it('changing theme in Settings sets data-theme and persists it', async () => {
     const hub = await mount()
