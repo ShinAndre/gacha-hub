@@ -13,6 +13,6 @@ if (theme) document.documentElement.dataset.theme = theme
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />
-    {first.get('intro') === 'on' && <Intro />}
+    {first.get('intro') === 'on' && <Intro voice={first.get('voice') === 'on'} />}
   </StrictMode>
 )

@@ -7,6 +7,7 @@ import { useLastUpdate } from '../hooks'
 import { updateAll, useStore } from '../store'
 import { CacheSettings } from './CacheSettings'
 import { GameSettings } from './GameSettings'
+import { VOICE_CREDITS } from './introTitles'
 import { MusicSettings } from './MusicSettings'
 import { SourceBadge } from './SourceBadge'
 import { ThemePicker } from './ThemePicker'
@@ -75,6 +76,19 @@ export function SettingsView({
         />{' '}
         Animation when Gacha Hub starts
       </label>
+      <label className="setting-switch">
+        <input
+          type="checkbox"
+          checked={settings.introVoice}
+          disabled={!settings.intro}
+          onChange={(e) => void onUpdate({ introVoice: e.target.checked })}
+        />{' '}
+        Voice in the animation
+      </label>
+      <p className="setting-note">
+        Synthetic voices, not those of the actors:{' '}
+        <span lang="ja">{VOICE_CREDITS.map((v) => `VOICEVOX:${v}`).join(', ')}</span>
+      </p>
       <GameSettings games={settings.games} onOpen={onGame} />
       <h3>Updates</h3>
       <p>

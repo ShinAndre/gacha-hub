@@ -145,6 +145,14 @@ describe('theme of the first moments', () => {
     await writeFile(file(), text)
     expect(firstLook(file()).intro).toBe(intro)
   })
+  it.each([
+    ['{"introVoice":false}', false],
+    ['{"introVoice":"no"}', true],
+    ['{}', true]
+  ])('opens with the voice or not: %s', async (text, voice) => {
+    await writeFile(file(), text)
+    expect(firstLook(file()).introVoice).toBe(voice)
+  })
   it('is the default one without a file', () => expect(firstLook(file()).theme).toBe('cinematico'))
   it.each(Object.entries(THEME_BACKGROUND))(
     'has the background %s draws',

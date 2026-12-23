@@ -1,6 +1,6 @@
 import { isAddedId } from '../../../shared/added-id'
 import { GAMES } from '../../../shared/games'
-import { GAME_ART, GAME_EMBLEMS, GAME_ICONS } from './gameIcons'
+import { GAME_ART, GAME_EMBLEMS, GAME_ICONS, VOICES } from './gameIcons'
 import { TITLES } from './introTitles'
 
 // Moments of the animation, in ms.
@@ -11,6 +11,9 @@ const FAN = 660
 /** they turn, one after the other */
 const TURN = 1180
 const TITLE = 1500
+/** a voice says it, while the title is being written */
+const SAY = 1600
+const VOLUME = 0.7
 /** a gleam on logos and title */
 const GLEAM = 2150
 /** the logos go to the menu, and the page appears */
@@ -58,20 +61,22 @@ interface Particle {
 
 /**
  * Plays the animation inside `root` and calls `onEnd` once, also when there is nothing to play: no animations here, or a
- * person who asked for less motion. Returns what stops it without a word.
+ * person who asked for less motion. With `voice` the name is also heard. Returns what stops it without a word.
  */
-export function playIntro(root: HTMLElement, onEnd: () => void): () => void {
+export function playIntro(root: HTMLElement, onEnd: () => void, voice = false): () => void {
   const page = document.documentElement
   const playing: Animation[] = []
   let frame = 0
   let stopped = false
   let leaving = false
+  let said: HTMLAudioElement | undefined
 
   const stop = (): void => {
     if (stopped) return
     stopped = true
     cancelAnimationFrame(frame)
     for (const a of playing) a.cancel()
+    said?.pause()
     window.removeEventListener('keydown', onKey, true)
     root.removeEventListener('click', skip)
     delete page.dataset.intro
@@ -85,6 +90,7 @@ export function playIntro(root: HTMLElement, onEnd: () => void): () => void {
   const skip = (): void => {
     if (leaving || stopped) return
     leaving = true
+    said?.pause()
     delete page.dataset.intro
     const fade = root.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: 'forwards' })
     playing.push(fade)
@@ -121,6 +127,11 @@ export function playIntro(root: HTMLElement, onEnd: () => void): () => void {
   const emblem = new Image()
   emblem.className = 'intro-emblem'
   emblem.src = GAME_EMBLEMS[chosen]
+  if (voice) {
+    said = new Audio(VOICES[chosen])
+    said.preload = 'auto'
+    said.volume = VOLUME
+  }
   const logos = GAMES.filter((g) => !isAddedId(g.id)).map((g) => {
     const img = new Image()
     img.src = GAME_ICONS[g.id]
@@ -575,9 +586,15 @@ export function playIntro(root: HTMLElement, onEnd: () => void): () => void {
     // stands still while the window cannot be seen, like the rest
     const clock = move(near, [{ opacity: 1 }, { opacity: 1 }], 0, END, 'linear')
     let left = false
+    let spoken = false
     const tick = (): void => {
       const t = Number(clock.currentTime ?? 0)
       draw(t)
+      if (t >= SAY && !spoken) {
+        spoken = true
+        // without a sound card it stays silent
+        void said?.play().catch(() => undefined)
+      }
       if (t >= LEAVE && !left) {
         left = true
         leave()

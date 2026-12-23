@@ -393,3 +393,14 @@
   width: 48px;
   height: 48px;
 }
+
+/* one switch to a line */
+.setting-switch {
+  display: block;
+  width: fit-content;
+  margin-bottom: 6px;
+}
+.setting-note {
+  margin-top: 0;
+  font-size: 0.85em;
+}

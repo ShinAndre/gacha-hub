@@ -71,3 +71,14 @@ export const TITLES: Record<string, TitleStyle> = {
     emblem: { height: 0.95, down: 0 }
   }
 }
+
+/** The voices that say "Gacha Hub", by the names their terms ask to be written. */
+export const VOICE_CREDITS = [
+  '春日部つむぎ',
+  '四国めたん',
+  '雨晴はう',
+  '九州そら',
+  '波音リツ',
+  '玄野武宏',
+  '中国うさぎ'
+]

@@ -9,6 +9,7 @@ const ID: AddedGameId = 'x-test-game'
 const settings: Settings = {
   theme: 'jade',
   intro: true,
+  introVoice: true,
   uid: {},
   owned: {},
   disabledProviders: [],
