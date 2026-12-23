@@ -204,7 +204,7 @@ describe('source', () => {
     files = {}
     await mount()
     expect(button('Local').disabled).toBe(true)
-    expect(screen.getByText('No files in this folder')).toBeTruthy()
+    expect(screen.getByText('No local files for this game')).toBeTruthy()
     await go('sp')
     expect(button('YouTube').disabled).toBe(true)
     expect(screen.getByText(/No official playlist/)).toBeTruthy()
@@ -587,7 +587,7 @@ describe('folder read again', () => {
       unreadable()
       await mount({ enabled: true, source: source ? { hsr: source } : {} })
       expect(screen.getAllByText(UNREADABLE)).toHaveLength(1)
-      expect(screen.queryByText('No files in this folder')).toBeNull()
+      expect(screen.queryByText('No local files for this game')).toBeNull()
       expect(screen.queryByText('No music for this game')).toBeNull()
       expect(button('Local').disabled).toBe(true)
       const described = button('Local').getAttribute('aria-describedby')!
@@ -607,7 +607,7 @@ describe('folder read again', () => {
     await mount()
     await reread()
     expect(screen.queryByText(UNREADABLE)).toBeNull()
-    expect(screen.getByText('No files in this folder')).toBeTruthy()
+    expect(screen.getByText('No local files for this game')).toBeTruthy()
   })
 
   it('YouTube, when it is the saved source, does not need the folder', async () => {

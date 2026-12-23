@@ -65,7 +65,7 @@ export interface PlayerMedia {
 }
 
 const REASONS: Record<MusicSource, string> = {
-  local: 'No files in this folder',
+  local: 'No local files for this game',
   youtube: 'No official playlist'
 }
 const MESSAGES = {
