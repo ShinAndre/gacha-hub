@@ -22,3 +22,27 @@ export function windowSize(free: { width: number; height: number }): WindowSize 
     minHeight: Math.min(SMALLEST.height, free.height)
   }
 }
+
+type Listen = (event: never, listener: () => void) => unknown
+interface Win {
+  on: Listen
+  once: Listen
+  getBounds: () => Electron.Rectangle
+  setMinimumSize: (width: number, height: number) => void
+}
+interface Screens {
+  on: Listen
+  removeListener: Listen
+  getDisplayMatching: (bounds: Electron.Rectangle) => { workArea: { width: number; height: number } }
+}
+
+/** Keeps the smallest size right for the screen the window is on: moved to another one, or its scale changed. */
+export function followDisplay(win: Win, screen: Screens): void {
+  const update = (): void => {
+    const { minWidth, minHeight } = windowSize(screen.getDisplayMatching(win.getBounds()).workArea)
+    win.setMinimumSize(minWidth, minHeight)
+  }
+  win.on('moved' as never, update)
+  screen.on('display-metrics-changed' as never, update)
+  win.once('closed' as never, () => screen.removeListener('display-metrics-changed' as never, update))
+}

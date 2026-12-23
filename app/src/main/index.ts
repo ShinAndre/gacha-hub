@@ -8,7 +8,7 @@ import { registerImageProtocol } from './images'
 import { registerHub } from './hub'
 import { registerMusicProtocol } from './music'
 import { holdQuit } from './quit'
-import { windowSize } from './window-size'
+import { followDisplay, windowSize } from './window-size'
 import { APP_ID, guardSession, guardWindow } from './youtube'
 
 // Must run before app ready.
@@ -26,7 +26,12 @@ let windowShown: () => void
 const shown = new Promise<void>((done) => (windowShown = done))
 
 const backend = createBackend(shown, async () =>
-  (await import('./ipc')).createAppHandlers({ userData: app.getPath('userData'), getWindow: () => mainWin })
+  (await import('./ipc')).createAppHandlers({
+    userData: app.getPath('userData'),
+    getWindow: () => mainWin,
+    // seen at the edges while the window is being enlarged
+    onTheme: (theme) => mainWin?.setBackgroundColor(THEME_BACKGROUND[theme])
+  })
 )
 
 function createWindow(): void {
@@ -47,6 +52,7 @@ function createWindow(): void {
   })
 
   mainWin = mainWindow
+  followDisplay(mainWindow, screen)
   mainWindow.on('closed', () => {
     if (mainWin === mainWindow) mainWin = null
     windowShown()

@@ -126,3 +126,13 @@ describe('theme of the first moments', () => {
     expect(/--bg:\s*([^;]+);/.exec(css)?.[1]).toBe(colour)
   })
 })
+
+it('a theme that has been saved is passed on to the window', async () => {
+  const onTheme = vi.fn()
+  const h = createHandlers({ userData: dir, getWindow: () => null, providers: [], onTheme }, async () => {})
+  await h.setSettings({ theme: 'jade' })
+  await h.setSettings({ lastGame: 'ak' })
+  expect(onTheme.mock.calls).toEqual([['jade']])
+  await expect(h.setSettings({ theme: 'x' } as never)).rejects.toThrow()
+  expect(onTheme).toHaveBeenCalledTimes(1)
+})

@@ -71,6 +71,8 @@ export interface IpcDeps {
   pickFolder?: (current: string) => Promise<string | null>
   /** shows a folder in Explorer; resolves to an error message, '' when it worked */
   openPath?: (path: string) => Promise<string>
+  /** a theme has been saved */
+  onTheme?: (theme: Settings['theme']) => void
   /** ms between two attempts of the startup refresh */
   settingsRetry?: number
 }
@@ -258,7 +260,9 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
     setSettings: async (patch: SettingsPatch): Promise<Settings> => {
       // music:// serves what is in this folder, so only the native dialog may change it
       if (patch?.music && 'dir' in patch.music) throw new Error('the music folder is chosen in the dialog')
-      return updateSettings(settingsFile, patch)
+      const saved = await updateSettings(settingsFile, patch)
+      if (patch.theme) deps.onTheme?.(saved.theme)
+      return saved
     },
     /** One character at a time, on the list as it is when saving: account linking may be adding others. */
     setOwned: (game: GameId, characterId: string, owned: boolean): Promise<Settings> =>
