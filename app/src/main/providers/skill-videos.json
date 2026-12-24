@@ -1,1 +1,537 @@
-{}
+{
+  "bd2": {
+    "1": [["Padud2C_CCY", "Seji", 0, 17]],
+    "10": [["Padud2C_CCY", "Seji", 226, 258]],
+    "11": [["Padud2C_CCY", "Seji", 258, 300]],
+    "12": [["Padud2C_CCY", "Seji", 300, 336]],
+    "2": [["Padud2C_CCY", "Seji", 17, 58]],
+    "200": [["Padud2C_CCY", "Seji", 548, 569]],
+    "201": [["Padud2C_CCY", "Seji", 569, 596]],
+    "202": [["Padud2C_CCY", "Seji", 596, 609]],
+    "203": [["Padud2C_CCY", "Seji", 609, 623]],
+    "204": [["Padud2C_CCY", "Seji", 623, 637]],
+    "205": [["Padud2C_CCY", "Seji", 637, 652]],
+    "206": [["hvbgAj_A7HY", "Seji", 1147, 1170]],
+    "207": [["hvbgAj_A7HY", "Seji", 1133, 1147]],
+    "208": [["hvbgAj_A7HY", "Seji", 1120, 1133]],
+    "211": [["7rfRkqivpYc", "GoldionGaming"]],
+    "212": [["GDsxSCBdccA", "MnD"]],
+    "213": [
+      ["1Re34ZXZjdw", "KingPepeII", 1398, 1671],
+      ["GDsxSCBdccA", "MnD"]
+    ],
+    "24": [["Padud2C_CCY", "Seji", 336, 361]],
+    "3": [["Padud2C_CCY", "Seji", 58, 97]],
+    "31": [["Padud2C_CCY", "Seji", 361, 374]],
+    "32": [["Padud2C_CCY", "Seji", 374, 419]],
+    "33": [["Padud2C_CCY", "Seji", 419, 457]],
+    "34": [["Padud2C_CCY", "Seji", 457, 484]],
+    "35": [["Padud2C_CCY", "Seji", 484, 499]],
+    "36": [["A98OJafrdzM", "GoldionGaming"]],
+    "37": [["Padud2C_CCY", "Seji", 499, 523]],
+    "38": [["Padud2C_CCY", "Seji", 523, 548]],
+    "39": [
+      ["FS0sdyYQd64", "Seji", 0, 8],
+      ["XsmwfbwUy7M", "Seji", 209, 272]
+    ],
+    "4": [["Padud2C_CCY", "Seji", 97, 105]],
+    "40": [["FS0sdyYQd64", "Seji", 8, 18]],
+    "41": [
+      ["qWjdHUIfO2g", "Seji", 845, 929],
+      ["FS0sdyYQd64", "Seji", 18, 24]
+    ],
+    "42": [["OpJZY7Lzhfo", "KingPepeII", 94, 842]],
+    "43": [["Ep7W2wZ2ZS8", "GoldionGaming"]],
+    "5": [["Padud2C_CCY", "Seji", 105, 150]],
+    "6": [["Padud2C_CCY", "Seji", 150, 162]],
+    "601": [["Padud2C_CCY", "Seji", 652, 661]],
+    "604": [["Padud2C_CCY", "Seji", 661, 685]],
+    "605": [["Padud2C_CCY", "Seji", 685, 705]],
+    "606": [["Padud2C_CCY", "Seji", 705, 729]],
+    "607": [["Padud2C_CCY", "Seji", 729, 747]],
+    "608": [["Padud2C_CCY", "Seji", 747, 770]],
+    "609": [["Padud2C_CCY", "Seji", 770, 804]],
+    "610": [["Padud2C_CCY", "Seji", 804, 820]],
+    "611": [["Padud2C_CCY", "Seji", 820, 843]],
+    "613": [["Padud2C_CCY", "Seji", 843, 870]],
+    "614": [["Padud2C_CCY", "Seji", 870, 881]],
+    "647": [["Padud2C_CCY", "Seji", 881, 889]],
+    "648": [["Padud2C_CCY", "Seji", 889, 896]],
+    "649": [["Padud2C_CCY", "Seji", 896, 905]],
+    "650": [["Padud2C_CCY", "Seji", 905, 912]],
+    "651": [["Padud2C_CCY", "Seji", 912, 936]],
+    "658": [["Padud2C_CCY", "Seji", 936, 948]],
+    "664": [["Padud2C_CCY", "Seji", 948, 979]],
+    "668": [["Padud2C_CCY", "Seji", 979, 1004]],
+    "669": [["Padud2C_CCY", "Seji", 1004, 1026]],
+    "670": [["Padud2C_CCY", "Seji", 1026, 1060]],
+    "671": [["Padud2C_CCY", "Seji", 1060, 1082]],
+    "672": [["Padud2C_CCY", "Seji", 1082, 1107]],
+    "673": [["Padud2C_CCY", "Seji", 1107, 1145]],
+    "674": [["Padud2C_CCY", "Seji", 1145, 1187]],
+    "675": [
+      ["Padud2C_CCY", "Seji", 1187, 1214],
+      ["L7E_pAl1LLg", "GoldionGaming"]
+    ],
+    "676": [
+      ["Padud2C_CCY", "Seji", 1214, 1240],
+      ["LE4F1aG26iA", "GoldionGaming"]
+    ],
+    "677": [["s0mvBnkip2Y", "KingPepeII", 2668, 3284]],
+    "678": [["M55Nj4bl--A", "GoldionGaming"]],
+    "7": [["Padud2C_CCY", "Seji", 162, 201]],
+    "8": [["Padud2C_CCY", "Seji", 201, 226]]
+  },
+  "ef": {
+    "chr_0007_ikut": [
+      ["y_0HgCyoKU4", "ON Game", 15, 198],
+      ["CBMaemYKakY", "MELOO", 797, 837]
+    ],
+    "chr_0011_seraph": [
+      ["xocJWyCaQU4", "ON Game", 15, 179],
+      ["CBMaemYKakY", "MELOO", 499, 534]
+    ],
+    "chr_0012_avywen": [
+      ["iAiic3T6im0", "ON Game", 13, 170],
+      ["CBMaemYKakY", "MELOO", 449, 499]
+    ],
+    "chr_0014_aurora": [
+      ["gSOMCrWekiQ", "ON Game", 15, 196],
+      ["CBMaemYKakY", "MELOO", 638, 671]
+    ],
+    "chr_0018_dapan": [
+      ["C7gpgg8cyBw", "ON Game", 15, 208],
+      ["CBMaemYKakY", "MELOO", 595, 638]
+    ],
+    "chr_0019_karin": [
+      ["Z0u8Nn1IPgo", "ON Game"],
+      ["CBMaemYKakY", "MELOO", 355, 385],
+      ["KSMQtKmXtlk", "RiverV Workshop", 195, 229]
+    ],
+    "chr_0020_meurs": [
+      ["AUw5YA-Nnbo", "ON Game"],
+      ["CBMaemYKakY", "MELOO", 561, 595],
+      ["KSMQtKmXtlk", "RiverV Workshop", 267, 301]
+    ],
+    "chr_0021_whiten": [
+      ["DbYOGlCHDNo", "ON Game"],
+      ["CBMaemYKakY", "MELOO", 385, 415],
+      ["KSMQtKmXtlk", "RiverV Workshop", 301, 338]
+    ],
+    "chr_0022_bounda": [
+      ["OIJkRaxpDhg", "ON Game"],
+      ["CBMaemYKakY", "MELOO", 280, 318],
+      ["KSMQtKmXtlk", "RiverV Workshop", 338, 407]
+    ],
+    "chr_0023_antal": [
+      ["lsFQiV747Lk", "ON Game"],
+      ["CBMaemYKakY", "MELOO", 318, 355],
+      ["KSMQtKmXtlk", "RiverV Workshop", 229, 267]
+    ],
+    "chr_0024_deepfin": [
+      ["E0wrM5EZN9k", "ON Game"],
+      ["CBMaemYKakY", "MELOO", 837, 872],
+      ["KSMQtKmXtlk", "RiverV Workshop", 153, 195]
+    ],
+    "chr_0037_minghe": [
+      ["XLmR0fjlER8", "Arknights: Endfield"],
+      ["Dsg8-ODiM7A", "ON Game"]
+    ],
+    "chr_0038_purrche": [["RXR_oOQYFD0", "ON Game"]],
+    "chr_0039_mimino": [
+      ["caZdZRbRO0c", "ON Game"],
+      ["ijeBJ9KoTfQ", "Endfield Core", 87]
+    ]
+  },
+  "sp": {
+    "alf": [
+      ["8i_6tUHRBfw", "delumi1", 1445, 1548],
+      ["st2bXAHW-z4", "MELOO", 217, 274],
+      ["ovTrrM1f93Q", "Artenity X2", 25, 62]
+    ],
+    "argos": [
+      ["8i_6tUHRBfw", "delumi1", 1373, 1445],
+      ["st2bXAHW-z4", "MELOO", 400, 456],
+      ["ovTrrM1f93Q", "Artenity X2", 62, 99]
+    ],
+    "bentham": [
+      ["8i_6tUHRBfw", "delumi1", 916, 1016],
+      ["st2bXAHW-z4", "MELOO", 456, 540],
+      ["ovTrrM1f93Q", "Artenity X2", 304, 336]
+    ],
+    "captain-kaboom": [
+      ["8i_6tUHRBfw", "delumi1", 1548, 1643],
+      ["st2bXAHW-z4", "MELOO", 540, 639],
+      ["ovTrrM1f93Q", "Artenity X2", 369, 411]
+    ],
+    "cinderella": [
+      ["Is9TcB-yKTA", "Silver Palace"],
+      ["8i_6tUHRBfw", "delumi1", 405, 519],
+      ["st2bXAHW-z4", "MELOO", 0, 86]
+    ],
+    "cordelia": [
+      ["8i_6tUHRBfw", "delumi1", 718, 841],
+      ["st2bXAHW-z4", "MELOO", 687, 770],
+      ["ovTrrM1f93Q", "Artenity X2", 463, 485]
+    ],
+    "cynthia-ii": [
+      ["8i_6tUHRBfw", "delumi1", 1643, 1730],
+      ["st2bXAHW-z4", "MELOO", 1103, 1157],
+      ["ovTrrM1f93Q", "Artenity X2", 136, 167]
+    ],
+    "detective": [
+      ["8i_6tUHRBfw", "delumi1", 0, 89],
+      ["st2bXAHW-z4", "MELOO", 86, 152],
+      ["ovTrrM1f93Q", "Artenity X2", 0, 25]
+    ],
+    "feys": [
+      ["8i_6tUHRBfw", "delumi1", 153, 249],
+      ["st2bXAHW-z4", "MELOO", 838, 914],
+      ["ovTrrM1f93Q", "Artenity X2", 485, 522]
+    ],
+    "firtho": [
+      ["8i_6tUHRBfw", "delumi1", 1198, 1276],
+      ["st2bXAHW-z4", "MELOO", 152, 217],
+      ["ovTrrM1f93Q", "Artenity X2", 167, 196]
+    ],
+    "gratia": [
+      ["8i_6tUHRBfw", "delumi1", 1276, 1373],
+      ["st2bXAHW-z4", "MELOO", 968, 1036],
+      ["ovTrrM1f93Q", "Artenity X2", 234, 266]
+    ],
+    "grimm": [
+      ["8i_6tUHRBfw", "delumi1", 519, 602],
+      ["st2bXAHW-z4", "MELOO", 274, 355],
+      ["ovTrrM1f93Q", "Artenity X2", 336, 369]
+    ],
+    "gucia": [
+      ["8i_6tUHRBfw", "delumi1", 1016, 1104],
+      ["st2bXAHW-z4", "MELOO", 914, 968],
+      ["ovTrrM1f93Q", "Artenity X2", 411, 448]
+    ],
+    "lorin": [
+      ["8i_6tUHRBfw", "delumi1", 841, 916],
+      ["st2bXAHW-z4", "MELOO", 355, 400],
+      ["ovTrrM1f93Q", "Artenity X2", 196, 218]
+    ],
+    "morgane": [
+      ["8i_6tUHRBfw", "delumi1", 330, 405],
+      ["st2bXAHW-z4", "MELOO", 1157, 1246],
+      ["ovTrrM1f93Q", "Artenity X2", 448, 463]
+    ],
+    "red-rose": [
+      ["Ovn_EaBSPxI", "Areha", 150],
+      ["ovTrrM1f93Q", "Artenity X2", 218, 234]
+    ],
+    "rex": [
+      ["8i_6tUHRBfw", "delumi1", 249, 330],
+      ["st2bXAHW-z4", "MELOO", 1036, 1103],
+      ["ovTrrM1f93Q", "Artenity X2", 266, 304]
+    ],
+    "skink": [
+      ["8i_6tUHRBfw", "delumi1", 89, 153],
+      ["st2bXAHW-z4", "MELOO", 639, 687]
+    ],
+    "susan": [
+      ["8i_6tUHRBfw", "delumi1", 1104, 1198],
+      ["st2bXAHW-z4", "MELOO", 770, 838],
+      ["ovTrrM1f93Q", "Artenity X2", 522, 548]
+    ],
+    "tinsley": [
+      ["8i_6tUHRBfw", "delumi1", 602, 718],
+      ["st2bXAHW-z4", "MELOO", 1246, 1306],
+      ["ovTrrM1f93Q", "Artenity X2", 548, 576]
+    ]
+  },
+  "czn": {
+    "amir": [
+      ["0KOxMuhfvA8", "Gind", 119, 126],
+      ["d6kF-PVcBqA", "Gacha Tabi", 0, 30],
+      ["h1ijXNoMAiE", "Envy - Epic Seven", 71, 76]
+    ],
+    "anika": [["o3zE-5qS-QE", "Zatchul", 455, 470]],
+    "beryl": [
+      ["0KOxMuhfvA8", "Gind", 81, 89],
+      ["d6kF-PVcBqA", "Gacha Tabi", 30, 42],
+      ["h1ijXNoMAiE", "Envy - Epic Seven", 51, 57]
+    ],
+    "cassius": [
+      ["0KOxMuhfvA8", "Gind", 111, 119],
+      ["d6kF-PVcBqA", "Gacha Tabi", 42, 78],
+      ["h1ijXNoMAiE", "Envy - Epic Seven", 80, 83]
+    ],
+    "lucas": [
+      ["0KOxMuhfvA8", "Gind", 49, 56],
+      ["d6kF-PVcBqA", "Gacha Tabi", 187, 222],
+      ["h1ijXNoMAiE", "Envy - Epic Seven", 39, 45]
+    ],
+    "maribell": [
+      ["0KOxMuhfvA8", "Gind", 56, 64],
+      ["d6kF-PVcBqA", "Gacha Tabi", 280, 308],
+      ["h1ijXNoMAiE", "Envy - Epic Seven", 34, 39]
+    ],
+    "mika": [
+      ["0KOxMuhfvA8", "Gind", 32, 36],
+      ["d6kF-PVcBqA", "Gacha Tabi", 342, 362],
+      ["h1ijXNoMAiE", "Envy - Epic Seven", 100, 103]
+    ],
+    "nia": [
+      ["0KOxMuhfvA8", "Gind", 165, 172],
+      ["d6kF-PVcBqA", "Gacha Tabi", 362, 380],
+      ["h1ijXNoMAiE", "Envy - Epic Seven", 90, 94]
+    ],
+    "owen": [
+      ["0KOxMuhfvA8", "Gind", 97, 105],
+      ["d6kF-PVcBqA", "Gacha Tabi", 403, 421],
+      ["h1ijXNoMAiE", "Envy - Epic Seven", 94, 100]
+    ],
+    "rei": [
+      ["0KOxMuhfvA8", "Gind", 105, 111],
+      ["d6kF-PVcBqA", "Gacha Tabi", 421, 436],
+      ["h1ijXNoMAiE", "Envy - Epic Seven", 30, 34]
+    ],
+    "selena": [
+      ["0KOxMuhfvA8", "Gind", 89, 97],
+      ["d6kF-PVcBqA", "Gacha Tabi", 527, 552],
+      ["h1ijXNoMAiE", "Envy - Epic Seven", 45, 51]
+    ],
+    "tenebria": [["JQ4WPpcIfIY", "Chaos Zero Nightmare"]]
+  },
+  "x-outerplane": {
+    "adelie": [["egXGvLfEemE", "Pixel Flow"]],
+    "aer": [["s3t3SznEKb8", "Pixel Flow"]],
+    "ais-wallenstein": [["iklX75bTiio", "Pixel Flow"]],
+    "aisla": [["0caEoPtzUbY", "Pixel Flow"]],
+    "akari": [["daGpfdxVhHA", "Pixel Flow"]],
+    "alice": [["zLeEgZZv-5E", "Pixel Flow"]],
+    "alpha": [["A0aG0EJsIfo", "Pixel Flow"]],
+    "ame": [["VdAIuJH2KSc", "Pixel Flow"]],
+    "anarky": [["kye7u0aF3sQ", "Pixel Flow"]],
+    "astei": [["uLTYmiOycLY", "Pixel Flow"]],
+    "bell-cranel": [["b1Tq8BNcEH0", "Pixel Flow"]],
+    "beth": [["AThtCX1HnsI", "Pixel Flow"]],
+    "bleu": [["bB_ZEPyLUKw", "Pixel Flow"]],
+    "bryn": [["p8aOY1aQfTI", "Pixel Flow"]],
+    "caren": [["9XWHsgEGqBw", "Pixel Flow"]],
+    "charlotte": [["bkACjuVRaGc", "Pixel Flow"]],
+    "christina": [["5PcrMIStth0", "Pixel Flow"]],
+    "cindy": [["m4d8GDW7F5g", "Pixel Flow"]],
+    "claire": [["QIAb9qvN7Qs", "Pixel Flow"]],
+    "core-fusion-epsilon": [["vvxwk-P6f3E", "ダイスちゃんねる", 40]],
+    "core-fusion-eternal": [["xZPpp82Gcfg", "ダイスちゃんねる", 90]],
+    "core-fusion-lisha": [["CJZTfrEEfHI", "ダイスちゃんねる"]],
+    "core-fusion-snow": [["FP1zEmRJBTg", "ダイスちゃんねる"]],
+    "dahlia": [["ENw8YkfOIWU", "Pixel Flow"]],
+    "delta": [["tyVt6B3-1aM", "Pixel Flow"]],
+    "demiurge-astei": [["KZUS_OWtFYQ", "Pixel Flow"]],
+    "demiurge-delta": [["zyTPBZv0h1s", "Pixel Flow"]],
+    "demiurge-drakhan": [
+      ["MLcjEJNG3RE", "Pixel Flow"],
+      ["YctTXS3znLE", "DFun", 0, 50]
+    ],
+    "demiurge-lambda": [
+      ["7rNN62FWRnw", "Pixel Flow"],
+      ["nMXVPA1Jb9M", "ダイスちゃんねる"]
+    ],
+    "demiurge-luna": [["PcUP2sHoTAE", "Pixel Flow"]],
+    "demiurge-saeran": [
+      ["csEL8c0q5rw", "Pixel Flow"],
+      ["1ECAhe8qXBE", "BassGSnewtype Full Spec"]
+    ],
+    "demiurge-stella": [["JE9mwOMZ6Rc", "Pixel Flow"]],
+    "demiurge-vlada": [["NQEw_UwK7ZI", "Pixel Flow"]],
+    "dianne": [["_vtmXDIvR3M", "Pixel Flow"]],
+    "dolly": [["SOJv65t5B60", "Pixel Flow"]],
+    "drakhan": [["LLptmBu9_30", "Pixel Flow"]],
+    "edelweiss": [["_NnJPMcVfeM", "Pixel Flow"]],
+    "eliza": [["h0jdRY1tJoM", "Pixel Flow"]],
+    "ember": [["SzHlyIqm54k", "Pixel Flow"]],
+    "epsilon": [["OPpmUy6BskQ", "Pixel Flow"]],
+    "eris": [
+      ["DWH6RLzf8yw", "Pixel Flow"],
+      ["4zjc1iZwRz8", "ダイスちゃんねる"]
+    ],
+    "eternal": [["9cFh0jTjqdo", "Pixel Flow"]],
+    "eva": [["99Vh6de533I", "Pixel Flow"]],
+    "faenan": [["rLi91T-sCck", "Pixel Flow"]],
+    "fatal": [["8YTsp5oe_Ng", "Pixel Flow"]],
+    "fenrir": [["7JsyMIcSaWU", "Pixel Flow"]],
+    "flamberge": [["1diJFjeM-nE", "Pixel Flow"]],
+    "fortuna": [["3TAKCdM8BJM", "Pixel Flow"]],
+    "fran": [["sa8Z2FYVa-Q", "Pixel Flow"]],
+    "francesca": [["xNAKUWIg7ac", "Pixel Flow"]],
+    "gnosis-beth": [["F_pQzvfucM8", "Pixel Flow"]],
+    "gnosis-dahlia": [["Psg35r_Wpew", "Pixel Flow"]],
+    "gnosis-domine": [
+      ["3foBUH9-dxI", "Pixel Flow"],
+      ["KYA5V8_m3-0", "BassGSnewtype Full Spec"]
+    ],
+    "gnosis-nella": [["Pf_QFSV4Oj8", "Pixel Flow"]],
+    "gnosis-viella": [["XKSCj0huDQY", "Pixel Flow"]],
+    "guizam": [["MAvDLPHkxAE", "Pixel Flow"]],
+    "hanbyul-lee": [["XAnwzoQ6FRQ", "Pixel Flow"]],
+    "heatwave-cop-delta": [["FlUSGkuib40", "Pixel Flow"]],
+    "hilde": [["_kemNSvcc08", "Pixel Flow"]],
+    "holy-night-s-blessing-dianne": [["-dvaSO7ibpw", "Pixel Flow"]],
+    "idith": [["5Ozn5OJtS6E", "Pixel Flow"]],
+    "iota": [["srETZRBgQnY", "Pixel Flow"]],
+    "iris": [["ghdgNcGZSdY", "Pixel Flow"]],
+    "k": [["j7Ef-1hZ9NY", "Pixel Flow"]],
+    "kanon": [["-ymD-MJZXyo", "Pixel Flow"]],
+    "kappa": [["XUwgWWdoxdU", "Pixel Flow"]],
+    "kate": [["yswn3EsxwL8", "Pixel Flow"]],
+    "kitsune-of-eternity-tamamo-no-mae": [["6GbVo6jasds", "Pixel Flow"]],
+    "kuro": [["5Lxp-ovu2GE", "Pixel Flow"]],
+    "laine": [["fp49bsJle2Y", "Pixel Flow"]],
+    "lambda": [
+      ["JBoa7J5sC2c", "Pixel Flow"],
+      ["UWUge3EYZ_Y", "ダイスちゃんねる"]
+    ],
+    "laplace": [["riE0Z5mIWvM", "Pixel Flow"]],
+    "leo": [["RpWd9JxDjKM", "Pixel Flow"]],
+    "lily": [["tdANPwUsOYo", "Pixel Flow"]],
+    "liselotte": [["GlDeWh-P5e4", "Pixel Flow"]],
+    "lisha": [["UU5Cp5oEH8M", "Pixel Flow"]],
+    "luna": [["whgXJlKEQl8", "Pixel Flow"]],
+    "marian": [["lAkblRYqSDQ", "Pixel Flow"]],
+    "maxie": [["4iyOIS-jciw", "Pixel Flow"]],
+    "maxwell": [["sf8Nw8HA4I0", "Pixel Flow"]],
+    "mene": [["gmk-uSoguqk", "Pixel Flow"]],
+    "mero": [["ySr-TSkNCGE", "Pixel Flow"]],
+    "midnight-rush-skadi": [["yF0ELgppEMo", "Pixel Flow"]],
+    "monad-eva": [["fAYkxZPdKdM", "Pixel Flow"]],
+    "monad-iota": [["pUWcZ-ixZJM", "Pixel Flow"]],
+    "mystic-sage-ame": [
+      ["QTR88ujjskM", "Pixel Flow"],
+      ["TshjSCfInzo", "ダイスちゃんねる"]
+    ],
+    "naru-kang": [["7aM2wN5qkb0", "Pixel Flow"]],
+    "nella": [["1UOu3sAdA5U", "Pixel Flow"]],
+    "noa": [["ekg2cryzc3U", "Pixel Flow"]],
+    "notia": [["UyNjfg3c-1s", "Pixel Flow"]],
+    "omega-nadja": [["GfGMFDwSb60", "Pixel Flow"]],
+    "orox": [["XWVVN7ZGBbQ", "Pixel Flow"]],
+    "parti": [["EYdlu35fD4A", "Pixel Flow"]],
+    "pesketh": [["hSAAWGn9Lsw", "Pixel Flow"]],
+    "philia": [["BSv6_ErYNZQ", "Pixel Flow"]],
+    "poolside-trickster-regina": [["_1Yn1LvOXIM", "Pixel Flow"]],
+    "primine": [["7MOv5y_CKxg", "Pixel Flow"]],
+    "regina": [["y1kyqhD3f0U", "Pixel Flow"]],
+    "resonance-eliza": [["_tYys-5aeCU", "Pixel Flow"]],
+    "resonance-hanbyul-lee": [["P9GeiVGlvOA", "Pixel Flow"]],
+    "resonance-rin": [
+      ["BCtbPWqpWbM", "Pixel Flow"],
+      ["fBy_l7z1AL0", "ダイスちゃんねる"]
+    ],
+    "rey": [["7rg5-38PwAg", "Pixel Flow"]],
+    "rhona": [["mPeiz5t7p3c", "Pixel Flow"]],
+    "rico": [["tijphprajHA", "Pixel Flow"]],
+    "rin": [["9yZJ5hHB9Tw", "Pixel Flow"]],
+    "roxie": [["GzI2Dy2uEWQ", "Pixel Flow"]],
+    "ryu-lion": [["5yuwyMEKMsQ", "Pixel Flow"]],
+    "saeran": [["aTM-s8H25j8", "Pixel Flow"]],
+    "shu": [["UDuJ897R9dw", "Pixel Flow"]],
+    "sigma": [["0sYNcTUe5p8", "Pixel Flow"]],
+    "skadi": [["yKy88eGnF8g", "Pixel Flow"]],
+    "snow": [["mYhWPf1WRf4", "Pixel Flow"]],
+    "sofia": [["e3UBi3Jy6nY", "Pixel Flow"]],
+    "stella": [["WLJd-LzSHfk", "Pixel Flow"]],
+    "sterope": [["TcsD12_33k4", "Pixel Flow"]],
+    "summer-knights-dream-ember": [["77KDvY92t1U", "ダイスちゃんねる", 0, 156]],
+    "tamamo-no-mae": [["2l7fDoPOWYo", "Pixel Flow"]],
+    "tamara": [["_1NK2wQSFO4", "Pixel Flow"]],
+    "tanya": [["Do4fJg11ltc", "Pixel Flow"]],
+    "tio": [["N8E47P-D5IM", "Pixel Flow"]],
+    "titia": [
+      ["BPy8K7JFnR4", "Pixel Flow"],
+      ["rBRvB-D5Mc4", "ダイスちゃんねる"]
+    ],
+    "valentine": [["0Ll8P9DCp-c", "Pixel Flow"]],
+    "vera": [["I2KirnJyKIU", "Pixel Flow"]],
+    "veronica": [["uETRvRCX6ck", "Pixel Flow"]],
+    "viella": [["riD_9CNExIY", "Pixel Flow"]],
+    "vlada": [["bOjy0y_Em-A", "Pixel Flow"]],
+    "yuri": [["MF0aOkj-Ug4", "Pixel Flow"]]
+  },
+  "x-echocalypse": {
+    "ahun": [["PQFjon8NJGg", "靈色的海天使 Sea Angel"]],
+    "akira": [["8HGxZ-mc1xc", "靈色的海天使 Sea Angel"]],
+    "albedo": [["SEUJ4rp8x7w", "靈色的海天使 Sea Angel"]],
+    "alice": [["6jsgprKQbjM", "靈色的海天使 Sea Angel"]],
+    "alina": [["jNn3MWQ8qLs", "靈色的海天使 Sea Angel"]],
+    "anna": [["IwP33qSH6KQ", "靈色的海天使 Sea Angel"]],
+    "anubis": [["faOPTtJ-7uU", "靈色的海天使 Sea Angel"]],
+    "banshee": [["SDkPrYkDF7k", "靈色的海天使 Sea Angel"]],
+    "brown": [["T7v1IDvHQpA", "靈色的海天使 Sea Angel"]],
+    "caroline": [["_9ewq3kb0ug", "靈色的海天使 Sea Angel"]],
+    "catherine": [["43yVTMt782k", "靈色的海天使 Sea Angel"]],
+    "cera": [["k6keEHA_gVI", "靈色的海天使 Sea Angel"]],
+    "charlotte": [["FrEnpVVZZUU", "靈色的海天使 Sea Angel"]],
+    "chiraha": [["tElqrznbT-A", "靈色的海天使 Sea Angel"]],
+    "christie": [["uL_hImysNgU", "靈色的海天使 Sea Angel"]],
+    "coretta": [["TIOHfXJSujQ", "靈色的海天使 Sea Angel"]],
+    "daisy": [["s-gIKMG-yEk", "靈色的海天使 Sea Angel"]],
+    "damonica": [["kJIrLqL89UI", "靈色的海天使 Sea Angel"]],
+    "elie-macdowell": [["zrjx8W1yl-I", "靈色的海天使 Sea Angel"]],
+    "elixia": [["fam-aE8aTuQ", "靈色的海天使 Sea Angel"]],
+    "eton": [["NxQI04DS2DA", "靈色的海天使 Sea Angel"]],
+    "gangleri": [["Um5EQHs4Ffg", "靈色的海天使 Sea Angel"]],
+    "guinevere": [["nKi95ovVxxQ", "靈色的海天使 Sea Angel"]],
+    "hathor": [["64DVMaOC5so", "靈色的海天使 Sea Angel"]],
+    "hela": [["Zwv502v8aDk", "靈色的海天使 Sea Angel"]],
+    "holy-lady-vivi": [["_NVn_5MZvKI", "靈色的海天使 Sea Angel"]],
+    "ifurito": [["Z6uDQEItBJQ", "靈色的海天使 Sea Angel"]],
+    "jade": [["wD-X0Msw2hE", "靈色的海天使 Sea Angel"]],
+    "knox": [["yoR269TNB30", "靈色的海天使 Sea Angel"]],
+    "kuri": [["ay9QYTI96zo", "靈色的海天使 Sea Angel"]],
+    "kyubey": [["EzFl88DnvP8", "靈色的海天使 Sea Angel"]],
+    "lascaux": [["yJUWMMqp1Eo", "靈色的海天使 Sea Angel"]],
+    "levia": [["K6lmzaWIOdA", "靈色的海天使 Sea Angel"]],
+    "lilith": [["CXnFFqxYLdo", "靈色的海天使 Sea Angel"]],
+    "lindell": [["8tCfgFIBOX4", "靈色的海天使 Sea Angel"]],
+    "lorine": [["INFFRYZSAn4", "靈色的海天使 Sea Angel"]],
+    "lucienne": [["juD7VQ7zA7U", "靈色的海天使 Sea Angel"]],
+    "ludmera": [["ktFLFPETAmk", "靈色的海天使 Sea Angel"]],
+    "lumin": [["Oa6STlG1_iE", "靈色的海天使 Sea Angel"]],
+    "marian": [["MjKIOj3AsCQ", "靈色的海天使 Sea Angel"]],
+    "mira": [["lC_P4B4um50", "靈色的海天使 Sea Angel"]],
+    "mochizuki-mitsuha": [["ENUaQG5-490", "靈色的海天使 Sea Angel"]],
+    "morai": [["AItRXOUaoes", "靈色的海天使 Sea Angel"]],
+    "mordred": [["vAVpGTe6-IQ", "靈色的海天使 Sea Angel"]],
+    "nile": [
+      ["4yJLUeAuUzI", "靈色的海天使 Sea Angel"],
+      ["LvBDsp7SZxM", "Necくん's Gaming Channel", 234, 422]
+    ],
+    "note": [["5dNjS2OWeAM", "靈色的海天使 Sea Angel"]],
+    "nue": [["NZF7AtE_qmk", "靈色的海天使 Sea Angel"]],
+    "nyla": [["IptHxKtBwaE", "靈色的海天使 Sea Angel"]],
+    "osiris": [["ulFTurJ4SRs", "靈色的海天使 Sea Angel"]],
+    "prinny": [["0rl6gmHYGW4", "靈色的海天使 Sea Angel"]],
+    "raeon": [["bNbPb9PsLbw", "靈色的海天使 Sea Angel"]],
+    "renne": [["BDVw8bsMF9o", "靈色的海天使 Sea Angel"]],
+    "rhaina": [["pPXOHE9Sljo", "靈色的海天使 Sea Angel"]],
+    "rie": [["NWF-VjN4q9Y", "靈色的海天使 Sea Angel"]],
+    "ring": [["_WaKKrrGx5M", "靈色的海天使 Sea Angel"]],
+    "rixia-mao": [["Acd1onblTKE", "靈色的海天使 Sea Angel"]],
+    "rosabelle": [["2Zto3nt_5jA", "靈色的海天使 Sea Angel"]],
+    "roxy": [["BJtVWhg-oKk", "靈色的海天使 Sea Angel"]],
+    "samovila": [["RKOyuzb6CHE", "靈色的海天使 Sea Angel"]],
+    "shalltear": [["ClvZbJ0I5Pk", "靈色的海天使 Sea Angel"]],
+    "sharon": [["VqvXOM5ojUE", "靈色的海天使 Sea Angel"]],
+    "sphinx": [["d7pTgcT0MZE", "靈色的海天使 Sea Angel"]],
+    "tomie": [["oBx_bpsrIJE", "靈色的海天使 Sea Angel"]],
+    "toph": [
+      ["vuFVe1KGJQg", "靈色的海天使 Sea Angel"],
+      ["q9A6-N2T1Nk", "Kingusurii"]
+    ],
+    "vedfolnir": [
+      ["FT1gMPmQdEU", "靈色的海天使 Sea Angel"],
+      ["R3IDWgXQ7Sw", "Kingusurii"]
+    ],
+    "vera": [["G-syKVgZtWw", "靈色的海天使 Sea Angel"]],
+    "vika": [["0WTaJNcz5OY", "靈色的海天使 Sea Angel"]],
+    "yora": [["u1y3EzQzOqY", "靈色的海天使 Sea Angel"]],
+    "zineda": [["F8vzgRl1V8Y", "靈色的海天使 Sea Angel"]],
+    "ziz": [["cUTPZJ4HXZ4", "靈色的海天使 Sea Angel"]]
+  }
+}

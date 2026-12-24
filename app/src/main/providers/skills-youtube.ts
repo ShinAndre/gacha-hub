@@ -22,8 +22,9 @@ interface Feed {
 
 const ENDFIELD = 'Arknights: Endfield'
 const CZN = 'Chaos Zero Nightmare'
+const SILVER_PALACE = 'Silver Palace'
 /** Official channels, as named in skill-videos.json. */
-const OFFICIAL = new Set([ENDFIELD, CZN])
+const OFFICIAL = new Set([ENDFIELD, CZN, SILVER_PALACE])
 
 const FEEDS: Partial<Record<GameId, Feed[]>> = {
   ef: [
@@ -33,6 +34,13 @@ const FEEDS: Partial<Record<GameId, Feed[]>> = {
       official: true,
       // "Arknights: Endfield Operator Combat Demo: Laevatain", also with a dash
       title: /Operator Combat Demo\s*[:\-–—|]\s*(.+?)\s*$/i
+    },
+    {
+      id: 'PLPH2f477dnayFIKmwd-R42aBQCa58RdiU',
+      by: 'ON Game',
+      official: false,
+      // "Kay Gameplay ~  Kay  Skill & Ultimate Showcase | Arknight Endfield"
+      title: /^(.+?)\s+Gameplay\b.*Showcase/i
     }
   ],
   czn: [
@@ -42,6 +50,25 @@ const FEEDS: Partial<Record<GameId, Feed[]>> = {
       official: true,
       // "[Chaos Zero Nightmare] Mei Lin | Combat Motion"
       title: /\]\s*(.+?)\s*\|\s*Combat Motion/i
+    }
+  ],
+  sp: [
+    {
+      // all the long videos of the channel
+      id: 'UULF53zdVfeiX0CSqm-pwol-3A',
+      by: SILVER_PALACE,
+      official: true,
+      // "Silver Palace | Cinderella Character Demo - The Vengeful Ant"
+      title: /^Silver Palace \| (.+?) Character Demo\b/i
+    }
+  ],
+  'x-outerplane': [
+    {
+      id: 'UULFXZPn7rtldKl9btCj6aBUkw',
+      by: 'Pixel Flow',
+      official: false,
+      // "Valentine (Skills & Voice Lines) - Outerplane"
+      title: /^(.+?) \(Skills & Voice Lines\) - Outerplane$/i
     }
   ]
 }
@@ -140,8 +167,9 @@ export function youtubeSkills(game: GameId): Provider<SkillBook> {
           }
         })
       )
-      // the playlists are official: first
-      return { source: 'YouTube', entries: [...lists.flat(), ...chosenVideos(game)] }
+      const of = (official: boolean): SkillEntry[] =>
+        lists.flat().filter((entry) => entry.videos?.[0].official === official)
+      return { source: 'YouTube', entries: [...of(true), ...chosenVideos(game), ...of(false)] }
     }
   }
 }
