@@ -47,11 +47,8 @@ function findChars(v: unknown): Json | undefined {
   return undefined
 }
 
-/**
- * The roster a page carries as data: its scripts hold the pieces of a text with one `id:JSON` per line. The cards
- * of the page show only part of it (no role, rarity as a colour).
- */
-function readPage(html: string): RosterPage {
+/** The data in the scripts of a page made with Next.js: pieces of a text with one `id:JSON` per line. */
+export function pageData(html: string): string {
   const $ = loadPage(html)
   let text = ''
   for (const script of $('script').toArray()) {
@@ -64,6 +61,15 @@ function readPage(html: string): RosterPage {
       // another kind of script
     }
   }
+  return text
+}
+
+/**
+ * The roster a page carries as data. The cards
+ * of the page show only part of it (no role, rarity as a colour).
+ */
+function readPage(html: string): RosterPage {
+  const text = pageData(html)
   for (const line of text.split('\n')) {
     if (!line.includes('"chars":')) continue
     try {

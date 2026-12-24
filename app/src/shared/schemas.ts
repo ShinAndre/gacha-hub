@@ -1,3 +1,4 @@
+import { COSTS_VERSION } from './costs'
 import { z } from 'zod'
 import { isAddedId } from './added-id'
 import type { AddedGameId, GameId } from './types'
@@ -16,7 +17,9 @@ export const SourceKindSchema = z.enum([
   'farming',
   'materials',
   'stages',
-  'squads'
+  'squads',
+  'skills',
+  'costs'
 ])
 
 export const SourceStateSchema = z.object({
@@ -46,6 +49,7 @@ export const CharacterSchema = z.object({
   rarity: z.number(),
   element: z.string().optional(),
   path: z.string().optional(),
+  role: z.string().optional(),
   icon: z.string(),
   art: z.string(),
   card: z.string().optional(),
@@ -371,4 +375,24 @@ export const SkillBookSchema = z.object({
     })
   ),
   pages: z.object({ last: z.number(), absent: z.array(z.number()) }).optional()
+})
+
+const CostItemSchema = z.object({
+  name: z.string().min(1),
+  count: z.number().positive(),
+  icon: z.string().optional()
+})
+export const CostsSchema = z.object({
+  version: z.literal(COSTS_VERSION),
+  characterId: z.string(),
+  goal: z.string(),
+  parts: z.array(
+    z.object({
+      name: z.string(),
+      items: z.array(CostItemSchema).min(1),
+      copies: z.literal(true).optional()
+    })
+  ),
+  notes: z.array(z.string()),
+  sources: z.array(z.object({ label: z.string(), url: z.string() })).min(1)
 })

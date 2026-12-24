@@ -3,10 +3,12 @@ import { nameKey } from '../../../shared/names'
 import type { AddedGameId, Character } from '../../../shared/types'
 import { loadPage } from '../load-page'
 import { clean } from '../tier-label'
+import { pageData } from '../gachagg'
 import { getPage } from './pages'
 
 /** What another site says of a character: the whole figure, and what gacha.gg may leave out or not have at all. */
-export type Extra = Pick<Character, 'id' | 'name' | 'element' | 'path' | 'icon' | 'art'>
+export type Extra = Pick<Character, 'id' | 'name' | 'element' | 'path' | 'icon' | 'art'> &
+  Partial<Pick<Character, 'rarity' | 'role'>>
 /** By the key of the name. */
 export type Extras = Map<string, Extra>
 
@@ -17,10 +19,30 @@ const OUTERPEDIA_IMAGES = 'https://img.outerpedia.com/images/characters'
 const ELEMENTS = ['Fire', 'Water', 'Earth', 'Light', 'Dark']
 const CLASSES = ['Striker', 'Defender', 'Ranger', 'Healer', 'Mage']
 
+/** Its words for what a hero does. Who keeps the team alive is a healer or a tank, which its class says. */
+const ROLES: Record<string, string> = { dps: 'DPS', support: 'Support', sustain: 'Sustain' }
+
+/** Rarity and role are only in the data of the page, one object for each hero. */
+function whatTheyDo(html: string): Map<string, Pick<Extra, 'rarity' | 'role'>> {
+  const found = new Map<string, Pick<Extra, 'rarity' | 'role'>>()
+  for (const [hero, slug] of pageData(html).matchAll(
+    /"slug":"([\w-]+)","name":(?:(?!"slug":)[\s\S])*/g
+  )) {
+    const rarity = Number(/"rarity":([1-3])\b/.exec(hero)?.[1] ?? 0)
+    const word = /"role":"(\w+)"/.exec(hero)?.[1]
+    const defends = word === 'sustain' && /"class":"defender"/.test(hero)
+    const role = defends ? 'Tank' : word && ROLES[word]
+    if (!found.has(slug))
+      found.set(slug, { ...(rarity ? { rarity } : {}), ...(role ? { role } : {}) })
+  }
+  return found
+}
+
 /** The list of Outerpedia: the pictures of a character have its number, its element and its class in their names. */
 export function parseOuterpedia(html: string): Extras {
   const $ = loadPage(html)
   const extras: Extras = new Map()
+  const told = whatTheyDo(html)
   $('a[href*="/characters/"]').each((_, a) => {
     const files = $(a)
       .find('img')
@@ -40,6 +62,7 @@ export function parseOuterpedia(html: string): Extras {
       name,
       ...(element && ELEMENTS.includes(element) ? { element } : {}),
       ...(path && CLASSES.includes(path) ? { path } : {}),
+      ...told.get(id),
       icon: `${OUTERPEDIA_IMAGES}/faceicon/FI_${number}.png`,
       art: `${OUTERPEDIA_IMAGES}/full/IMG_${number}.webp`
     })

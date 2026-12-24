@@ -142,21 +142,23 @@ export function toCharacters(
         id: e.slug,
         game,
         name: e.name,
-        rarity: e.rarity,
+        rarity: e.rarity || (extra?.rarity ?? 0),
         ...(element ? { element } : {}),
         ...(path ? { path } : {}),
+        ...(extra?.role ? { role: extra.role } : {}),
         icon: e.icon,
         art: extra?.art ?? e.art,
         portrait: extra?.art ?? wholeFigure(rule, e.art) ?? e.art
       }
     }),
-    ...added.map(({ id, name, element, path, icon, art }) => ({
+    ...added.map(({ id, name, element, path, rarity = 0, role, icon, art }) => ({
       id,
       game,
       name,
-      rarity: 0,
+      rarity,
       ...(element ? { element } : {}),
       ...(path ? { path } : {}),
+      ...(role ? { role } : {}),
       icon,
       art,
       portrait: art

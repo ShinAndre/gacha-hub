@@ -10,6 +10,7 @@ import type {
 } from '../../shared/types'
 import { isAddedId } from '../../shared/added-id'
 import { mergeCodes, type DatedReport } from '../../shared/codes'
+import { costsSource, type Costs } from '../../shared/costs'
 import { GAME_DATA } from '../../shared/game-data'
 import type { FarmingGuide, MaterialGuide, StageIndex } from '../../shared/guides'
 import { BUILD_SOURCES, KNOWN_SOURCES } from '../../shared/sources'
@@ -204,6 +205,49 @@ export function useBuild(
   return res && res.key === key
     ? { build: res.build, state: res.state }
     : { build: null, state: null }
+}
+
+/** What it takes to max the open character. Asked for again after a refresh, like the build. */
+export function useCosts(
+  game: GameId,
+  id: string | null
+): { costs: Costs | null; state: SourceState | null } {
+  const [res, setRes] = useState<{
+    key: string
+    costs: Costs | null
+    state: SourceState | null
+  } | null>(null)
+  const key = id && `${game}:${id}`
+  const { sources, settings } = useStore()
+  const source = costsSource(game)
+  const off = settings?.disabledProviders.includes(source.id)
+  const refreshed = sources[`${game}.characters`]?.fetchedAt
+  useEffect(() => {
+    if (!id || !key) return
+    let alive = true
+    void window.hub.getCosts(game, id).then(
+      (r) => {
+        if (alive) setRes({ key, costs: r.data, state: r.state })
+      },
+      (e) => {
+        console.error('costs not read', e)
+        const state: SourceState = {
+          ...costsSource(game),
+          providerId: `${game}.costs.${id}`,
+          state: 'error'
+        }
+        // what is on screen stays
+        if (alive)
+          setRes((cur) => (cur?.key === key && cur.costs ? cur : { key, costs: null, state }))
+      }
+    )
+    return () => {
+      alive = false
+    }
+  }, [game, id, key, refreshed, off])
+  return res && res.key === key
+    ? { costs: res.costs, state: res.state }
+    : { costs: null, state: null }
 }
 
 export function useImageProgress(): { done: number; total: number } | null {

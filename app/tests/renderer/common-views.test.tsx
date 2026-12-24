@@ -65,7 +65,8 @@ beforeEach(() => {
       data: showcase
     })),
     getSavedBuild: vi.fn(async () => null),
-    getBuild: vi.fn(async () => ({ state: state({ kind: 'build' }), data: null }))
+    getBuild: vi.fn(async () => ({ state: state({ kind: 'build' }), data: null })),
+    getCosts: vi.fn(async () => ({ state: state({ kind: 'costs' }), data: null }))
   }
   vi.stubGlobal('hub', hub)
   window.hub = hub as unknown as typeof window.hub

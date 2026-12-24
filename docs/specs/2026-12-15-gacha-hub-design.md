@@ -236,3 +236,33 @@ Each phase ends with the app working and verified. The sources marked "to be ver
 - Honkai Star Rail and Zenless Zone Zero: HoYoWiki, the official wiki (`skills-hoyowiki.ts`). Its pages answer to anybody; its list of pages answers only to its own site and is not used. The app knows the pages of December 2026 and finds the new characters among the pages numbered after them. A page is read again after 20 hours.
 - All the other games, OUTERPLANE and Echocalypse included: videos of YouTube with the skills in use (`skills-youtube.ts`), always played from there, never downloaded, and only when asked; the music is silent meanwhile and goes on after them. Endfield and Chaos Zero Nightmare read the official playlists; those of some players bring the characters to come of these games, Arknights, Silver Palace and OUTERPLANE, only for who has no video yet. The rest was chosen and checked by hand (`skill-videos.json`: by the id of the character, with author, start and end), mostly from players, whose name is shown. When a video can no longer be played the next one of the character starts. A character without a video has no section.
 - The animations are GIFs of 5 MB (Star Rail) and 14 MB (Zenless) on average, 12 GB in all. They are played straight from the wiki and never saved: the user prefers a light app, which is always online.
+
+## Categories and resources to max (24 Dec 2026)
+
+**Categories.** Every character is DPS, Tank, Support, Healer or Control, even two of them at once. The list of the
+characters has a button for each category with its count (any of those picked), and "Sort by" with Default, Category,
+Name and Rarity; by category there is a part for each. They come, in this order, from a table checked by hand for whoever
+has a class that does not say it (`shared/roles.ts`: exceptions of Star Rail, Silver Palace, Browndust 2), the tier lists
+for Endfield, the class of the game, the words of the source for the games added from the app, and the tier lists.
+Whoever has none is "Not listed": nothing is guessed.
+
+**Resources to max.** The page of a character has the total from level 1 to the top, what each part takes, and links to
+the sources. "Max" is the top level with every skill, trace, mastery, module or potential; weapons and gear that others
+can wear are left out. What is paid with copies of the character is shown apart from the total.
+
+| Game | Source | Not counted |
+| --- | --- | --- |
+| Star Rail | gacha.gg; memosprite and Elation skills, which it leaves out, are added | |
+| Zenless Zone Zero | Game8 (names of the materials), Kaption for who is new and not there yet, ONE Esports (levels) | |
+| Arknights | gacha.gg; the files of the game (ArknightsGamedata) for who has no costs there | what neither has, told in a note. Raidian takes nothing, being raised by missions |
+| Endfield, Silver Palace | planner of gacha.gg; Kaption for an operator of Endfield who is not in it | |
+| Browndust 2 | gacha.gg; EXP, engraving and awakening are constants of the app, on which the tables of the game and the Brown Dust 2 Wiki agree (the wiki rounds the EXP) | |
+| Chaos Zero Nightmare | gacha.gg, GachaData (EXP); potential nodes a page lacks are those of its element, equal for everybody | Units paid to use the Battle Memories |
+| OUTERPLANE | Outerpedia: guide, and its file of the EXP | |
+| Echocalypse, Another Eden, other added games | gacha.gg | |
+
+They are asked for when the page is opened and kept for 24 hours (`<game>.costs.<character>`); `COSTS_VERSION` is raised
+when the app counts more, so that older copies are read again. The 136 characters of Another Eden without a category stay
+"Not listed": the only full table refuses programs, and working it out from their skills was right 69 times out of 100. The totals were compared
+with the files of the game: equal for all 94 characters of Star Rail, and for the operators of Arknights but for modules
+newer than those files.
