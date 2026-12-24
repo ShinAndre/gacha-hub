@@ -1,22 +1,22 @@
 {
   "ak": {
     "char_002_amiya": [
-      ["WlYRUTFdpW4", "ch ちゃあ・"],
+      ["WlYRUTFdpW4", "ch ちゃあ・", 560],
       ["3Nb6bYGB0uY", "vesdrako"]
     ],
     "char_003_kalts": [
-      ["4QRQAQKjCII", "Death Rusher"],
+      ["4QRQAQKjCII", "Death Rusher", 15],
       ["PiO403MZkTo", "Death Rusher"],
       ["tcySIk4GmJU", "Death Rusher"]
     ],
-    "char_009_12fce": [["U0FcAAuTZBE", "Gamercom8"]],
+    "char_009_12fce": [["U0FcAAuTZBE", "Gamercom8", 124, 148]],
     "char_010_chen": [
-      ["n9vLc3UJ04o", "KyoStinV"],
+      ["n9vLc3UJ04o", "KyoStinV", 260],
       ["PSCsVQvFpMA", "ch ちゃあ・"]
     ],
     "char_017_huang": [
-      ["77QqmWh144c", "KyoStinV"],
-      ["doJfXuGYI78", "Death Rusher"],
+      ["doJfXuGYI78", "Death Rusher", 10],
+      ["77QqmWh144c", "KyoStinV", 190],
       ["zPn6wptPsKI", "kukkikaze"]
     ],
     "char_1011_lava2": [
@@ -24,38 +24,38 @@
       ["_YSjnWKXiYc", "vesdrako"]
     ],
     "char_1012_skadi2": [
-      ["MKTiY0RCBvU", "MineMoon"],
-      ["j9BWwS0zwd4", "Nyamare"]
+      ["j9BWwS0zwd4", "Nyamare", 28],
+      ["MKTiY0RCBvU", "MineMoon", 135]
     ],
     "char_1013_chen2": [
-      ["MAe_CPoLNqM", "KyoStinV"],
+      ["MAe_CPoLNqM", "KyoStinV", 50],
       ["_iLf8UZpSoI", "MineMoon"],
       ["TKqcELBvOXY", "Death Rusher"]
     ],
     "char_1014_nearl2": [
-      ["YxFfK9x5anA", "MineMoon"],
-      ["YSgOkS2qvUk", "MineMoon"],
+      ["YSgOkS2qvUk", "MineMoon", 28],
+      ["YxFfK9x5anA", "MineMoon", 135],
       ["bYHU2bu9EYA", "MineMoon"]
     ],
     "char_1016_agoat2": [
-      ["erwakBbG92Q", "Show_ty しょ同盟"],
+      ["erwakBbG92Q", "Show_ty しょ同盟", 36],
       ["XEyKu72S3sk", "MineMoon"],
       ["4VqDj4gH6yo", "MineMoon"]
     ],
     "char_1019_siege2": [
-      ["3XtILlb4L5w", "Show_ty しょ同盟"],
+      ["3XtILlb4L5w", "Show_ty しょ同盟", 36],
       ["9BXVfhc2MHM", "Mr. Gotcha"],
       ["dTqLKWeYC30", "Death Rusher"]
     ],
-    "char_101_sora": [["5ap-Fe27nac", "天野さとし(amanos)"]],
+    "char_101_sora": [["5ap-Fe27nac", "天野さとし(amanos)", 189, 206]],
     "char_1020_reed2": [
-      ["8emNJnHlNnY", "Show_ty しょ同盟"],
+      ["8emNJnHlNnY", "Show_ty しょ同盟", 27],
       ["AnBYbMRSUqo", "MineMoon"],
       ["flaruto8ZfE", "UltraWideGaming"]
     ],
     "char_1021_kroos2": [
-      ["neBitemFgiE", "MineMoon"],
-      ["gldYFWiMXIQ", "Mr. Gotcha"],
+      ["gldYFWiMXIQ", "Mr. Gotcha", 105],
+      ["neBitemFgiE", "MineMoon", 135],
       ["gZ754E5d3qY", "kukkikaze"]
     ],
     "char_1022_flwr2": [
@@ -63,7 +63,7 @@
       ["26gYbLX3c0o", "Mr. Gotcha"]
     ],
     "char_1023_ghost2": [
-      ["Q2b6dpzNXMs", "Mr. Gotcha"],
+      ["Q2b6dpzNXMs", "Mr. Gotcha", 36],
       ["yFw0EPUKkNQ", "MineMoon"],
       ["oxP05uHIYFA", "ゲームのサイハテ", 703]
     ],
@@ -72,68 +72,68 @@
       ["FxehoIZj2pQ", "ゲームのサイハテ", 630]
     ],
     "char_1026_gvial2": [
-      ["VDzXjhROnqc", "Show_ty しょ同盟"],
+      ["VDzXjhROnqc", "Show_ty しょ同盟", 27],
       ["1xoF_9llPqI", "Mr. Gotcha"],
       ["iZjTVWUj_2U", "MineMoon"]
     ],
     "char_1027_greyy2": [
-      ["KWJkgZMIyU0", "Mr. Gotcha"],
+      ["KWJkgZMIyU0", "Mr. Gotcha", 18],
       ["PrA09nzvrTQ", "MineMoon"],
       ["DJj0sINQBVE", "ゲームのサイハテ", 404]
     ],
     "char_1028_texas2": [
-      ["-Ctb_jDw0Nc", "Show_ty しょ同盟"],
+      ["-Ctb_jDw0Nc", "Show_ty しょ同盟", 24],
       ["51TO5HbPPCI", "Mr. Gotcha"],
       ["RKufUhxWB6I", "Mr. Gotcha"]
     ],
     "char_1029_yato2": [
-      ["_Vnv8ZgWNhg", "Show_ty しょ同盟"],
+      ["_Vnv8ZgWNhg", "Show_ty しょ同盟", 20],
       ["vN4OYqh4SeI", "Mr. Gotcha"],
       ["dVNPgM38s_c", "Mr. Gotcha"]
     ],
     "char_102_texas": [
-      ["7Z_BXlu2CME", "塩麹チャンネル"],
-      ["Jr9sUIFwuts", "むぎない!! / 春日部つむぎと学ぶアークナイツ!!", 22, 96],
-      ["QMIKNMx76Nc", "むぎない!! / 春日部つむぎと学ぶアークナイツ!!", 113, 173]
+      ["7Z_BXlu2CME", "塩麹チャンネル", 228],
+      ["Jr9sUIFwuts", "むぎない!! / 春日部つむぎと学ぶアークナイツ!!", 40, 92],
+      ["QMIKNMx76Nc", "むぎない!! / 春日部つむぎと学ぶアークナイツ!!", 138, 160]
     ],
     "char_1030_noirc2": [
-      ["EW2ghT6iZzs", "Mr. Gotcha"],
+      ["EW2ghT6iZzs", "Mr. Gotcha", 14],
       ["cF1ctMrtPpw", "Mr. Gotcha"],
       ["skBzpgv8B8o", "-Izayoi"]
     ],
     "char_1031_slent2": [
-      ["Uov5Pw8KhJU", "Show_ty しょ同盟"],
+      ["Uov5Pw8KhJU", "Show_ty しょ同盟", 27],
       ["N4vV7Ap4y2U", "Mr. Gotcha"],
       ["bcUhCrJ18Q8", "MineMoon"]
     ],
     "char_1032_excu2": [
-      ["OeELdGDUdSI", "Show_ty しょ同盟"],
+      ["OeELdGDUdSI", "Show_ty しょ同盟", 30],
       ["tXl3Xl-lOFA", "MineMoon"],
       ["02CLnBO8Lqs", "ゲームのサイハテ"]
     ],
     "char_1033_swire2": [
-      ["R9N2CYuT-FA", "Show_ty しょ同盟"],
+      ["R9N2CYuT-FA", "Show_ty しょ同盟", 20],
       ["ol5c6sAST1Q", "MineMoon"],
       ["OUkve9eNviE", "ゲームのサイハテ"]
     ],
     "char_1034_jesca2": [
-      ["Iblu9meKGnk", "Show_ty しょ同盟"],
+      ["Iblu9meKGnk", "Show_ty しょ同盟", 27],
       ["39mnSpM66OI", "MineMoon"],
       ["MCqTMdqENFs", "ゲームのサイハテ"]
     ],
     "char_1035_wisdel": [
-      ["qeTznaPIgI8", "Show_ty しょ同盟"],
+      ["qeTznaPIgI8", "Show_ty しょ同盟", 27],
       ["BTKHMexF64U", "Show_ty しょ同盟"],
       ["dEJRMru6ETg", "Death Rusher"]
     ],
-    "char_1036_fang2": [["MmEyAiW84lg", "Mr. Gotcha"]],
+    "char_1036_fang2": [["MmEyAiW84lg", "Mr. Gotcha", 20]],
     "char_1038_whitw2": [
-      ["sQzg0HcJW8Q", "Show_ty しょ同盟"],
+      ["sQzg0HcJW8Q", "Show_ty しょ同盟", 24],
       ["k9x4sJb2R_c", "Death Rusher"],
       ["I3AMXLii148", "Death Rusher"]
     ],
     "char_1039_thorn2": [
-      ["t1NzVNk96z4", "Show_ty しょ同盟"],
+      ["t1NzVNk96z4", "Show_ty しょ同盟", 20],
       ["1VdHhWOY-oA", "Mr. Gotcha"],
       ["6hwtbYC8p3Q", "Death Rusher"]
     ],
@@ -142,168 +142,151 @@
       ["D5GayH-cT_I", "ch ちゃあ・"]
     ],
     "char_1040_blaze2": [
-      ["3_tPTzIiPvY", "Show_ty しょ同盟"],
+      ["3_tPTzIiPvY", "Show_ty しょ同盟", 20],
       ["y4k9AtpeN40", "Mr. Gotcha"],
       ["1hapxkcfvnY", "Death Rusher"]
     ],
     "char_1041_angel2": [
-      ["e1wrQl8mhVY", "Show_ty しょ同盟"],
+      ["e1wrQl8mhVY", "Show_ty しょ同盟", 20],
       ["UnyLM8u18eI", "Death Rusher"],
       ["jlKSe_M9CC8", "Death Rusher"]
     ],
     "char_1042_phatm2": [
-      ["cr37BjvzoAE", "Show_ty しょ同盟"],
+      ["cr37BjvzoAE", "Show_ty しょ同盟", 36],
       ["Yb4fM6vqfeY", "Death Rusher"],
       ["HlpvodEKIFI", "Death Rusher"]
     ],
     "char_1043_leizi2": [
-      ["rvppvWkC_0g", "Show_ty しょ同盟"],
+      ["rvppvWkC_0g", "Show_ty しょ同盟", 27],
       ["v9AisVb-laI", "Death Rusher"],
       ["7GBptkJojP8", "Death Rusher"]
     ],
     "char_1044_hsgma2": [
-      ["I8svJ0zztRA", "Show_ty しょ同盟"],
+      ["I8svJ0zztRA", "Show_ty しょ同盟", 27],
       ["ZOgggdQr_6k", "Death Rusher"],
       ["W1Qima3UDJg", "kukkikaze"]
     ],
     "char_1045_svash2": [
-      ["VS54HB4A81M", "Show_ty しょ同盟"],
+      ["VS54HB4A81M", "Show_ty しょ同盟", 27],
       ["OrYBb-nCn1k", "Mr. Gotcha"],
       ["56zfG3NzM9s", "Death Rusher"]
     ],
-    "char_1046_sbell2": [["BvjS7sLtnVE", "Show_ty しょ同盟"]],
+    "char_1046_sbell2": [["BvjS7sLtnVE", "Show_ty しょ同盟", 27]],
     "char_1047_halo2": [
-      ["5-wvhD7ONzk", "Show_ty しょ同盟"],
+      ["5-wvhD7ONzk", "Show_ty しょ同盟", 20],
       ["Gp79A570cZo", "Mr. Gotcha"]
     ],
     "char_1048_orchd2": [
-      ["6WyxohrB84M", "Show_ty しょ同盟"],
+      ["6WyxohrB84M", "Show_ty しょ同盟", 27],
       ["MMphX53VTRE", "Mr. Gotcha"],
       ["wXrEcE26-NU", "Mr. Gotcha"]
     ],
     "char_1049_catap2": [
-      ["ISaiAvRvMZk", "Mr. Gotcha"],
+      ["ISaiAvRvMZk", "Mr. Gotcha", 27],
       ["KpexJuZE6ag", "vesdrako"]
     ],
     "char_1050_chen3": [
-      ["fApXDkMcXzI", "Show_ty しょ同盟"],
+      ["fApXDkMcXzI", "Show_ty しょ同盟", 27],
       ["h0phg_35_bY", "Mr. Gotcha"],
       ["v10vrD63hAw", "Death Rusher"]
     ],
     "char_1051_headb2": [
-      ["TrB88iFLXT8", "Show_ty しょ同盟"],
+      ["TrB88iFLXT8", "Show_ty しょ同盟", 27],
       ["Ls6huRZlIAY", "Mr. Gotcha"],
       ["1uXssXyZ_Y0", "Mr. Gotcha"]
     ],
     "char_1052_kalts2": [
-      ["MQ-HlHnaydg", "Show_ty しょ同盟"],
+      ["MQ-HlHnaydg", "Show_ty しょ同盟", 27],
       ["LXg9XwLlxGM", "Death Rusher"],
       ["6GCuWT2g-u4", "Death Rusher"]
     ],
     "char_106_franka": [
-      ["zjZ3v4FqU64", "Nekogitsune"],
+      ["zjZ3v4FqU64", "Nekogitsune", 72],
       ["5myHSyjFKTY", "NIGHTSAVER"]
     ],
-    "char_107_liskam": [
-      ["8ikaqq0BvM0", "SouthHeartViolence"],
-      ["iYakN8_pk44", "ch ちゃあ・"]
-    ],
-    "char_108_silent": [["GlInXZ0qxpI", "天野さとし(amanos)"]],
-    "char_109_fmout": [["Za0npeAxPyo", "天野さとし(amanos)"]],
-    "char_110_deepcl": [["zTFRcCSxADo", "天野さとし(amanos)"]],
+    "char_107_liskam": [["iYakN8_pk44", "ch ちゃあ・", 222]],
+    "char_108_silent": [["GlInXZ0qxpI", "天野さとし(amanos)", 68, 88]],
+    "char_109_fmout": [["Za0npeAxPyo", "天野さとし(amanos)", 96, 107]],
+    "char_110_deepcl": [["zTFRcCSxADo", "天野さとし(amanos)", 170, 214]],
     "char_112_siege": [
-      ["WmP_ctivasI", "ch ちゃあ・"],
-      ["C0iIpf8Vp6I", "25thNight"]
+      ["C0iIpf8Vp6I", "25thNight", 15],
+      ["WmP_ctivasI", "ch ちゃあ・", 224]
     ],
     "char_113_cqbw": [["1gyFFovmXL8", "777ucky"]],
-    "char_117_myrrh": [["VCSogMSvu5M", "天野さとし(amanos)"]],
+    "char_117_myrrh": [["VCSogMSvu5M", "天野さとし(amanos)", 62, 84]],
     "char_120_hibisc": [["LOVAVlqDi-Q", "むぎない!! / 春日部つむぎと学ぶアークナイツ!!", 748, 782]],
     "char_121_lava": [["LOVAVlqDi-Q", "むぎない!! / 春日部つむぎと学ぶアークナイツ!!", 649, 694]],
     "char_122_beagle": [
-      ["87PLY9d6xaE", "Gamercom8"],
-      ["nB2Qx3iZ26c", "天野さとし(amanos)"],
+      ["87PLY9d6xaE", "Gamercom8", 105, 185],
       ["LOVAVlqDi-Q", "むぎない!! / 春日部つむぎと学ぶアークナイツ!!", 422, 461]
     ],
     "char_123_fang": [
-      ["ELK4hekLvrs", "Gamercom8"],
+      ["ELK4hekLvrs", "Gamercom8", 170, 236],
       ["LOVAVlqDi-Q", "むぎない!! / 春日部つむぎと学ぶアークナイツ!!", 71, 139]
     ],
     "char_124_kroos": [
-      ["nVPeYlG0F1c", "Gamercom8"],
+      ["nVPeYlG0F1c", "Gamercom8", 125, 215],
       ["LOVAVlqDi-Q", "むぎない!! / 春日部つむぎと学ぶアークナイツ!!", 558, 605]
     ],
-    "char_126_shotst": [["r5PJlxWK-qY", "Cycling Neko"]],
+    "char_126_shotst": [["r5PJlxWK-qY", "Cycling Neko", 0, 27]],
     "char_127_estell": [
       ["l-tAdlO2ZFw", "AceCARDZero"],
       ["O9dyJoiigsY", "Eckogen"]
     ],
     "char_128_plosis": [
-      ["PHOfm294PTY", "kukkikaze"],
+      ["PHOfm294PTY", "kukkikaze", 212],
       ["DFFZa96Mr90", "ch ちゃあ・"],
       ["RhPigeUAJ-Y", "Fizzyon"]
     ],
-    "char_129_bluep": [
-      ["k_yTNmx6Kzg", "kukkikaze"],
-      ["dcKOuY8cRJU", "天野さとし(amanos)"]
-    ],
-    "char_130_doberm": [["-p8z3PLadpw", "kukkikaze"]],
-    "char_131_flameb": [["5iM0LgvgldQ", "KyoStinV"]],
-    "char_133_mm": [["36x0-WDLC5M", "KyoStinV"]],
+    "char_129_bluep": [["k_yTNmx6Kzg", "kukkikaze", 110]],
+    "char_130_doberm": [["-p8z3PLadpw", "kukkikaze", 71]],
+    "char_131_flameb": [["5iM0LgvgldQ", "KyoStinV", 64, 125]],
+    "char_133_mm": [["36x0-WDLC5M", "KyoStinV", 43]],
     "char_134_ifrit": [
       ["62Wr9M1PCa4", "AstralEradicator"],
       ["eTZ115ookMQ", "Willizer"]
     ],
     "char_135_halo": [["EnsGuiuwNoM", "MineMoon"]],
     "char_136_hsguma": [["knlHHPGWXNI", "Otsu"]],
-    "char_137_brownb": [
-      ["6OF-obf3Nus", "KyoStinV"],
-      ["ye2xOob9XAQ", "ch ちゃあ・"]
-    ],
+    "char_137_brownb": [["ye2xOob9XAQ", "ch ちゃあ・", 158]],
     "char_140_whitew": [
-      ["lzXsuzxsm8Y", "kukkialter"],
-      ["qLi76lbqYZ8", "AcELord"],
-      ["J71SkgQmHXw", "vesdrako"]
+      ["qLi76lbqYZ8", "AcELord", 15],
+      ["J71SkgQmHXw", "vesdrako"],
+      ["lzXsuzxsm8Y", "kukkialter"]
     ],
-    "char_141_nights": [["hSZ4ZvBWcRA", "vesdrako"]],
+    "char_141_nights": [["hSZ4ZvBWcRA", "vesdrako", 58, 112]],
     "char_143_ghost": [
-      ["nvfBRLBlwxk", "ch ちゃあ・"],
-      ["Jr9sUIFwuts", "むぎない!! / 春日部つむぎと学ぶアークナイツ!!", 268, 355]
+      ["nvfBRLBlwxk", "ch ちゃあ・", 185],
+      ["Jr9sUIFwuts", "むぎない!! / 春日部つむぎと学ぶアークナイツ!!", 326, 350]
     ],
-    "char_144_red": [
-      ["Vz0tG5nikqM", "kukkikaze"],
-      ["427EKwpJTEQ", "天野さとし(amanos)"]
-    ],
+    "char_144_red": [["Vz0tG5nikqM", "kukkikaze", 58]],
     "char_145_prove": [["JaSkeh70JyY", "Willy-O-Wisp"]],
     "char_147_shining": [["zgr0egeRaTU", "Ryuniast", 20]],
-    "char_148_nearl": [["kgbn_KKNJEU", "天野さとし(amanos)"]],
+    "char_148_nearl": [["kgbn_KKNJEU", "天野さとし(amanos)", 92, 112]],
     "char_1502_crosly": [
-      ["KndT1M7Ynfs", "Show_ty しょ同盟"],
+      ["KndT1M7Ynfs", "Show_ty しょ同盟", 20],
       ["N4H1D-a6KrA", "Mr. Gotcha"]
     ],
-    "char_150_snakek": [["qVRVhhBuIk0", "むぎない!! / 春日部つむぎと学ぶアークナイツ!!", 590, 686]],
     "char_151_myrtle": [
-      ["9AQnxqlyt0w", "KyoStinV"],
+      ["9AQnxqlyt0w", "KyoStinV", 150, 188],
       ["6bpSxJ50-bo", "Eckogen"],
       ["e9BhInDSX8I", "ch ちゃあ・"]
     ],
-    "char_154_morgan": [["tfiMVSWnl-o", "ゲームのサイハテ", 291]],
-    "char_155_tiger": [
-      ["2twvp4vQAHA", "Tim"],
-      ["ZfL9ib8CkRY", "Eckogen"]
-    ],
+    "char_154_morgan": [["tfiMVSWnl-o", "ゲームのサイハテ", 415, 545]],
+    "char_155_tiger": [["2twvp4vQAHA", "Tim", 85]],
     "char_157_dagda": [
-      ["KcSEA2w--88", "Mr. Gotcha"],
+      ["KcSEA2w--88", "Mr. Gotcha", 27],
       ["ZaIHJsPlkD8", "MineMoon"]
     ],
-    "char_158_milu": [["Oiq40Ct4EcQ", "cyoo"]],
+    "char_158_milu": [["Oiq40Ct4EcQ", "cyoo", 150, 555]],
     "char_159_peacok": [["TBKSywXPedc", "ユカサ - Yukasa", 21, 460]],
     "char_163_hpsts": [
-      ["_g7pUrs9dlo", "Ookami"],
+      ["_g7pUrs9dlo", "Ookami", 262, 354],
       ["t1AjHShxCwo", "ch ちゃあ・"],
       ["nip4QXU1-oc", "Eckogen"]
     ],
-    "char_164_nightm": [["cvGRNSuhBbM", "KyoStinV"]],
-    "char_166_skfire": [["TP0KQ36VxSs", "Hikari Kyu"]],
+    "char_164_nightm": [["cvGRNSuhBbM", "KyoStinV", 84, 130]],
+    "char_166_skfire": [["TP0KQ36VxSs", "Hikari Kyu", 219]],
     "char_171_bldsk": [
       ["LCxBCfpirE4", "Fizzyon"],
       ["_S_bhq0Ej1Y", "vesdrako"]
@@ -312,57 +295,55 @@
       ["cfp7iTwKQ8c", "Death Rusher"],
       ["HrcLd3noUHo", "ch ちゃあ・"]
     ],
-    "char_173_slchan": [["gVFHBOFEyn8", "ch ちゃあ・"]],
+    "char_173_slchan": [["gVFHBOFEyn8", "ch ちゃあ・", 140]],
     "char_174_slbell": [
       ["J8LPsXQArzQ", "ぼねさん / Bonesan"],
       ["aum78nifhng", "ch ちゃあ・"]
     ],
-    "char_179_cgbird": [["pBUjZz_rCPU", "SUPAH"]],
     "char_180_amgoat": [
-      ["RT_6BOSX_6k", "kukkikaze"],
+      ["RT_6BOSX_6k", "kukkikaze", 25],
       ["sgF4RG3dLzY", "ch ちゃあ・"]
     ],
-    "char_181_flower": [["dbBTYZLLk74", "BangBangGuide"]],
-    "char_183_skgoat": [["O5VNJY7nNvs", "Nekogitsune"]],
+    "char_181_flower": [["dbBTYZLLk74", "BangBangGuide", 205, 267]],
+    "char_183_skgoat": [["O5VNJY7nNvs", "Nekogitsune", 80]],
     "char_188_helage": [
-      ["JlkrVjOSh6A", "KyoStinV"],
+      ["JlkrVjOSh6A", "KyoStinV", 135],
       ["U8i-ksptxPM", "ch ちゃあ・"]
     ],
-    "char_190_clour": [["lr7k7F6ACak", "KyoStinV"]],
+    "char_190_clour": [["lr7k7F6ACak", "KyoStinV", 50, 66]],
     "char_192_falco": [
-      ["cr9yIG8KUUE", "Gamercom8"],
+      ["cr9yIG8KUUE", "Gamercom8", 140, 205],
       ["LOVAVlqDi-Q", "むぎない!! / 春日部つむぎと学ぶアークナイツ!!", 139, 188]
     ],
-    "char_193_frostl": [["YjgT2h5vsGQ", "vesdrako"]],
+    "char_193_frostl": [["YjgT2h5vsGQ", "vesdrako", 124, 242]],
     "char_194_leto": [
-      ["NaQL-GOuwP4", "Mr. Gotcha"],
+      ["NaQL-GOuwP4", "Mr. Gotcha", 27],
       ["xFKmUry4sHw", "ゲームのサイハテ", 379]
     ],
-    "char_195_glassb": [["k5C_tb5G92U", "天野さとし(amanos)"]],
+    "char_195_glassb": [["k5C_tb5G92U", "天野さとし(amanos)", 74, 90]],
     "char_196_sunbr": [
-      ["14UEWWSAqSM", "vesdrako"],
-      ["qVRVhhBuIk0", "むぎない!! / 春日部つむぎと学ぶアークナイツ!!", 686, 772],
+      ["14UEWWSAqSM", "vesdrako", 52, 129],
       ["15bZ7xex7_w", "むぎない!! / 春日部つむぎと学ぶアークナイツ!!", 353, 440]
     ],
     "char_197_poca": [
-      ["66LWrUmEqzk", "KyoStinV"],
-      ["EPRDYFi3a8M", "777ucky"],
-      ["HwNbkZs6nBY", "777ucky"]
+      ["EPRDYFi3a8M", "777ucky", 12],
+      ["HwNbkZs6nBY", "777ucky"],
+      ["66LWrUmEqzk", "KyoStinV", 70]
     ],
     "char_198_blackd": [["dXO8ey9x6Eo", "むぎない!! / 春日部つむぎと学ぶアークナイツ!!", 704, 782]],
-    "char_199_yak": [["Wyjv0ohKoIE", "Nekogitsune"]],
+    "char_199_yak": [["Wyjv0ohKoIE", "Nekogitsune", 110]],
     "char_2012_typhon": [
-      ["2Wfy4JvOf6A", "Show_ty しょ同盟"],
+      ["2Wfy4JvOf6A", "Show_ty しょ同盟", 36],
       ["gdTJmAXKxhc", "MineMoon"],
       ["TmvkYvLcdy0", "MineMoon"]
     ],
     "char_2013_cerber": [
-      ["ZqwvS7nHt5c", "KyoStinV"],
+      ["ZqwvS7nHt5c", "KyoStinV", 250],
       ["iETC8b7N-kE", "ch ちゃあ・"],
       ["pXwl-FKdbh8", "vesdrako"]
     ],
     "char_2014_nian": [
-      ["MaDOoev_lTU", "KyoStinV"],
+      ["MaDOoev_lTU", "KyoStinV", 220],
       ["4_qrfHJJRC4", "ch ちゃあ・"]
     ],
     "char_2015_dusk": [
@@ -371,26 +352,26 @@
       ["OUZJjEANjIg", "Death Rusher"]
     ],
     "char_201_moeshd": [
-      ["dxK-4USWWjc", "Nekogitsune"],
+      ["dxK-4USWWjc", "Nekogitsune", 80],
       ["6T25-1zIqLI", "Fizzyon"]
     ],
     "char_2023_ling": [
-      ["JT3cgHe2Vpo", "Death Rusher"],
+      ["JT3cgHe2Vpo", "Death Rusher", 25],
       ["EIEvWllU480", "Nyamare"],
       ["JMAxUP8zZEI", "ゲームのサイハテ", 642]
     ],
     "char_2024_chyue": [
-      ["R-A4mcpDZcg", "Show_ty しょ同盟"],
+      ["R-A4mcpDZcg", "Show_ty しょ同盟", 14],
       ["3P2Yd6YZp98", "Mr. Gotcha"],
       ["U-OvTEl_4e4", "MineMoon"]
     ],
     "char_2025_shu": [
-      ["l-1qPQJk8SE", "Show_ty しょ同盟"],
+      ["l-1qPQJk8SE", "Show_ty しょ同盟", 20],
       ["EwL5ngZZcJI", "Mr. Gotcha"],
       ["Afea6K8ex1g", "MineMoon"]
     ],
     "char_2026_yu": [
-      ["6Kl1JnYY8G0", "Show_ty しょ同盟"],
+      ["6Kl1JnYY8G0", "Show_ty しょ同盟", 27],
       ["H3pUlDtKEFg", "Mr. Gotcha"],
       ["Y0DgDOPIzsg", "Death Rusher"]
     ],
@@ -400,42 +381,38 @@
       ["ua7AT8m62OY", "Death Rusher"]
     ],
     "char_202_demkni": [
-      ["Tx9GM8towAE", "kukkikaze"],
+      ["Tx9GM8towAE", "kukkikaze", 55],
       ["kvJ2FBhYVYU", "ch ちゃあ・"]
     ],
-    "char_204_platnm": [["K3RqxP8075o", "vesdrako"]],
+    "char_204_platnm": [["K3RqxP8075o", "vesdrako", 190]],
     "char_206_gnosis": [
-      ["XQU1IEF8wAA", "MineMoon"],
+      ["XQU1IEF8wAA", "MineMoon", 139],
       ["6B9AC9li0Vo", "Death Rusher"],
       ["q9g2aWHBlO8", "Death Rusher"]
     ],
     "char_208_melan": [
-      ["8XHdbljNDeI", "Gamercom8"],
+      ["8XHdbljNDeI", "Gamercom8", 118, 185],
       ["LOVAVlqDi-Q", "むぎない!! / 春日部つむぎと学ぶアークナイツ!!", 286, 329]
     ],
     "char_209_ardign": [
-      ["0I91wYCFMTY", "Gamercom8"],
+      ["0I91wYCFMTY", "Gamercom8", 80, 180],
       ["LOVAVlqDi-Q", "むぎない!! / 春日部つむぎと学ぶアークナイツ!!", 329, 373]
     ],
     "char_210_stward": [["LOVAVlqDi-Q", "むぎない!! / 春日部つむぎと学ぶアークナイツ!!", 605, 649]],
     "char_211_adnach": [["LOVAVlqDi-Q", "むぎない!! / 春日部つむぎと学ぶアークナイツ!!", 461, 511]],
     "char_212_ansel": [["LOVAVlqDi-Q", "むぎない!! / 春日部つむぎと学ぶアークナイツ!!", 694, 748]],
     "char_213_mostma": [
-      ["itwrSLGGh2I", "KyoStinV"],
-      ["Fr_4JMnovC4", "ch ちゃあ・"],
-      ["ZFKOa4O4M1k", "Nyamare"]
+      ["ZFKOa4O4M1k", "Nyamare", 18],
+      ["itwrSLGGh2I", "KyoStinV", 190],
+      ["Fr_4JMnovC4", "ch ちゃあ・"]
     ],
     "char_214_kafka": [
       ["D2ATRMeh0mw", "777ucky"],
       ["nmXmjlCliQw", "kukkikaze"]
     ],
-    "char_215_mantic": [
-      ["fHzDinmbMrM", "ch ちゃあ・"],
-      ["nM50JXSOvOs", "番茶"],
-      ["s7HfpzWpYS8", "天野さとし(amanos)"]
-    ],
+    "char_215_mantic": [["fHzDinmbMrM", "ch ちゃあ・", 236]],
     "char_218_cuttle": [
-      ["Wj39I4OdjMY", "Q.kenアークナイツ研究部"],
+      ["Wj39I4OdjMY", "Q.kenアークナイツ研究部", 86],
       ["9BmFdZ1CXm0", "ch ちゃあ・"]
     ],
     "char_219_meteo": [
@@ -444,44 +421,44 @@
       ["fCQaXxpIpS8", "Nekogitsune"]
     ],
     "char_220_grani": [
-      ["3rGZ8fEEvD4", "KyoStinV"],
+      ["3rGZ8fEEvD4", "KyoStinV", 86, 122],
       ["wQbS2IIU0dM", "ch ちゃあ・"]
     ],
     "char_222_bpipe": [
-      ["WcqVjuKeGtE", "KyoStinV"],
+      ["WcqVjuKeGtE", "KyoStinV", 190],
       ["vLVMui_nOTo", "ch ちゃあ・"]
     ],
     "char_225_haak": [
-      ["6GhDaFOD-gc", "KyoStinV"],
+      ["6GhDaFOD-gc", "KyoStinV", 220],
       ["vglGC2wLN6g", "ch ちゃあ・"]
     ],
-    "char_226_hmau": [["V4miQIyxdYM", "KyoStinV"]],
-    "char_235_jesica": [["qV1k2X3ACmw", "天野さとし(amanos)"]],
+    "char_226_hmau": [["V4miQIyxdYM", "KyoStinV", 62]],
+    "char_235_jesica": [["qV1k2X3ACmw", "天野さとし(amanos)", 49, 58]],
     "char_237_gravel": [
       ["hUMrOZS69X8", "kukkikaze"],
       ["2kbDUhoe7AI", "Freikugon"]
     ],
     "char_240_wyvern": [
-      ["D1n4-8z0mM0", "Gamercom8"],
+      ["D1n4-8z0mM0", "Gamercom8", 122, 190],
       ["LOVAVlqDi-Q", "むぎない!! / 春日部つむぎと学ぶアークナイツ!!", 22, 71]
     ],
-    "char_241_panda": [["d2IUK15CJKI", "天野さとし(amanos)"]],
-    "char_242_otter": [["SA0s25-VqBE", "vesdrako"]],
+    "char_241_panda": [["d2IUK15CJKI", "天野さとし(amanos)", 72, 122]],
+    "char_242_otter": [["SA0s25-VqBE", "vesdrako", 108, 201]],
     "char_243_waaifu": [
-      ["i3876c9FaNY", "KyoStinV"],
+      ["i3876c9FaNY", "KyoStinV", 46, 184],
       ["qp_XuxVpK0M", "ch ちゃあ・"]
     ],
     "char_245_cello": [
-      ["CyiE23Pvm30", "Show_ty しょ同盟"],
+      ["CyiE23Pvm30", "Show_ty しょ同盟", 36],
       ["oY402MYnFPM", "ゲームのサイハテ"],
       ["NYm13Os0Tdk", "Death Rusher"]
     ],
     "char_248_mgllan": [
-      ["uWSBmT10EVM", "KyoStinV"],
+      ["uWSBmT10EVM", "KyoStinV", 110],
       ["J8Qs4evyS9E", "ch ちゃあ・"]
     ],
     "char_249_mlyss": [
-      ["Hm2BKcxvJyk", "Show_ty しょ同盟"],
+      ["Hm2BKcxvJyk", "Show_ty しょ同盟", 27],
       ["G9F1p-boyvc", "MineMoon"],
       ["qEkVqOT2u6Q", "MineMoon"]
     ],
@@ -489,34 +466,31 @@
       ["v1Y3jEBhgDw", "777ucky"],
       ["9dE5G0dCRHw", "vesdrako"]
     ],
-    "char_252_bibeak": [
-      ["S6DoH0vhTXQ", "KyoStinV"],
-      ["awa-Rcbap4I", "Cesith"]
-    ],
-    "char_253_greyy": [["ZNTb1ExyBh4", "KyoStinV"]],
+    "char_252_bibeak": [["S6DoH0vhTXQ", "KyoStinV", 135]],
+    "char_253_greyy": [["ZNTb1ExyBh4", "KyoStinV", 98]],
     "char_254_vodfox": [
-      ["VJz-d9K4UJM", "MineMoon"],
+      ["VJz-d9K4UJM", "MineMoon", 86],
       ["az8-LOWGCAA", "vesdrako"]
     ],
     "char_258_podego": [
-      ["PxEumIELf3o", "KyoStinV"],
-      ["DKqAgDzhFzU", "777ucky"]
+      ["DKqAgDzhFzU", "777ucky"],
+      ["PxEumIELf3o", "KyoStinV", 37]
     ],
     "char_260_durnar": [
-      ["3xnrC9ahP2Q", "KyoStinV"],
+      ["3xnrC9ahP2Q", "KyoStinV", 46],
       ["9f0MrD5GG7g", "Nekogitsune"]
     ],
     "char_261_sddrag": [
-      ["PoN0MlWLCcU", "KyoStinV"],
+      ["PoN0MlWLCcU", "KyoStinV", 112],
       ["qcR6PhiFjWs", "vesdrako"]
     ],
     "char_263_skadi": [
-      ["17NK_MX9u8M", "KyoStinV"],
-      ["8abTCygkEnU", "ch ちゃあ・"],
-      ["0AQiHCMMj80", "wan2play"]
+      ["0AQiHCMMj80", "wan2play", 50],
+      ["17NK_MX9u8M", "KyoStinV", 90],
+      ["8abTCygkEnU", "ch ちゃあ・"]
     ],
     "char_264_f12yin": [
-      ["lexpgcTrk4w", "KyoStinV"],
+      ["lexpgcTrk4w", "KyoStinV", 25],
       ["-rnlgPeSnqM", "777ucky"],
       ["E6gJfiwObk8", "777ucky"]
     ],
@@ -529,33 +503,31 @@
       ["UDVEiVYyJOc", "777ucky"],
       ["Nbi-XsoAFvY", "kukkialter"]
     ],
-    "char_274_astesi": [["CUXg0jkPDSU", "KyoStinV"]],
-    "char_275_breeze": [["-Xl0SOYjRz8", "KyoStinV"]],
+    "char_274_astesi": [["CUXg0jkPDSU", "KyoStinV", 135]],
+    "char_275_breeze": [["-Xl0SOYjRz8", "KyoStinV", 190]],
     "char_278_orchid": [
       ["3XtTyq589TU", "leithanienWNT", 340],
       ["LOVAVlqDi-Q", "むぎない!! / 春日部つむぎと学ぶアークナイツ!!", 782, 837]
     ],
-    "char_279_excu": [["1lRJrUuNgDs", "KyoStinV"]],
+    "char_279_excu": [["1lRJrUuNgDs", "KyoStinV", 82, 134]],
     "char_281_popka": [
-      ["krrJTgcSjfA", "KyoStinV"],
+      ["krrJTgcSjfA", "KyoStinV", 94, 128],
       ["LOVAVlqDi-Q", "むぎない!! / 春日部つむぎと学ぶアークナイツ!!", 188, 230]
     ],
     "char_282_catap": [
-      ["GDHERlsp4Rw", "KyoStinV"],
-      ["3XtTyq589TU", "leithanienWNT", 64, 340],
+      ["3XtTyq589TU", "leithanienWNT", 72, 340],
       ["LOVAVlqDi-Q", "むぎない!! / 春日部つむぎと学ぶアークナイツ!!", 511, 558]
     ],
     "char_283_midn": [
-      ["uOsfQ8XTONI", "KyoStinV"],
-      ["qxeJCVpQB3k", "天野さとし(amanos)"],
+      ["uOsfQ8XTONI", "KyoStinV", 97, 116],
       ["LOVAVlqDi-Q", "むぎない!! / 春日部つむぎと学ぶアークナイツ!!", 230, 286]
     ],
     "char_284_spot": [
-      ["IC7qVI7vYss", "KyoStinV"],
+      ["IC7qVI7vYss", "KyoStinV", 113, 130],
       ["LOVAVlqDi-Q", "むぎない!! / 春日部つむぎと学ぶアークナイツ!!", 373, 422]
     ],
-    "char_285_medic2": [["8nIJRdb3aGk", "Gamercom8"]],
-    "char_286_cast3": [["aPX6mZiisLA", "Gamercom8"]],
+    "char_285_medic2": [["8nIJRdb3aGk", "Gamercom8", 106, 178]],
+    "char_286_cast3": [["aPX6mZiisLA", "Gamercom8", 155, 262]],
     "char_290_vigna": [
       ["F965DB1YnDk", "Nyamare"],
       ["KOaJk2p-yGQ", "vesdrako"]
@@ -564,19 +536,18 @@
       ["Kh6amvBqGi4", "AstralEradicator"],
       ["iaWbDHMhO64", "ch ちゃあ・"]
     ],
-    "char_293_thorns": [["MRNDOrmu4uM", "kukkikaze"]],
+    "char_293_thorns": [["MRNDOrmu4uM", "kukkikaze", 70]],
     "char_294_ayer": [
-      ["9eyVGm4hjMI", "Cesith"],
-      ["z6VVggqMQBo", "BasementSkeleton97"],
+      ["z6VVggqMQBo", "BasementSkeleton97", 22],
       ["CwGMuIV4pWM", "ch ちゃあ・"]
     ],
     "char_297_hamoni": [
       ["hIaDU4mp_3c", "MineMoon"],
       ["5URG29IT8ok", "ゲームのサイハテ", 375]
     ],
-    "char_298_susuro": [["Wvl7jyxvmz0", "KyoStinV"]],
+    "char_298_susuro": [["Wvl7jyxvmz0", "KyoStinV", 52]],
     "char_300_phenxi": [
-      ["GQkBH92mwp4", "Mr. Gotcha"],
+      ["GQkBH92mwp4", "Mr. Gotcha", 50],
       ["OPBP1b5cDG4", "KyoStinV"],
       ["s1Vg1pJDz80", "MineMoon"]
     ],
@@ -585,7 +556,7 @@
       ["86g54qmQwBk", "vesdrako"]
     ],
     "char_302_glaze": [
-      ["ugmwR8KYV7A", "KyoStinV"],
+      ["ugmwR8KYV7A", "KyoStinV", 52],
       ["ocvIXJG9dOc", "vesdrako"]
     ],
     "char_304_zebra": [
@@ -593,82 +564,78 @@
       ["ua-HYv4k84U", "葵"],
       ["_8xAsixShto", "vesdrako"]
     ],
-    "char_306_leizi": [
-      ["nkrpU9OWuJ4", "KyoStinV"],
-      ["R4U97r2EzG8", "天野さとし(amanos)"]
-    ],
-    "char_308_swire": [["NSlagm-hHP8", "KyoStinV"]],
+    "char_306_leizi": [["nkrpU9OWuJ4", "KyoStinV", 163, 311]],
+    "char_308_swire": [["NSlagm-hHP8", "KyoStinV", 136]],
     "char_311_mudrok": [
-      ["N2EIwKsH9FA", "777ucky"],
+      ["N2EIwKsH9FA", "777ucky", 12],
       ["I-mv0pABYqE", "777ucky"],
       ["k7GaKOb7U8s", "Death Rusher"]
     ],
     "char_322_lmlee": [
-      ["QcKh50p-kTU", "MineMoon"],
+      ["QcKh50p-kTU", "MineMoon", 15],
       ["tLCOCij1ePM", "MineMoon"],
       ["QAMhQeozMNA", "Death Rusher"]
     ],
-    "char_325_bison": [["LyHLpqoHbCQ", "KyoStinV"]],
-    "char_326_glacus": [["OsZbdwDasdw", "KyoStinV"]],
+    "char_325_bison": [["LyHLpqoHbCQ", "KyoStinV", 46, 155]],
+    "char_326_glacus": [["OsZbdwDasdw", "KyoStinV", 92]],
     "char_328_cammou": [["x4gMnIfyOl8", "Arcens"]],
     "char_332_archet": [
-      ["lkpYp0DbZpo", "777ucky"],
+      ["lkpYp0DbZpo", "777ucky", 14],
       ["zSVMlEXr2hY", "777ucky"],
       ["6sGL0MNus0Q", "Nyamare"]
     ],
-    "char_333_sidero": [["j3rNvo_aSj0", "Cesith"]],
+    "char_333_sidero": [["j3rNvo_aSj0", "Cesith", 190, 235]],
     "char_336_folivo": [
       ["-eo3U13UwkM", "777ucky"],
       ["492hMZg78Mg", "777ucky"],
       ["m8pfxMva6f0", "kukkikaze"]
     ],
     "char_337_utage": [
-      ["mehK_uTJTeE", "KyoStinV"],
+      ["mehK_uTJTeE", "KyoStinV", 60],
       ["hnh7rzUJ2kM", "ch ちゃあ・"],
       ["M8jwXgCzNDs", "vesdrako"]
     ],
     "char_338_iris": [["1VqwBELPD-0", "777ucky"]],
-    "char_340_shwaz": [["bLL1xDSW1qo", "KyoStinV"]],
+    "char_340_shwaz": [["bLL1xDSW1qo", "KyoStinV", 190]],
     "char_341_sntlla": [
-      ["4nCN4RVTlKg", "MineMoon"],
+      ["4nCN4RVTlKg", "MineMoon", 26],
       ["9B1na-2o6wM", "ゲームのサイハテ", 498]
     ],
     "char_343_tknogi": [
-      ["cESMwAwFILc", "ch ちゃあ・"],
+      ["cESMwAwFILc", "ch ちゃあ・", 155],
       ["ysinkvjE2fg", "777ucky"]
     ],
     "char_344_beewax": [
       ["mD1X3fEx52o", "777ucky"],
       ["MYF0T_RPLzY", "777ucky"]
     ],
-    "char_345_folnic": [["lL48pVBR57w", "Cesith"]],
+    "char_345_folnic": [["QWgN1uxudOY", "777ucky"]],
     "char_346_aosta": [
-      ["fV4ufJOySKU", "ch ちゃあ・"],
-      ["1KWHeR7FZk0", "777ucky"]
+      ["1KWHeR7FZk0", "777ucky", 14],
+      ["fV4ufJOySKU", "ch ちゃあ・", 185]
     ],
     "char_347_jaksel": [
       ["SxS81JoRTAA", "Tsalthsu / 소은설"],
       ["dBQkJUCfAnY", "Tsalthsu / 소은설"]
     ],
     "char_348_ceylon": [
-      ["NOT1tFQVAOY", "KyoStinV"],
-      ["2NYQVzC-LM0", "Nekogitsune"]
+      ["2NYQVzC-LM0", "Nekogitsune", 100],
+      ["NOT1tFQVAOY", "KyoStinV", 158, 225]
     ],
-    "char_349_chiave": [["VtWqCbUUjZo", "777ucky"]],
+    "char_349_chiave": [["VtWqCbUUjZo", "777ucky", 12]],
     "char_350_surtr": [
       ["XeUAzqxBktc", "777ucky"],
       ["1pU2_lZA4k0", "777ucky"],
       ["S0zeA3uXINI", "kukkikaze"]
     ],
     "char_355_ethan": [
-      ["kWCgU0Vo09E", "KyoStinV"],
+      ["kWCgU0Vo09E", "KyoStinV", 68],
       ["UR0p0OIoD88", "kukkikaze"]
     ],
-    "char_356_broca": [["2SvP2WJ91YI", "KyoStinV"]],
+    "char_356_broca": [["2SvP2WJ91YI", "KyoStinV", 110]],
     "char_358_lisa": [
-      ["kUX1lSCnH5w", "Cesith"],
-      ["r0IDPG7GIPo", "ch ちゃあ・"],
-      ["Bh0OZ8qoPjc", "kukkikaze"]
+      ["Bh0OZ8qoPjc", "kukkikaze", 130],
+      ["r0IDPG7GIPo", "ch ちゃあ・"]
     ],
     "char_362_saga": [
       ["To_cJIyKVqU", "777ucky"],
@@ -690,19 +657,19 @@
       ["olBQcFqosXk", "vesdrako"]
     ],
     "char_367_swllow": [
-      ["nuewEP2oWkk", "KyoStinV"],
+      ["nuewEP2oWkk", "KyoStinV", 40],
       ["cuuKaPuenwQ", "ch ちゃあ・"]
     ],
     "char_369_bena": [
-      ["cjg0iS_eRzQ", "MineMoon"],
+      ["cjg0iS_eRzQ", "MineMoon", 28],
       ["GNoGpFs4gtQ", "ゲームのサイハテ", 720]
     ],
     "char_373_lionhd": [
-      ["7Ty31xp3DXE", "KyoStinV"],
       ["RbU01SjFE20", "777ucky"],
+      ["7Ty31xp3DXE", "KyoStinV", 82, 205],
       ["M8Fa_dUEM0s", "kukkikaze"]
     ],
-    "char_376_therex": [["LvOjrNiqyZE", "Gamercom8"]],
+    "char_376_therex": [["LvOjrNiqyZE", "Gamercom8", 116, 190]],
     "char_377_gdglow": [
       ["Dpf3oMwNd7M", "MineMoon"],
       ["pjGyHlEvXpU", "Death Rusher"],
@@ -713,17 +680,17 @@
       ["xOGU_w88tzI", "vesdrako"]
     ],
     "char_379_sesa": [
-      ["X5F4pBX9sXg", "KyoStinV"],
-      ["smI2Nzk-IrE", "Mr.Nothing Gaming"]
+      ["smI2Nzk-IrE", "Mr.Nothing Gaming", 25],
+      ["X5F4pBX9sXg", "KyoStinV", 135]
     ],
     "char_381_bubble": [
       ["3_Ey289Mpok", "Tsalthsu / 소은설"],
       ["77wQiwa_M3U", "Tsalthsu / 소은설"]
     ],
-    "char_383_snsant": [["7kE4WbuK-W8", "KyoStinV"]],
-    "char_385_finlpp": [["ti-OWWUku2k", "KyoStinV"]],
+    "char_383_snsant": [["7kE4WbuK-W8", "KyoStinV", 137, 176]],
+    "char_385_finlpp": [["ti-OWWUku2k", "KyoStinV", 75]],
     "char_388_mint": [
-      ["Gar__pilaKE", "MineMoon"],
+      ["Gar__pilaKE", "MineMoon", 30],
       ["hIjBMWVqfVI", "777ucky"],
       ["DrkvcEy53aU", "777ucky"]
     ],
@@ -733,53 +700,53 @@
       ["5aYW7hNK1Y8", "Death Rusher"]
     ],
     "char_394_hadiya": [
-      ["gfd4FXpbi68", "Mr. Gotcha"],
+      ["gfd4FXpbi68", "Mr. Gotcha", 20],
       ["N5TTSl27-UM", "vesdrako"]
     ],
-    "char_4000_jnight": [["di5qToNT0Wo", "MineMoon"]],
+    "char_4000_jnight": [["di5qToNT0Wo", "MineMoon", 44]],
     "char_4004_pudd": [["X79NiHOTOrU", "ZPKF"]],
     "char_4006_melnte": [
-      ["Xkz9BEPb9WI", "Mr. Gotcha"],
+      ["Xkz9BEPb9WI", "Mr. Gotcha", 26],
       ["ouD4MNSmfHo", "A Platypus God"],
       ["iFTVkDtwQE0", "ゲームのサイハテ", 428]
     ],
     "char_4009_irene": [
-      ["R_jlMOmnsyk", "Mr. Gotcha"],
+      ["R_jlMOmnsyk", "Mr. Gotcha", 27],
       ["iqFjwc9QfcI", "MineMoon"],
       ["1Q5Vq-1Vtbw", "MineMoon"]
     ],
     "char_400_weedy": [
-      ["JHAGfTaQphc", "ぼねさん / Bonesan"],
+      ["JHAGfTaQphc", "ぼねさん / Bonesan", 25],
       ["dziAtSxC87k", "Nightgrave"],
       ["-wW2ZZkiYtc", "Jackmoose123"]
     ],
     "char_4010_etlchi": [
-      ["eMk3ZAlmRcU", "Show_ty しょ同盟"],
+      ["eMk3ZAlmRcU", "Show_ty しょ同盟", 36],
       ["lz_zGlc1kRs", "Death Rusher"]
     ],
-    "char_4011_lessng": [["Sj1MC-wp33s", "Show_ty しょ同盟"]],
+    "char_4011_lessng": [["Sj1MC-wp33s", "Show_ty しょ同盟", 27]],
     "char_4013_kjera": [
       ["nAXjP9_GA2I", "MineMoon"],
       ["xlIcHvvVn_8", "MineMoon"]
     ],
     "char_4014_lunacu": [
-      ["8Yqd47e1swQ", "Mr. Gotcha"],
+      ["8Yqd47e1swQ", "Mr. Gotcha", 18],
       ["ZtpdY8V0C0s", "MineMoon"],
       ["sty3yy17Mc4", "kukkikaze"]
     ],
     "char_4015_spuria": [["ou_2xx_nekc", "ゲームのサイハテ", 332]],
     "char_4016_kazema": [
-      ["UIE_jwjvtcY", "Mr. Gotcha"],
+      ["UIE_jwjvtcY", "Mr. Gotcha", 26],
       ["30im71TmYBs", "MineMoon"],
       ["dQ_Z_YZXUsw", "ゲームのサイハテ", 622]
     ],
-    "char_4017_puzzle": [["4Uzet6NGX9s", "ゲームのサイハテ", 332]],
+    "char_4017_puzzle": [["4Uzet6NGX9s", "ゲームのサイハテ", 440, 585]],
     "char_4019_ncdeer": [
-      ["cAo76piX2io", "MineMoon"],
+      ["cAo76piX2io", "MineMoon", 110],
       ["tO8WIoNyGxk", "ゲームのサイハテ", 616]
     ],
     "char_401_elysm": [
-      ["UIohk9I-xyo", "Tsurugi 剑城"],
+      ["UIohk9I-xyo", "Tsurugi 剑城", 135],
       ["kIS8yRzPBXA", "ゲームのサイハテ", 498]
     ],
     "char_4025_aprot2": [
@@ -787,18 +754,18 @@
       ["rVnnBzcE7n8", "ゲームのサイハテ", 651]
     ],
     "char_4026_vulpis": [
-      ["IL9WC23jDHo", "Show_ty しょ同盟"],
+      ["IL9WC23jDHo", "Show_ty しょ同盟", 20],
       ["EjPwmaJ57yE", "Mr. Gotcha"],
       ["9i3UV9feYnc", "Death Rusher"]
     ],
     "char_4027_heyak": [
-      ["pzq18zXCmvs", "Show_ty しょ同盟"],
+      ["pzq18zXCmvs", "Show_ty しょ同盟", 27],
       ["fOzhYNx6yhg", "MineMoon"],
       ["WSnn--qacIs", "Death Rusher"]
     ],
     "char_402_tuye": [["sldUlOJBgvs", "777ucky"]],
     "char_4031_liesel": [
-      ["lFOrVWGGsNg", "Mr. Gotcha"],
+      ["lFOrVWGGsNg", "Mr. Gotcha", 18],
       ["hqSyfJsrnAs", "vesdrako"]
     ],
     "char_4032_provs": [["3jPPzTNCzJQ", "ゲームのサイハテ", 297]],
@@ -808,12 +775,12 @@
       ["vbUKm1OkjGA", "ゲームのサイハテ", 632]
     ],
     "char_4037_demetr": [
-      ["vx3S8s65W6k", "Show_ty しょ同盟"],
+      ["vx3S8s65W6k", "Show_ty しょ同盟", 14],
       ["6NMDoQfhhZo", "Mr. Gotcha"],
       ["4Pi2UpEbhRo", "Death Rusher"]
     ],
     "char_4039_horn": [
-      ["BGRi92FBmfw", "Mr. Gotcha"],
+      ["BGRi92FBmfw", "Mr. Gotcha", 27],
       ["pgxahIQUGYY", "MineMoon"],
       ["lq7WM60TCS4", "Death Rusher"]
     ],
@@ -826,7 +793,7 @@
       ["-OLVYwnxnDg", "ゲームのサイハテ", 590]
     ],
     "char_4042_lumen": [
-      ["W-fdt47s-mc", "Mr. Gotcha"],
+      ["W-fdt47s-mc", "Mr. Gotcha", 27],
       ["60dduJiax54", "MineMoon"],
       ["xRSvkqjgxpA", "ゲームのサイハテ", 665]
     ],
@@ -844,110 +811,107 @@
       ["caWFsw3ogKM", "MineMoon"],
       ["b2tbTOHXvfY", "Death Rusher"]
     ],
-    "char_4047_pianst": [["8MzjHaK-MMk", "Mr. Gotcha"]],
+    "char_4047_pianst": [["8MzjHaK-MMk", "Mr. Gotcha", 62]],
     "char_4048_doroth": [
-      ["gILCCW0F55Y", "Mr. Gotcha"],
+      ["gILCCW0F55Y", "Mr. Gotcha", 26],
       ["Bzlf_3HXIDg", "MineMoon"],
       ["kSki4RQJmbU", "MineMoon"]
     ],
-    "char_4051_akkord": [["EyXjyruASKU", "Mr. Gotcha"]],
+    "char_4051_akkord": [["EyXjyruASKU", "Mr. Gotcha", 22]],
     "char_4052_surfer": [
-      ["hH7n8HBiNLA", "Mr. Gotcha"],
+      ["hH7n8HBiNLA", "Mr. Gotcha", 27],
       ["iDN79TcraOU", "ゲームのサイハテ", 383]
     ],
-    "char_4054_malist": [["n62tfiOMtEM", "Mr. Gotcha"]],
+    "char_4054_malist": [["n62tfiOMtEM", "Mr. Gotcha", 18]],
     "char_4055_bgsnow": [
-      ["MXmWy8VWK0w", "Show_ty しょ同盟"],
+      ["MXmWy8VWK0w", "Show_ty しょ同盟", 36],
       ["QPLPDmULLhs", "MineMoon"],
       ["f9WN3LkM4jA", "kukkikaze"]
     ],
     "char_4056_titi": [
-      ["pbpGtGcpCPw", "Show_ty しょ同盟"],
+      ["pbpGtGcpCPw", "Show_ty しょ同盟", 14],
       ["RTzNp3ZWJbw", "Death Rusher"],
       ["AgJ0iocsKyc", "Death Rusher"]
     ],
     "char_4058_pepe": [
-      ["XY3cTIJCFoY", "Show_ty しょ同盟"],
+      ["XY3cTIJCFoY", "Show_ty しょ同盟", 20],
       ["A7CHVcebgsA", "Mr. Gotcha"],
       ["f8w1oEpfim8", "pard"]
     ],
-    "char_405_absin": [
-      ["kWrGX4k03a8", "KyoStinV"],
-      ["9zi42YNqBHE", "Cesith"]
-    ],
+    "char_405_absin": [["kWrGX4k03a8", "KyoStinV", 160]],
     "char_4062_totter": [
-      ["UN1CCP27BmY", "Mr. Gotcha"],
+      ["UN1CCP27BmY", "Mr. Gotcha", 22],
       ["gcppQxNem7Y", "MineMoon"],
       ["Va__ikvEAgY", "ゲームのサイハテ", 357]
     ],
     "char_4063_quartz": [
-      ["SrSfcaz-NoQ", "Mr. Gotcha"],
+      ["SrSfcaz-NoQ", "Mr. Gotcha", 18],
       ["Kn-MPj8PQEA", "ゲームのサイハテ", 349]
     ],
     "char_4064_mlynar": [
-      ["FkPeq30qvM8", "Show_ty しょ同盟"],
+      ["FkPeq30qvM8", "Show_ty しょ同盟", 27],
       ["FiZTFGEaHpo", "Show_ty しょ同盟"],
       ["xuLVd9i6-Vw", "MineMoon"]
     ],
     "char_4065_judge": [
-      ["gh11e1IUAPs", "Show_ty しょ同盟"],
+      ["gh11e1IUAPs", "Show_ty しょ同盟", 27],
       ["I2MhDt4OPkM", "MineMoon"],
       ["U8JUIiy9f84", "MineMoon"]
     ],
     "char_4066_highmo": [
-      ["nnDtdBYkO14", "Mr. Gotcha"],
-      ["zF_EGgQERaQ", "-Izayoi"],
+      ["zF_EGgQERaQ", "-Izayoi", 38],
+      ["nnDtdBYkO14", "Mr. Gotcha", 27],
       ["f5Zm6oLjmRU", "ゲームのサイハテ", 462]
     ],
     "char_4067_lolxh": [
-      ["3Fm_v-MQ3iY", "Mr. Gotcha"],
+      ["3Fm_v-MQ3iY", "Mr. Gotcha", 22],
       ["0ah90yCI_IU", "ZPKF"]
     ],
     "char_4071_peper": [
-      ["Y3_s-SevGLY", "Tashita Channel"],
+      ["Y3_s-SevGLY", "Tashita Channel", 155, 223],
       ["QXVADNTAkzI", "ゲームのサイハテ", 341]
     ],
     "char_4072_ironmn": [
-      ["ZbxzSN59cYo", "Show_ty しょ同盟"],
+      ["ZbxzSN59cYo", "Show_ty しょ同盟", 27],
       ["zQ2sfpoqfOo", "MineMoon"],
       ["t6FpNb_XgzM", "Death Rusher"]
     ],
     "char_4078_bdhkgt": [
-      ["Fz6Kq_wSTZE", "Mr. Gotcha"],
+      ["Fz6Kq_wSTZE", "Mr. Gotcha", 27],
       ["qab3Nxr6qUw", "MineMoon"]
     ],
     "char_4079_haini": [
-      ["Wuy1jjJrmN0", "Mr. Gotcha"],
+      ["Wuy1jjJrmN0", "Mr. Gotcha", 35],
       ["WB5Waoj0kuc", "ゲームのサイハテ", 347]
     ],
     "char_4080_lin": [
-      ["cJpb3cAb7jY", "Show_ty しょ同盟"],
+      ["cJpb3cAb7jY", "Show_ty しょ同盟", 20],
       ["_SeuQh7gKfA", "MineMoon"],
       ["_r5gbgd2Z-Q", "MineMoon"]
     ],
     "char_4081_warmy": [["1JcHNzZ4sFM", "ゲームのサイハテ", 376]],
     "char_4082_qiubai": [
-      ["d9Lh4WcVnSA", "Show_ty しょ同盟"],
+      ["d9Lh4WcVnSA", "Show_ty しょ同盟", 27],
       ["fq6LUPW_bO0", "MineMoon"],
       ["KBN-RVfkjYQ", "MineMoon"]
     ],
     "char_4083_chimes": [
-      ["8V6ypNm47E4", "Mr. Gotcha"],
+      ["8V6ypNm47E4", "Mr. Gotcha", 20],
       ["Usjf0PC4CJg", "ゲームのサイハテ", 370]
     ],
     "char_4087_ines": [
-      ["cbwILNBoRnI", "Show_ty しょ同盟"],
+      ["cbwILNBoRnI", "Show_ty しょ同盟", 20],
       ["afW_aGTu8Rg", "MineMoon"],
       ["FpMSHJYxxDc", "ゲームのサイハテ"]
     ],
     "char_4088_hodrer": [
-      ["BcrAdNRAJJo", "Show_ty しょ同盟"],
+      ["BcrAdNRAJJo", "Show_ty しょ同盟", 36],
       ["e7AsrQNjfE8", "MineMoon"],
       ["43pytc4zJ70", "MineMoon"]
     ],
-    "char_4091_ulika": [["tu2M6Oy_3t0", "ゲームのサイハテ", 306]],
+    "char_4091_ulika": [["tu2M6Oy_3t0", "ゲームのサイハテ", 306, 402]],
     "char_4098_vvana": [
-      ["_R9gJPQgDDw", "Show_ty しょ同盟"],
+      ["_R9gJPQgDDw", "Show_ty しょ同盟", 14],
       ["9Jpc9ZOfP1w", "MineMoon"],
       ["05JipSsm7EU", "MineMoon"]
     ],
@@ -958,124 +922,124 @@
     "char_4102_threye": [["k1N-a_IJjzc", "ゲームのサイハテ", 447]],
     "char_4104_coldst": [["umpNyIF6H48", "ゲームのサイハテ", 374]],
     "char_4105_almond": [["Mvnu-nio0Kk", "ゲームのサイハテ", 353]],
-    "char_4106_bryota": [["6dkjPM0gnII", "ゲームのサイハテ", 321]],
+    "char_4106_bryota": [["6dkjPM0gnII", "ゲームのサイハテ", 408, 480]],
     "char_4107_vrdant": [["HZGZcKq-H7U", "ゲームのサイハテ", 324]],
     "char_4109_baslin": [
       ["1MYN7qF6lU4", "むぎない!! / 春日部つむぎと学ぶアークナイツ!!", 736, 921],
       ["DiHJ9fk86NA", "ゲームのサイハテ", 341]
     ],
     "char_4110_delphn": [["Fs6Xdie-BmU", "ゲームのサイハテ", 331]],
-    "char_4114_harold": [["twv0d3ek2-Q", "Mr. Gotcha"]],
+    "char_4114_harold": [["twv0d3ek2-Q", "Mr. Gotcha", 34]],
     "char_4116_blkkgt": [
-      ["WSxRc9NspeI", "Show_ty しょ同盟"],
+      ["WSxRc9NspeI", "Show_ty しょ同盟", 20],
       ["9xaxT9mFGjY", "Mr. Gotcha"],
       ["gH3BfORTT8U", "Mr. Gotcha"]
     ],
     "char_4117_ray": [
-      ["GT6ixlqT8Sg", "Show_ty しょ同盟"],
+      ["GT6ixlqT8Sg", "Show_ty しょ同盟", 14],
       ["7771FGs9IP0", "MineMoon"],
       ["XIZy_WMUieE", "MineMoon"]
     ],
     "char_4119_wanqin": [
-      ["EFH7Qp3VFzg", "Mr. Gotcha"],
+      ["EFH7Qp3VFzg", "Mr. Gotcha", 36],
       ["09MGbs51E44", "ゲームのサイハテ", 340]
     ],
-    "char_411_tomimi": [["vl1_0jYWW0Q", "kukkikaze"]],
+    "char_411_tomimi": [["vl1_0jYWW0Q", "kukkikaze", 38]],
     "char_4121_zuole": [
-      ["H5BJOIuF5KU", "Show_ty しょ同盟"],
+      ["H5BJOIuF5KU", "Show_ty しょ同盟", 27],
       ["A_UP4X4_1Sc", "Mr. Gotcha"],
       ["NauvbSKEwQ8", "MineMoon"]
     ],
-    "char_4122_grabds": [["GEdj9l_vMvQ", "Mr. Gotcha"]],
+    "char_4122_grabds": [["GEdj9l_vMvQ", "Mr. Gotcha", 26]],
     "char_4123_ela": [
       ["thyqX25evP4", "Show_ty しょ同盟"],
       ["uYKyD4JqvL8", "Mr. Gotcha"],
       ["5qIWMlLklR0", "MineMoon"]
     ],
     "char_4124_iana": [
-      ["flJLJ_0aP9g", "Mr. Gotcha"],
+      ["flJLJ_0aP9g", "Mr. Gotcha", 18],
       ["IQesY8SzCBw", "Mr. Gotcha"]
     ],
     "char_4125_rdoc": [
-      ["WgIECK_788Y", "Mr. Gotcha"],
+      ["WgIECK_788Y", "Mr. Gotcha", 27],
       ["ePsp0Cxeae0", "Mr. Gotcha"]
     ],
     "char_4126_fuze": [
-      ["ymHEgqAI5Yg", "Mr. Gotcha"],
+      ["ymHEgqAI5Yg", "Mr. Gotcha", 20],
       ["kziLXgDL3Ks", "Mr. Gotcha"]
     ],
     "char_4130_luton": [
-      ["RY5utSvMglM", "Mr. Gotcha"],
+      ["RY5utSvMglM", "Mr. Gotcha", 18],
       ["gSKouj6xkXc", "vesdrako"],
       ["37T0XRPHpSM", "ゲームのサイハテ", 409]
     ],
     "char_4131_odda": [
-      ["KgIhYcMpTqg", "Mr. Gotcha"],
+      ["KgIhYcMpTqg", "Mr. Gotcha", 14],
       ["dnNZnNnAOXU", "ゲームのサイハテ", 462]
     ],
     "char_4132_ascln": [
-      ["DoSRImWMHRk", "Show_ty しょ同盟"],
+      ["DoSRImWMHRk", "Show_ty しょ同盟", 27],
       ["0S_DBkmOQXg", "MineMoon"],
       ["IeWegAdibBY", "MineMoon"]
     ],
     "char_4133_logos": [
-      ["JPVrJLLq_gI", "Show_ty しょ同盟"],
+      ["JPVrJLLq_gI", "Show_ty しょ同盟", 27],
       ["7LY8wTJQ_wQ", "Mr. Gotcha"],
       ["Py8hY4hJMCE", "Mr. Gotcha"]
     ],
     "char_4134_cetsyr": [
-      ["-rCAw9g3bOk", "Show_ty しょ同盟"],
+      ["-rCAw9g3bOk", "Show_ty しょ同盟", 20],
       ["ra_90PXud2k", "Mr. Gotcha"]
     ],
-    "char_4136_phonor": [["jI55DPo9kss", "ゲームのサイハテ", 215]],
-    "char_4137_udflow": [["2mGS9zDyT4Y", "Mr. Gotcha"]],
+    "char_4136_phonor": [["jI55DPo9kss", "ゲームのサイハテ", 215, 302]],
+    "char_4137_udflow": [["2mGS9zDyT4Y", "Mr. Gotcha", 18]],
     "char_4138_narant": [
-      ["KJVPax8wOVw", "Show_ty しょ同盟"],
+      ["KJVPax8wOVw", "Show_ty しょ同盟", 27],
       ["ll8jt-FnJpU", "Mr. Gotcha"],
       ["1dj-M50Bggk", "Death Rusher"]
     ],
-    "char_4139_papyrs": [["1BenEG7jNDM", "Mr. Gotcha"]],
+    "char_4139_papyrs": [["1BenEG7jNDM", "Mr. Gotcha", 18]],
     "char_4140_lasher": [
-      ["YQ529L3Mzg0", "Mr. Gotcha"],
+      ["YQ529L3Mzg0", "Mr. Gotcha", 35],
       ["Yky0IghhmfE", "kukkikaze"]
     ],
     "char_4141_marcil": [
-      ["e-ySfK7VkdM", "Show_ty しょ同盟"],
+      ["e-ySfK7VkdM", "Show_ty しょ同盟", 20],
       ["mvX-s0Q0628", "Mr. Gotcha"],
       ["ujrQEskmI0M", "Death Rusher"]
     ],
     "char_4142_laios": [
-      ["3LD9GXvblGM", "Mr. Gotcha"],
+      ["3LD9GXvblGM", "Mr. Gotcha", 27],
       ["FTzropkUSxo", "Mr. Gotcha"]
     ],
     "char_4143_sensi": [
-      ["YFIryww8j-4", "Mr. Gotcha"],
+      ["YFIryww8j-4", "Mr. Gotcha", 26],
       ["E-MnkCFbTJo", "Mr. Gotcha"]
     ],
     "char_4144_chilc": [
-      ["UKfxTFRk554", "Mr. Gotcha"],
+      ["UKfxTFRk554", "Mr. Gotcha", 27],
       ["cQdpeKeM0Aw", "Mr. Gotcha"]
     ],
     "char_4145_ulpia": [
-      ["cxLfvRLy1L4", "Show_ty しょ同盟"],
+      ["cxLfvRLy1L4", "Show_ty しょ同盟", 14],
       ["Dj5uMvuRDyo", "Mr. Gotcha"],
       ["uzS1VjBRVgc", "Death Rusher"]
     ],
     "char_4146_nymph": [
-      ["O8VOmt-EBKA", "Show_ty しょ同盟"],
+      ["O8VOmt-EBKA", "Show_ty しょ同盟", 14],
       ["5OowAWSEIpA", "Death Rusher"],
       ["WuqYhmRSivQ", "Death Rusher"]
     ],
     "char_4147_mitm": [
-      ["Q5EHBob_q-U", "Mr. Gotcha"],
+      ["Q5EHBob_q-U", "Mr. Gotcha", 36],
       ["XVcbFxW3Te4", "vesdrako"]
     ],
     "char_4148_philae": [
-      ["XDsPW_U-NdI", "Mr. Gotcha"],
+      ["XDsPW_U-NdI", "Mr. Gotcha", 22],
       ["TuY4sGntHs4", "ゲームのサイハテ", 541]
     ],
     "char_4151_tinman": [
-      ["YyjnnFZyGjs", "Mr. Gotcha"],
+      ["YyjnnFZyGjs", "Mr. Gotcha", 42],
       ["o1wXtNzohkw", "ゲームのサイハテ", 420]
     ],
     "char_4155_talr": [["EBIcio0n45w", "ゲームのサイハテ", 366]],
@@ -1083,21 +1047,21 @@
       ["Ne1lvrrB0WM", "Xusuy"],
       ["8oQF_dWR4D4", "ch ちゃあ・"]
     ],
-    "char_4162_cathy": [["fB8cFK0mD7o", "Mr. Gotcha"]],
+    "char_4162_cathy": [["fB8cFK0mD7o", "Mr. Gotcha", 26]],
     "char_4163_rosesa": [
-      ["KoqjW9O6fVg", "Mr. Gotcha"],
+      ["KoqjW9O6fVg", "Mr. Gotcha", 20],
       ["mknzdQBKZD0", "ゲームのサイハテ", 335]
     ],
     "char_4164_tecno": [
-      ["RhxQKd3FdFo", "Mr. Gotcha"],
+      ["RhxQKd3FdFo", "Mr. Gotcha", 26],
       ["JIE5VFTZpXw", "ゲームのサイハテ", 299]
     ],
     "char_4165_ctrail": [
-      ["AFcDdS0sl4U", "Mr. Gotcha"],
+      ["AFcDdS0sl4U", "Mr. Gotcha", 26],
       ["UbRg4WFXgXs", "vesdrako"]
     ],
     "char_4166_varkis": [
-      ["bJwEbTH5Rq4", "Mr. Gotcha"],
+      ["bJwEbTH5Rq4", "Mr. Gotcha", 36],
       ["gAUQ38Er2lY", "vesdrako"]
     ],
     "char_416_zumama": [
@@ -1105,150 +1069,150 @@
       ["2eEwtAOdTsA", "vesdrako"]
     ],
     "char_4171_wulfen": [
-      ["9TzC1ifRQ-0", "vesdrako"],
+      ["9TzC1ifRQ-0", "vesdrako", 117, 225],
       ["MRJ0ukGfV1E", "ゲームのサイハテ", 547]
     ],
     "char_4172_xingzh": [
-      ["CmE-9d8s5Xg", "Mr. Gotcha"],
+      ["CmE-9d8s5Xg", "Mr. Gotcha", 26],
       ["L_iE5_ml8pA", "ゲームのサイハテ", 321]
     ],
-    "char_4173_nowell": [["HacXyym1q74", "Mr. Gotcha"]],
+    "char_4173_nowell": [["HacXyym1q74", "Mr. Gotcha", 22]],
     "char_4177_brigid": [
-      ["D4rSQrAORxQ", "Mr. Gotcha"],
+      ["D4rSQrAORxQ", "Mr. Gotcha", 22],
       ["JtdqmGHp2CM", "vesdrako"]
     ],
-    "char_4178_alanna": [["VOtceYP3lNE", "Mr. Gotcha"]],
+    "char_4178_alanna": [["VOtceYP3lNE", "Mr. Gotcha", 33]],
     "char_4179_monstr": [
-      ["TOOvI-V4pgc", "Show_ty しょ同盟"],
+      ["TOOvI-V4pgc", "Show_ty しょ同盟", 36],
       ["P35YRbx6KGA", "Death Rusher"],
       ["DqEb3sr7VfM", "Death Rusher"]
     ],
     "char_4182_oblvns": [
-      ["i7J887JpjkM", "Show_ty しょ同盟"],
+      ["i7J887JpjkM", "Show_ty しょ同盟", 27],
       ["KmHXHd79DHs", "Mr. Gotcha"],
       ["VN5KAR0eQXw", "Death Rusher"]
     ],
     "char_4183_mortis": [["bI8snMoRbR4", "Mr. Gotcha"]],
-    "char_4184_dolris": [["QCyZg0KnYBo", "Mr. Gotcha"]],
-    "char_4185_amoris": [["4pLxbgLTNas", "Mr. Gotcha"]],
-    "char_4186_tmoris": [["j3SBkp-Occc", "Mr. Gotcha"]],
+    "char_4184_dolris": [["QCyZg0KnYBo", "Mr. Gotcha", 26]],
+    "char_4185_amoris": [["4pLxbgLTNas", "Mr. Gotcha", 17]],
+    "char_4186_tmoris": [["j3SBkp-Occc", "Mr. Gotcha", 18]],
     "char_4187_graceb": [
-      ["zXiDA7HxouI", "Mr. Gotcha"],
+      ["zXiDA7HxouI", "Mr. Gotcha", 27],
       ["8FvVeIVBvpg", "vesdrako"]
     ],
     "char_4191_tippi": [
-      ["K_15BSdOFLw", "Mr. Gotcha"],
+      ["K_15BSdOFLw", "Mr. Gotcha", 18],
       ["n7Of3rnBuyI", "vesdrako"]
     ],
     "char_4193_lemuen": [
-      ["1IJvph6H1gA", "Show_ty しょ同盟"],
+      ["1IJvph6H1gA", "Show_ty しょ同盟", 36],
       ["PZF17hKNdFQ", "Mr. Gotcha"],
       ["_NeLMnWRY2o", "Death Rusher"]
     ],
     "char_4194_rmixer": [
-      ["Yhgxcd7DKQ0", "Show_ty しょ同盟"],
+      ["Yhgxcd7DKQ0", "Show_ty しょ同盟", 36],
       ["zI3uPUET_GY", "Mr. Gotcha"]
     ],
     "char_4195_radian": [
-      ["EMrjfEFN9dk", "Show_ty しょ同盟"],
+      ["EMrjfEFN9dk", "Show_ty しょ同盟", 126],
       ["QJ1ec8NXMcs", "Mr. Gotcha"]
     ],
-    "char_4196_reckpr": [["gdjmyYIc4PA", "Mr. Gotcha"]],
+    "char_4196_reckpr": [["gdjmyYIc4PA", "Mr. Gotcha", 22]],
     "char_4198_christ": [
-      ["Z09_Q6g85j4", "Mr. Gotcha"],
+      ["Z09_Q6g85j4", "Mr. Gotcha", 18],
       ["gsNGC3mvbBE", "ゲームのサイハテ", 590]
     ],
     "char_4199_makiri": [
-      ["wXeDiQm97Z0", "Mr. Gotcha"],
+      ["wXeDiQm97Z0", "Mr. Gotcha", 36],
       ["L2yYWNzFYC0", "ゲームのサイハテ", 548]
     ],
     "char_4202_haruka": [
-      ["pJkOfYsBNRE", "Show_ty しょ同盟"],
+      ["pJkOfYsBNRE", "Show_ty しょ同盟", 16],
       ["NHz8iNHd0T0", "kukkikaze"]
     ],
-    "char_4203_kichi": [["0tTm_jJ0_IU", "Mr. Gotcha"]],
+    "char_4203_kichi": [["0tTm_jJ0_IU", "Mr. Gotcha", 17]],
     "char_4204_mantra": [
-      ["kQiU8_z7nSg", "Show_ty しょ同盟"],
+      ["kQiU8_z7nSg", "Show_ty しょ同盟", 36],
       ["tQXZGYuzDMY", "Death Rusher"],
       ["WXTbd5HECG4", "Death Rusher"]
     ],
-    "char_4207_branch": [["XFxohWyINO8", "Mr. Gotcha"]],
-    "char_4208_wintim": [["_VbOWZMimGY", "Mr. Gotcha"]],
+    "char_4207_branch": [["XFxohWyINO8", "Mr. Gotcha", 40]],
+    "char_4208_wintim": [["_VbOWZMimGY", "Mr. Gotcha", 35]],
     "char_420_flamtl": [
-      ["C0YwmzsyYus", "MineMoon"],
+      ["C0YwmzsyYus", "MineMoon", 40],
       ["ahjJKP0rA8c", "Death Rusher"],
       ["Tx4qJVcFOug", "Nyamare"]
     ],
     "char_4211_snhunt": [
-      ["RkvLheuNOgQ", "Mr. Gotcha"],
+      ["RkvLheuNOgQ", "Mr. Gotcha", 26],
       ["WdloO8pu2tE", "vesdrako"]
     ],
     "char_4212_nasti": [
-      ["4msP7iJrb1k", "Show_ty しょ同盟"],
+      ["4msP7iJrb1k", "Show_ty しょ同盟", 14],
       ["kw194Wah4Kc", "Mr. Gotcha"],
       ["VczBkoa-z-0", "Death Rusher"]
     ],
     "char_4213_skybx": [
-      ["Gem7J_b4Luc", "Mr. Gotcha"],
+      ["Gem7J_b4Luc", "Mr. Gotcha", 27],
       ["OA5d5oOeTFE", "Average5starsEnjoyer"],
       ["w_rhXJ4laiw", "vesdrako"]
     ],
     "char_4214_cairn": [
-      ["2kDgQyezOG8", "Mr. Gotcha"],
+      ["2kDgQyezOG8", "Mr. Gotcha", 18],
       ["zPXHoa9atvM", "vesdrako"]
     ],
-    "char_4215_buddy": [["yswSF1kwCnA", "Mr. Gotcha"]],
+    "char_4215_buddy": [["yswSF1kwCnA", "Mr. Gotcha", 305]],
     "char_421_crow": [
-      ["njmQTqBmwzU", "KyoStinV"],
+      ["njmQTqBmwzU", "KyoStinV", 40],
       ["inufTcPX40Q", "MineMoon"]
     ],
     "char_4221_ju": [
-      ["ePrfpAcvxJA", "Mr. Gotcha"],
+      ["ePrfpAcvxJA", "Mr. Gotcha", 35],
       ["KqQ7NfRmaq4", "vesdrako"]
     ],
     "char_4222_taraxa": [
-      ["4Jy8MMLA5RY", "Mr. Gotcha"],
+      ["4Jy8MMLA5RY", "Mr. Gotcha", 34],
       ["NSwbrVxGhao", "vesdrako"]
     ],
     "char_4223_botany": [
-      ["gH3J_BCZnNo", "Mr. Gotcha"],
+      ["gH3J_BCZnNo", "Mr. Gotcha", 26],
       ["lmjYnsf8u0E", "vesdrako"]
     ],
     "char_4224_turdus": [
-      ["Mcl6tuGX1WU", "Mr. Gotcha"],
+      ["Mcl6tuGX1WU", "Mr. Gotcha", 26],
       ["3M0qchftUEE", "vesdrako"]
     ],
     "char_4225_tanya": [["Fi0VsVX2ows", "vesdrako"]],
     "char_4226_veen": [
-      ["83AAfPaSyVY", "Show_ty しょ同盟"],
+      ["83AAfPaSyVY", "Show_ty しょ同盟", 27],
       ["hxmwrhwRK30", "Mr. Gotcha"]
     ],
     "char_4228_closur": [
-      ["bm6YfxzOEwE", "Show_ty しょ同盟"],
+      ["bm6YfxzOEwE", "Show_ty しょ同盟", 27],
       ["Kx7bbKHrjpw", "Death Rusher"],
       ["rK2YgzrGnFo", "kukkikaze"]
     ],
     "char_4229_aphris": [
-      ["t1nzWB82qSI", "Show_ty しょ同盟"],
+      ["t1nzWB82qSI", "Show_ty しょ同盟", 27],
       ["9daACkRQuEs", "Mr. Gotcha"]
     ],
     "char_422_aurora": [
-      ["3zu3JHAWHHc", "MineMoon"],
+      ["3zu3JHAWHHc", "MineMoon", 141],
       ["DoDFmT5v4sk", "vesdrako"]
     ],
-    "char_4230_mcnist": [["-Q4-bd3StXk", "Mr. Gotcha"]],
-    "char_4234_pedro": [["y95Eo-KUZpk", "Mr. Gotcha"]],
+    "char_4230_mcnist": [["-Q4-bd3StXk", "Mr. Gotcha", 66]],
+    "char_4234_pedro": [["y95Eo-KUZpk", "Mr. Gotcha", 22]],
     "char_423_blemsh": [
-      ["7ul7cI-cYqo", "777ucky"],
+      ["7ul7cI-cYqo", "777ucky", 10],
       ["oyn6UnbIJgI", "777ucky"]
     ],
     "char_426_billro": [
-      ["sJ0xG4ca2yY", "KyoStinV"],
+      ["sJ0xG4ca2yY", "KyoStinV", 25],
       ["ZkjdyYQdfqs", "MineMoon"],
       ["k4Sofj7e16A", "Death Rusher"]
     ],
     "char_427_vigil": [
-      ["n1ccvKiPW0Y", "Show_ty しょ同盟"],
+      ["n1ccvKiPW0Y", "Show_ty しょ同盟", 27],
       ["q_w3kMZ5iKw", "Mr. Gotcha"],
       ["2ogWPngYudA", "MineMoon"]
     ],
@@ -1258,16 +1222,16 @@
       ["0bn4W4ES87A", "Death Rusher"]
     ],
     "char_431_ashlok": [
-      ["P18dnDLRWCA", "MineMoon"],
+      ["P18dnDLRWCA", "MineMoon", 84],
       ["fiIzqpRPdpg", "ゲームのサイハテ", 667]
     ],
-    "char_433_windft": [["J8P1CFWuHg4", "Mr. Gotcha"]],
+    "char_433_windft": [["J8P1CFWuHg4", "Mr. Gotcha", 18]],
     "char_436_whispr": [
       ["PIXy8J8zvNQ", "777ucky"],
       ["EdOEdU2q9lQ", "kukkikaze"]
     ],
     "char_437_mizuki": [
-      ["Iyf89g_Mzjk", "MineMoon"],
+      ["Iyf89g_Mzjk", "MineMoon", 116],
       ["RqyMYeruTmA", "MineMoon"]
     ],
     "char_440_pinecn": [
@@ -1275,11 +1239,11 @@
       ["WfBSlU0ycgY", "777ucky"]
     ],
     "char_445_wscoot": [
-      ["hvSDTlaCoCI", "Mr. Gotcha"],
+      ["hvSDTlaCoCI", "Mr. Gotcha", 34],
       ["g7Kchaikpoo", "vesdrako"]
     ],
     "char_446_aroma": [
-      ["VkFisWvmTy4", "Mr. Gotcha"],
+      ["VkFisWvmTy4", "Mr. Gotcha", 22],
       ["-yDsdYxu9pc", "ゲームのサイハテ", 448]
     ],
     "char_449_glider": [
@@ -1287,7 +1251,7 @@
       ["HTnwPBbmHyw", "ゲームのサイハテ", 622]
     ],
     "char_450_necras": [
-      ["xkIl-m3Xsk4", "Show_ty しょ同盟"],
+      ["xkIl-m3Xsk4", "Show_ty しょ同盟", 27],
       ["MpREtWwVa3Q", "Mr. Gotcha"],
       ["Iy3IRQJpU3Y", "Death Rusher"]
     ],
@@ -1302,7 +1266,7 @@
     ],
     "char_455_nothin": [["7I3-7ldaeBs", "777ucky"]],
     "char_456_ash": [
-      ["85P7ug4FwMI", "777ucky"],
+      ["85P7ug4FwMI", "777ucky", 20],
       ["A0wSTh934-I", "Death Rusher"],
       ["ESPZcgX8f-U", "Death Rusher"]
     ],
@@ -1320,11 +1284,11 @@
       ["w_wsojACJNA", "Tsalthsu / 소은설"]
     ],
     "char_464_cement": [
-      ["LTR3112Drb8", "Mr. Gotcha"],
+      ["LTR3112Drb8", "Mr. Gotcha", 26],
       ["kwXh11aOOO4", "ゲームのサイハテ", 367]
     ],
     "char_466_qanik": [
-      ["W1lYpAPfrA4", "MineMoon"],
+      ["W1lYpAPfrA4", "MineMoon", 20],
       ["B-nZ9u7U0fI", "kukkikaze"],
       ["O71x8FSCDTY", "ゲームのサイハテ", 409]
     ],
@@ -1334,12 +1298,12 @@
       ["C5HRY-oQOlE", "vesdrako"]
     ],
     "char_472_pasngr": [
-      ["yN4DNIGy5UQ", "Death Rusher"],
+      ["yN4DNIGy5UQ", "Death Rusher", 15],
       ["nKJPqHyMVWY", "Death Rusher"],
       ["5wjVkjB5KwY", "Death Rusher"]
     ],
     "char_473_mberry": [
-      ["-t2PI_liCqU", "MineMoon"],
+      ["-t2PI_liCqU", "MineMoon", 75],
       ["5ZOTx7RoU2g", "ゲームのサイハテ", 712]
     ],
     "char_474_glady": [
@@ -1361,27 +1325,27 @@
       ["MNfmYcaSVfo", "ゲームのサイハテ", 534]
     ],
     "char_479_sleach": [
-      ["maR_uADERco", "MineMoon"],
+      ["maR_uADERco", "MineMoon", 118],
       ["3AOOuCZe5O8", "Death Rusher"],
       ["jNk7nMefOXs", "Death Rusher"]
     ],
     "char_484_robrta": [
-      ["LO-1pQXe4Vk", "MineMoon"],
+      ["LO-1pQXe4Vk", "MineMoon", 180],
       ["5Xjc_EPcWSQ", "ゲームのサイハテ", 604]
     ],
-    "char_485_pallas": [["tNBdjhAIaSo", "MineMoon"]],
+    "char_485_pallas": [["tNBdjhAIaSo", "MineMoon", 142]],
     "char_486_takila": [
-      ["So1_2eNfO7c", "KyoStinV"],
+      ["So1_2eNfO7c", "KyoStinV", 40],
       ["wCV3aKSn6to", "MineMoon"]
     ],
-    "char_487_bobb": [["8kdDdaRsprc", "Mr. Gotcha"]],
+    "char_487_bobb": [["8kdDdaRsprc", "Mr. Gotcha", 36]],
     "char_488_buildr": [
-      ["nV5r6GoRhlE", "vesdrako"],
+      ["nV5r6GoRhlE", "vesdrako", 50],
       ["i4ltydnq1j8", "ゲームのサイハテ", 369]
     ],
-    "char_489_serum": [["XYbE-WbnJPk", "MineMoon"]],
+    "char_489_serum": [["XYbE-WbnJPk", "MineMoon", 52]],
     "char_491_humus": [
-      ["oXJdIMjSeOU", "Mr. Gotcha"],
+      ["oXJdIMjSeOU", "Mr. Gotcha", 24],
       ["Fnvt4F_sNrE", "MineMoon"],
       ["_g4AFhXLIKk", "ゲームのサイハテ", 359]
     ],
@@ -1390,30 +1354,27 @@
       ["iMLONi5aTPc", "ゲームのサイハテ", 660]
     ],
     "char_493_firwhl": [
-      ["231m_ZgA9eE", "Mr. Gotcha"],
+      ["231m_ZgA9eE", "Mr. Gotcha", 26],
       ["MpY95Tdjx-s", "MineMoon"],
       ["vq8QtW129RI", "ゲームのサイハテ", 408]
     ],
     "char_494_vendla": [["orh0DdQuS24", "ゲームのサイハテ", 358]],
-    "char_496_wildmn": [["0k2lKal1M7A", "MineMoon"]],
+    "char_496_wildmn": [["0k2lKal1M7A", "MineMoon", 138]],
     "char_497_ctable": [
-      ["w2845eSSEPE", "Mr. Gotcha"],
+      ["w2845eSSEPE", "Mr. Gotcha", 36],
       ["Ere0rhYLww0", "ゲームのサイハテ", 596]
     ],
     "char_498_inside": [
-      ["qeFW9-GM2eE", "むぎない!! / 春日部つむぎと学ぶアークナイツ!!", 583, 703],
+      ["qeFW9-GM2eE", "むぎない!! / 春日部つむぎと学ぶアークナイツ!!", 636, 703],
       ["wWZYL8uR7Sg", "ゲームのサイハテ", 306]
     ],
-    "char_500_noirc": [
-      ["mu2AwxbZo0k", "Gamercom8"],
-      ["pWqwtAikNDE", "Abi Izal Permadi"]
-    ],
-    "char_501_durin": [["rYLEK_LQGRI", "Gamercom8"]],
+    "char_500_noirc": [["mu2AwxbZo0k", "Gamercom8", 97, 136]],
+    "char_501_durin": [["rYLEK_LQGRI", "Gamercom8", 111, 168]],
     "char_502_nblade": [
-      ["_fqWn-EuAnE", "Gamercom8"],
-      ["kG_PwO5kqA4", "777ucky"]
+      ["kG_PwO5kqA4", "777ucky"],
+      ["_fqWn-EuAnE", "Gamercom8", 105, 155]
     ],
-    "char_503_rang": [["kmLno3MgKX4", "Gamercom8"]]
+    "char_503_rang": [["kmLno3MgKX4", "Gamercom8", 88, 142]]
   },
   "bd2": {
     "1": [["Padud2C_CCY", "Seji", 0, 17]],
@@ -1435,7 +1396,6 @@
     "5": [["Padud2C_CCY", "Seji", 105, 150]],
     "6": [["Padud2C_CCY", "Seji", 150, 162]],
     "601": [["Padud2C_CCY", "Seji", 652, 661]],
-    "604": [["Padud2C_CCY", "Seji", 661, 685]],
     "605": [["Padud2C_CCY", "Seji", 685, 705]],
     "606": [["Padud2C_CCY", "Seji", 705, 729]],
     "607": [["Padud2C_CCY", "Seji", 729, 747]],
