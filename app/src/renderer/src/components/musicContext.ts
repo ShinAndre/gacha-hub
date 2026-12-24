@@ -1,4 +1,4 @@
-import { createContext, useContext, type RefObject } from 'react'
+import { createContext, useContext, useEffect, useEffectEvent, type RefObject } from 'react'
 import type { Theme } from '../themes'
 import type { Player, PlayerMedia } from './useMusic'
 
@@ -19,10 +19,13 @@ export function useMusicContext(): MusicContextValue {
   return c
 }
 
-/** Pauses the music, when something else is going to be heard. */
-export function usePauseMusic(): () => void {
+/** No music while something else is heard. */
+export function useSilence(active: boolean): void {
   const player = useContext(MusicContext)?.player
-  return () => {
-    if (player?.playing) player.toggle()
-  }
+  const hold = useEffectEvent((on: boolean) => player?.hold(on))
+  useEffect(() => {
+    if (!active) return
+    hold(true)
+    return () => hold(false)
+  }, [active])
 }

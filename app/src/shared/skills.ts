@@ -19,15 +19,28 @@ export interface Skill {
   clips: SkillClip[]
 }
 
+/** A video of YouTube with the skills of a character in use. */
+export interface SkillVideo {
+  id: string
+  /** the channel */
+  by: string
+  official: boolean
+  /** seconds, when only a part of the video is about the character */
+  start?: number
+  end?: number
+}
+
 /** What a source has about the skills of one character. */
 export interface SkillEntry {
   /** name of the character as the source writes it */
   name: string
+  /** id of the character, when the app itself knows whose they are */
+  character?: string
   /** page of the source */
   url: string
   skills: Skill[]
-  /** YouTube id of the official video of its moves, for the games that have no animation for each skill */
-  video?: string
+  /** for the games that have no animation for each skill; the best first */
+  videos?: SkillVideo[]
   /** when its page was read, for a source with a page for every character */
   readAt?: string
 }
@@ -55,9 +68,19 @@ export function skillsOf(
   book: SkillBook
 ): SkillEntry | null {
   const find = characterFinder(characters, GAME_DATA[character.game].aliases)
-  const own = book.entries.find((e) => find(e.name)?.character.id === character.id)
-  if (own) return own
+  const own = book.entries.filter((e) =>
+    e.character ? e.character === character.id : find(e.name)?.character.id === character.id
+  )
+  if (own.length > 1) {
+    const videos = [...new Map(own.flatMap((e) => e.videos ?? []).map((v) => [v.id, v])).values()]
+    const main = own.find((e) => e.skills.length) ?? own[0]
+    return { ...main, name: character.name, videos }
+  }
+  if (own[0]) return own[0].character ? { ...own[0], name: character.name } : own[0]
   const name = normalizeName(character.name)
-  const longer = book.entries.filter((e) => !find(e.name) && wordsOf(e.name).includes(name))
+  // a video with a longer name is of another version of the character, which the roster does not have yet
+  const longer = book.entries.filter(
+    (e) => !e.videos && !find(e.name) && wordsOf(e.name).includes(name)
+  )
   return longer.length === 1 ? longer[0] : null
 }

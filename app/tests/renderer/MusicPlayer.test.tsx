@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useEffect, useState } from 'react'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { useSilence } from '../../src/renderer/src/components/musicContext'
 import type { GameId } from '../../src/shared/types'
 import type { LocalTrack, VideoFacts } from '../../src/shared/music'
 import type { MusicSettings, Settings, SettingsPatch } from '../../src/main/settings'
@@ -38,6 +39,17 @@ let controls: {
   save: (m: Partial<MusicSettings>) => void
 }
 
+/** something else in the app that is heard */
+function Other(): React.JSX.Element {
+  const [on, setOn] = useState(false)
+  useSilence(on)
+  return (
+    <button type="button" onClick={() => setOn(!on)}>
+      other sound
+    </button>
+  )
+}
+
 function Host({
   music,
   theme
@@ -72,6 +84,7 @@ function Host({
       }}
     >
       <PlayerVideo />
+      <Other />
       {(['top', 'sidebar', 'bottom'] as const).map((s) => (
         <PlayerSlot key={s} slot={s} />
       ))}
@@ -1832,5 +1845,45 @@ describe.each(Object.keys(THEMES) as Settings['theme'][])('%s skin', (theme) => 
     expect(player.getByText('a')).toBeTruthy()
     await click('YouTube')
     expect(player.getByRole('combobox', { name: 'Playlist' })).toBeTruthy()
+  })
+})
+
+describe('silence while something else is heard', () => {
+  it('files go on after it, and nothing is saved', async () => {
+    await mount({ enabled: true })
+    play.mockClear()
+    await click('other sound')
+    expect(pause).toHaveBeenCalled()
+    expect(button('Play')).toBeTruthy()
+    expect(play).not.toHaveBeenCalled()
+    await click('other sound')
+    expect(play).toHaveBeenCalledTimes(1)
+    expect(saved).toEqual([])
+  })
+  it('YouTube too; its late "playing" does not break the silence', async () => {
+    files = {}
+    await mount()
+    await startYoutube()
+    say('onStateChange', 1)
+    saved = []
+    sent = []
+    await click('other sound')
+    expect(funcs()).toContain('pauseVideo')
+    say('onStateChange', 1)
+    expect(button('Play')).toBeTruthy()
+    sent = []
+    await click('other sound')
+    expect(funcs()).toContain('playVideo')
+    expect(saved).toEqual([])
+  })
+  it('Play comes before it, and music that was off stays off', async () => {
+    await mount({ enabled: true })
+    await click('other sound')
+    await click('Play')
+    expect(button('Pause')).toBeTruthy()
+    await click('Pause')
+    await click('other sound')
+    expect(button('Play')).toBeTruthy()
+    expect(controls.settings().enabled).toBe(false)
   })
 })

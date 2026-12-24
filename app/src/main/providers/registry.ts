@@ -83,7 +83,8 @@ const PROVIDERS: Partial<Record<GameId, unknown[]>> = {
     gachaggCodes('ak', 'arknights'),
     akFarming,
     akMaterials,
-    akStages
+    akStages,
+    youtubeSkills('ak')
   ],
   ef: [
     efCharacters,
@@ -101,7 +102,8 @@ const PROVIDERS: Partial<Record<GameId, unknown[]>> = {
     bd2BuildIndex,
     gachaggCodes('bd2', 'brown-dust-2'),
     bd2CodesWiki,
-    bd2Farming
+    bd2Farming,
+    youtubeSkills('bd2')
   ],
   sp: [
     spCharacters,
@@ -115,7 +117,8 @@ const PROVIDERS: Partial<Record<GameId, unknown[]>> = {
       'https://www.pockettactics.com/silver-palace/codes'
     ),
     gachaggCodes('sp', 'silver-palace'),
-    spFarming
+    spFarming,
+    youtubeSkills('sp')
   ],
   czn: [
     cznCharacters,

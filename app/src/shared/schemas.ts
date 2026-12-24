@@ -355,9 +355,17 @@ export const SkillBookSchema = z.object({
           clips: z.array(z.object({ url: z.string(), note: z.string().optional() }))
         })
       ),
-      video: z
-        .string()
-        .regex(/^[\w-]{11}$/)
+      character: z.string().optional(),
+      videos: z
+        .array(
+          z.object({
+            id: z.string().regex(/^[\w-]{11}$/),
+            by: z.string(),
+            official: z.boolean(),
+            start: z.number().optional(),
+            end: z.number().optional()
+          })
+        )
         .optional(),
       readAt: z.string().optional()
     })

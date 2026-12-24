@@ -1,29 +1,38 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { toClipUrl, toImgUrl } from '../../../shared/imgUrl'
-import type { Skill, SkillEntry } from '../../../shared/skills'
-import { usePauseMusic } from './musicContext'
-import { YOUTUBE_ORIGIN } from './youtubeFrame'
+import type { Skill, SkillEntry, SkillVideo } from '../../../shared/skills'
+import { SILENT } from './attempt'
+import { useSilence } from './musicContext'
+import { connect, STATE, YOUTUBE_ORIGIN, type FrameEvent } from './youtubeFrame'
 
 /**
  * Skills of the open character, under its page in every theme: picking one plays its animation. For the games that
- * have none, the official video of its moves. Remount (key) per character.
+ * have none, a video of its moves. Remount (key) per character.
  */
 export function SkillsView({ entry }: { entry: SkillEntry }): React.JSX.Element | null {
-  if (entry.video) return <MovesVideo id={entry.video} name={entry.name} />
+  if (entry.videos?.length) return <MovesVideo videos={entry.videos} name={entry.name} />
   if (!entry.skills.length) return null
   return <SkillList entry={entry} />
 }
 
 function SkillList({ entry }: { entry: SkillEntry }): React.JSX.Element {
-  const [at, setAt] = useState(0)
+  const [picked, setPicked] = useState({ at: 0, name: entry.skills[0].name })
   const [playing, setPlaying] = useState(false)
-  const skill = entry.skills[at] ?? entry.skills[0]
+  // the list may change under it, when the source is read again
+  const same = entry.skills[picked.at]?.name === picked.name
+  const at = same
+    ? picked.at
+    : Math.max(
+        0,
+        entry.skills.findIndex((s) => s.name === picked.name)
+      )
+  const skill = entry.skills[at]
   const stage = useRef<HTMLDivElement>(null)
   // in a narrow window the animation is above the list, maybe out of sight
   useEffect(() => {
     if (playing && stage.current && stage.current.getBoundingClientRect().top < 0)
       stage.current.scrollIntoView({ block: 'start' })
-  }, [at, playing])
+  }, [picked, playing])
   return (
     <section className="skills" aria-labelledby="skills-heading">
       <h3 id="skills-heading">Skills</h3>
@@ -35,7 +44,7 @@ function SkillList({ entry }: { entry: SkillEntry }): React.JSX.Element {
                 type="button"
                 aria-pressed={i === at}
                 onClick={() => {
-                  setAt(i)
+                  setPicked({ at: i, name: s.name })
                   setPlaying(true)
                 }}
               >
@@ -51,7 +60,7 @@ function SkillList({ entry }: { entry: SkillEntry }): React.JSX.Element {
         <div className="skills-stage" aria-live="polite" ref={stage}>
           <Clips
             // of another skill: from the first one again
-            key={at}
+            key={picked.at}
             skill={skill}
             playing={playing}
             onToggle={() => setPlaying(!playing)}
@@ -127,6 +136,15 @@ function Clips({
 
 function Animation({ url, label }: { url: string; label: string }): React.JSX.Element {
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading')
+  const image = useRef<HTMLImageElement>(null)
+  useEffect(() => {
+    const img = image.current!
+    img.src = toClipUrl(url)
+    // an image taken out of the page goes on downloading
+    return () => {
+      img.src = ''
+    }
+  }, [url])
   return (
     <>
       {state === 'loading' && <p role="status">Loading the animation…</p>}
@@ -134,7 +152,7 @@ function Animation({ url, label }: { url: string; label: string }): React.JSX.El
         <p role="status">The animation could not be downloaded. Try again shortly.</p>
       ) : (
         <img
-          src={toClipUrl(url)}
+          ref={image}
           alt={`Animation: ${label}`}
           onLoad={() => setState('ready')}
           onError={() => setState('failed')}
@@ -144,34 +162,149 @@ function Animation({ url, label }: { url: string; label: string }): React.JSX.El
   )
 }
 
-function MovesVideo({ id, name }: { id: string; name: string }): React.JSX.Element {
-  const pauseMusic = usePauseMusic()
+const TROUBLE = {
+  offline: 'You are offline. YouTube needs a connection.',
+  silent: 'YouTube is not responding. Check the connection, then try again.',
+  other: 'YouTube could not play the video. Try again shortly.'
+}
+
+/** The videos of a character, one at a time: when one cannot be played here the next one starts. */
+function MovesVideo({ videos, name }: { videos: SkillVideo[]; name: string }): React.JSX.Element {
+  // itself and not its place: the list may change while it plays
+  const [picked, setPicked] = useState<SkillVideo | null>(null)
   const [playing, setPlaying] = useState(false)
+  const [trouble, setTrouble] = useState<string | null>(null)
+  const [gone, setGone] = useState<ReadonlySet<string>>(new Set())
+  const button = useRef<HTMLButtonElement>(null)
+  const wasPlaying = useRef(false)
+  useSilence(playing)
+  // Play and Stop take the place of each other: the keyboard stays on them
+  useEffect(() => {
+    if (wasPlaying.current === playing) return
+    wasPlaying.current = playing
+    if (document.activeElement === document.body) button.current?.focus({ preventScroll: true })
+  }, [playing])
+
+  const left = videos.filter((v) => !gone.has(v.id))
+  const video = picked && !gone.has(picked.id) ? picked : (left[0] as SkillVideo | undefined)
+  const at = left.findIndex((v) => v.id === video?.id)
+  const other = left[(at + 1) % left.length] as SkillVideo | undefined
+  const play = (v: SkillVideo): void => {
+    setPicked(v)
+    setTrouble(navigator.onLine ? null : TROUBLE.offline)
+    setPlaying(navigator.onLine)
+  }
+  const stop = (why: string | null = null): void => {
+    setTrouble(why)
+    setPlaying(false)
+  }
   return (
     <section className="skills" aria-labelledby="skills-heading">
       <h3 id="skills-heading">Skills in combat</h3>
-      <div className="skills-screen skills-video">
-        {playing ? (
-          <iframe
-            src={`${YOUTUBE_ORIGIN}/embed/${id}?autoplay=1&playsinline=1&rel=0`}
-            title={`Combat video of ${name}`}
-            allow="autoplay; encrypted-media; fullscreen"
-            referrerPolicy="strict-origin-when-cross-origin"
-          />
-        ) : (
-          <button
-            type="button"
-            className="skills-play"
-            onClick={() => {
-              pauseMusic()
-              setPlaying(true)
-            }}
-          >
-            Play the official video
-          </button>
-        )}
-      </div>
-      <p className="skills-note">Official video, played from YouTube.</p>
+      {video ? (
+        <>
+          <div className="skills-screen skills-video">
+            {playing ? (
+              <VideoFrame
+                key={video.id}
+                video={video}
+                title={`Combat video of ${name}`}
+                onEnd={() => stop()}
+                onTrouble={stop}
+                onGone={() => {
+                  setGone(new Set([...gone, video.id]))
+                  if (other && other.id !== video.id) setPicked(other)
+                  else stop()
+                }}
+              />
+            ) : (
+              <button
+                ref={button}
+                type="button"
+                className="skills-play"
+                onClick={() => play(video)}
+              >
+                {video.official ? 'Play the official video' : 'Play the video'}
+              </button>
+            )}
+          </div>
+          <div className="skills-under">
+            <p className="skills-note">
+              {video.official ? 'Official video' : `Video by ${video.by}`}, played from YouTube.
+            </p>
+            {playing && (
+              <button ref={button} type="button" onClick={() => stop()}>
+                Stop
+              </button>
+            )}
+            {other && other.id !== video.id && (
+              <button type="button" onClick={() => play(other)}>
+                Another video
+              </button>
+            )}
+          </div>
+          {trouble && (
+            <p className="skills-none" role="alert">
+              {trouble}
+            </p>
+          )}
+        </>
+      ) : (
+        <p className="skills-none" role="status">
+          The video can no longer be played here.
+        </p>
+      )}
     </section>
+  )
+}
+
+/** Errors of the player about the video itself: wrong address, removed or private, not to be shown elsewhere. */
+const GONE = new Set([2, 100, 101, 150])
+
+function VideoFrame({
+  video,
+  title,
+  onEnd,
+  onGone,
+  onTrouble
+}: {
+  video: SkillVideo
+  title: string
+  onEnd: () => void
+  onGone: () => void
+  onTrouble: (why: string) => void
+}): React.JSX.Element {
+  const frame = useRef<HTMLIFrameElement>(null)
+  const [ready, setReady] = useState(false)
+  const heard = useEffectEvent((e: FrameEvent) => {
+    setReady(true)
+    if (e.type === 'error') {
+      if (!navigator.onLine) onTrouble(TROUBLE.offline)
+      else if (GONE.has(e.code)) onGone()
+      else onTrouble(TROUBLE.other)
+    }
+    // at its end YouTube would offer other videos
+    if (e.type === 'state' && e.state === STATE.ended) onEnd()
+  })
+  const silent = useEffectEvent(() =>
+    onTrouble(navigator.onLine ? TROUBLE.silent : TROUBLE.offline)
+  )
+  useEffect(() => connect(frame.current!, (e) => heard(e)), [])
+  useEffect(() => {
+    if (ready) return
+    const timer = setTimeout(() => silent(), SILENT)
+    return () => clearTimeout(timer)
+  }, [ready])
+  const q = new URLSearchParams({ autoplay: '1', playsinline: '1', rel: '0', enablejsapi: '1' })
+  if (video.start) q.set('start', String(video.start))
+  if (video.end) q.set('end', String(video.end))
+  return (
+    <iframe
+      ref={frame}
+      src={`${YOUTUBE_ORIGIN}/embed/${video.id}?${q}`}
+      title={title}
+      allow="autoplay; encrypted-media; fullscreen"
+      referrerPolicy="strict-origin-when-cross-origin"
+    />
   )
 }

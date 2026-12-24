@@ -1,3 +1,4 @@
+import { SKILLS_YOUTUBE } from './skills-label'
 import type { GameId, SourceKind } from './types'
 
 /** Sources known to the UI even when disabled (a disabled provider emits nothing, but must stay re-enableable). */
@@ -34,7 +35,8 @@ export const KNOWN_SOURCES: Partial<
     { id: 'ak.farming.wiki', kind: 'farming', label: 'Arknights Terra Wiki (farming)' },
     { id: 'ak.materials.penguin', kind: 'materials', label: 'Penguin Statistics' },
     { id: 'ak.stages', kind: 'stages', label: 'ArknightsGamedata (stages)' },
-    { id: 'ak.squads', kind: 'squads', label: 'PRTS Copilot (squads)' }
+    { id: 'ak.squads', kind: 'squads', label: 'PRTS Copilot (squads)' },
+    { id: 'ak.skills.youtube', kind: 'skills', label: SKILLS_YOUTUBE }
   ],
   ef: [
     { id: 'ef.characters', kind: 'characters', label: 'Enka.Network' },
@@ -44,7 +46,7 @@ export const KNOWN_SOURCES: Partial<
     { id: 'ef.codes.game8', kind: 'codes', label: 'Game8' },
     { id: 'ef.codes.gachagg', kind: 'codes', label: 'gacha.gg' },
     { id: 'ef.farming.game8', kind: 'farming', label: 'Game8 (farming)' },
-    { id: 'ef.skills.youtube', kind: 'skills', label: 'YouTube (combat videos)' }
+    { id: 'ef.skills.youtube', kind: 'skills', label: SKILLS_YOUTUBE }
   ],
   bd2: [
     { id: 'bd2.characters', kind: 'characters', label: 'gacha.gg' },
@@ -52,7 +54,8 @@ export const KNOWN_SOURCES: Partial<
     { id: 'bd2.buildindex.dotgg', kind: 'build', label: 'dotGG (build index)' },
     { id: 'bd2.codes.gachagg', kind: 'codes', label: 'gacha.gg' },
     { id: 'bd2.codes.wiki', kind: 'codes', label: 'browndust2.wiki' },
-    { id: 'bd2.farming.wiki', kind: 'farming', label: 'browndust2.wiki (farming)' }
+    { id: 'bd2.farming.wiki', kind: 'farming', label: 'browndust2.wiki (farming)' },
+    { id: 'bd2.skills.youtube', kind: 'skills', label: SKILLS_YOUTUBE }
   ],
   sp: [
     { id: 'sp.characters', kind: 'characters', label: 'gacha.gg' },
@@ -61,7 +64,8 @@ export const KNOWN_SOURCES: Partial<
     { id: 'sp.buildindex.game8', kind: 'build', label: 'Game8 (build index)' },
     { id: 'sp.codes.pockettactics', kind: 'codes', label: 'Pocket Tactics' },
     { id: 'sp.codes.gachagg', kind: 'codes', label: 'gacha.gg' },
-    { id: 'sp.farming.game8', kind: 'farming', label: 'Game8 (farming)' }
+    { id: 'sp.farming.game8', kind: 'farming', label: 'Game8 (farming)' },
+    { id: 'sp.skills.youtube', kind: 'skills', label: SKILLS_YOUTUBE }
   ],
   czn: [
     { id: 'czn.characters', kind: 'characters', label: 'gacha.gg' },
@@ -71,7 +75,7 @@ export const KNOWN_SOURCES: Partial<
     { id: 'czn.codes.game8', kind: 'codes', label: 'Game8' },
     { id: 'czn.codes.pocketgamer', kind: 'codes', label: 'PocketGamer' },
     { id: 'czn.farming.game8', kind: 'farming', label: 'Game8 (farming)' },
-    { id: 'czn.skills.youtube', kind: 'skills', label: 'YouTube (combat videos)' }
+    { id: 'czn.skills.youtube', kind: 'skills', label: SKILLS_YOUTUBE }
   ]
 }
 

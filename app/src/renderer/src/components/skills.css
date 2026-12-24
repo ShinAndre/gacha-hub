@@ -91,8 +91,21 @@
   color: var(--dim);
   font-size: 13px;
 }
-.skills > .skills-note {
+.skills-under {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  max-width: 860px;
   margin-top: 8px;
+}
+
+.skills .skills-under + .skills-none {
+  margin-top: 8px;
+}
+.skills-under .skills-note {
+  flex: 1;
+  margin: 0;
 }
 .skills-screen {
   position: relative;
@@ -143,6 +156,7 @@
   margin-top: 10px;
 }
 .skills .skills-parts button,
+.skills .skills-under button,
 .skills .skills-source {
   padding: 4px 12px;
   border: 1px solid var(--line);

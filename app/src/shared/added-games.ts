@@ -1,6 +1,7 @@
 import { isAddedId, slugOf } from './added-id'
 import { GAME_DATA } from './game-data'
 import { GAMES } from './games'
+import { SKILLS_OF_ADDED, SKILLS_YOUTUBE } from './skills-label'
 import { BUILD_SOURCES, KNOWN_SOURCES } from './sources'
 import type { AddedGameId } from './types'
 
@@ -105,7 +106,10 @@ export function setAddedGames(games: AddedGame[]): void {
       { id: `${id}.codes.gachagg`, kind: 'codes', label: 'gacha.gg' },
       { id: `${id}.codes.game8`, kind: 'codes', label: 'Game8' },
       { id: `${id}.farming.game8`, kind: 'farming', label: 'Game8 (farming)' },
-      { id: `${id}.farming.gachagg`, kind: 'farming', label: 'gacha.gg (guides)' }
+      { id: `${id}.farming.gachagg`, kind: 'farming', label: 'gacha.gg (guides)' },
+      ...(SKILLS_OF_ADDED.has(slugOf(id))
+        ? [{ id: `${id}.skills.youtube`, kind: 'skills' as const, label: SKILLS_YOUTUBE }]
+        : [])
     ]
     BUILD_SOURCES[id] = { index: `${id}.builds`, label: 'gacha.gg', url: `${site}/characters` }
     GAME_DATA[id] = {

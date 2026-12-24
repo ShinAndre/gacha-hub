@@ -94,8 +94,8 @@ it('while a removal hangs new files are refused, not deleted by it later', async
   await expect(writeFileAtomic(join(folder, 'after.png'), 'x')).rejects.toThrow(DISK_STUCK)
   await expect(removeFolder(folder)).rejects.toThrow(DISK_STUCK)
   release()
-  await vi.waitFor(() => expect(existsSync(folder)).toBe(false))
-  await writeFileAtomic(join(folder, 'later.png'), 'x')
+  // the folder is gone a moment before the removal is over, and until then files are refused
+  await vi.waitFor(() => writeFileAtomic(join(folder, 'later.png'), 'x'), 4000)
   expect(await readdir(folder)).toEqual(['later.png'])
 })
 

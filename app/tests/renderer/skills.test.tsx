@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { SkillsView } from '../../src/renderer/src/components/SkillsView'
-import type { SkillEntry } from '../../src/shared/skills'
+import type { SkillEntry, SkillVideo } from '../../src/shared/skills'
 
 const clip = (n: string): string => `https://act.test/${n}.gif`
 const entry: SkillEntry = {
@@ -61,15 +61,103 @@ it('says when an animation cannot be downloaded', () => {
   expect(screen.getByText(/could not be downloaded/)).toBeTruthy()
 })
 
-it('the official video starts only when asked, and a character without anything has no section', () => {
+const video = (id: string, more = {}): SkillVideo => ({
+  id,
+  by: 'Someone',
+  official: false,
+  ...more
+})
+const say = (container: HTMLElement, event: string, info: number): void =>
+  act(() => {
+    window.dispatchEvent(
+      new MessageEvent('message', {
+        data: JSON.stringify({ event, info }),
+        origin: 'https://www.youtube-nocookie.com',
+        source: container.querySelector('iframe')!.contentWindow
+      })
+    )
+  })
+
+it('a video starts only when asked, at its part, and goes back to the button at the end', () => {
+  const videos = [
+    video('abcdefghijk', { official: true }),
+    video('bbbbbbbbbbb', { start: 90, end: 120 })
+  ]
   const { container, rerender } = render(
-    <SkillsView entry={{ name: 'Mi Fu', url: '', skills: [], video: 'abcdefghijk' }} />
+    <SkillsView entry={{ name: 'Mi Fu', url: '', skills: [], videos }} />
   )
-  expect(container.querySelector('iframe')).toBeNull()
+  const src = (): string | undefined => container.querySelector('iframe')?.src
+  expect(src()).toBeUndefined()
   press('Play the official video')
-  expect(container.querySelector('iframe')?.src).toMatch(
-    /^https:\/\/www\.youtube-nocookie\.com\/embed\/abcdefghijk\?/
-  )
+  expect(src()).toMatch(/^https:\/\/www\.youtube-nocookie\.com\/embed\/abcdefghijk\?/)
+  press('Another video')
+  expect(src()).toMatch(/bbbbbbbbbbb\?.*start=90&end=120/)
+  expect(screen.getByText('Video by Someone, played from YouTube.')).toBeTruthy()
+  say(container, 'onStateChange', 0)
+  expect(src()).toBeUndefined()
+  press('Play the video')
   rerender(<SkillsView entry={{ name: 'Mi Fu', url: '', skills: [] }} />)
   expect(container.textContent).toBe('')
+})
+
+it('a video that cannot be played here leaves its place to the next one', () => {
+  const videos = [video('abcdefghijk'), video('bbbbbbbbbbb')]
+  const { container } = render(<SkillsView entry={{ name: 'X', url: '', skills: [], videos }} />)
+  press('Play the video')
+  say(container, 'onError', 150)
+  expect(container.querySelector('iframe')!.src).toContain('bbbbbbbbbbb')
+  expect(screen.queryByText('Another video')).toBeNull()
+  say(container, 'onError', 100)
+  expect(screen.getByText('The video can no longer be played here.')).toBeTruthy()
+})
+
+it('without an answer, or offline, it says so and can be tried again', () => {
+  vi.useFakeTimers()
+  const { container } = render(
+    <SkillsView entry={{ name: 'X', url: '', skills: [], videos: [video('abcdefghijk')] }} />
+  )
+  const frame = (): Element | null => container.querySelector('iframe')
+  press('Play the video')
+  act(() => void vi.advanceTimersByTime(15_000))
+  expect(frame()).toBeNull()
+  expect(screen.getByRole('alert').textContent).toMatch('not responding')
+  press('Play the video')
+  expect(screen.queryByRole('alert')).toBeNull()
+  say(container, 'onReady', 0)
+  act(() => void vi.advanceTimersByTime(60_000))
+  expect(frame()).not.toBeNull()
+  say(container, 'onError', 5)
+  expect(screen.getByRole('alert').textContent).toMatch('could not play')
+  const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+  press('Play the video')
+  expect(frame()).toBeNull()
+  expect(screen.getByRole('alert').textContent).toMatch('offline')
+  online.mockRestore()
+  vi.useRealTimers()
+})
+
+it('a new list does not change what is being watched; Play and Stop keep the keyboard', () => {
+  const [a, b] = [video('aaaaaaaaaaa'), video('bbbbbbbbbbb')]
+  const of = (...videos: SkillVideo[]): React.JSX.Element => (
+    <SkillsView entry={{ name: 'X', url: '', skills: [], videos }} />
+  )
+  const { container, rerender } = render(of(a))
+  screen.getByRole('button', { name: 'Play the video' }).focus()
+  press('Play the video')
+  expect(document.activeElement?.textContent).toBe('Stop')
+  rerender(of(b, a))
+  expect(container.querySelector('iframe')!.src).toContain('aaaaaaaaaaa')
+  press('Stop')
+  expect(document.activeElement?.textContent).toBe('Play the video')
+})
+
+it('leaving an animation stops its download, and a new list keeps the chosen skill', () => {
+  const { rerender } = render(<SkillsView entry={entry} />)
+  press(/Boom/)
+  const img = screen.getByRole<HTMLImageElement>('img')
+  rerender(<SkillsView entry={{ ...entry, skills: entry.skills.slice(1) }} />)
+  expect(screen.getByRole('heading', { name: 'Boom' })).toBeTruthy()
+  expect(screen.getByRole('img')).toBe(img)
+  press('Stop')
+  expect(img.getAttribute('src')).toBe('')
 })

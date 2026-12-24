@@ -1,9 +1,17 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { HttpError } from '../../src/main/http'
 import { parseWikiPage, readWiki } from '../../src/main/providers/skills-hoyowiki'
-import { parseSkillVideos } from '../../src/main/providers/skills-youtube'
+import chosen from '../../src/main/providers/skill-videos.json'
+import {
+  chosenVideos,
+  parseSkillVideos,
+  youtubeSkills
+} from '../../src/main/providers/skills-youtube'
 import { SkillBookSchema } from '../../src/shared/schemas'
-import { skillsOf, type SkillBook } from '../../src/shared/skills'
+import { skillsOf, type SkillBook, type SkillEntry } from '../../src/shared/skills'
+import { isAddedId, slugOf } from '../../src/shared/added-id'
+import { SKILLS_OF_ADDED } from '../../src/shared/skills-label'
+import { KNOWN_SOURCES } from '../../src/shared/sources'
 import type { Character, GameId } from '../../src/shared/types'
 
 const gif = (n: string): string => `https://act.test/${n}.gif`
@@ -197,25 +205,48 @@ describe('combat videos of YouTube', () => {
     }))
     return `<script>var ytInitialData = ${JSON.stringify({ a: [{ items }] })};</script>`
   }
+  const feed = { by: 'C', official: true, title: /Demo[: -]+(.+)$/ }
   it('reads the names in the titles', () => {
-    const ef = parseSkillVideos(
-      list(
-        'Arknights: Endfield Operator Combat Demo: Laevatain',
-        'Arknights: Endfield Operator Combat Demo - Mi Fu',
-        'Something else'
-      ),
-      'ef'
+    const entries = parseSkillVideos(
+      list('Combat Demo: Laevatain', 'Combat Demo - Mi Fu', 'Something else'),
+      feed
     )
-    expect(SkillBookSchema.parse(ef).entries.map((e) => [e.name, e.video])).toEqual([
-      ['Laevatain', 'video-00000'],
-      ['Mi Fu', 'video-00001']
+    expect(SkillBookSchema.parse({ source: 'S', entries }).entries.map((e) => e.name)).toEqual([
+      'Laevatain',
+      'Mi Fu'
     ])
-    const czn = parseSkillVideos(list('[Chaos Zero Nightmare] Mei Lin | Combat Motion'), 'czn')
-    expect(czn.entries[0].name).toBe('Mei Lin')
+    expect(entries[1].videos).toEqual([{ id: 'video-00001', by: 'C', official: true }])
   })
   it('a page without them is an error', () => {
-    expect(() => parseSkillVideos(list('Trailer'), 'ef')).toThrow('no combat video')
-    expect(() => parseSkillVideos('<html>', 'czn')).toThrow('no list')
+    expect(() => parseSkillVideos(list('Trailer'), feed)).toThrow('no combat video')
+    expect(() => parseSkillVideos('<html>', feed)).toThrow('no list')
+  })
+  it('a playlist that does not answer costs nothing: the videos of the last time stay', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('', { status: 429 }))
+    )
+    const { fetch, schema } = youtubeSkills('ef')
+    const last = parseSkillVideos(list('Demo: Mi Fu'), { ...feed, by: 'Arknights: Endfield' })
+    const book = await fetch(undefined, undefined, async () => ({ source: 'S', entries: last }))
+    expect(schema.parse(book).entries).toEqual([...last, ...chosenVideos('ef')])
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+  it('those chosen are whole, once each, and only of games that show them', () => {
+    for (const game of Object.keys(chosen) as GameId[]) {
+      const entries = chosenVideos(game)
+      SkillBookSchema.parse({ source: 'S', entries })
+      for (const { character, videos } of entries) {
+        expect(new Set(videos!.map((v) => v.id)).size, character).toBe(videos!.length)
+        for (const v of videos!) if (v.end) expect(v.end, v.id).toBeGreaterThan(v.start ?? 0)
+      }
+      const known = isAddedId(game)
+        ? SKILLS_OF_ADDED.has(slugOf(game))
+        : KNOWN_SOURCES[game]!.some((s) => s.id === `${game}.skills.youtube`)
+      expect(known, game).toBe(true)
+    }
   })
 })
 
@@ -254,5 +285,28 @@ describe('skillsOf', () => {
     const chars = who('hsr', 'Trailblazer (Destruction)', 'Trailblazer (Harmony)')
     const names = ['Trailblazer - The Destruction', 'Trailblazer - The Harmony']
     expect(match(chars, book(...names))).toEqual(names)
+  })
+  it('videos: by the id, the official one first, never those of another version', () => {
+    const video = (id: string, official = false): NonNullable<SkillEntry['videos']>[number] => ({
+      id,
+      by: 'C',
+      official
+    })
+    const entry = (name: string, ...videos: ReturnType<typeof video>[]): SkillEntry => ({
+      name,
+      url: '',
+      skills: [],
+      videos
+    })
+    const chars = who('ak', 'Skadi', 'Ifrit')
+    const entries = [
+      entry('Skadi', video('two', true)),
+      { ...entry('x', video('one'), video('two', true)), character: 'Skadi' },
+      entry('Skadi the Corrupting Heart', video('three')),
+      entry('Ifrit the Other', video('four'))
+    ]
+    const found = skillsOf(chars[0], chars, { source: 'S', entries })!
+    expect([found.name, found.videos!.map((v) => v.id)]).toEqual(['Skadi', ['two', 'one']])
+    expect(skillsOf(chars[1], chars, { source: 'S', entries })).toBeNull()
   })
 })
