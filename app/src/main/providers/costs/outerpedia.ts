@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import { addUp, type CostItem, type Costs } from '../../../shared/costs'
 import { pageData } from '../gachagg'
 import { costPart, toCount } from './tables'
@@ -77,13 +78,29 @@ function itemsOf(cell: string[]): CostItem[] {
   return out
 }
 
+function expTo(json: string, level: number): number {
+  const all = z.array(z.number()).safeParse(JSON.parse(json))
+  const exp = all.data?.[level]
+  // none at the first level, and more at each one
+  if (
+    !all.data ||
+    !exp ||
+    all.data[1] !== 0 ||
+    all.data.some((n, i) => i > 1 && n <= all.data[i - 1])
+  )
+    throw new Error('Outerpedia: EXP of the levels that cannot be read (format changed?)')
+  return exp
+}
+
 /** Each hero has three skills and a chain passive. */
 const SKILLS = 4
 
 /** The guide on the growth of the heroes: what depends on the hero is only its rarity. */
 export function parseOuterpediaCosts(
   html: string,
-  rarity: number
+  rarity: number,
+  /** EXP from the first level to each other, from the files of the game */
+  exp: string
 ): Pick<Costs, 'goal' | 'parts' | 'notes'> {
   const tables = dataTables(html)
   const table = (first: string): string[][][] => {
@@ -107,6 +124,7 @@ export function parseOuterpediaCosts(
   return {
     goal: `level ${cap}, with every skill`,
     parts: [
+      costPart('Levels', [{ name: 'EXP', count: expTo(exp, Number(cap)) }]),
       costPart('Limit Break', ofRarity(breaks)),
       costPart(
         'Skills',
@@ -118,9 +136,6 @@ export function parseOuterpediaCosts(
         addUp(own.slice(1).map((r) => [...itemsOf(r[1]), ...itemsOf(r[2])]))
       )
     ],
-    notes: [
-      'The EXP up to level 100 is not counted, as no source gives it.',
-      'Transcendence is paid with pieces of the hero, and is not counted.'
-    ]
+    notes: ['Transcendence is paid with pieces of the hero, and is not counted.']
   }
 }

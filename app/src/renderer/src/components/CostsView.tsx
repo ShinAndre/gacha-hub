@@ -47,9 +47,11 @@ function CostsFound({
   return (
     <>
       <p className="costs-goal">
-        {total.length > 0
-          ? `From level 1 to: ${costs.goal}. Weapons and gear that others can wear are not counted.`
-          : 'The source lists only what is paid with copies of the character.'}
+        {costs.parts.length === 0
+          ? `To: ${costs.goal}.`
+          : total.length > 0
+            ? `From level 1 to: ${costs.goal}. Weapons and gear that others can wear are not counted.`
+            : 'The source lists only what is paid with copies of the character.'}
       </p>
       {total.length > 0 && <Items items={total} large />}
       {counted.length > 1 && (

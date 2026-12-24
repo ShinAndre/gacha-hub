@@ -17,7 +17,11 @@ export interface CostPart {
 }
 
 /** What it takes to bring a character from the first level to the last. */
+/** Raised when the app counts more than before: the copies kept from an older version are read again. */
+export const COSTS_VERSION = 2
+
 export interface Costs {
+  version: typeof COSTS_VERSION
   characterId: string
   /** what counts as maxed, in the words of the game */
   goal: string
@@ -46,7 +50,11 @@ export const totalOf = (costs: Costs): CostItem[] =>
   addUp(costs.parts.filter((p) => !p.copies).map((p) => p.items))
 
 const LABELS: Partial<Record<GameId, string>> = {
-  zzz: 'Game8 and ONE Esports',
+  zzz: 'Game8, Kaption and ONE Esports',
+  ak: 'gacha.gg and ArknightsGamedata',
+  ef: 'gacha.gg and Kaption',
+  bd2: 'gacha.gg and Brown Dust 2 Wiki',
+  czn: 'gacha.gg and GachaData',
   'x-outerplane': 'Outerpedia'
 }
 /** The source of the costs of a game, asked only for the character that is open. */

@@ -1,10 +1,11 @@
-import { mkdtemp, readdir, rm } from 'node:fs/promises'
+import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { writeCache } from '../../src/main/cache'
 import { createCostsBook, type CostsBookDeps } from '../../src/main/costs-book'
 import { HttpError } from '../../src/main/http'
+import { COSTS_VERSION } from '../../src/shared/costs'
 import type { Character } from '../../src/shared/types'
 
 const alec: Character = { id: '1', game: 'x-g', name: 'Alec', rarity: 5, icon: 'i', art: 'a' }
@@ -26,6 +27,7 @@ const make = (
   createCostsBook({
     cacheDir: dir,
     getText,
+    getLargeText: getText,
     writeCache: (c) => writeCache(dir, c),
     isDisabled: async () => false,
     getRoster: async () => [alec],
@@ -67,4 +69,12 @@ it('asks nothing when the source is off, nor for somebody who is not in the list
   expect((await off.getCosts('x-g', '1')).state.errorCode).toBe('disabled')
   await expect(make(getText).getCosts('x-g', '../x')).rejects.toThrow('Unknown character.')
   expect(getText).not.toHaveBeenCalled()
+})
+it('a copy kept by an older version, which counted less, is read again', async () => {
+  await make(vi.fn(async () => PAGE)).getCosts('x-g', '1')
+  const file = join(dir, 'x-g.costs.1.json')
+  await writeFile(file, (await readFile(file, 'utf8')).replace(`"version":${COSTS_VERSION},`, ''))
+  const getText = vi.fn(async () => PAGE)
+  expect((await make(getText).getCosts('x-g', '1')).data?.version).toBe(COSTS_VERSION)
+  expect(getText).toHaveBeenCalled()
 })

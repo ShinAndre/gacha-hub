@@ -597,6 +597,8 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
   const costsBook = createCostsBook({
     cacheDir,
     getText,
+    getLargeText: async (url) =>
+      (await fetchBuffer(url, { timeoutMs: 60_000, source: true })).toString('utf8'),
     writeCache: (c) => putCache(cacheDir, c),
     isDisabled,
     getRoster: (game) => latest(`${game}.characters`, CharacterListSchema),

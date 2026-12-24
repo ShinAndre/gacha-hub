@@ -1,4 +1,4 @@
-import type { Costs } from '../../../shared/costs'
+import { COSTS_VERSION, type CostPart, type Costs } from '../../../shared/costs'
 import type { Character } from '../../../shared/types'
 import { GAME_DATA } from '../../../shared/game-data'
 import { notThere } from '../added/pages'
@@ -16,21 +16,31 @@ import {
   site,
   type GetText
 } from './gachagg'
+import { AK_FILES, parseAkFiles } from './ak-files'
+import { CZN_LEVELS, parseCznLevels, sameStones } from './czn'
+import { kaptionPage, parseKaption } from './kaption'
 import { parseOuterpediaCosts } from './outerpedia'
 import { parsePlanner } from './planner'
 import { parseZzzCosts, parseZzzLevels } from './zzz'
 
 const GACHAGG = 'gacha.gg'
 const OUTERPEDIA = 'https://outerpedia.com/en/guides/general-guides/heroes-growth'
+/** Its own file, taken from the game: the guide does not write the EXP. */
+const OUTERPEDIA_EXP =
+  'https://raw.githubusercontent.com/Sevih/outerpedia/HEAD/data/generated/solver/exp-character.json'
+const BD2_WIKI = 'https://browndust2.miraheze.org/wiki/Character'
+const KAPTION = 'Kaption'
 const ONE_ESPORTS = 'https://www.oneesports.gg/zenless-zone-zero/exp-level-60-investigator-log/'
 
 export interface CostsNeeds {
   characters: Character[]
   getText: GetText
+  /** for a file that is too large for a page */
+  getLargeText: GetText
   /** pages of the builds of Game8, for the game whose costs are there */
   buildIndex: () => Promise<Record<string, string> | undefined>
 }
-type Found = Omit<Costs, 'characterId'>
+type Found = Omit<Costs, 'characterId' | 'version'>
 const links = (...urls: string[]): Costs['sources'] => urls.map((url) => ({ label: GACHAGG, url }))
 
 const missing = (unknown: string[]): string[] =>
@@ -73,10 +83,40 @@ async function hsrCosts(c: Character, needs: CostsNeeds): Promise<Found> {
   }
 }
 
+/**
+ * Raised by finishing training missions, without spending anything: the files of the game have no cost for them, and
+ * the wiki says how.
+ */
+const TRAINED: Record<string, string> = {
+  char_4195_radian: 'https://prts.wiki/w/%E7%94%B5%E5%BC%A7'
+}
+
 async function akCosts(c: Character, needs: CostsNeeds): Promise<Found> {
-  // those of one and two stars have only their levels
+  if (TRAINED[c.id])
+    return {
+      goal: 'Elite 2, level 90, with every skill and module',
+      parts: [],
+      notes: [
+        'Nothing to spend: levels, promotions, skills and modules come from playing Integrated Strategies and from its training missions.'
+      ],
+      sources: [{ label: 'PRTS (in Chinese)', url: TRAINED[c.id] }]
+    }
   const read = (html: string): ReturnType<typeof parseAkLevels> => parseAkLevels(html, c.rarity)
-  const { fee, goal, parts, ...rest } = await withLevels(c, needs, read, c.rarity <= 2)
+  const { fee, goal, parts, ...rest } = await withLevels(c, needs, read, true)
+  // the page has nothing: those of one and two stars have only their levels
+  if (c.rarity > 2 && parts.length === 1) {
+    const [characters, items, modules] = await Promise.all([
+      needs.getLargeText(AK_FILES.characters),
+      needs.getText(AK_FILES.items),
+      needs.getText(AK_FILES.modules)
+    ])
+    const own = parseAkFiles({ characters, items, modules }, c.id, fee)
+    if (!own || own.parts.length === 0)
+      throw notThere(`the costs of ${c.name}`, rest.sources[0].url)
+    parts.push(...own.parts)
+    rest.notes = own.free.map((m) => `${m}: the files of the game ask no materials for it.`)
+    rest.sources = [rest.sources[1], { label: 'ArknightsGamedata', url: AK_FILES.characters }]
+  }
   const has = (word: string): boolean => parts.some((p) => p.name.startsWith(word))
   const [first, ...others] = parts
   const extra = [
@@ -94,6 +134,39 @@ async function akCosts(c: Character, needs: CostsNeeds): Promise<Found> {
   }
 }
 
+const isPotential = (p: CostPart): boolean => p.name.startsWith('Potential')
+
+async function cznCosts(c: Character, { characters, getText }: CostsNeeds): Promise<Found> {
+  const url = await pageOf(c, characters, getText)
+  const [own, curve] = await Promise.all([getText(url), getText(CZN_LEVELS)])
+  const { parts, unknown } = parseUpgradeCosts(own)
+  if (parts.length === 0) throw notThere(`the costs of ${c.name}`, url)
+  const { level, part } = parseCznLevels(curve)
+  let borrowed: CostPart | undefined
+  if (!parts.some(isPotential))
+    for (const other of sameStones(c, characters).slice(0, 8)) {
+      const page = await getText(await pageOf(other, characters, getText))
+      borrowed = parseUpgradeCosts(page).parts.find(isPotential)
+      if (borrowed) break
+    }
+  const potential = borrowed || parts.some(isPotential)
+  return {
+    goal: `level ${level}, with every ascension${potential ? ' and potential node' : ''}`,
+    parts: [part, ...parts, ...(borrowed ? [borrowed] : [])],
+    notes: [
+      'The last two levels are opened by playing Sortie. The Units paid to use the Battle Memories are not counted.',
+      ...(borrowed
+        ? [
+            `${GACHAGG} does not list its potential nodes yet: these are those of everybody of its element.`
+          ]
+        : []),
+      ...(potential ? [] : ['The source does not list its potential nodes yet.']),
+      ...missing(unknown)
+    ],
+    sources: [...links(url), { label: 'GachaData', url: CZN_LEVELS }]
+  }
+}
+
 async function find(c: Character, needs: CostsNeeds): Promise<Found> {
   const { getText, characters } = needs
   switch (c.game) {
@@ -104,67 +177,70 @@ async function find(c: Character, needs: CostsNeeds): Promise<Found> {
     case 'ef':
     case 'sp': {
       const url = site(c.game, 'planner')
-      const found = parsePlanner(await getText(url), c)
-      if (!found) throw notThere(`the costs of ${c.name}`, url)
-      return { ...found, sources: links(url) }
+      const { found, ...own } = parsePlanner(await getText(url), c)
+      if (found) return { ...own, sources: links(url) }
+      if (c.game === 'sp') throw notThere(`the costs of ${c.name}`, url)
+      const page = kaptionPage('ef', c.name)
+      return {
+        ...own,
+        parts: [...own.parts, ...parseKaption(await getText(page))],
+        sources: [{ label: KAPTION, url: page }, ...links(url)]
+      }
     }
     case 'bd2': {
       const url = site(c.game, 'progression')
-      return { ...parseBd2Levels(await getText(url), c), sources: links(url) }
+      return {
+        ...parseBd2Levels(await getText(url), c),
+        sources: [...links(url), { label: 'Brown Dust 2 Wiki', url: BD2_WIKI }]
+      }
     }
     case 'zzz': {
       const url = buildPage((await needs.buildIndex()) ?? {}, c, characters, GAME_DATA.zzz.aliases)
-      if (!url) throw notThere(`the costs of ${c.name}`, 'https://game8.co/')
-      const [page, levels] = await Promise.all([getText(url), getText(ONE_ESPORTS)])
-      const parts = parseZzzCosts(page)
-      if (parts.length === 0) throw notThere(`the costs of ${c.name}`, url)
+      const [levels, page] = await Promise.all([getText(ONE_ESPORTS), url ? getText(url) : ''])
+      const parts = page ? parseZzzCosts(page) : []
+      // Game8 writes the materials of somebody new late
+      const other = url && parts.length > 0 ? undefined : kaptionPage('zzz', c.name)
       return {
         goal: 'level 60, with every skill',
-        parts: [parseZzzLevels(levels), ...parts],
+        parts: [parseZzzLevels(levels), ...(other ? parseKaption(await getText(other)) : parts)],
         notes: ['Smaller books do as well for the levels: only the EXP counts.'],
         sources: [
-          { label: 'Game8', url },
+          other ? { label: KAPTION, url: other } : { label: 'Game8', url: url! },
           { label: 'ONE Esports', url: ONE_ESPORTS }
         ]
       }
     }
-    case 'x-outerplane':
+    case 'x-outerplane': {
+      const [guide, exp] = await Promise.all([getText(OUTERPEDIA), getText(OUTERPEDIA_EXP)])
       return {
-        ...parseOuterpediaCosts(await getText(OUTERPEDIA), c.rarity),
+        ...parseOuterpediaCosts(guide, c.rarity, exp),
         sources: [{ label: 'Outerpedia', url: OUTERPEDIA }]
       }
+    }
     case 'x-echocalypse':
       return withLevels(c, needs, (html, page) => parseEchocalypseLevels(html, rarityOnPage(page)))
     case 'x-another-eden': {
       const url = site(c.game, 'progression')
       return { ...parseAnotherEdenLevels(await getText(url), c.rarity), sources: links(url) }
     }
+    case 'czn':
+      return cznCosts(c, needs)
     default: {
       const url = await pageOf(c, characters, getText)
       const { parts, unknown } = parseUpgradeCosts(await getText(url))
       if (parts.length === 0) throw notThere(`the costs of ${c.name}`, url)
-      const found = { parts, sources: links(url) }
-      if (c.game !== 'czn')
-        return {
-          ...found,
-          goal: 'every step its page lists',
-          notes: ['Only what the page of the character lists is counted.', ...missing(unknown)]
-        }
-      const potential = parts.some((p) => p.name.startsWith('Potential'))
       return {
-        ...found,
-        goal: potential ? 'every ascension and potential node' : 'every ascension',
-        notes: [
-          'The EXP of the levels is not counted, as no source gives it.',
-          ...(potential ? [] : ['The source does not list its potential nodes yet.']),
-          ...missing(unknown)
-        ]
+        goal: 'every step its page lists',
+        parts,
+        notes: ['Only what the page of the character lists is counted.', ...missing(unknown)],
+        sources: links(url)
       }
     }
   }
 }
 
 export const costsOf = async (c: Character, needs: CostsNeeds): Promise<Costs> => ({
+  version: COSTS_VERSION,
   characterId: c.id,
   ...(await find(c, needs))
 })

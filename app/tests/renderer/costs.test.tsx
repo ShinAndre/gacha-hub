@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { CostsView } from '../../src/renderer/src/components/CostsView'
-import type { Costs } from '../../src/shared/costs'
+import { COSTS_VERSION, type Costs } from '../../src/shared/costs'
 import type { SourceState } from '../../src/shared/types'
 
 afterEach(cleanup)
@@ -14,6 +14,7 @@ const state = (more: Partial<SourceState> = {}): SourceState => ({
   ...more
 })
 const costs: Costs = {
+  version: COSTS_VERSION,
   characterId: '1',
   goal: 'level 80, with every trace',
   parts: [
@@ -42,6 +43,13 @@ it('shows the total, each part, and apart what is paid with copies', () => {
   expect(screen.getByText('A note.')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Open on gacha.gg (levels)' }))
   expect(openExternal).toHaveBeenCalledWith('https://www.gacha.gg/b')
+})
+it('of who takes nothing, says only that', () => {
+  const none = { ...costs, goal: 'Elite 2', parts: [], notes: ['Nothing to spend.'] }
+  render(<CostsView costs={none} state={state()} />)
+  expect(document.querySelector('.costs-goal')?.textContent).toBe('To: Elite 2.')
+  expect(screen.getByText('Nothing to spend.')).toBeTruthy()
+  expect(document.querySelector('.costs-items')).toBeNull()
 })
 it('says what it is doing and what is missing', () => {
   const { rerender } = render(<CostsView costs={null} state={null} />)

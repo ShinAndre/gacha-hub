@@ -79,6 +79,8 @@ it('a write that never ends stops the removal with a clear error, and nothing is
   await write
   await new Promise((r) => setTimeout(r, 20))
   expect((await readdir(folder)).sort()).toEqual(['new.json', 'old.json', 'other.json'])
+  // a real removal: a busy computer may take more than the short limit of these tests
+  Object.assign(CLEAR_LIMITS, limits)
   await removeFolder(folder)
   expect(existsSync(folder)).toBe(false)
 })

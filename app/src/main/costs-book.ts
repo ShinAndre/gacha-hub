@@ -11,6 +11,7 @@ const SHARED = 5 * 60_000
 
 export interface CostsBookDeps extends AskerDeps {
   getText: (url: string) => Promise<string>
+  getLargeText: (url: string) => Promise<string>
   /** the characters of a game, as last read */
   getRoster: (game: GameId) => Promise<Character[] | undefined>
   getBuildIndex: (game: GameId) => Promise<Record<string, string> | undefined>
@@ -47,6 +48,7 @@ export function createCostsBook(deps: CostsBookDeps): {
         const data = await costsOf(character, {
           characters,
           getText,
+          getLargeText: deps.getLargeText,
           buildIndex: () => deps.getBuildIndex(game)
         })
         return { url: data.sources[0].url, data }

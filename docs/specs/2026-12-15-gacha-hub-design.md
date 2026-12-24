@@ -253,14 +253,16 @@ can wear are left out. What is paid with copies of the character is shown apart 
 | Game | Source | Not counted |
 | --- | --- | --- |
 | Star Rail | gacha.gg; memosprite and Elation skills, which it leaves out, are added | |
-| Zenless Zone Zero | Game8 (names of the materials), ONE Esports (levels) | |
-| Arknights | gacha.gg | what the page does not have yet, told in a note |
-| Endfield, Silver Palace | planner of gacha.gg | |
-| Browndust 2 | gacha.gg | EXP of the levels |
-| Chaos Zero Nightmare | gacha.gg | EXP of the levels; potential nodes missing for some |
-| OUTERPLANE | Outerpedia | EXP up to level 100 |
+| Zenless Zone Zero | Game8 (names of the materials), Kaption for who is new and not there yet, ONE Esports (levels) | |
+| Arknights | gacha.gg; the files of the game (ArknightsGamedata) for who has no costs there | what neither has, told in a note. Raidian takes nothing, being raised by missions |
+| Endfield, Silver Palace | planner of gacha.gg; Kaption for an operator of Endfield who is not in it | |
+| Browndust 2 | gacha.gg; EXP, engraving and awakening are constants of the app, on which the tables of the game and the Brown Dust 2 Wiki agree (the wiki rounds the EXP) | |
+| Chaos Zero Nightmare | gacha.gg, GachaData (EXP); potential nodes a page lacks are those of its element, equal for everybody | Units paid to use the Battle Memories |
+| OUTERPLANE | Outerpedia: guide, and its file of the EXP | |
 | Echocalypse, Another Eden, other added games | gacha.gg | |
 
-They are asked for when the page is opened and kept for 24 hours (`<game>.costs.<character>`). The totals were compared
+They are asked for when the page is opened and kept for 24 hours (`<game>.costs.<character>`); `COSTS_VERSION` is raised
+when the app counts more, so that older copies are read again. The 136 characters of Another Eden without a category stay
+"Not listed": the only full table refuses programs, and working it out from their skills was right 69 times out of 100. The totals were compared
 with the files of the game: equal for all 94 characters of Star Rail, and for the operators of Arknights but for modules
 newer than those files.

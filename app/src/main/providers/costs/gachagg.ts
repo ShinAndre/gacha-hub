@@ -234,6 +234,26 @@ const plus = (text: string): CostItem[] =>
   })
 
 /** Brown Dust 2: the pages of the costumes have no costs, only that of the whole game has. */
+/**
+ * EXP to each level cap of Browndust 2, in the tables of the game (December 2026). gacha.gg does not have it, and the
+ * wiki of the game rounds it: 1,505,400 to level 100.
+ */
+const BD2_EXP: Record<string, number> = { 60: 224_651, 80: 716_095, 100: 1_504_810 }
+/**
+ * Engraving of each of the three stats, then awakening, by rarity: the wiki of the game and its tables agree. The
+ * guide of gacha.gg has older amounts.
+ */
+const BD2_ENGRAVING: Record<number, { scrolls: number; essence: number; gold: number }> = {
+  3: { scrolls: 222, essence: 60, gold: 600_000 },
+  4: { scrolls: 296, essence: 80, gold: 800_000 },
+  5: { scrolls: 370, essence: 100, gold: 1_000_000 }
+}
+const BD2_AWAKENING: Record<number, { elixirs: number; gold: number }> = {
+  3: { elixirs: 120, gold: 300_000 },
+  4: { elixirs: 160, gold: 400_000 },
+  5: { elixirs: 200, gold: 500_000 }
+}
+
 export function parseBd2Levels(html: string, { rarity, aliases = [] }: Character): Levels {
   const $ = loadPage(html)
   const text = clean($('main article').first().text() || $('main').text())
@@ -253,11 +273,28 @@ export function parseBd2Levels(html: string, { rarity, aliases = [] }: Character
   const times = (items: CostItem[], n: number): CostItem[] =>
     items.map((i) => ({ ...i, count: i.count * n }))
   const costumes = aliases.length || 1
+  const cap = steps.at(-1)![1]
+  const [exp, engraving, awakening] = [BD2_EXP[cap], BD2_ENGRAVING[rarity], BD2_AWAKENING[rarity]]
+  if (!exp || !engraving || !awakening)
+    throw new Error(`${SOURCE}: level ${cap} with ${rarity} stars (has the game changed?)`)
   const [gold, spark] = times(plus(burst), 3)
   return {
-    goal: `level ${steps.at(-1)![1]}, with the skill tree of ${costumes === 1 ? 'its costume' : `all its ${costumes} costumes`}`,
+    goal: `level ${cap}, engraved and awakened, with the skill tree of ${costumes === 1 ? 'its costume' : `all its ${costumes} costumes`}`,
     parts: [
+      costPart('Levels', [{ name: 'EXP', count: exp }]),
       costPart('Rank-ups', addUp(steps.map((s) => plus(s[2])))),
+      costPart('Engraving', [
+        { name: 'Engraving Scroll', count: engraving.scrolls * 3 },
+        ...['Life', 'Strength', 'Perseverance'].map((stat) => ({
+          name: `Essence of ${stat}`,
+          count: engraving.essence
+        })),
+        { name: 'Gold', count: engraving.gold * 3 }
+      ]),
+      costPart('Awakening', [
+        { name: 'Awakening Elixir', count: awakening.elixirs },
+        { name: 'Gold', count: awakening.gold }
+      ]),
       costPart(
         costumes === 1 ? 'Skill tree of the costume' : `Skill trees of ${costumes} costumes`,
         times(plus(clean(tree.text()).replace("the costume's element", 'its element')), costumes)
@@ -270,7 +307,7 @@ export function parseBd2Levels(html: string, { rarity, aliases = [] }: Character
     ],
     notes: [
       `A costume with Burst needs ${gold.count.toLocaleString('en-US')} Gold and ${spark.count} ${spark.name} more.`,
-      'The EXP of the levels is not counted, as no source gives it, nor is engraving: what is written of its cost is old.'
+      `The EXP is worth ${Math.ceil(exp / 2000).toLocaleString('en-US')} Red Slimes: smaller ones do as well.`
     ]
   }
 }

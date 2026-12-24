@@ -64,25 +64,21 @@ const KINDS: Record<string, string> = {
   Attribute: 'Attributes'
 }
 
-/** null: the planner does not have the character (yet). */
-export function parsePlanner(
-  html: string,
-  { id, name }: Pick<Character, 'id' | 'name'>
-): Pick<Costs, 'goal' | 'parts' | 'notes'> | null {
-  const planner = readPlanner(html)
-  const operator =
-    // the main character has an id for each look, and one of its own there
-    planner.operators.find((o) => o.id === id || o.slug === id) ??
-    planner.operators.find((o) => nameKey(o.name) === nameKey(name))
-  if (!operator) return null
-  const item = ([key, count]: [string, number]): CostItem => {
-    const known = planner.items[key]
-    if (!known) throw new Error(`gacha.gg: unknown item ${key} (format changed?)`)
-    return { name: known.n, count, ...(known.i ? { icon: GACHAGG + known.i } : {}) }
-  }
-  const items = (costs: [string, number][][]): CostItem[] =>
-    addUp(costs.map((c) => c.map(item))).filter((i) => i.count > 0)
+const itemsWith =
+  (planner: Planner) =>
+  (costs: [string, number][][]): CostItem[] =>
+    addUp(
+      costs.map((c) =>
+        c.map(([key, count]): CostItem => {
+          const known = planner.items[key]
+          if (!known) throw new Error(`gacha.gg: unknown item ${key} (format changed?)`)
+          return { name: known.n, count, ...(known.i ? { icon: GACHAGG + known.i } : {}) }
+        })
+      )
+    ).filter((i) => i.count > 0)
 
+/** Levels, the same for everybody. */
+function levelsOf(planner: Planner): Pick<Costs, 'goal' | 'parts' | 'notes'> {
   const coin = planner.coin ?? 'item_gold'
   const cap = planner.stages.at(-1)!.cap
   const steps = planner.levels.slice(0, cap - 1)
@@ -97,33 +93,54 @@ export function parsePlanner(
     books.set(book, { size, exp: (known?.exp ?? 0) + exp })
   })
   const total = steps.reduce((n, [exp]) => n + exp, 0)
-
-  const kinds = new Map<string, [string, number][][]>()
-  for (const { kind, cost } of operator.extras) {
-    const name = KINDS[kind] ?? kind
-    kinds.set(name, [...(kinds.get(name) ?? []), cost])
-  }
   return {
     goal: `level ${cap}, with every skill`,
     parts: [
       costPart(
         'Levels',
-        items([
+        itemsWith(planner)([
           [...books].map(([book, { size, exp }]): [string, number] => [
             book,
             Math.ceil(exp / size)
           ]),
           [[coin, steps.reduce((n, [, coins]) => n + coins, 0)]]
         ])
-      ),
+      )
+    ],
+    notes: [
+      `The levels need ${total.toLocaleString('en-US')} EXP, counted here in the largest books: smaller ones do as well.`
+    ]
+  }
+}
+
+/** Not found: the planner does not have the character (yet), and only the levels are given. */
+export function parsePlanner(
+  html: string,
+  { id, name }: Pick<Character, 'id' | 'name'>
+): Pick<Costs, 'goal' | 'parts' | 'notes'> & { found: boolean } {
+  const planner = readPlanner(html)
+  const levels = levelsOf(planner)
+  const operator =
+    // the main character has an id for each look, and one of its own there
+    planner.operators.find((o) => o.id === id || o.slug === id) ??
+    planner.operators.find((o) => nameKey(o.name) === nameKey(name))
+  if (!operator) return { ...levels, found: false }
+  const items = itemsWith(planner)
+  const kinds = new Map<string, [string, number][][]>()
+  for (const { kind, cost } of operator.extras) {
+    const name = KINDS[kind] ?? kind
+    kinds.set(name, [...(kinds.get(name) ?? []), cost])
+  }
+  return {
+    ...levels,
+    found: true,
+    parts: [
+      ...levels.parts,
       costPart('Promotions', items(operator.promos.map((p) => p.cost))),
       ...operator.skills.map((s): CostPart =>
         costPart(`${s.type}: ${s.name}`, items(Object.values(s.costs)))
       ),
       ...[...kinds].map(([name, costs]) => costPart(name, items(costs)))
-    ],
-    notes: [
-      `The levels need ${total.toLocaleString('en-US')} EXP, counted here in the largest books: smaller ones do as well.`
     ]
   }
 }
