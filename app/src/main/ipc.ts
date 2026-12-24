@@ -54,6 +54,7 @@ import { moveOldCache, readCache, removeCacheOf, writeCache } from './cache'
 import { characterImageUrls, forgetImageFailures, prefetchImages, type FetchBuf } from './images'
 import { forgetOldData, stopBringing } from './user-data'
 import { createStageGuide } from './stage-guide'
+import { createCostsBook } from './costs-book'
 
 export async function openExternalChecked(
   url: string,
@@ -342,6 +343,7 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
     }
     buildAnswers.clear()
     stageGuide.forget()
+    costsBook.forget()
     forgetImageFailures()
     if (round.running.size === 0) round = newRound()
     inflight = (async () => {
@@ -588,6 +590,18 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
       (snapshot.get('ak.stages')?.data as StageIndex | null | undefined) ??
       (await readCache(cacheDir, 'ak.stages', StageIndexSchema))?.data
   })
+  /** what the page shows goes first: on a full disk the copy is older, or missing */
+  const latest = async <T>(id: string, schema: z.ZodType<T>): Promise<T | undefined> =>
+    (snapshot.get(id)?.data as T | null | undefined) ??
+    (await readCache(cacheDir, id, schema))?.data
+  const costsBook = createCostsBook({
+    cacheDir,
+    getText,
+    writeCache: (c) => putCache(cacheDir, c),
+    isDisabled,
+    getRoster: (game) => latest(`${game}.characters`, CharacterListSchema),
+    getBuildIndex: (game) => latest(BUILD_SOURCES[game].index, BuildIndexSchema)
+  })
   let clearing: Promise<void> | null = null
   const clearCache = async (): Promise<void> => {
     await stopBringing(deps.userData)
@@ -602,6 +616,7 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
     emitImages()
     buildAnswers.clear()
     stageGuide.forget()
+    costsBook.forget()
     // While a deletion goes on nothing can be saved.
     const pending = [cacheDir, imagesDir].flatMap((dir) => pendingDeletion(dir) ?? [])
     if (pending.length === 0) refillCache()
@@ -725,6 +740,7 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
       const forget = (): Promise<void> => {
         if (GAMES.some((g) => g.id === id)) return Promise.resolve()
         for (const key of [...snapshot.keys()]) if (key.startsWith(`${id}.`)) snapshot.delete(key)
+        costsBook.forget()
         for (const key of [...buildAnswers.keys()])
           if (key.startsWith(`${id}.`)) buildAnswers.delete(key)
         return removeCacheOf(cacheDir, id).catch((e) => console.error(`${id}: data not removed`, e))
@@ -787,10 +803,6 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
       const run = (async (): Promise<Result<Build>> => {
         const answered = buildAnswers.get(providerId)
         if (answered) return answered
-        // What the page shows goes first: on a full disk the copy is older, or missing.
-        const latest = async <T>(id: string, schema: z.ZodType<T>): Promise<T | undefined> =>
-          (snapshot.get(id)?.data as T | null | undefined) ??
-          (await readCache(cacheDir, id, schema))?.data
         const readChars = (): Promise<Character[] | undefined> =>
           latest(`${game}.characters`, CharacterListSchema)
         const readIndex = (): Promise<Record<string, string> | undefined> =>
@@ -890,6 +902,7 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
       buildInflight.set(providerId, run)
       return run
     },
+    getCosts: costsBook.getCosts,
     getStage: stageGuide.getStage,
     getSquads: stageGuide.getSquads,
     getSquadSteps: stageGuide.getSquadSteps,

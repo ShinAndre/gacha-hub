@@ -14,6 +14,7 @@ export type SourceKind =
   | 'stages'
   | 'squads'
   | 'skills'
+  | 'costs'
 
 /** `not-found`: the page is not there; `refused`: 403; `layout`: it is there but cannot be read any more. */
 export type SourceErrorCode = 'not-found' | 'refused' | 'layout' | 'disabled' | 'unreachable'
@@ -43,6 +44,8 @@ export interface Character {
   rarity: number
   element?: string
   path?: string
+  /** what it does in a team, in the words of the source, when the class does not say it */
+  role?: string
   icon: string
   art: string
   card?: string

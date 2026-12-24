@@ -148,7 +148,8 @@ it('the ids are those of the roster, when gacha.gg has one', () => {
 it('a game of Pocket Gamer has that source, in the same places as its providers', () => {
   for (const id of ['x-dissidia-duellum-final-fantasy', 'x-digimon-up', ID] as AddedGameId[]) {
     setAddedGames([{ id, name: 'G', color: '#112233' }])
-    expect(KNOWN_SOURCES[id]).toEqual(
+    // the costs are asked for with the page of a character
+    expect(KNOWN_SOURCES[id]?.filter((s) => s.kind !== 'costs')).toEqual(
       addedProviders({ id, name: 'G' }).map(({ id, kind, label }) => ({ id, kind, label }))
     )
   }

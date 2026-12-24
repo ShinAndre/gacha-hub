@@ -1,14 +1,16 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { GAME_DATA } from '../../shared/game-data'
 import { isAddedId } from '../../shared/added-id'
 import { GAMES } from '../../shared/games'
 import { LINKED_TIER_LIST } from '../../shared/sources'
+import { categoriesOf } from '../../shared/roles'
 import { rankedNames } from '../../shared/tiers'
 import type { GameId, SourceState } from '../../shared/types'
 import type { Settings } from '../../main/settings'
 import {
   useAutoLink,
   useBuild,
+  useCosts,
   useGameData,
   useGuides,
   useImageProgress,
@@ -26,8 +28,8 @@ import { SourceBadge } from './components/SourceBadge'
 import { CodesView } from './components/CodesView'
 import { AccountView } from './components/AccountView'
 import { GuidesView, newGuidePlace, type GuidePlace } from './components/GuidesView'
-import { KeptScroll } from './components/KeptScroll'
-import { SearchField } from './components/SearchField'
+import { CharacterList, type ListChoice } from './components/CharacterList'
+import { CostsView } from './components/CostsView'
 import { Tabs } from './components/Tabs'
 import { MusicPlayer, PlayerSlot, PlayerVideo } from './components/MusicPlayer'
 import { THEMES } from './themes'
@@ -85,6 +87,7 @@ function App(): React.JSX.Element {
     smoothly(() => setOpen(id), id ? { from: card, to: portrait } : { from: portrait, to: card })
   }, [])
   const [search, setSearch] = useState('')
+  const [choice, setChoice] = useState<ListChoice>({ categories: [], sort: 'source' })
   /** the lists of each game as they were left; changed without drawing anything again */
   const [keptViews] = useState(() => new Map<GameId, KeptView>())
   /** the same for the guides */
@@ -124,7 +127,11 @@ function App(): React.JSX.Element {
       setPicked(g)
       setView('game')
       setOpen(null)
-      if (g !== game) setSearch('')
+      if (g !== game) {
+        setSearch('')
+        // the order is a habit, the categories a question about one game
+        setChoice((cur) => ({ ...cur, categories: [] }))
+      }
     })
     void updateSettings({ lastGame: g })
   }
@@ -187,6 +194,8 @@ function App(): React.JSX.Element {
                 setOpenId={setOpenId}
                 search={search}
                 setSearch={setSearch}
+                choice={choice}
+                setChoice={setChoice}
                 keptViews={keptViews}
                 guidePlaces={guidePlaces}
                 onGame={select}
@@ -232,6 +241,8 @@ function GameArea({
   setOpenId,
   search,
   setSearch,
+  choice,
+  setChoice,
   keptViews,
   guidePlaces,
   onGame
@@ -245,6 +256,8 @@ function GameArea({
   setOpenId: (id: string | null) => void
   search: string
   setSearch: (text: string) => void
+  choice: ListChoice
+  setChoice: (choice: ListChoice) => void
   keptViews: Map<GameId, KeptView>
   guidePlaces: Map<GameId, GuidePlace>
   onGame: (g: GameId) => void
@@ -254,8 +267,13 @@ function GameArea({
   const data = useGameData(game)
   const guides = useGuides(game)
   const found = useSearch(data.characters, search)
+  const categories = useMemo(
+    () => categoriesOf(data.characters, data.tiers),
+    [data.characters, data.tiers]
+  )
   const { showcase, state: accountState } = useShowcase(game)
   const { build, state: buildState } = useBuild(game, openId)
+  const { costs, state: costsState } = useCosts(game, openId)
   useAutoLink(game)
   const keepView = useCallback(
     (changed: KeptView) => void keptViews.set(game, { ...keptViews.get(game), ...changed }),
@@ -343,6 +361,7 @@ function GameArea({
             rankedAs={rankedNames(data.tiers, shown.id)}
             onOpen={setOpenId}
           />
+          <CostsView key={`costs-${shown.id}`} costs={costs} state={costsState} />
           {skills && <SkillsView key={shown.id} entry={skills} />}
         </>
       )}
@@ -355,17 +374,22 @@ function GameArea({
             <p role="status">Looking for the characters…</p>
           )}
           {data.characters.length > 0 && (
-            <SearchField text={search} onChange={setSearch} found={found.length} />
+            <CharacterList
+              key={game}
+              characters={data.characters}
+              found={found}
+              categories={categories}
+              search={search}
+              onSearch={setSearch}
+              choice={choice}
+              onChoice={setChoice}
+              kept={keptViews.get(game)?.grid}
+              onKeep={keepGrid}
+              Grid={views.CharacterGrid}
+              owned={data.owned}
+              onOpen={setOpenId}
+            />
           )}
-          <KeptScroll
-            key={game}
-            ready={data.characters.length > 0}
-            kept={keptViews.get(game)?.grid}
-            onKeep={keepGrid}
-            text={search}
-          >
-            <views.CharacterGrid characters={found} owned={data.owned} onOpen={setOpenId} />
-          </KeptScroll>
         </>
       )}
       {tab === 'tier' && !shown && (

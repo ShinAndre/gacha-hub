@@ -1,0 +1,106 @@
+/* Resources to max a character, the same under its page in every theme, in its colours. */
+.costs {
+  margin-top: 28px;
+  overflow-wrap: anywhere;
+}
+.costs h3 {
+  margin: 0 0 8px;
+}
+.costs h4 {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+.costs p {
+  max-width: 75ch;
+  margin: 0 0 12px;
+}
+.costs :is(.costs-goal, .costs-note, .costs-copies p) {
+  color: var(--dim);
+  font-size: 14px;
+}
+.costs-items {
+  display: grid;
+  gap: 4px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.costs-items li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 26px;
+  font-size: 14px;
+}
+.costs-items img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+.costs-items b {
+  margin-left: auto;
+  padding-left: 8px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.costs-total {
+  grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr));
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.costs-total li {
+  min-height: 44px;
+  padding: 4px 12px 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: min(var(--radius), 10px);
+  background: var(--surface);
+}
+.costs-total img {
+  width: 36px;
+  height: 36px;
+}
+.costs-total b {
+  font-size: 16px;
+}
+.costs-parts {
+  margin-bottom: 14px;
+}
+.costs-parts summary {
+  width: fit-content;
+  padding: 6px 0;
+  cursor: pointer;
+}
+.costs-parts > div {
+  columns: 300px;
+  column-gap: 32px;
+  padding-top: 8px;
+}
+.costs-parts section {
+  margin-bottom: 18px;
+  break-inside: avoid;
+}
+.costs-copies {
+  max-width: 420px;
+  margin-bottom: 14px;
+}
+.costs-sources {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.costs-sources button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.costs :is(summary, button):focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}

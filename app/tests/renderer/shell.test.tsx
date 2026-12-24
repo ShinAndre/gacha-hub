@@ -84,6 +84,7 @@ async function mount(o: Opts = {}) {
     openCacheDir: vi.fn(async () => {}),
     getSavedBuild: vi.fn(async (): Promise<unknown> => null),
     getBuild: vi.fn(async () => ({ state: src({ kind: 'build' }), data: null })),
+    getCosts: vi.fn(async (): Promise<unknown> => ({ state: src({ kind: 'costs' }), data: null })),
     getStage: vi.fn(async () => ({ state: src({ kind: 'stages' }), data: null })),
     getSquads: vi.fn(async () => ({ state: src({ kind: 'squads' }), data: null })),
     getSquadSteps: vi.fn(async () => ({ state: src({ kind: 'squads' }), data: null })),
