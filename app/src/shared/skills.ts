@@ -68,9 +68,12 @@ export function skillsOf(
   book: SkillBook
 ): SkillEntry | null {
   const find = characterFinder(characters, GAME_DATA[character.game].aliases)
-  const own = book.entries.filter((e) =>
+  const all = book.entries.filter((e) =>
     e.character ? e.character === character.id : find(e.name)?.character.id === character.id
   )
+  // the videos of a player's playlist, known by their titles only, are for who has none that was looked at
+  const chosen = all.some((e) => e.character)
+  const own = all.filter((e) => !chosen || e.character || !e.videos || e.videos[0]?.official)
   if (own.length > 1) {
     const videos = [...new Map(own.flatMap((e) => e.videos ?? []).map((v) => [v.id, v])).values()]
     const main = own.find((e) => e.skills.length) ?? own[0]

@@ -27,6 +27,22 @@ const SILVER_PALACE = 'Silver Palace'
 const OFFICIAL = new Set([ENDFIELD, CZN, SILVER_PALACE])
 
 const FEEDS: Partial<Record<GameId, Feed[]>> = {
+  ak: [
+    {
+      id: 'UULFsU03-l3ZqZVWkxXNYyHa6g',
+      by: 'Show_ty しょ同盟',
+      official: false,
+      // "... スキル使用例（Titi skill Showcase）"
+      title: /スキル使用例\s*[（(](.+?) skill Showcase/i
+    },
+    {
+      id: 'UULFZsTgF_B3D9vQ3g9pKxB0wg',
+      by: 'Mr. Gotcha',
+      official: false,
+      // "[Arknights] ... | Titi S1M3 Showcase"
+      title: /^\[Arknights[^\]]*\].*\| (.+?)(?: M9)?(?: S1M3.*)? Showcase/i
+    }
+  ],
   ef: [
     {
       id: 'PL3ZV9DVJDWH6Laa807Tu70joyD-QHLvuh',

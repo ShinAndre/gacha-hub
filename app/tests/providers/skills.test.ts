@@ -302,6 +302,7 @@ describe('skillsOf', () => {
     const entries = [
       entry('Skadi', video('two', true)),
       { ...entry('x', video('one'), video('two', true)), character: 'Skadi' },
+      entry('Skadi', video('five')),
       entry('Skadi the Corrupting Heart', video('three')),
       entry('Ifrit the Other', video('four'))
     ]
