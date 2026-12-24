@@ -14,6 +14,7 @@ import { GAME_DATA } from '../../shared/game-data'
 import type { FarmingGuide, MaterialGuide, StageIndex } from '../../shared/guides'
 import { BUILD_SOURCES, KNOWN_SOURCES } from '../../shared/sources'
 import { normalizeName } from '../../shared/names'
+import { skillsOf, type SkillBook, type SkillEntry } from '../../shared/skills'
 import { resolveTier } from '../../shared/tiers'
 import { applySource, useStore } from './store'
 
@@ -222,6 +223,23 @@ export function useImageProgress(): { done: number; total: number } | null {
     }
   }, [])
   return p
+}
+
+/** What is known of the skills of the open character, unless its source is switched off. */
+export function useSkills(
+  character: Character | undefined,
+  characters: Character[]
+): SkillEntry | null {
+  const { data, settings } = useStore()
+  const id = KNOWN_SOURCES[character?.game ?? 'hsr']?.find((s) => s.kind === 'skills')?.id
+  const book =
+    id && !settings?.disabledProviders.includes(id)
+      ? (data[id] as SkillBook | undefined)
+      : undefined
+  return useMemo(
+    () => (character && book ? skillsOf(character, characters, book) : null),
+    [character, characters, book]
+  )
 }
 
 const linked = new Set<string>()

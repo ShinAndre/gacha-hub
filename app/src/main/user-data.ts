@@ -216,16 +216,15 @@ async function bringFolder(
   return true
 }
 
-/** A picture asked for before its turn. True when it is now in its place, so there is nothing to download. */
+/** A picture asked for before its turn. True when it may be in its place now: then it has to be looked for again. */
 export async function bringImage(path: string): Promise<boolean> {
   const copy = copies.get(dirname(path))
   if (!copy || copy.stopped) return false
   const source = join(copy.from, basename(path))
   if (!(await exists(source))) return false
-  return bringFile(source, path, true).then(
-    () => true,
-    () => false
-  )
+  // a failure may mean that the copy has just put the same file there: whoever asked looks for it in any case
+  await bringFile(source, path, true).catch(() => undefined)
+  return true
 }
 
 /**

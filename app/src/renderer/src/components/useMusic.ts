@@ -44,6 +44,8 @@ export interface Player {
   /** there is something loaded to move in */
   canSkip: boolean
   toggle: () => void
+  /** silence while something else is heard; the music goes on after it, and nothing is saved */
+  hold: (on: boolean) => void
   next: () => void
   previous: () => void
   /** whole seconds */
@@ -193,6 +195,7 @@ export function useMusic(
 ): { player: Player; media: PlayerMedia; audioRef: RefObject<HTMLAudioElement | null> } {
   /** the user wants music; the source may still be unable to play */
   const [on, setOnState] = useState(settings.enabled)
+  const [held, setHeld] = useState(false)
   const [volume, setVolumeState] = useState(settings.volume)
   const [collapsed, setCollapsed] = useState(false)
   const [files, setFiles] = useState<{
@@ -247,7 +250,7 @@ export function useMusic(
   const failure = failed && failed.key === key ? failed.message : null
   // A loaded video may go on from its buffer; a new one is not even tried.
   const offline = playlist !== undefined && !online && frameId !== playlist.playlistId
-  const playing = on && key !== '' && !failure && !offline
+  const playing = on && !held && key !== '' && !failure && !offline
   // Remembered as a failure: when the connection is back, playback waits for Play.
   if (offline && on && !failure) setFailed({ key, message: MESSAGES.offline })
 
@@ -286,6 +289,8 @@ export function useMusic(
 
   // ---- settings ----
   const setOn = (value: boolean): void => {
+    // Play, in the app or in the player of YouTube, comes before what silenced the music
+    setHeld(false)
     if (value === on) return
     setOnState(value)
     onSave({ enabled: value })
@@ -617,10 +622,22 @@ export function useMusic(
     setFailed(null)
     setOn(true)
   }
-  const stop = (): void => {
+  const silence = (): void => {
     Object.assign(run.current, { moving: false, pausedAt: Date.now() })
     setAttempt(() => null)
+  }
+  const stop = (): void => {
+    silence()
     setOn(false)
+  }
+  const hold = (value: boolean): void => {
+    if (value ? !playing : !held) return
+    if (value) silence()
+    else {
+      Object.assign(run.current, { pausedAt: null, last: 0, played: 0 })
+      expectSound(run.current.index)
+    }
+    setHeld(value)
   }
   const move = (step: 1 | -1): void => {
     setFailed(null)
@@ -687,6 +704,7 @@ export function useMusic(
     playing,
     canSkip: source === 'local' || (source === 'youtube' && ready),
     toggle: () => (playing ? stop() : start()),
+    hold,
     next: () => move(1),
     previous: () => move(-1),
     time,

@@ -31,6 +31,10 @@ export function toImgUrl(remote: string): string {
   return `img://cache/image?src=${encodeURIComponent(remote)}`
 }
 
+/** The same for an animation of a skill, which is never saved. */
+export const toClipUrl = (remote: string): string =>
+  `img://clips/image?src=${encodeURIComponent(remote)}`
+
 /** Images the app never downloads: robots.txt of this host answers 403. */
 export function isBlockedImage(remote: string): boolean {
   try {

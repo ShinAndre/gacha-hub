@@ -159,7 +159,7 @@ Background music with the OSTs of the open game. Decisions of the user:
 - Approved look (preview of 2026-12-15): Cinematic = capsule bar floating at the bottom; Collection = "record" card at the bottom of the sidebar; Tactical = radio module in the top bar with channel and notched meter.
 - Controls: play/pause, previous, next, volume. The music continues when the page changes; when the game changes it moves to that game's playlist.
 - The YouTube player is a declared exception to the rule "the renderer makes no network requests": a hidden `youtube-nocookie.com` iframe, allowed only in the CSP.
-- No character animations: the user ruled them out.
+- No character animations: the user ruled them out. (The animations of the skills came later: see the end.)
 
 **Update (user decision, 2026-12-22), overrides the points above where they differ:**
 
@@ -229,3 +229,10 @@ Each phase ends with the app working and verified. The sources marked "to be ver
 - The seven games use the illustration of the start. OUTERPLANE has a file of the app (background of its Steam page), because the banner of gacha.gg is an advertisement full of words. The other added games use `<slug>-hero.webp` of gacha.gg, else the banner, blurred for its words; without either, nothing.
 - Behind the page of a character there is that character (its large picture, whole: as high as the page, never enlarged to fill it), and the cover of the game only when the picture does not load.
 - A character that is not owned is grey, and gets its colours under the mouse or with the focus of the keyboard.
+
+## Animated skills (24 Dec 2026)
+
+- Under the page of a character, in every theme: its skills with icon, name, type and text; picking one plays its animation. Without an animation the text stays.
+- Honkai Star Rail and Zenless Zone Zero: HoYoWiki, the official wiki (`skills-hoyowiki.ts`). Its pages answer to anybody; its list of pages answers only to its own site and is not used. The app knows the pages of December 2026 and finds the new characters among the pages numbered after them. A page is read again after 20 hours.
+- All the other games, OUTERPLANE and Echocalypse included: videos of YouTube with the skills in use (`skills-youtube.ts`), always played from there, never downloaded, and only when asked; the music is silent meanwhile and goes on after them. Endfield and Chaos Zero Nightmare read the official playlists; those of some players bring the characters to come of these games, Arknights, Silver Palace and OUTERPLANE, only for who has no video yet. The rest was chosen and checked by hand (`skill-videos.json`: by the id of the character, with author, start and end), mostly from players, whose name is shown. When a video can no longer be played the next one of the character starts. A character without a video has no section.
+- The animations are GIFs of 5 MB (Star Rail) and 14 MB (Zenless) on average, 12 GB in all. They are played straight from the wiki and never saved: the user prefers a light app, which is always online.

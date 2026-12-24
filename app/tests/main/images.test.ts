@@ -18,6 +18,7 @@ import {
   resolveImage,
   prefetchImages,
   showImage,
+  streamClip,
   toImgUrl
 } from '../../src/main/images'
 
@@ -237,6 +238,23 @@ describe('images', () => {
     forgetImageFailures()
     fetchBuf.mockImplementation(async () => png)
     expect(await prefetchImages(dir, down, fetchBuf)).toEqual({ downloaded: 10, failed: 0 })
+  })
+
+  it('an animation of a skill comes as it arrives, only from the wiki, and is not saved', async () => {
+    const url = 'https://act-upload.hoyoverse.com/a.gif'
+    const fetched = vi.fn(async () => new Response('GIF89a'))
+    vi.stubGlobal('fetch', fetched)
+    const res = await streamClip(url)
+    expect(res.headers.get('Content-Type')).toBe('image/gif')
+    expect(await res.text()).toBe('GIF89a')
+    await streamClip(url)
+    expect(fetched).toHaveBeenCalledTimes(2)
+    for (const other of ['http://a.hoyoverse.com/a.gif', 'https://hoyoverse.com.test/a.gif'])
+      await expect(streamClip(other)).rejects.toThrow('not an animation')
+    expect(fetched).toHaveBeenCalledTimes(2)
+    fetched.mockResolvedValue(new Response('no', { status: 404 }))
+    await expect(streamClip(url)).rejects.toThrow('HTTP 404')
+    vi.unstubAllGlobals()
   })
 
   it('toImgUrl format', () => {

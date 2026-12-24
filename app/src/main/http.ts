@@ -7,6 +7,7 @@ export interface FetchOpts {
   retries?: number
   /** Data of a source, not a picture: goes before every picture. Text always does. */
   source?: boolean
+  headers?: Record<string, string>
 }
 
 export class HttpError extends Error {
@@ -112,11 +113,15 @@ const cancelBody = async (res: Response): Promise<void> => {
 }
 
 /** Follows redirects itself, so that an https address never ends up on plain http. */
-async function follow(url: string, signal: AbortSignal): Promise<Response> {
+async function follow(
+  url: string,
+  signal: AbortSignal,
+  headers: Record<string, string> = {}
+): Promise<Response> {
   let at = url
   for (let hops = 0; ; hops++) {
     const res = await fetch(at, {
-      headers: { 'User-Agent': USER_AGENT },
+      headers: { ...headers, 'User-Agent': USER_AGENT },
       signal,
       redirect: 'manual'
     })
@@ -169,7 +174,8 @@ function retryAfter(res: Response): number | undefined {
 async function attempt<T extends string | Buffer>(
   url: string,
   timeoutMs: number,
-  kind: Body
+  kind: Body,
+  headers?: Record<string, string>
 ): Promise<{ value?: T; err?: HttpError; retry: boolean; wait?: number }> {
   const controller = new AbortController()
   let timedOut = false
@@ -178,7 +184,7 @@ async function attempt<T extends string | Buffer>(
     controller.abort()
   }, timeoutMs)
   try {
-    const res = await follow(url, controller.signal)
+    const res = await follow(url, controller.signal, headers)
     if (res.ok) {
       const bytes = await readBody(res, url, MAX_SIZE[kind])
       const value = kind === 'text' ? new TextDecoder().decode(bytes) : bytes
@@ -215,7 +221,7 @@ function fetchBody<T extends string | Buffer>(
   return runSerialized(url, rank, async () => {
     let last: HttpError | undefined
     for (let i = 0; i <= retries; i++) {
-      const r = await attempt<T>(url, timeoutMs, kind)
+      const r = await attempt<T>(url, timeoutMs, kind, opts.headers)
       if (r.value !== undefined) return r.value
       last = r.err
       if (!r.retry || i === retries) break

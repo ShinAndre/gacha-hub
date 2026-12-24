@@ -8,6 +8,7 @@ import {
 } from '../../../shared/added-games'
 import { slugOf } from '../../../shared/added-id'
 import type { FarmingGuide, GuideTopic } from '../../../shared/guides'
+import { SKILLS_OF_ADDED } from '../../../shared/skills-label'
 import { isStale } from '../../../shared/freshness'
 import { characterFinder } from '../../../shared/names'
 import {
@@ -26,6 +27,7 @@ import { readGuide } from '../farming'
 import { gachaggUrl } from '../gachagg'
 import { loadPage } from '../load-page'
 import { requireWholePage } from '../page-date'
+import { youtubeSkills } from '../skills-youtube'
 import type { Provider } from '../types'
 import { parseGachaggBuild, parseGame8AnyBuild } from './build'
 import { getCatalogue, OWN } from './catalogue'
@@ -294,7 +296,8 @@ export function addedProviders(game: Pick<AddedGame, 'id' | 'name'>): Provider<u
       sourceUrl: gachaggPage(id, 'progression'),
       schema: FarmingGuideSchema,
       fetch: () => gachaggGuide(id)
-    })
+    }),
+    ...(SKILLS_OF_ADDED.has(slugOf(id)) ? [youtubeSkills(id)] : [])
   ] as Provider<unknown>[]
 }
 

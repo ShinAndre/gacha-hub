@@ -1,26 +1,10 @@
-import { createContext, useContext, useEffect, useRef, type ReactNode, type RefObject } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import type { GameId } from '../../../shared/types'
 import type { MusicSettings, Settings } from '../../../main/settings'
-import { THEMES, type PlayerPlace, type Theme } from '../themes'
-import { useMusic, type Player, type PlayerMedia } from './useMusic'
+import { THEMES, type PlayerPlace } from '../themes'
+import { useMusic } from './useMusic'
+import { MusicContext, useMusicContext } from './musicContext'
 import { MiniPlayer } from './PlayerParts'
-
-interface MusicContextValue {
-  player: Player
-  media: PlayerMedia
-  skin: Theme['player']
-  /** fold or play, when it was the last button pressed in the player */
-  pressedRef: RefObject<string | null>
-  /** "Use the official playlist" was pressed or has the focus, or had it when it went away */
-  officialRef: RefObject<boolean>
-}
-const MusicContext = createContext<MusicContextValue | null>(null)
-
-function useMusicContext(): MusicContextValue {
-  const c = useContext(MusicContext)
-  if (!c) throw new Error('outside MusicPlayer')
-  return c
-}
 
 /**
  * Keeps the music going around the whole app: sound and video live outside the skins, so changing page, tab or

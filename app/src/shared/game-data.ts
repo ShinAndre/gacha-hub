@@ -23,7 +23,12 @@ const ZZZ_ALIASES: Record<string, string> = {
   orphieandmagus: 'orphiemagus',
   soldier0: 'soldier0anby',
   janedoe: 'jane',
-  komanomanato: 'manato'
+  komanomanato: 'manato',
+  // full names on HoYoWiki that do not contain the short one
+  nekomiyamana: 'nekomata',
+  lucianademontefio: 'lucy',
+  alexandrinasebastiane: 'rina',
+  orphiemagnussonmagus: 'orphiemagus'
 }
 
 // Names typed by hand: alternate operators named in several ways, class forms of Amiya, misspellings.

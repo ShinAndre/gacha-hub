@@ -47,6 +47,8 @@ import {
   spFarming,
   zzzFarming
 } from './farming'
+import { hoyowikiSkills } from './skills-hoyowiki'
+import { youtubeSkills } from './skills-youtube'
 import { akMaterials } from './ak/materials-penguin'
 import { akStages } from './ak/stages'
 
@@ -60,7 +62,8 @@ const PROVIDERS: Partial<Record<GameId, unknown[]>> = {
     hsrBuildIndexGame8,
     hsrCodesHoyo,
     hsrCodesPocketgamer,
-    hsrFarming
+    hsrFarming,
+    hoyowikiSkills('hsr')
   ],
   zzz: [
     zzzCharacters,
@@ -69,7 +72,8 @@ const PROVIDERS: Partial<Record<GameId, unknown[]>> = {
     zzzBuildIndex,
     hoyoCodes('zzz', 'nap'),
     game8Codes('zzz', `${G8}/Zenless-Zone-Zero/archives/435683`),
-    zzzFarming
+    zzzFarming,
+    hoyowikiSkills('zzz')
   ],
   ak: [
     akCharacters,
@@ -79,7 +83,8 @@ const PROVIDERS: Partial<Record<GameId, unknown[]>> = {
     gachaggCodes('ak', 'arknights'),
     akFarming,
     akMaterials,
-    akStages
+    akStages,
+    youtubeSkills('ak')
   ],
   ef: [
     efCharacters,
@@ -88,7 +93,8 @@ const PROVIDERS: Partial<Record<GameId, unknown[]>> = {
     efBuildIndex,
     game8Codes('ef', `${G8}/Arknights-Endfield/archives/571509`),
     gachaggCodes('ef', 'arknights-endfield'),
-    efFarming
+    efFarming,
+    youtubeSkills('ef')
   ],
   bd2: [
     bd2Characters,
@@ -96,7 +102,8 @@ const PROVIDERS: Partial<Record<GameId, unknown[]>> = {
     bd2BuildIndex,
     gachaggCodes('bd2', 'brown-dust-2'),
     bd2CodesWiki,
-    bd2Farming
+    bd2Farming,
+    youtubeSkills('bd2')
   ],
   sp: [
     spCharacters,
@@ -110,7 +117,8 @@ const PROVIDERS: Partial<Record<GameId, unknown[]>> = {
       'https://www.pockettactics.com/silver-palace/codes'
     ),
     gachaggCodes('sp', 'silver-palace'),
-    spFarming
+    spFarming,
+    youtubeSkills('sp')
   ],
   czn: [
     cznCharacters,
@@ -124,7 +132,8 @@ const PROVIDERS: Partial<Record<GameId, unknown[]>> = {
       'PocketGamer',
       'https://www.pocketgamer.com/chaos-zero-nightmare/codes/'
     ),
-    cznFarming
+    cznFarming,
+    youtubeSkills('czn')
   ]
 }
 

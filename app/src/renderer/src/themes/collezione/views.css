@@ -122,6 +122,13 @@
   flex: 1;
   min-height: 0;
 }
+/* the skills are further down: the page scrolls, shelf and panel keep most of the window */
+.coll-detail:has(+ .skills) {
+  flex: 1 0 82%;
+}
+.coll-detail + .skills {
+  flex: none;
+}
 .coll-detail .coll-shelf {
   position: relative;
   align-content: start;
@@ -478,6 +485,21 @@
   .coll-detail .coll-shelf,
   .coll-panel {
     overflow: visible;
+  }
+  /* the skills between the panel and the shelf, which holds every character */
+  .coll-detail:has(+ .skills) {
+    display: contents;
+  }
+  .coll-detail:has(+ .skills) .coll-panel {
+    order: 1;
+    margin-top: 14px;
+  }
+  .coll-detail + .skills {
+    order: 2;
+  }
+  .coll-detail:has(+ .skills) .coll-shelf {
+    order: 3;
+    margin-top: 30px;
   }
 }
 

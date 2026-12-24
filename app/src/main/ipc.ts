@@ -39,6 +39,7 @@ import {
   FarmingGuideSchema,
   MaterialGuideSchema,
   ShowcaseSchema,
+  SkillBookSchema,
   StageIndexSchema,
   TierListSchema
 } from '../shared/schemas'
@@ -85,7 +86,8 @@ const SAVED_SCHEMAS: Partial<Record<SourceKind, SavedSource['schema']>> = {
   codes: CodeReportSchema,
   farming: FarmingGuideSchema,
   materials: MaterialGuideSchema,
-  stages: StageIndexSchema
+  stages: StageIndexSchema,
+  skills: SkillBookSchema
 }
 /** What it takes to show the saved copies, also when the providers cannot be loaded. The account has its own way. */
 export const savedSources = (): SavedSource[] =>

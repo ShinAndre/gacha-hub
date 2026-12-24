@@ -35,6 +35,21 @@ function mk(fetchFn: () => Promise<D>, over: Partial<Provider<D>> = {}): Provide
 
 const fixedNow = (): Date => new Date('2026-12-15T10:00:00.000Z')
 
+it('the skills are read after every other source of every game', async () => {
+  const asked: string[] = []
+  const at = (game: GameId, kind: 'tier' | 'skills'): Provider<unknown> =>
+    mk(
+      async () => {
+        asked.push(`${game} ${kind}`)
+        return { entries: ['a'] }
+      },
+      { id: `${game}.${kind}`, game, kind }
+    )
+  const providers = [at('hsr', 'skills'), at('hsr', 'tier'), at('zzz', 'skills'), at('zzz', 'tier')]
+  await refreshAll(['zzz', 'hsr'], 'hsr', providers, dir, () => {})
+  expect(asked).toEqual(['hsr tier', 'zzz tier', 'hsr skills', 'zzz skills'])
+})
+
 describe('runProvider', () => {
   it('fresh on success', async () => {
     const r = await runProvider(
