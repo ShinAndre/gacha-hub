@@ -12,6 +12,7 @@ import { registerHub } from './hub'
 import { registerMusicProtocol } from './music'
 import { askToCloseOldApp } from './old-app'
 import { onlyInstance } from './one-instance'
+import { createOverlay } from './overlay'
 import { holdQuit } from './quit'
 import { bringOldData } from './user-data'
 import { followDisplay, windowSize } from './window-size'
@@ -29,6 +30,8 @@ protocol.registerSchemesAsPrivileged([
 ])
 
 let mainWin: BrowserWindow | null = null
+
+const overlay = createOverlay(() => mainWin)
 
 /** Resolves when the first window is on screen, or will never be. */
 let windowShown: () => void
@@ -70,6 +73,8 @@ function createWindow(): void {
   followDisplay(mainWindow, screen)
   mainWindow.on('closed', () => {
     if (mainWin === mainWindow) mainWin = null
+    // it would keep the app open
+    overlay.close()
     windowShown()
   })
 
@@ -129,7 +134,8 @@ const start = async (): Promise<void> => {
   void rm(join(userData, 'animations'), { recursive: true, force: true }).catch(() => undefined)
   registerHub(ipcMain, backend.get)
   registerMusicProtocol(async () => (await backend.get()).getMusicDir())
-  guardSession(session.defaultSession, () => mainWin)
+  guardSession(session.defaultSession, () => mainWin, overlay.getWindow)
+  overlay.register(ipcMain)
 
   createWindow()
   // Startup refresh: current game (settings.lastGame) first; results go to the renderer.

@@ -16,6 +16,7 @@ import { toImgUrl } from '../../../shared/imgUrl'
 import { EnemyPicture } from './EnemyPicture'
 import { Picture } from './Picture'
 import { SourceBadge } from './SourceBadge'
+import { LiveHelp } from './LiveHelp'
 import { EnemyMap, StepsMap } from './StageMap'
 
 const DROPS: { kind: DropKind; label: string }[] = [
@@ -206,6 +207,15 @@ export function StageView({
             ))}
           </ul>
         </section>
+      )}
+
+      {window.overlay && (
+        <LiveHelp
+          stageId={stageId}
+          squads={squads ? (squads.data ?? []) : null}
+          index={index}
+          characters={characters}
+        />
       )}
 
       <Squads

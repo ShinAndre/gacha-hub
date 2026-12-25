@@ -202,6 +202,7 @@ describe('parseLevel', () => {
     ).toEqual({
       map: ['hh', 'SE'],
       limit: 8,
+      arrivals: [{ id: 'e1', after: 0 }],
       life: 3,
       dp: 10,
       routes: [],
@@ -434,4 +435,48 @@ it('a squad keeps the names its steps use for the groups', () => {
     'main_01-07'
   )
   expect(squad).toMatchObject({ groupNames: ['重装'], choices: [[{ name: '塞雷娅' }]] })
+})
+
+it('what a step about the speed waits for goes to the next step', () => {
+  const content = JSON.stringify({
+    actions: [
+      { type: 'Deploy', name: '芬', location: [1, 2] },
+      { type: 'SpeedUp', kills: 23, costs: 14 },
+      { type: 'Retreat', name: '芬' },
+      { type: 'Deploy', name: '黑角', location: [1, 2] }
+    ]
+  })
+  expect(parseSteps({ data: { content } })).toEqual([
+    { do: 'deploy', name: '芬', at: [1, 2] },
+    { do: 'retreat', name: '芬', kills: 23, dp: 14 },
+    { do: 'deploy', name: '黑角', at: [1, 2] }
+  ])
+})
+
+it('says how many enemies come before each new kind', () => {
+  const spawn = (key: string, count: number, preDelay: number, over = {}): object => ({
+    actionType: 'SPAWN',
+    key,
+    count,
+    preDelay,
+    interval: 2,
+    ...over
+  })
+  const { arrivals } = parseLevel({
+    mapData: {},
+    waves: [
+      {
+        fragments: [
+          // the second kind comes while the first is still coming
+          { actions: [spawn('a', 5, 0), spawn('b', 1, 4), spawn('c', 1, 9, { hiddenGroup: 'x' })] },
+          { actions: [spawn('d', 1, 0)] }
+        ]
+      }
+    ]
+  })
+  expect(arrivals).toEqual([
+    { id: 'a', after: 0 },
+    { id: 'b', after: 2 },
+    { id: 'd', after: 6 }
+  ])
 })

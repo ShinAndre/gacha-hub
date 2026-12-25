@@ -89,8 +89,10 @@ export interface Progress {
 
 export const START: Progress = { at: 0, ready: false, kills: 0, dp: null }
 
-/** Points gained or spent at once from here on are a deployment or a retreat, not time passing. */
-const JUMP = 3
+/** Points spent at once from here on are a deployment. */
+const SPENT = 3
+/** Points given back by a retreat: half of what the operator cost. Several enemies defeated together may give fewer. */
+const REFUND = 5
 
 const isReady = (step: SquadStep | undefined, kills: number, dp: number | null): boolean =>
   step !== undefined &&
@@ -114,7 +116,7 @@ export function follow(steps: SquadStep[], p: Progress, r: Reading): Progress {
   const change = r.dp !== null && p.dp !== null ? r.dp - p.dp : 0
   const done =
     p.ready &&
-    ((step?.do === 'deploy' && change <= -JUMP) || (step?.do === 'retreat' && change >= JUMP))
+    ((step?.do === 'deploy' && change <= -SPENT) || (step?.do === 'retreat' && change >= REFUND))
   let next = done ? p.at + 1 : p.at
   // a skill is not held on screen once a later step has been reached by newly defeated enemies
   if (!done && p.ready && step?.do === 'skill' && kills > p.kills) {

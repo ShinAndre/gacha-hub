@@ -107,19 +107,25 @@ const FACING: Record<string, string> = {
   右: 'right'
 }
 
-/** The steps of one squad, without those about the speed or the camera of the game. */
+/** The steps of one squad, without those about the speed or the camera of the game: what they wait for goes to the next one. */
 export function parseSteps(raw: unknown): SquadStep[] {
   const c = content(record(record(raw).data))
   if (!Array.isArray(c.actions)) throw new Error('PRTS Copilot: the squad has no steps')
+  let waits: { kills?: number; dp?: number } = {}
   return list(c.actions).flatMap((a): SquadStep[] => {
     // the kind may be left out for a deployment
     const kind = ACTIONS[String(a.type ?? 'Deploy').toLowerCase()]
-    if (!kind) return []
+    const both = (one = 0, other = 0): number => Math.max(one, other)
+    const [kills, dp] = [both(num(a.kills), waits.kills), both(num(a.costs), waits.dp)]
+    if (!kind) {
+      waits = { kills, dp }
+      return []
+    }
     const at = Array.isArray(a.location) ? a.location.map(num) : []
     const facing = FACING[String(a.direction ?? '').toLowerCase()]
-    const [kills, dp] = [num(a.kills), num(a.costs)]
     const name = typeof a.name === 'string' ? a.name.trim() : ''
     if (!name && at.length !== 2) return []
+    waits = {}
     return [
       {
         do: kind,

@@ -59,6 +59,8 @@ export interface Settings {
   owned: Partial<Record<GameId, string[]>>
   disabledProviders: string[]
   lastGame: GameId
+  /** ids of the Arknights operators in use, for the help over the game */
+  akTeam?: string[]
   /** games added to those of the app */
   games: AddedGame[]
   music: MusicSettings
@@ -111,6 +113,7 @@ const fields = {
   owned: z.record(game, z.array(z.string())),
   disabledProviders: z.array(z.string()),
   lastGame: game,
+  akTeam: z.array(z.string()).max(13),
   games: z.array(addedGame),
   music: z.object(musicFields).partial().strict()
 }

@@ -30,9 +30,18 @@ app, without following what happens. Windows only for now; Android needs other p
    drawn numbers, losing single digits and taking "/" for 1.
 3. Window: transparent, always on top, clicks pass through; keys show or hide it and go one step forward or back. It needs
    the game in a window or borderless.
-4. Page of a stage: pick the operators in use, kept in the settings, then "Open over the game".
+4. Page of a stage: pick the operators in use, kept in the settings, choose among the squads that suit them, then "Open over
+   the game". Bosses and flying enemies are announced with how many enemies come before them. Not on a phone.
 
-## Open until tried on the real game
+## Tried on the real game
 
-Whether the window can be captured while it fills the screen, the shape of the digits, and how the positions change with the
-shape of the window.
+A stage played by hand at 1920x1080 (LS-1, 25 December 2026) was photographed and played back in a window of its own.
+
+- Thumbnails of the window stay on the first picture; the live stream of the same window works, full screen included.
+- All 128 counters were read right, with shapes learned from half of the pictures and tried on the other half, and with the
+  shapes of the small counter tried on the large one. Reduced to 1280x720 and drawn large again, 124 were read and none was wrong.
+- A counter the reader is not sure of is skipped, and looked at again half a second later.
+- What waits on a step about the speed of the game goes to the next step, or squads would lose their conditions.
+
+Not tried yet: the overlay over the real game, the game in a window with a title bar (its height is taken off), screens that
+are not 16:9, and special modes with other counters.

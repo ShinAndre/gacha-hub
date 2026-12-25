@@ -310,6 +310,7 @@ export const StageDetailSchema = z.object({
       enemies: z.array(z.string())
     })
   ),
+  arrivals: z.array(z.object({ id: z.string(), after: z.number() })).optional(),
   standard: z.boolean().optional()
 })
 

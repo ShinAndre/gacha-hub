@@ -4,6 +4,7 @@ import type { AddedGameId, Build, GameId, Showcase, SourceState } from '../share
 import type { Costs } from '../shared/costs'
 import type { Squad, SquadStep, StageDetail } from '../shared/guides'
 import type { LocalTrack, VideoAnswer } from '../shared/music'
+import type { OverlayChoice } from '../main/overlay'
 import type { Settings, SettingsPatch } from '../main/settings'
 
 const hub = {
@@ -122,4 +123,23 @@ const hub = {
 
 export type Hub = typeof hub
 
+const on = (channel: string, cb: (value: string) => void): (() => void) => {
+  const listener = (_e: unknown, value: string): void => cb(value)
+  ipcRenderer.on(channel, listener)
+  return () => {
+    ipcRenderer.removeListener(channel, listener)
+  }
+}
+/** The window over the game. Not there on a phone. */
+const overlay = {
+  open: (choice: OverlayChoice): Promise<void> => ipcRenderer.invoke('overlay:open', choice),
+  close: (): Promise<void> => ipcRenderer.invoke('overlay:close'),
+  onClosed: (cb: () => void): (() => void) => on('overlay:closed', cb),
+  /** ids of the windows that may be the game */
+  findGame: (): Promise<string[]> => ipcRenderer.invoke('overlay:findGame'),
+  onKey: (cb: (key: string) => void): (() => void) => on('overlay:key', cb)
+}
+export type OverlayApi = typeof overlay
+
 contextBridge.exposeInMainWorld('hub', hub)
+contextBridge.exposeInMainWorld('overlay', overlay)

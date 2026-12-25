@@ -97,6 +97,8 @@ describe('following the steps', () => {
     expect(read(p, 9, 6)).toMatchObject({ at: 3, ready: true })
   })
   it('sees a retreat, and ends after the last step', () => {
+    // enemies defeated together give points too
+    expect(read({ at: 3, ready: true, kills: 9, dp: 5 }, 9, 9).at).toBe(3)
     const end = read({ at: 3, ready: true, kills: 9, dp: 5 }, 9, 11)
     expect(end).toMatchObject({ at: 4, ready: false })
     expect(moveBy(steps, end, 1).at).toBe(4)

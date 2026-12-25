@@ -4,6 +4,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
 import { Intro } from './components/Intro'
+import { Overlay } from './components/Overlay'
 // after the looks of every component: on a phone it has the last word
 import './components/narrow.css'
 
@@ -15,7 +16,13 @@ if (first.has('light')) document.documentElement.dataset.light = ''
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
-    {first.get('intro') === 'on' && <Intro voice={first.get('voice') === 'on'} />}
+    {first.has('stage') ? (
+      <Overlay stageId={first.get('stage') ?? ''} squadId={Number(first.get('squad')) || null} />
+    ) : (
+      <>
+        <App />
+        {first.get('intro') === 'on' && <Intro voice={first.get('voice') === 'on'} />}
+      </>
+    )}
   </StrictMode>
 )

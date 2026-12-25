@@ -69,6 +69,35 @@ function readRoutes(level: Json, rows: unknown[][], tiles: Json[]): StageRoute[]
   return [...found.values()].filter((r) => r.parts.some((p) => p.length > 1))
 }
 
+/** When each kind of enemy first comes, by how many came before. Enemies that only may come are not counted. */
+function readArrivals(level: Json): { id: string; after: number }[] {
+  const found = new Map<string, number>()
+  let before = 0
+  for (const wave of list(level.waves))
+    for (const fragment of list(wave.fragments)) {
+      const spawns = list(fragment.actions).filter(
+        (a) => isSpawn(a) && !a.hiddenGroup && !a.randomSpawnGroupKey && num(a.count) > 0
+      )
+      /** of one group, those already on the field at a moment of the fragment */
+      const come = (a: Json, time: number): number => {
+        const since = time - num(a.preDelay)
+        if (since <= 0) return 0
+        const gap = num(a.interval)
+        return Math.min(num(a.count), gap > 0 ? Math.ceil(since / gap) : num(a.count))
+      }
+      for (const a of [...spawns].sort((x, y) => num(x.preDelay) - num(y.preDelay))) {
+        const id = String(a.key ?? '')
+        if (found.has(id)) continue
+        found.set(
+          id,
+          spawns.reduce((n, s) => n + (s === a ? 0 : come(s, num(a.preDelay))), before)
+        )
+      }
+      before += spawns.reduce((n, a) => n + num(a.count), 0)
+    }
+  return [...found].map(([id, after]) => ({ id, after }))
+}
+
 /** Level file of a stage -> its map, its limits and how many enemies of each kind come. Throws when it is not one. */
 export function parseLevel(raw: unknown): StageDetail {
   const level = record(raw)
@@ -116,6 +145,7 @@ export function parseLevel(raw: unknown): StageDetail {
     life: num(options.maxLifePoint),
     dp: num(options.initialCost),
     map: whole ? map : [],
-    routes: whole ? readRoutes(level, rows, tiles).map(rename) : []
+    routes: whole ? readRoutes(level, rows, tiles).map(rename) : [],
+    arrivals: readArrivals(level).map((a) => ({ ...a, id: madeFrom.get(a.id) ?? a.id }))
   }
 }

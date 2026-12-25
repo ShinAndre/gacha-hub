@@ -133,6 +133,8 @@ export interface StageDetail {
    */
   map: string[]
   routes: StageRoute[]
+  /** when each kind of enemy first comes: how many others came before it */
+  arrivals?: { id: string; after: number }[]
   /** the Story version is not published: these are the data of the Standard one, which is harder */
   standard?: boolean
 }
