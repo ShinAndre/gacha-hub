@@ -18,6 +18,19 @@ type FirstLook = Pick<
  * only a look, so a file that cannot be read gives the default ones.
  */
 export function firstLook(settingsFile: string): FirstLook {
+  try {
+    const files = [
+      settingsFile,
+      ...oldFolders(dirname(settingsFile)).map((d) => join(d, 'settings.json'))
+    ]
+    return lookOf(readFileSync(files.find((f) => existsSync(f)) ?? settingsFile, 'utf8'))
+  } catch {
+    return lookOf('')
+  }
+}
+
+/** The same from the text of the file. */
+export function lookOf(text: string): FirstLook {
   const look: FirstLook = {
     theme: 'cinematico',
     followGame: true,
@@ -27,12 +40,7 @@ export function firstLook(settingsFile: string): FirstLook {
     introVoice: true
   }
   try {
-    const files = [
-      settingsFile,
-      ...oldFolders(dirname(settingsFile)).map((d) => join(d, 'settings.json'))
-    ]
-    const file = files.find((f) => existsSync(f)) ?? settingsFile
-    const saved = JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>
+    const saved = JSON.parse(text) as Record<string, unknown>
     for (const k of ['followGame', 'light', 'intro', 'introVoice'] as const) {
       const value = saved[k]
       if (typeof value === 'boolean') look[k] = value

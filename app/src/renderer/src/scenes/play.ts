@@ -2,6 +2,7 @@ import type { AnimatedTheme } from '../../../shared/game-themes'
 import { GAME_THEMES } from '../../../shared/game-themes'
 import { LIGHT_BACKGROUND, THEME_BACKGROUND } from '../../../shared/theme-background'
 import { GAME_EMBLEMS } from '../components/gameIcons'
+import { NARROW } from '../useNarrow'
 import { chaos } from './chaos'
 import { endfield } from './endfield'
 import { linear } from './draw'
@@ -22,7 +23,7 @@ const SCENES: Record<AnimatedTheme, SceneLook> = {
   chaos
 }
 
-/** Width of the menu, at the left of the pages. */
+/** Width of the menu, at the left of the pages; a phone has it above them. */
 const MENU = 250
 /** 30 pictures a second are enough for a background. */
 const FRAME = 1000 / 30 - 3
@@ -85,7 +86,7 @@ export function play(
   const setVeil = (): void => {
     const [left, middle, right] = veilOf(theme, hidden)
     // the menu has a colour of its own above the scene
-    const page = Math.min(0.3, MENU / w)
+    const page = w <= NARROW ? 0 : Math.min(0.3, MENU / w)
     const menu = colour + (theme === 'eridu' ? 'a8' : '50')
     veil = linear(
       c,
@@ -139,7 +140,21 @@ export function play(
     mouse.x = (e.clientX / window.innerWidth) * 2 - 1
     mouse.y = (e.clientY / window.innerHeight) * 2 - 1
   }
-  if (!still) window.addEventListener('pointermove', follow, { passive: true })
+  /** how a phone is usually held: the scene moves with what differs from it, and comes back to the middle */
+  let held: { x: number; y: number } | null = null
+  const tilt = ({ beta, gamma }: DeviceOrientationEvent): void => {
+    if (beta === null || gamma === null) return
+    held ??= { x: gamma, y: beta }
+    held.x += (gamma - held.x) * 0.01
+    held.y += (beta - held.y) * 0.01
+    const part = (degrees: number): number => Math.max(-1, Math.min(1, degrees / 18))
+    mouse.x = part(gamma - held.x)
+    mouse.y = part(beta - held.y)
+  }
+  if (!still) {
+    if (window.phone) window.addEventListener('deviceorientation', tilt)
+    else window.addEventListener('pointermove', follow, { passive: true })
+  }
   const watch = new ResizeObserver(resize)
   watch.observe(back)
   resize()
@@ -174,6 +189,7 @@ export function play(
       stopped = true
       watch.disconnect()
       window.removeEventListener('pointermove', follow)
+      window.removeEventListener('deviceorientation', tilt)
       cancelAnimationFrame(frame)
       clearInterval(again)
       emblem.onload = null

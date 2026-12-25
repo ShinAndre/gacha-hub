@@ -1,10 +1,11 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useEffectEvent, useRef, type ReactNode } from 'react'
 import type { GameId } from '../../../shared/types'
 import type { MusicSettings, Settings } from '../../../main/settings'
 import { THEMES, type PlayerPlace } from '../themes'
-import { useMusic } from './useMusic'
+import { useMusic, type Player } from './useMusic'
 import { MusicContext, useMusicContext } from './musicContext'
 import { MiniPlayer } from './PlayerParts'
+import { useNarrow } from '../useNarrow'
 
 /**
  * Keeps the music going around the whole app: sound and video live outside the skins, so changing page, tab or
@@ -26,6 +27,7 @@ export function MusicPlayer({
   const { player, media, audioRef } = useMusic(game, settings, onSave)
   const pressedRef = useRef<string | null>(null)
   const officialRef = useRef(false)
+  useBackground(player)
   return (
     <MusicContext value={{ player, media, skin: THEMES[theme].player, pressedRef, officialRef }}>
       {media.audio && <audio ref={audioRef} {...media.audio} />}
@@ -34,13 +36,37 @@ export function MusicPlayer({
   )
 }
 
+/** On a phone, with the app in the background: YouTube wants its video seen, so it waits; the person's own files go on. */
+function useBackground({ source, playing, title, hold, toggle }: Player): void {
+  const youtube = source === 'youtube'
+  const onHidden = useEffectEvent(() => {
+    if (youtube || !document.hidden) hold(document.hidden)
+  })
+  const own = source === 'local' && playing ? title : null
+  const pause = useEffectEvent(() => {
+    if (own !== null) toggle()
+  })
+  useEffect(() => {
+    if (!window.phone) return
+    window.phone.pause = () => pause()
+    const changed = (): void => onHidden()
+    document.addEventListener('visibilitychange', changed)
+    return () => document.removeEventListener('visibilitychange', changed)
+  }, [])
+  useEffect(() => {
+    window.phone?.keepPlaying(own)
+  }, [own])
+}
+
 /** The YouTube video: always visible, also with the controls collapsed, and nothing drawn over it. */
 export function PlayerVideo(): React.JSX.Element | null {
-  const { video, setFrame } = useMusicContext().media
+  const { media, player } = useMusicContext()
+  const { video, setFrame } = media
   if (!video) return null
   const { key, src, title } = video
   return (
-    <div className="player-video">
+    // a narrow window hides it while nothing plays
+    <div className="player-video" data-resting={player.playing ? undefined : ''}>
       <iframe
         key={key}
         ref={setFrame}
@@ -56,6 +82,8 @@ export function PlayerVideo(): React.JSX.Element | null {
 /** The controls, in the place the theme wants them; collapsed they stay next to the video, if there is one. */
 export function PlayerSlot({ slot }: { slot: PlayerPlace }): React.JSX.Element | null {
   const { player, media, skin } = useMusicContext()
+  const narrow = useNarrow()
+  if (narrow) return slot === 'bottom' ? <Controls place="bottom" /> : null
   const place = player.collapsed && media.video ? 'sidebar' : skin.place
   return place === slot ? <Controls place={place} /> : null
 }

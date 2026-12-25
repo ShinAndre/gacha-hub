@@ -22,18 +22,21 @@ function drawInitials(name: string): string {
   return `data:image/svg+xml,${encodeURIComponent(svg)}`
 }
 
+/** Where the pictures are asked for; the Android app has addresses of its own. */
+export const addresses = { images: 'img://cache/image', clips: 'img://clips/image' }
+
 /**
  * Renderer-safe image URL. The img:// handler in main only reads the `src` query parameter
  * (it derives the cache file name itself), so the path segment is cosmetic.
  */
 export function toImgUrl(remote: string): string {
   if (remote.startsWith(INITIALS)) return drawInitials(remote.slice(INITIALS.length))
-  return `img://cache/image?src=${encodeURIComponent(remote)}`
+  return `${addresses.images}?src=${encodeURIComponent(remote)}`
 }
 
 /** The same for an animation of a skill, which is never saved. */
 export const toClipUrl = (remote: string): string =>
-  `img://clips/image?src=${encodeURIComponent(remote)}`
+  `${addresses.clips}?src=${encodeURIComponent(remote)}`
 
 /** Images the app never downloads: robots.txt of this host answers 403. */
 export function isBlockedImage(remote: string): boolean {

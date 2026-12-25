@@ -10,6 +10,7 @@ import { CacheSettings } from './CacheSettings'
 import { GameSettings } from './GameSettings'
 import { VOICE_CREDITS } from './introTitles'
 import { MusicSettings } from './MusicSettings'
+import { ShareSettings } from './ShareSettings'
 import { SourceBadge } from './SourceBadge'
 import { ThemePicker } from './ThemePicker'
 import { updatedWhen } from './when'
@@ -180,6 +181,7 @@ export function SettingsView({
         })}
       </ul>
       <MusicSettings game={game} music={settings.music} />
+      <ShareSettings />
       <CacheSettings />
     </section>
   )

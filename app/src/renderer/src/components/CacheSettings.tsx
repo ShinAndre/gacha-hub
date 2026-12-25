@@ -30,12 +30,20 @@ export function CacheSettings(): React.JSX.Element {
     <>
       <h3>Cache</h3>
       <p>
-        Downloaded data and images are in the subfolders “data” and “images” of: <b>{path}</b>
+        {window.phone ? (
+          'Downloaded data, and the images seen so far, are kept on the phone.'
+        ) : (
+          <>
+            Downloaded data and images are in the subfolders “data” and “images” of: <b>{path}</b>
+          </>
+        )}
       </p>
       <div className="settings-actions">
-        <button type="button" className="shell-button" onClick={open}>
-          Open cache folder
-        </button>
+        {!window.phone && (
+          <button type="button" className="shell-button" onClick={open}>
+            Open cache folder
+          </button>
+        )}
         <button type="button" className="shell-button" disabled={clearing} onClick={clear}>
           {clearing ? 'Clearing…' : 'Clear cache'}
         </button>

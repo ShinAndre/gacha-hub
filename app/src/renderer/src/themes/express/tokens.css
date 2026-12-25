@@ -19,7 +19,7 @@
   --surface-off: #13112e;
   --mark-off: #d5cff0;
   --flare: #b79dff;
-  --font-display: Bahnschrift, sans-serif;
+  --font-display: Bahnschrift, 'Saira', sans-serif;
   --font-body: 'Nunito Sans', sans-serif;
   --title: 600 42px/1.05 var(--font-display);
   --name: 600 15px/1.15 var(--font-display);

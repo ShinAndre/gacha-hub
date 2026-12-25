@@ -75,3 +75,14 @@
     width: 74px;
   }
 }
+/* a phone: the bar of the song on a row of its own */
+@media (max-width: 700px) {
+  .cine-bar {
+    flex-wrap: wrap;
+  }
+  .cine-seek {
+    flex-basis: 100%;
+    order: 1;
+    padding: 4px 6px 2px;
+  }
+}

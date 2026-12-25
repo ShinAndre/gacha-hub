@@ -19,7 +19,7 @@ export interface TitleStyle {
  */
 export const TITLES: Record<string, TitleStyle> = {
   hsr: {
-    fontFamily: 'Bahnschrift, sans-serif',
+    fontFamily: "Bahnschrift, 'Saira', sans-serif",
     fontWeight: 600,
     letterSpacing: '0.02em',
     scale: 1,

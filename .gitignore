@@ -6,3 +6,4 @@ app/dist/
 /Gacha Hub/
 __pycache__/
 /.tmp/
+/android-tools/

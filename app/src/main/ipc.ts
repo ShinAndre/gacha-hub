@@ -1,3 +1,4 @@
+import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { BrowserWindow } from 'electron'
 import type { z } from 'zod'
@@ -17,7 +18,9 @@ import type {
 } from '../shared/types'
 import {
   enqueueSettings,
+  fromShared,
   loadSettings,
+  toShare,
   updateSettings,
   waitingForOldSettings,
   type Settings,
@@ -147,6 +150,12 @@ export interface IpcDeps {
   openPath?: (path: string) => Promise<string>
   /** something that decides the colours of the window has been saved */
   onTheme?: (settings: Settings) => void
+  /** false: pictures are only downloaded when they are looked at */
+  prefetch?: boolean
+  /** asks where to save a file; false when cancelled */
+  saveFile?: (name: string, text: string) => Promise<boolean>
+  /** asks for a file; its text, null when cancelled */
+  openFile?: () => Promise<string | null>
   /** ms between two attempts of the startup refresh */
   settingsRetry?: number
 }
@@ -219,6 +228,7 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
   // request at a time per host, also when games share one.
   // Only what is being downloaded is left out: a finished game may have failed images to try again.
   const startPrefetch = (chars: Character[]): void => {
+    if (deps.prefetch === false) return
     const mine = round
     const batch = new Set(
       characterImageUrls(chars).filter((u) => ![...mine.running].some((b) => b.has(u)))
@@ -411,11 +421,16 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
     adding.set(id, run)
     return run
   }
-  /** Keeps an app that stays open up to date. Does nothing before the first refresh or while one runs. */
-  const refreshIfOld = async (): Promise<void> => {
+  /**
+   * Keeps an app that stays open up to date. Does nothing before the first refresh or while one runs. `online`: the
+   * connection is back, so what did not answer is asked at once.
+   */
+  const refreshIfOld = async (online = false): Promise<void> => {
+    // the one that was running without a connection
+    if (online) await inflight?.catch(() => undefined)
     if (lastTry === null || inflight || next) return
     const [sinceTry, sinceFull] = [Date.now() - lastTry, Date.now() - lastFull]
-    if (sinceTry >= 0 && sinceTry < RETRY_UNREACHABLE) return
+    if (!online && sinceTry >= 0 && sinceTry < RETRY_UNREACHABLE) return
     // negative after the clock was put back
     const old = sinceTry < 0 || sinceFull < 0 || sinceFull >= OLD_REFRESH
     const only = new Set([...unreachable, ...(accountUnreachable ? [ACCOUNT] : [])])
@@ -702,6 +717,21 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
         const others = cur.disabledProviders.filter((id) => id !== providerId)
         return { disabledProviders: on ? others : [...others, providerId] }
       }).then(sourcesChanged),
+    /** Saves what a phone, or another computer, can read with importData. False when cancelled. */
+    exportData: async (): Promise<boolean> => {
+      const text = toShare(await enqueueSettings(() => loadSettings(settingsFile)))
+      return (await deps.saveFile?.('gacha-hub-data.json', text)) ?? false
+    },
+    /** Settings and owned characters from such a file; null when cancelled. */
+    importData: async (): Promise<Settings | null> => {
+      const text = await deps.openFile?.()
+      if (typeof text !== 'string') return null
+      const saved = await updateSettings(settingsFile, () => fromShared(text))
+      deps.onTheme?.(saved)
+      sourcesChanged(saved)
+      void refresh().catch((e) => console.error('refresh after an import failed', e))
+      return saved
+    },
     refreshAll: (): Promise<void> => refresh(),
     /** games that can be added */
     getCatalogue: async (): Promise<CatalogueGame[]> => {
@@ -951,6 +981,8 @@ export function keepFresh(
   })
 }
 
+const SHARED_FILES = [{ name: 'Data of Gacha Hub', extensions: ['json'] }]
+
 /** The handlers with the real dialogs and folders of Electron. */
 export function createAppHandlers(deps: IpcDeps): Handlers {
   // Loaded here and not at the top: the tests import this file in plain Node, without Electron.
@@ -969,6 +1001,28 @@ export function createAppHandlers(deps: IpcDeps): Handlers {
         const win = deps.getWindow()
         const r = await (win ? dialog.showOpenDialog(win, options) : dialog.showOpenDialog(options))
         return r.canceled ? null : (r.filePaths[0] ?? null)
+      },
+      saveFile: async (name, text) => {
+        const options = {
+          title: 'Save the data of Gacha Hub',
+          defaultPath: join(app.getPath('documents'), name),
+          filters: SHARED_FILES
+        }
+        const win = deps.getWindow()
+        const r = await (win ? dialog.showSaveDialog(win, options) : dialog.showSaveDialog(options))
+        if (r.canceled || !r.filePath) return false
+        await writeFile(r.filePath, text)
+        return true
+      },
+      openFile: async () => {
+        const options: Electron.OpenDialogOptions = {
+          title: 'Data of Gacha Hub',
+          properties: ['openFile'],
+          filters: SHARED_FILES
+        }
+        const win = deps.getWindow()
+        const r = await (win ? dialog.showOpenDialog(win, options) : dialog.showOpenDialog(options))
+        return r.canceled || !r.filePaths[0] ? null : readFile(r.filePaths[0], 'utf8')
       },
       ...deps
     },

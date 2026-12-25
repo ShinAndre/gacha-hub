@@ -3,6 +3,7 @@ import { constants } from 'node:fs'
 import { copyFile, readFile, readdir } from 'node:fs/promises'
 import { basename, dirname, isAbsolute, join } from 'node:path'
 import { z } from 'zod'
+import { GAMES } from '../shared/games'
 import type { GameId } from '../shared/types'
 import { setAddedGames, type AddedGame } from '../shared/added-games'
 import { isAddedId } from '../shared/added-id'
@@ -122,6 +123,17 @@ export function validatePatch(patch: unknown): SettingsPatch {
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v)
 
+/** Game by game: one that cannot be read does not take the others with it. */
+function perGame<T>(values: unknown, schema: z.ZodType<T>): Partial<Record<GameId, T>> {
+  const out: Partial<Record<GameId, T>> = {}
+  if (!isRecord(values)) return out
+  for (const [g, v] of Object.entries(values)) {
+    const [id, value] = [game.safeParse(g), schema.safeParse(v)]
+    if (id.success && value.success) out[id.data] = value.data
+  }
+  return out
+}
+
 /** Same recovery inside `music`, down to the single game in `source` and `customPlaylists`. */
 function loadMusic(raw: unknown): MusicSettings {
   const out = defaults().music
@@ -130,19 +142,8 @@ function loadMusic(raw: unknown): MusicSettings {
     const r = musicFields[k].safeParse(raw[k])
     if (r.success) Object.assign(out, { [k]: r.data })
   }
-  const perGame = <T>(
-    values: unknown,
-    schema: z.ZodType<T>,
-    into: Partial<Record<GameId, T>>
-  ): void => {
-    if (!isRecord(values)) return
-    for (const [g, v] of Object.entries(values)) {
-      const [id, value] = [game.safeParse(g), schema.safeParse(v)]
-      if (id.success && value.success) into[id.data] = value.data
-    }
-  }
-  perGame(raw.source, musicSource, out.source)
-  perGame(raw.customPlaylists, playlistId, out.customPlaylists)
+  out.source = perGame(raw.source, musicSource)
+  out.customPlaylists = perGame(raw.customPlaylists, playlistId)
   return out
 }
 
@@ -240,7 +241,9 @@ function fromRaw(raw: unknown): Settings {
     const r = fields[k].safeParse(raw[k])
     if (r.success) (out as unknown as Record<string, unknown>)[k] = r.data
   }
-  // game by game: one that cannot be read does not take the others with it
+  out.uid = perGame(raw.uid, z.string())
+  out.owned = perGame(raw.owned, z.array(z.string()))
+  // one by one, for the same reason
   const games = (Array.isArray(raw.games) ? raw.games : []).flatMap((g) => {
     const r = addedGame.safeParse(g)
     return r.success ? [r.data] : []
@@ -295,8 +298,41 @@ export async function settingsSettled(): Promise<void> {
 }
 
 /** Synced: the owned characters exist nowhere else. */
+const writeSettings = (file: string, s: Settings): Promise<void> =>
+  writeFileAtomic(file, JSON.stringify(s, null, 2), true)
+
 export function saveSettings(file: string, s: Settings): Promise<void> {
-  return enqueueSettings(() => writeFileAtomic(file, JSON.stringify(s, null, 2), true))
+  return enqueueSettings(() => writeSettings(file, s))
+}
+
+/** What goes from a computer to a phone and back: everything but what is about the device itself. */
+export function toShare({ music, ...rest }: Settings): string {
+  const { source, customPlaylists } = music
+  return JSON.stringify({ app: 'gacha-hub', ...rest, music: { source, customPlaylists } }, null, 2)
+}
+
+/** The change a shared file asks for; also the settings file itself is good. Throws when it is another kind of file. */
+export function fromShared(text: string): SettingsPatch {
+  let raw: unknown
+  try {
+    raw = JSON.parse(text.replace(/^\uFEFF/, ''))
+  } catch {
+    raw = null
+  }
+  const ours =
+    isRecord(raw) && (raw.app === 'gacha-hub' || fields.theme.safeParse(raw.theme).success)
+  if (!ours || !isRecord(raw) || !isRecord(raw.owned))
+    throw new Error('This file has no data of Gacha Hub.')
+  const { music, ...rest } = fromRaw(raw)
+  // what a game does not have in the file, it has not afterwards either
+  const all = <T>(value: T): Record<string, T> =>
+    Object.fromEntries(GAMES.map((g) => [g.id, value]))
+  return {
+    ...rest,
+    uid: { ...all(''), ...rest.uid },
+    owned: { ...all([]), ...rest.owned },
+    music: { source: music.source, customPlaylists: { ...all(''), ...music.customPlaylists } }
+  }
 }
 
 /** `over` on top of `base`; a key that is present but undefined changes nothing. */
@@ -332,7 +368,8 @@ export async function updateSettings(
       if (!next.music.customPlaylists[g]) delete next.music.customPlaylists[g]
     // damaged old settings stay in the old folder anyway
     if (read?.damaged && !read.imported) await keepDamaged(file)
-    await saveSettings(file, next)
+    // straight to the disk: this is a turn of the queue already
+    await writeSettings(file, next)
     setAddedGames(next.games)
     return next
   })

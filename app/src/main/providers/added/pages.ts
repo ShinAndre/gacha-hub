@@ -24,7 +24,7 @@ export function getPage(url: string): Promise<string> {
     if (pages.get(url) === page) pages.delete(url)
   }
   page.catch(forget)
-  setTimeout(forget, MINUTES).unref()
+  setTimeout(forget, MINUTES).unref?.()
   return page
 }
 export const forgetPages = (): void => pages.clear()

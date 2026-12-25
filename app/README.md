@@ -44,6 +44,23 @@ npm run install:local -- --target="D:\Gacha Hub"
 
 Other commands: `npm run build:win` only builds, in `dist/win-unpacked`; `npm run icon` draws `build/icon.ico` again.
 
+## On an Android phone
+
+```bash
+npm run build:apk   # makes out/gacha-hub.apk
+```
+
+The same app, working on its own, for Android 10 or later. Copy the file to the phone, open it there and allow the app that
+opens it to install unknown apps. A newer file installs over the older one and keeps the data.
+
+- Owned characters and settings: Settings, "Another device", "Save to a file" on one side and "Open a file" on the other.
+  Opening a file replaces those of the device it is opened on, except the volume and the folder of the music.
+- Pictures are downloaded when they are looked at, not all in advance.
+- With the app in the background music of YouTube waits; the files of the music folder go on.
+- It is built with the Java JDK and the Android SDK in `../android-tools`, which git ignores. `android-tools\key` holds the
+  key that signs the app: without it the app has to be removed from the phone, with its data, before a new version.
+- `npm run build:apk -- --debug` makes one for the emulator that Chrome can look into.
+
 ## Where things are kept
 
 - Installed: in `user-data`, as above. The first start copies what earlier versions saved in `%APPDATA%\gacha-hub`, or in
