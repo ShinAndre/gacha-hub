@@ -9,7 +9,7 @@ interface Fake {
 const { windows, shortcuts, sources } = vi.hoisted(() => ({
   windows: [] as Fake[],
   shortcuts: new Map<string, () => void>(),
-  sources: { list: [] as { name: string; id: string }[] }
+  sources: { looks: 0, list: [] as { name: string; id: string }[] }
 }))
 vi.mock('electron', () => {
   class BrowserWindow implements Fake {
@@ -42,7 +42,7 @@ vi.mock('electron', () => {
   const display = { id: 1, bounds: { x: 0, y: 0, width: 1920, height: 1080 } }
   return {
     BrowserWindow,
-    desktopCapturer: { getSources: async () => sources.list },
+    desktopCapturer: { getSources: async () => (sources.looks++, sources.list) },
     globalShortcut: {
       register: (k: string, cb: () => void) => k !== 'F6' && Boolean(shortcuts.set(k, cb)),
       unregister: (k: string) => shortcuts.delete(k)
@@ -164,7 +164,7 @@ it('takes the keys only while there is something to show', async () => {
   await call('overlay:close')
   expect(reader.close).toHaveBeenCalled()
   expect(shortcuts.size).toBe(0)
-  expect(await call('overlay:isOpen')).toBe(false)
+  expect(await call('overlay:isOpen')).toBe('')
 })
 
 it('opens the video guides on the other side, and closes them with the same key or with the game', async () => {
@@ -188,4 +188,33 @@ it('opens the video guides on the other side, and closes them with the same key 
   await expect(call('overlay:guide', '../x')).rejects.toThrow()
   await call('overlay:close')
   expect(windows.every((w) => w.gone)).toBe(true)
+})
+
+it('keeps the cards of another game open, without ever looking for a window', async () => {
+  const { overlay, call } = make()
+  const end = overlay.watch()
+  await call('overlay:cards', 'lc')
+  const looks = sources.looks
+  expect(windows[0].options).toMatchObject({ focusable: false })
+  expect(await call('overlay:isOpen')).toBe('lc')
+  await call('overlay:show', true)
+  sources.list = game
+  await vi.advanceTimersByTimeAsync(60_000)
+  expect(sources.looks).toBe(looks)
+  expect(windows).toHaveLength(1)
+  expect(windows[0].gone).toBe(false)
+  // picked again: the same window, from the first character
+  await call('overlay:cards', 'lc')
+  expect(windows).toHaveLength(1)
+  expect(windows[0].sent).toContainEqual(['overlay:key', 'team'])
+  await call('overlay:cards', 'czn')
+  expect(windows.map((w) => w.gone)).toEqual([true, false])
+  // closing it says nothing about the help for Arknights
+  await call('overlay:close')
+  await vi.advanceTimersByTimeAsync(5000)
+  expect(await call('overlay:isOpen')).toBe('ak')
+  // games whose rules do not go with it
+  for (const other of ['ef', 'ww', 'sp', 'ak', ''])
+    await expect(call('overlay:cards', other)).rejects.toThrow()
+  end()
 })

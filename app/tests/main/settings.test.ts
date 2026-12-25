@@ -4,8 +4,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
   DEFAULT_SETTINGS,
+  fromShared,
   loadSettings,
   saveSettings,
+  toShare,
   type Settings
 } from '../../src/main/settings'
 
@@ -81,6 +83,16 @@ describe('settings hardening', () => {
     expect(s.theme).toBe('cinematico')
     expect(s.uid).toEqual({ hsr: '9' })
     expect(s.lastGame).toBe('zzz')
+  })
+  it('keeps the characters over each game apart, in the shared file too', async () => {
+    const f = join(dir, 's.json')
+    await updateSettings(f, { overlayTeam: { lc: ['a'] } })
+    const s = await updateSettings(f, { overlayTeam: { czn: ['b'] } })
+    expect(s.overlayTeam).toEqual({ lc: ['a'], czn: ['b'] })
+    expect(await loadSettings(f)).toEqual(s)
+    expect(fromShared(toShare(s)).overlayTeam).toMatchObject({ lc: ['a'], czn: ['b'], hsr: [] })
+    const many = Array.from({ length: 13 }, String)
+    await expect(updateSettings(f, { overlayTeam: { lc: many } })).rejects.toThrow()
   })
   it('merges uid/owned per game key', async () => {
     const f = join(dir, 's.json')

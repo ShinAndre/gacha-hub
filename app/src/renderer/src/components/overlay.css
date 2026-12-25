@@ -135,3 +135,83 @@
   padding: 4px 9px;
   font-size: 12px;
 }
+
+/* the cards of the characters: pages side by side, one in sight */
+.card-head {
+  grid-template-columns: 44px 1fr;
+  gap: 10px !important;
+  align-items: center;
+}
+.card-head img {
+  width: 44px;
+  height: 44px;
+  object-fit: cover;
+}
+.card-head :is(strong, span) {
+  display: block;
+}
+.card-pages {
+  overflow: hidden;
+}
+.card-flow {
+  max-height: calc(100vh - 150px);
+}
+.card-text {
+  max-height: inherit;
+  columns: 1;
+  column-gap: 24px;
+  column-fill: auto;
+  font-size: 13px;
+}
+.card-text :is(h3, h4) {
+  margin: 0;
+  break-after: avoid;
+}
+.card-text h3 {
+  color: var(--accent-text, var(--accent));
+  font-size: 14px;
+}
+.card-text h4 {
+  color: var(--dim);
+  font-weight: 600;
+  font-size: 12px;
+}
+.card-text p {
+  margin: 0 0 6px;
+  orphans: 2;
+  widows: 2;
+}
+.card-part {
+  break-inside: avoid;
+}
+.card-faces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.card-faces img {
+  width: 40px;
+  height: 40px;
+  object-fit: cover;
+}
+.card-resources {
+  break-before: column;
+}
+.card-resources ul {
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+}
+.card-resources li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  break-inside: avoid;
+}
+.card-text .card-source {
+  color: var(--dim);
+  font-size: 11px;
+}
+.show-over {
+  margin-inline: 8px;
+}

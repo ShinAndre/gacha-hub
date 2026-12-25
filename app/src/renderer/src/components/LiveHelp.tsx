@@ -2,15 +2,13 @@ import { useEffect, useMemo, useState } from 'react'
 import type { Squad, StageIndex } from '../../../shared/guides'
 import { isUseful, rankSquads, type FittedSquad } from '../../../shared/live-help'
 import type { Character } from '../../../shared/types'
-import { useSearch } from '../hooks'
 import { updateSettings, useStore } from '../store'
-import { Picture } from './Picture'
+import { TeamPicker } from './TeamPicker'
 import './overlay.css'
 
 /** Twelve and a borrowed one. */
 const TEAM = 13
 const SHOWN = 3
-const FOUND = 8
 
 const parts = (n: number, what: string): string => `${n} ${what}`
 
@@ -47,19 +45,23 @@ export function LiveHelp({
 }): React.JSX.Element {
   const { settings } = useStore()
   const saved = settings?.akTeam
-  const [text, setText] = useState('')
   const [open, setOpen] = useState(false)
   const [failed, setFailed] = useState(false)
   const [chosen, setChosen] = useState<number | null>(null)
   useEffect(() => {
     const api = window.overlay
     if (!api) return
-    api.isOpen().then(setOpen, (e) => console.error('overlay not asked', e))
-    const offs = [api.onOpened(() => setOpen(true)), api.onClosed(() => setOpen(false))]
+    api.isOpen().then(
+      (game) => setOpen(game === 'ak'),
+      (e) => console.error('overlay not asked', e)
+    )
+    const offs = [
+      api.onOpened((game) => setOpen(game === 'ak')),
+      api.onClosed(() => setOpen(false))
+    ]
     return () => offs.forEach((off) => off())
   }, [])
 
-  const found = useSearch(characters, text)
   const { team, ranked } = useMemo(() => {
     const byId = new Map(characters.map((c) => [c.id, c]))
     const team = (saved ?? []).flatMap((id) => byId.get(id) ?? [])
@@ -69,7 +71,6 @@ export function LiveHelp({
   const pick = ranked.find((f) => f.squad.id === chosen) ?? ranked[0]
 
   const change = (ids: string[]): void => void updateSettings({ akTeam: ids })
-  const ids = team.map((c) => c.id)
   const start = (): void => {
     setFailed(false)
     window.overlay?.open({ stageId, squadId: pick?.squad.id ?? null }).then(
@@ -104,55 +105,13 @@ export function LiveHelp({
       <h4>
         Operators you used last ({team.length} of {TEAM})
       </h4>
-      <ul className="live-team">
-        {team.map((c) => (
-          <li key={c.id}>
-            <button
-              type="button"
-              className="shell-button"
-              aria-label={`Remove ${c.name}`}
-              onClick={() => change(ids.filter((id) => id !== c.id))}
-            >
-              <Picture url={c.icon} shape="face" loading="lazy" />
-              {c.name} <span aria-hidden="true">×</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      {team.length < TEAM && (
-        <div className="search">
-          <input
-            type="search"
-            value={text}
-            placeholder="Add an operator"
-            aria-label="Add an operator"
-            onChange={(e) => setText(e.target.value)}
-          />
-        </div>
-      )}
-      {text.trim() && team.length < TEAM && (
-        <ul className="live-team">
-          {found
-            .filter((c) => !ids.includes(c.id))
-            .slice(0, FOUND)
-            .map((c) => (
-              <li key={c.id}>
-                <button
-                  type="button"
-                  className="shell-button"
-                  aria-label={`Add ${c.name}`}
-                  onClick={() => {
-                    change([...ids, c.id])
-                    setText('')
-                  }}
-                >
-                  <Picture url={c.icon} shape="face" loading="lazy" />
-                  {c.name}
-                </button>
-              </li>
-            ))}
-        </ul>
-      )}
+      <TeamPicker
+        characters={characters}
+        team={team}
+        most={TEAM}
+        what="an operator"
+        onChange={change}
+      />
       {!squads && <p className="loading">Loading…</p>}
       {squads && team.length > 0 && ranked.length === 0 && (
         <p>No shared squad suits these operators. The window shows general advice for the stage.</p>

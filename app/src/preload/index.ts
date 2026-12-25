@@ -4,6 +4,7 @@ import type { AddedGameId, Build, GameId, Showcase, SourceState } from '../share
 import type { Costs } from '../shared/costs'
 import type { Squad, SquadStep, StageDetail } from '../shared/guides'
 import type { StageVideo } from '../shared/stage-videos'
+import type { CardGame } from '../shared/over-game'
 import type { LocalTrack, VideoAnswer } from '../shared/music'
 import type { Face } from '../shared/read-cards'
 import type { Grey } from '../shared/read-numbers'
@@ -143,8 +144,11 @@ const on = (channel: string, cb: (value: string) => void): (() => void) => {
 const overlay = {
   open: (choice: OverlayChoice): Promise<void> => ipcRenderer.invoke('overlay:open', choice),
   close: (): Promise<void> => ipcRenderer.invoke('overlay:close'),
-  isOpen: (): Promise<boolean> => ipcRenderer.invoke('overlay:isOpen'),
-  onOpened: (cb: () => void): (() => void) => on('overlay:opened', cb),
+  /** The cards of the characters picked for a game; an open window shows them again from the first. */
+  cards: (game: CardGame): Promise<void> => ipcRenderer.invoke('overlay:cards', game),
+  /** the game of the open window, or "" */
+  isOpen: (): Promise<string> => ipcRenderer.invoke('overlay:isOpen'),
+  onOpened: (cb: (game: string) => void): (() => void) => on('overlay:opened', cb),
   onClosed: (cb: () => void): (() => void) => on('overlay:closed', cb),
   /** ids of the windows that may be the game */
   findGame: (): Promise<string[]> => ipcRenderer.invoke('overlay:findGame'),

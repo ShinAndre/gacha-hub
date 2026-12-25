@@ -86,3 +86,30 @@ Asked for by the user: advice from experts such as KyoStinV, for new and veteran
 
 The steps of the overlay do not come from the videos: squads and tiles are only seen in the pictures.
 Rules: it is a window with a video beside the game; nothing is read from the game, sent to it or clicked in it for this.
+
+## Cards over other games (26 December 2026)
+
+Asked for by the user: a window over other games too, opened only when wanted, that gives information and never clicks.
+Done for Limbus Company and Chaos Zero Nightmare.
+
+- It shows what the app knows already: build, team and resources to max of up to twelve characters picked in the Guides of the
+  game, or with "Show over the game" in the page of a character. They are kept in the settings (`overlayTeam`).
+- It never looks at the screen or for the window of the game, and never clicks, types or reads anything in it. What it shows
+  does not depend on what happens in the game.
+- F7 next character, F6 the one before, F10 next page (nothing can be scrolled over a game), F8 hide or show, F9 move. The keys
+  are taken only while it is open. The game must run in a window or borderless.
+- One window over the games at a time. While these cards are open the help for Arknights does not look for its game.
+
+What the terms say, read on 26 December 2026. None of them names windows like this one, and none allows them. No ban for a
+window that only shows information was found, which is no guarantee.
+
+| Game | Rules | Choice |
+| --- | --- | --- |
+| Limbus Company | No changes to the game, no programs added to it | Done |
+| Chaos Zero Nightmare | No macros, no programs that change data or make the game play abnormally | Done |
+| Star Rail, Zenless Zone Zero | "Cheats" give an unfair advantage; support is said to advise against third-party programs | Only if the user accepts the doubt |
+| Wuthering Waves | No plug-ins or unauthorised programs, anti-cheat ACE | Left out |
+| Silver Palace | Fair play notices with many bans; full terms not found | Left out |
+| Arknights: Endfield | Every program not expressly authorised is forbidden | Left out |
+
+The list of the games is `shared/over-game.ts`; main refuses the others.

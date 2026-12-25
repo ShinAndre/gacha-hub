@@ -2,6 +2,8 @@ import { BrowserWindow, desktopCapturer, globalShortcut, screen, type IpcMain } 
 import { is } from '@electron-toolkit/utils'
 import { join } from 'node:path'
 import { z } from 'zod'
+import { themeOfGame } from '../shared/game-themes'
+import { CARD_GAMES, type CardGame } from '../shared/over-game'
 import type { Face } from '../shared/read-cards'
 import type { TextReader } from './text-reader'
 import { guardWindow } from './youtube'
@@ -17,6 +19,8 @@ const ChoiceSchema = z.object({
   squadId: z.number().int().positive().nullable()
 })
 export type OverlayChoice = z.infer<typeof ChoiceSchema>
+
+const CardGameSchema = z.enum(CARD_GAMES)
 
 const MOST_PIXELS = 1_000_000
 const PictureSchema = z
@@ -88,6 +92,8 @@ export function createOverlay({
   let win: BrowserWindow | null = null
   /** the video guides: a window like any other, over the game */
   let guide: { win: BrowserWindow; stageId: string } | null = null
+  /** what the open window is about: the match of Arknights, or the cards of another game */
+  let about: 'ak' | CardGame = 'ak'
   let place = 0
   let reader: TextReader | null = null
   /** closed by hand: it stays closed until the game is opened again */
@@ -198,8 +204,22 @@ export function createOverlay({
     show()
   }
 
-  const open = async (choice: OverlayChoice): Promise<void> => {
+  const open = (choice: OverlayChoice): Promise<void> =>
+    openWindow('ak', {
+      overlay: 'on',
+      stage: choice.stageId ?? '',
+      squad: String(choice.squadId ?? '')
+    })
+  /** The cards of the characters picked in the app. This window never looks at the game, nor for it. */
+  const openCards = async (game: CardGame): Promise<void> => {
+    if (win && about === game) win.webContents.send('overlay:key', 'team')
+    else await openWindow(game, { cards: game })
+  }
+
+  const openWindow = async (what: typeof about, query: Record<string, string>): Promise<void> => {
     close()
+    // the window before this one may still be closing, with the same keys
+    freeKeys()
     const made = new BrowserWindow({
       ...SIZE,
       show: false,
@@ -220,6 +240,7 @@ export function createOverlay({
       }
     })
     win = made
+    about = what
     hidden = wanted = false
     made.setIgnoreMouseEvents(true)
     made.setAlwaysOnTop(true, 'screen-saver')
@@ -234,14 +255,8 @@ export function createOverlay({
       reader = null
       tellMain('overlay:closed')
     })
-    const query = {
-      theme: 'rhodes',
-      overlay: 'on',
-      stage: choice.stageId ?? '',
-      squad: String(choice.squadId ?? '')
-    }
-    await load(made, query)
-    if (!made.isDestroyed()) tellMain('overlay:opened')
+    await load(made, { theme: themeOfGame(what) ?? 'rhodes', ...query })
+    if (!made.isDestroyed()) tellMain('overlay:opened', what)
   }
 
   const watch = (): (() => void) => {
@@ -249,7 +264,9 @@ export function createOverlay({
     let ended = false
     let missing = 0
     const turn = async (): Promise<void> => {
-      if (win || (await isAutomatic())) {
+      // the cards of another game stay until they are closed
+      if (win && about !== 'ak') missing = 0
+      else if (win || (await isAutomatic())) {
         missing = (await findGame()).length > 0 ? 0 : missing + 1
         if (missing === 0 && !win && !dismissed && !ended)
           await open({ stageId: null, squadId: null })
@@ -282,14 +299,15 @@ export function createOverlay({
         dismissed = false
         return open(ChoiceSchema.parse(choice))
       })
+      ipcMain.handle('overlay:cards', (_e, game: unknown) => openCards(CardGameSchema.parse(game)))
       ipcMain.handle('overlay:close', () => {
-        dismissed = true
+        if (about === 'ak') dismissed = true
         close()
       })
       ipcMain.handle('overlay:guide', (_e, stageId: unknown) =>
         toggleGuide(StageIdSchema.parse(stageId))
       )
-      ipcMain.handle('overlay:isOpen', () => win !== null)
+      ipcMain.handle('overlay:isOpen', () => (win ? about : ''))
       ipcMain.handle('overlay:findGame', findGame)
       ipcMain.handle('overlay:show', (_e, yes: unknown) => want(yes === true))
       ipcMain.handle('overlay:faces', getFaces)

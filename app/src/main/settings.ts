@@ -8,6 +8,7 @@ import type { GameId } from '../shared/types'
 import { setAddedGames, type AddedGame } from '../shared/added-games'
 import { isAddedId } from '../shared/added-id'
 import { AddedGameIdSchema, GameIdSchema } from '../shared/schemas'
+import { MOST_CARDS } from '../shared/over-game'
 import { isPlaylistId, type MusicSource } from '../shared/music'
 import { whileInUse, writeFileAtomic } from './files'
 import { OldSettingsInUse, readOldSettings } from './user-data'
@@ -63,6 +64,8 @@ export interface Settings {
   akTeam?: string[]
   /** that help opens by itself with the game; missing means yes */
   akLive?: boolean
+  /** ids of the characters in the window over each game */
+  overlayTeam?: Partial<Record<GameId, string[]>>
   /** games added to those of the app */
   games: AddedGame[]
   music: MusicSettings
@@ -117,6 +120,7 @@ const fields = {
   lastGame: game,
   akTeam: z.array(z.string()).max(13),
   akLive: z.boolean(),
+  overlayTeam: z.record(game, z.array(z.string()).max(MOST_CARDS)),
   games: z.array(addedGame),
   music: z.object(musicFields).partial().strict()
 }
@@ -250,6 +254,8 @@ function fromRaw(raw: unknown): Settings {
   }
   out.uid = perGame(raw.uid, z.string())
   out.owned = perGame(raw.owned, z.array(z.string()))
+  if (raw.overlayTeam !== undefined)
+    out.overlayTeam = perGame(raw.overlayTeam, z.array(z.string()).max(MOST_CARDS))
   // one by one, for the same reason
   const games = (Array.isArray(raw.games) ? raw.games : []).flatMap((g) => {
     const r = addedGame.safeParse(g)
@@ -338,6 +344,7 @@ export function fromShared(text: string): SettingsPatch {
     ...rest,
     uid: { ...all(''), ...rest.uid },
     owned: { ...all([]), ...rest.owned },
+    ...(rest.overlayTeam && { overlayTeam: { ...all([]), ...rest.overlayTeam } }),
     music: { source: music.source, customPlaylists: { ...all(''), ...music.customPlaylists } }
   }
 }
@@ -365,6 +372,9 @@ export async function updateSettings(
       ...merge(cur, patch as Partial<Settings>),
       uid: merge(cur.uid, patch.uid),
       owned: merge(cur.owned, patch.owned),
+      ...(patch.overlayTeam && {
+        overlayTeam: merge(cur.overlayTeam ?? {}, patch.overlayTeam)
+      }),
       music: {
         ...merge(cur.music, patch.music),
         source: merge(cur.music.source, patch.music?.source),
