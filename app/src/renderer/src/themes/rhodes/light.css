@@ -1,0 +1,19 @@
+[data-theme='rhodes'][data-light] {
+  color-scheme: light;
+  --bg: #e8eef1;
+  --surface: #ffffff;
+  --ink: #131b20;
+  --dim: #4c5b64;
+  --accent: #00719c;
+  --on-accent: #ffffff;
+  --accent-text: #00658c;
+  --warn: #8f4e00;
+  --ok: #17693a;
+  --side: #dbe4e9;
+  --active: #d0dfe7;
+  --line: #b0c0c9;
+  --line-off: #6a7c86;
+  --surface-off: #dfe7eb;
+  --mark-off: #3f4d55;
+  --flare: #0a86b4;
+}

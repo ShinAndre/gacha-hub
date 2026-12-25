@@ -1,0 +1,19 @@
+[data-theme='express'][data-light] {
+  color-scheme: light;
+  --bg: #f1edfa;
+  --surface: #ffffff;
+  --ink: #1d1740;
+  --dim: #5a5385;
+  --accent: #8a6420;
+  --on-accent: #ffffff;
+  --accent-text: #78540f;
+  --warn: #8f4a08;
+  --ok: #1f6b42;
+  --side: #e6e0f5;
+  --active: #dfd8f4;
+  --line: #c4b8e6;
+  --line-off: #7d71ad;
+  --surface-off: #ece7f7;
+  --mark-off: #4a437a;
+  --flare: #8f6fe0;
+}

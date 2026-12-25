@@ -1,0 +1,43 @@
+/* Astral Express: a light runs over the card as it rises. */
+[data-theme='express'] .anim-card {
+  transition: translate 0.25s;
+}
+[data-theme='express'] .anim-card .art-card-in {
+  transition: box-shadow 0.25s;
+}
+[data-theme='express'] .anim-card .art-card-in::after {
+  content: '';
+  position: absolute;
+  top: -30%;
+  left: -60%;
+  width: 40%;
+  height: 160%;
+  rotate: 20deg;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--accent) 45%, transparent),
+    transparent
+  );
+  pointer-events: none;
+}
+[data-theme='express'] .anim-card:is(:hover, :focus-visible) {
+  translate: 0 -5px;
+}
+[data-theme='express'] .anim-card:is(:hover, :focus-visible) .art-card-in {
+  box-shadow: 0 0 26px color-mix(in srgb, var(--flare) 45%, transparent);
+}
+[data-theme='express'] .anim-card:is(:hover, :focus-visible) .art-card-in::after {
+  left: 130%;
+  transition: left 0.7s;
+}
+/* the rings of the planet turn behind the character */
+[data-theme='express'] .anim-figure::before {
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  border-top-color: transparent;
+  box-shadow:
+    0 0 0 14px color-mix(in srgb, var(--flare) 22%, transparent),
+    0 0 70px color-mix(in srgb, var(--flare) 40%, transparent);
+  animation: anim-turn 16s linear infinite;
+}

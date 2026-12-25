@@ -1,0 +1,52 @@
+/* Silver Fog: an arched window; the colours come back where one looks. */
+/* the letters of the pages have one weight */
+[data-theme='silver'] .tabs button {
+  font-weight: 400;
+}
+[data-theme='silver'] .anim-card.art-card-grid {
+  --shape: 90px 90px 4px 4px;
+}
+[data-theme='silver'] .anim-card .art-card-in {
+  outline: 1px solid var(--line);
+  outline-offset: 3px;
+  transition: box-shadow 0.3s;
+}
+[data-theme='silver'] .anim-card .art-card-name {
+  text-align: center;
+}
+/* in the arch the marks have the width of its top only */
+[data-theme='silver'] .anim-card.art-card-grid .art-card-rarity {
+  padding-top: 9px;
+  letter-spacing: 0;
+  text-align: center;
+}
+[data-theme='silver'] .anim-card:not(.not-owned) img {
+  filter: grayscale(0.75);
+  transition:
+    filter 0.4s,
+    scale 0.4s;
+}
+[data-theme='silver'] .anim-card:not(.not-owned):is(:hover, :focus-visible) img {
+  filter: none;
+  scale: 1.04;
+}
+[data-theme='silver'] .anim-card:is(:hover, :focus-visible) .art-card-in {
+  outline-color: var(--flare);
+  box-shadow: 0 0 34px color-mix(in srgb, var(--flare) 45%, transparent);
+}
+/* the lens */
+[data-theme='silver'] .anim-figure::before {
+  border: 9px double var(--accent);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--flare) 14%, transparent);
+  animation: silver-lamp 5s ease-in-out infinite;
+}
+@keyframes silver-lamp {
+  0%,
+  100% {
+    box-shadow: 0 0 40px color-mix(in srgb, var(--flare) 25%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 80px color-mix(in srgb, var(--flare) 60%, transparent);
+  }
+}

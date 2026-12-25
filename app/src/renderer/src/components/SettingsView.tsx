@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { GAMES } from '../../../shared/games'
+import { themeOfGame } from '../../../shared/game-themes'
 import { KNOWN_SOURCES } from '../../../shared/sources'
 import type { GameId, SourceState } from '../../../shared/types'
 import type { Settings } from '../../../main/settings'
@@ -67,7 +68,47 @@ export function SettingsView({
     <section className="settings">
       <h2>Settings</h2>
       <h3 id="theme-heading">Theme</h3>
-      <ThemePicker shown={theme} onSave={(t) => void onUpdate({ theme: t })} />
+      <label className="setting-switch">
+        <input
+          type="checkbox"
+          checked={settings.followGame}
+          onChange={(e) => void onUpdate({ followGame: e.target.checked })}
+        />{' '}
+        Follow the game: each one opens in its own animated theme
+      </label>
+      <label className="setting-switch">
+        <input
+          type="checkbox"
+          checked={settings.light}
+          onChange={(e) => void onUpdate({ light: e.target.checked })}
+        />{' '}
+        Light version of the animated themes
+      </label>
+      <label className="setting-switch">
+        <input
+          type="checkbox"
+          checked={settings.motion}
+          onChange={(e) => void onUpdate({ motion: e.target.checked })}
+        />{' '}
+        Movement in the animated themes
+      </label>
+      <p className="setting-note">
+        {!settings.followGame
+          ? 'Every game opens in the theme picked here.'
+          : themeOfGame(game)
+            ? 'Pick a theme to use it for every game instead.'
+            : 'The games you added have no theme of their own: they open in the one picked here.'}
+      </p>
+      <ThemePicker
+        shown={theme}
+        light={settings.light}
+        onSave={(t) =>
+          void onUpdate({
+            theme: t,
+            ...(settings.followGame && themeOfGame(game) ? { followGame: false } : {})
+          })
+        }
+      />
       <label className="setting-switch">
         <input
           type="checkbox"

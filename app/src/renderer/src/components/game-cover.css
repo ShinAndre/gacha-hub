@@ -48,7 +48,7 @@
   transition: opacity 0.35s ease-out;
 }
 /* dark text on a light page: the dark parts of a cover take more away from it */
-:is([data-theme='collezione'], [data-theme='tattico']) .game-cover {
+:is([data-theme='collezione'], [data-theme='tattico'], [data-light]) .game-cover {
   --cover: 0.18;
 }
 @media (prefers-reduced-motion: reduce) {

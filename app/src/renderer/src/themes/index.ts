@@ -26,6 +26,10 @@ import { PlayerSkin as TactPlayer } from './tattico/PlayerSkin'
 import { PlayerSkin as AstralPlayer } from './astral/PlayerSkin'
 import { PlayerSkin as JadePlayer } from './jade/PlayerSkin'
 import { PlayerSkin as RubyPlayer } from './ruby/PlayerSkin'
+import { PlayerSkin as AnimatedPlayer } from './animated/PlayerSkin'
+import { detailWith } from './animated/CharacterDetail'
+import { listsOf, MARKS } from './animated'
+import type { AnimatedTheme } from '../../../shared/game-themes'
 import './cinematico/tokens.css'
 import './cinematico/views.css'
 import './collezione/tokens.css'
@@ -50,6 +54,29 @@ import './tattico/player.css'
 import './astral/player.css'
 import './jade/player.css'
 import './ruby/player.css'
+import './animated/views.css'
+import './animated/player.css'
+import './express/tokens.css'
+import './express/light.css'
+import './express/views.css'
+import './eridu/tokens.css'
+import './eridu/light.css'
+import './eridu/views.css'
+import './rhodes/tokens.css'
+import './rhodes/light.css'
+import './rhodes/views.css'
+import './endfield/tokens.css'
+import './endfield/light.css'
+import './endfield/views.css'
+import './mephisto/tokens.css'
+import './mephisto/light.css'
+import './mephisto/views.css'
+import './silver/tokens.css'
+import './silver/light.css'
+import './silver/views.css'
+import './chaos/tokens.css'
+import './chaos/light.css'
+import './chaos/views.css'
 
 export interface ThemeViews {
   CharacterGrid: FC<GridProps>
@@ -65,6 +92,12 @@ export interface Theme {
   views: ThemeViews
   player: { place: PlayerPlace; Skin: FC<{ player: Player }> }
 }
+
+const animated = (theme: AnimatedTheme, label: string): Theme => ({
+  label,
+  views: { ...listsOf(theme), CharacterDetail: detailWith(MARKS[theme]) },
+  player: { place: 'bottom', Skin: AnimatedPlayer }
+})
 
 export const THEMES: Record<Settings['theme'], Theme> = {
   cinematico: {
@@ -96,5 +129,12 @@ export const THEMES: Record<Settings['theme'], Theme> = {
     label: 'Ruby',
     views: { CharacterGrid: RubyGrid, CharacterDetail: RubyDetail, TierListView: RubyTier },
     player: { place: 'bottom', Skin: RubyPlayer }
-  }
+  },
+  express: animated('express', 'Astral Express'),
+  eridu: animated('eridu', 'New Eridu'),
+  rhodes: animated('rhodes', 'Rhodes Island'),
+  endfield: animated('endfield', 'Endfield'),
+  mephisto: animated('mephisto', 'Mephistopheles'),
+  silver: animated('silver', 'Silver Fog'),
+  chaos: animated('chaos', 'Chaos')
 }

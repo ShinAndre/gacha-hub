@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { GAME_DATA } from '../../shared/game-data'
 import { isAddedId } from '../../shared/added-id'
 import { GAMES } from '../../shared/games'
+import { isAnimated, themeFor } from '../../shared/game-themes'
 import { LINKED_TIER_LIST } from '../../shared/sources'
 import { categoriesOf } from '../../shared/roles'
 import { rankedNames } from '../../shared/tiers'
@@ -22,6 +23,7 @@ import { smoothly } from './smoothly'
 import { initStore, saveOwned, saveSource, updateSettings, useStore } from './store'
 import { Sidebar } from './components/Sidebar'
 import { PageCover } from './components/GameCover'
+import { Scene } from './components/Scene'
 import { SettingsView } from './components/SettingsView'
 import { SkillsView } from './components/SkillsView'
 import { SourceBadge } from './components/SourceBadge'
@@ -72,10 +74,13 @@ function App(): React.JSX.Element {
     sourcesNotLoaded,
     oldSettingsInUse
   } = useStore()
-  const theme = previewTheme ?? settings?.theme
   const [picked, setPicked] = useState<GameId | null>(null)
   // one that was removed is not in the list any more
   const game = GAMES.some((g) => g.id === picked) ? picked : settings?.lastGame
+  const theme = previewTheme ?? (settings && game && themeFor(settings, game))
+  const animated = theme && isAnimated(theme) ? theme : null
+  const light = Boolean(animated && settings?.light)
+  const still = settings?.motion === false
   const [tab, setTab] = useState<Tab>('characters')
   const [view, setView] = useState<'game' | 'settings'>('game')
   const [openId, setOpen] = useState<string | null>(null)
@@ -95,9 +100,15 @@ function App(): React.JSX.Element {
   const progress = useImageProgress()
 
   useEffect(() => initStore(), [])
-  useEffect(() => {
-    if (theme) document.documentElement.dataset.theme = theme
-  }, [theme])
+  // with the page it belongs to, never a moment later: a change of game may bring another theme
+  useLayoutEffect(() => {
+    const root = document.documentElement
+    if (!theme) return
+    root.dataset.theme = theme
+    root.toggleAttribute('data-animated', animated !== null)
+    root.toggleAttribute('data-light', light)
+    root.toggleAttribute('data-still', still)
+  }, [theme, animated, light, still])
 
   if (!settings && notLoaded)
     return (
@@ -158,7 +169,20 @@ function App(): React.JSX.Element {
         <div className="shell-main">
           <PlayerSlot slot="top" />
           <div className="page-area">
-            <PageCover game={game} openId={view === 'game' ? openId : null} />
+            {animated && (
+              <Scene
+                theme={animated}
+                light={light}
+                still={still}
+                // where there is text to read it steps back
+                quiet={view === 'settings' || openId !== null || tab !== 'characters'}
+                place={view === 'settings' ? view : `${game}/${tab}/${openId ?? ''}`}
+              />
+            )}
+            {/* the scene has the place of the cover, not that of the open character */}
+            {(!animated || (view === 'game' && openId)) && (
+              <PageCover game={game} openId={view === 'game' ? openId : null} />
+            )}
             <main>
               {sourcesNotLoaded && (
                 <div className="form-error" role="alert">

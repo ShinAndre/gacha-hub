@@ -1,0 +1,37 @@
+@import '@fontsource/space-grotesk/latin-700.css';
+@import '@fontsource/manrope/latin-400.css';
+@import '@fontsource/manrope/latin-700.css';
+
+[data-theme='endfield'] {
+  color-scheme: dark;
+  --bg: #17181a;
+  --surface: #26282b;
+  --ink: #f3f2ec;
+  --dim: #b0afa8;
+  --accent: #fff200;
+  --on-accent: #17181a;
+  --accent-text: #fff200;
+  --warn: #ffa24d;
+  --ok: #8fd694;
+  --side: #0f1011;
+  --active: #303236;
+  --line: #45474b;
+  --line-off: #7b7c7a;
+  --surface-off: #1d1e21;
+  --mark-off: #d8d7d0;
+  --flare: #fff200;
+  --font-display: 'Space Grotesk', sans-serif;
+  --font-body: 'Manrope', sans-serif;
+  --title: 700 42px/1.05 var(--font-display);
+  --name: 700 14px/1.2 var(--font-display);
+  --radius: 2px;
+  --play: 2px;
+  --title-space: -0.03em;
+  /* element colour and text on it; views override both per character */
+  --el: var(--accent);
+  --on-el: var(--on-accent);
+  /* behind names and marks on the card art */
+  --scrim: color-mix(in srgb, var(--bg) 94%, transparent);
+  /* rows of the tier list: the scene is seen through them */
+  --panel: color-mix(in srgb, var(--side) 82%, transparent);
+}

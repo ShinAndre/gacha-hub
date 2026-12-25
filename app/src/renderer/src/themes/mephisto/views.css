@@ -1,0 +1,55 @@
+/* Mephistopheles: the card catches fire from below. */
+/* the letters of the titles have one weight, already a heavy one */
+[data-theme='mephisto'] {
+  font-synthesis-weight: none;
+}
+[data-theme='mephisto'] .anim-card .art-card-in {
+  border-width: 2px;
+}
+[data-theme='mephisto'] .anim-card .art-card-in::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 100%;
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--flare) 60%, transparent),
+    color-mix(in srgb, var(--flare) 22%, transparent) 38%,
+    transparent 72%
+  );
+  opacity: 0;
+  mix-blend-mode: screen;
+  transition: opacity 0.3s;
+  pointer-events: none;
+}
+[data-theme='mephisto'][data-light] .anim-card .art-card-in::after {
+  mix-blend-mode: multiply;
+}
+[data-theme='mephisto'] .anim-card:is(:hover, :focus-visible) .art-card-in {
+  border-color: var(--flare);
+  box-shadow: 0 0 28px color-mix(in srgb, var(--flare) 50%, transparent);
+}
+[data-theme='mephisto'] .anim-card:is(:hover, :focus-visible) .art-card-in::after {
+  opacity: 1;
+  animation: mephisto-burn 0.5s ease-in-out infinite alternate;
+}
+/* the name stays above the fire */
+[data-theme='mephisto'] .anim-card .art-card-name {
+  z-index: 1;
+}
+@keyframes mephisto-burn {
+  from {
+    height: 82%;
+  }
+  to {
+    height: 112%;
+  }
+}
+/* the dial, tick after tick */
+[data-theme='mephisto'] .anim-figure::before {
+  border: 10px solid var(--accent);
+  border-radius: 50%;
+  background: repeating-conic-gradient(from -1deg, var(--accent) 0 2deg, transparent 2deg 30deg);
+  mask-image: radial-gradient(circle, transparent 52%, currentcolor 52.5%);
+  animation: anim-turn 60s steps(60) infinite;
+}

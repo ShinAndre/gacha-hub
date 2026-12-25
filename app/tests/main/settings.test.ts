@@ -39,6 +39,9 @@ describe('settings', () => {
     const f = join(dir, 'sub', 's.json')
     const s: Settings = {
       theme: 'tattico',
+      followGame: false,
+      light: true,
+      motion: false,
       intro: false,
       introVoice: false,
       uid: { hsr: '800000000' },

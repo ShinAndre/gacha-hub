@@ -1,0 +1,21 @@
+/* Behind the page, and behind the character of an open page. */
+.scene,
+.scene-change {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.scene {
+  z-index: -2;
+}
+.scene-change {
+  z-index: 5;
+}
+@media (forced-colors: active) {
+  .scene,
+  .scene-change {
+    display: none;
+  }
+}

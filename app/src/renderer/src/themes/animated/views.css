@@ -1,0 +1,262 @@
+/* What the animated themes share: the scene of components/Scene.tsx behind the pages, cards, banner and panels. Each theme
+   gives its tokens (tokens.css) and its shapes and movements (views.css). Colours: theme tokens and --el only. */
+
+/* shell */
+[data-animated] h1 {
+  font: var(--title);
+  letter-spacing: var(--title-space, 0);
+  text-transform: var(--case, none);
+}
+[data-animated] .sidebar .brand {
+  display: block;
+  margin: 4px 10px 16px;
+  color: var(--accent-text);
+  font: var(--title);
+  font-size: 25px;
+  letter-spacing: var(--title-space, 0);
+  text-transform: var(--case, none);
+}
+[data-animated] .sidebar .brand * {
+  font-weight: inherit;
+}
+/* the scene is behind them; no stronger than their own rules, that colour them when pressed */
+:where([data-animated]) .shell-button,
+:where([data-animated]) .part-switch button {
+  background: var(--surface);
+}
+[data-animated] :is(.sidebar, .shell-side) {
+  background: var(--side);
+}
+[data-animated] .shell-side {
+  border-right: 1px solid var(--line);
+}
+[data-animated] .sidebar nav {
+  margin-bottom: auto;
+}
+[data-animated] .sidebar button:hover:not(.active) {
+  background: var(--active);
+}
+[data-animated] :is(.sidebar, .tabs) button {
+  border-radius: var(--shape, var(--radius));
+}
+[data-animated] .tabs button {
+  color: var(--ink);
+  font: 700 14px/1.6 var(--font-body);
+}
+[data-animated] .tabs button:hover:not([aria-current]) {
+  background: var(--active);
+}
+[data-animated] .tabs [aria-current] {
+  color: var(--on-accent);
+}
+[data-animated] :is(.sidebar, .tabs) button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* cards */
+.anim-card {
+  height: 100%;
+  border-radius: var(--shape, var(--radius));
+}
+.anim-card .art-card-in {
+  /* its layers stay under the note of the other source */
+  isolation: isolate;
+  box-sizing: border-box;
+  border: 1px solid var(--line);
+  border-radius: inherit;
+}
+.anim-card img {
+  aspect-ratio: 3 / 4;
+}
+.anim-card .art-card-rarity {
+  position: absolute;
+  inset: 0 0 auto;
+  padding: 5px 0 16px;
+  background: linear-gradient(var(--scrim) 22px, transparent);
+  color: var(--accent-text);
+  font-size: 12px;
+  line-height: 1.3;
+  letter-spacing: 2px;
+}
+.anim-card .art-card-name {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 26px 8px 9px;
+  background: linear-gradient(transparent, var(--scrim) 24px);
+  font: var(--name);
+  text-transform: var(--case, none);
+}
+.anim-card .ranked-as {
+  font-family: var(--font-body);
+  text-transform: none;
+}
+.anim-card:is(:hover, :focus-visible) .art-card-in {
+  border-color: var(--accent);
+}
+.anim-card.art-card-tier .art-card-rarity {
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+.anim-card.art-card-tier .art-card-name {
+  padding: 26px 4px 11px;
+  font-size: 12px;
+}
+/* on the bottom edge, clear of the face */
+.anim-card.art-card-tier .art-card-note {
+  top: auto;
+  bottom: -9px;
+}
+
+.anim-card.not-owned .art-card-in {
+  border-style: dashed;
+  border-color: var(--line-off);
+  background: var(--surface-off);
+}
+.anim-card.not-owned .art-card-rarity {
+  color: var(--mark-off);
+}
+
+/* detail: banner, then panels in columns */
+.anim-banner {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
+  align-items: end;
+  overflow: hidden;
+  min-height: 420px;
+  border: 1px solid var(--line);
+  border-radius: var(--shape, var(--radius));
+  background: linear-gradient(
+    100deg,
+    var(--surface) 45%,
+    color-mix(in srgb, var(--el) 28%, var(--surface))
+  );
+}
+.anim-banner .part-id {
+  position: relative;
+  z-index: 1;
+  padding: 28px;
+}
+.anim-banner h2 {
+  font: var(--title);
+  font-size: clamp(32px, 5.2cqi, 58px);
+  line-height: 1.04;
+  letter-spacing: var(--title-space, 0);
+  text-transform: var(--case, none);
+}
+.anim-banner .part-rarity {
+  margin-bottom: 6px;
+  font-size: 20px;
+  line-height: 1.3;
+}
+/* out of the flow: the text alone sets the banner's height */
+.anim-figure {
+  position: relative;
+  align-self: stretch;
+}
+.anim-figure::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 330px;
+  aspect-ratio: 1;
+  margin: -165px 0 0 -165px;
+}
+@keyframes anim-turn {
+  to {
+    rotate: 1turn;
+  }
+}
+.anim-figure .part-portrait {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  padding-top: 10px;
+  object-fit: contain;
+  object-position: bottom;
+}
+.anim-panels {
+  columns: 330px;
+  column-gap: 16px;
+  margin-top: 16px;
+}
+.anim-panels.no-showcase {
+  columns: 2;
+}
+.anim-panels :is(.part-box, .equip-panel > section, .equip-warning) {
+  break-inside: avoid;
+  margin: 0 0 16px;
+}
+.anim-panels :is(.part-box, .equip-panel > section) {
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.anim-detail h3 {
+  margin: 0 0 10px;
+  color: var(--accent-text);
+  font: var(--name);
+  font-size: 18px;
+  text-transform: var(--case, none);
+}
+@container (max-width: 600px) {
+  .anim-banner {
+    display: block;
+  }
+  .anim-figure {
+    height: 320px;
+  }
+  .anim-panels.no-showcase {
+    columns: 1;
+  }
+}
+
+/* tier list */
+[data-animated] .part-tier-row {
+  margin-bottom: 14px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+[data-animated] .part-tier-label {
+  display: grid;
+  place-items: center;
+  align-self: start;
+  height: 72px;
+  border-radius: var(--shape, var(--radius));
+  background: var(--accent);
+  color: var(--on-accent);
+  font: var(--title);
+  font-size: 32px;
+  text-align: center;
+}
+[data-animated] .part-tier-minor .part-tier-label {
+  height: auto;
+  background: none;
+  color: var(--dim);
+  font: 700 14px/1.3 var(--font-body);
+}
+[data-animated] .part-tier-row ul {
+  grid-template-columns: repeat(auto-fill, minmax(114px, 1fr));
+  gap: 18px 10px;
+}
+
+/* no movement: asked in Settings, or to the system */
+[data-still] :is(.anim-card, .anim-card *, .anim-figure, .player *),
+[data-still] :is(.anim-card, .anim-card *, .anim-figure, .player *)::before,
+[data-still] :is(.anim-card, .anim-card *, .anim-figure, .player *)::after {
+  transition: none !important;
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-animated] :is(.anim-card, .anim-card *, .anim-figure, .player *),
+  [data-animated] :is(.anim-card, .anim-card *, .anim-figure, .player *)::before,
+  [data-animated] :is(.anim-card, .anim-card *, .anim-figure, .player *)::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

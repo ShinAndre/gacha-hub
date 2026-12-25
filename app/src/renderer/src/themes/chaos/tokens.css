@@ -1,0 +1,38 @@
+@import '@fontsource/pretendard/latin-900.css';
+@import '@fontsource/manrope/latin-400.css';
+@import '@fontsource/manrope/latin-700.css';
+
+[data-theme='chaos'] {
+  color-scheme: dark;
+  --bg: #0b0613;
+  --surface: #211033;
+  --ink: #f8effb;
+  --dim: #bba4cc;
+  --accent: #ff4d9d;
+  --on-accent: #1b0310;
+  --accent-text: #ff76b4;
+  --warn: #ffb066;
+  --ok: #7fdcb0;
+  --side: #08040e;
+  --active: #2d1545;
+  --line: #4c2468;
+  --line-off: #85599f;
+  --surface-off: #160a24;
+  --mark-off: #ddcbe8;
+  --flare: #46e0ff;
+  --font-display: 'Pretendard', sans-serif;
+  --font-body: 'Manrope', sans-serif;
+  --title: 900 36px/1.1 var(--font-display);
+  --name: 900 13px/1.2 var(--font-display);
+  --radius: 2px;
+  --play: 2px;
+  --case: uppercase;
+  --title-space: 0.04em;
+  /* element colour and text on it; views override both per character */
+  --el: var(--accent);
+  --on-el: var(--on-accent);
+  /* behind names and marks on the card art */
+  --scrim: color-mix(in srgb, var(--bg) 94%, transparent);
+  /* rows of the tier list: the scene is seen through them */
+  --panel: color-mix(in srgb, var(--side) 82%, transparent);
+}

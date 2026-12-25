@@ -1,0 +1,38 @@
+@import '@fontsource/oswald/latin-700.css';
+@import '@fontsource/ibm-plex-sans/latin-400.css';
+@import '@fontsource/ibm-plex-sans/latin-700.css';
+
+[data-theme='rhodes'] {
+  color-scheme: dark;
+  --bg: #12181c;
+  --surface: #222b31;
+  --ink: #eef3f5;
+  --dim: #a5b3bb;
+  --accent: #35b8e6;
+  --on-accent: #04141b;
+  --accent-text: #56c8ef;
+  --warn: #ffb23e;
+  --ok: #86d6a4;
+  --side: #0b0f12;
+  --active: #24343d;
+  --line: #3a474f;
+  --line-off: #6b7c86;
+  --surface-off: #1a2126;
+  --mark-off: #cfdade;
+  --flare: #35b8e6;
+  --font-display: 'Oswald', sans-serif;
+  --font-body: 'IBM Plex Sans', sans-serif;
+  --title: 700 42px/1.05 var(--font-display);
+  --name: 700 15px/1.15 var(--font-display);
+  --radius: 0;
+  --play: 0;
+  --case: uppercase;
+  --title-space: 0.02em;
+  /* element colour and text on it; views override both per character */
+  --el: var(--accent);
+  --on-el: var(--on-accent);
+  /* behind names and marks on the card art */
+  --scrim: color-mix(in srgb, var(--bg) 94%, transparent);
+  /* rows of the tier list: the scene is seen through them */
+  --panel: color-mix(in srgb, var(--side) 82%, transparent);
+}

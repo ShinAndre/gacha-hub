@@ -1,0 +1,36 @@
+@import '@fontsource/cinzel-decorative/latin-700.css';
+@import '@fontsource/marcellus/latin-400.css';
+
+[data-theme='silver'] {
+  color-scheme: dark;
+  --bg: #1b232c;
+  --surface: #2b3641;
+  --ink: #eef2f5;
+  --dim: #b2bfca;
+  --accent: #d8e0e7;
+  --on-accent: #1b232c;
+  --accent-text: #e2e9ee;
+  --warn: #f2c07d;
+  --ok: #9fd6b4;
+  --side: #141a21;
+  --active: #34414e;
+  --line: #4d5c69;
+  --line-off: #7e8f9d;
+  --surface-off: #222c36;
+  --mark-off: #d5dee5;
+  --flare: #ffd9a0;
+  --font-display: 'Cinzel Decorative', serif;
+  --font-body: 'Marcellus', serif;
+  --title: 700 36px/1.15 var(--font-display);
+  --name: 700 13px/1.2 var(--font-display);
+  --radius: 4px;
+  --play: 50%;
+  --shape: 4px;
+  /* element colour and text on it; views override both per character */
+  --el: var(--accent);
+  --on-el: var(--on-accent);
+  /* behind names and marks on the card art */
+  --scrim: color-mix(in srgb, var(--bg) 94%, transparent);
+  /* rows of the tier list: the scene is seen through them */
+  --panel: color-mix(in srgb, var(--side) 82%, transparent);
+}

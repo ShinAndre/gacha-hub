@@ -1,0 +1,59 @@
+/* The player of the animated themes: a bar at the bottom. Colours: theme tokens only. */
+[data-animated] .player {
+  --rail: 6px;
+  --thumb: 14px;
+  --player-rail: var(--line-off);
+  border-top: 1px solid var(--line);
+  background: var(--side);
+}
+.anim-deck {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+[data-animated] .player-name {
+  flex: 1 1 110px;
+}
+[data-animated] .player-title {
+  font: var(--name);
+  font-size: 15px;
+}
+[data-animated] .player-transport {
+  gap: 8px;
+}
+[data-animated] .player-play {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--play, 50%);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+[data-animated] .player-play:hover:where(:not(:disabled)) {
+  background: var(--ink);
+  color: var(--bg);
+}
+.anim-seek {
+  display: flex;
+  flex: 3 1 110px;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+/* in a narrow window the seek bar has a row of its own */
+@media (max-width: 960px) {
+  .anim-deck {
+    flex-wrap: wrap;
+    gap: 4px 16px;
+  }
+  .anim-seek {
+    --chibi-room: 24px;
+    order: 1;
+    flex-basis: 100%;
+  }
+}
+[data-animated] .player-volume {
+  --rail: 3px;
+}
+[data-animated] .player-range::-webkit-slider-thumb {
+  border-radius: var(--play, 50%);
+}

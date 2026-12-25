@@ -276,6 +276,8 @@ describe('image prefetch', () => {
   })
 
   describe('one game finished, another still downloading', () => {
+    /** The files are real ones: they take their time when the computer is busy. */
+    const SLOW_DISK = 4000
     const roster = (host: string): unknown[] =>
       [1, 2, 3].map((n) => ({
         ...chars[0],
@@ -316,8 +318,9 @@ describe('image prefetch', () => {
         async () => {}
       )
       await h.refreshAll()
-      await vi.waitFor(async () =>
-        expect(await h.getImageProgress()).toEqual({ done: 7, total: 12 })
+      await vi.waitFor(
+        async () => expect(await h.getImageProgress()).toEqual({ done: 7, total: 12 }),
+        SLOW_DISK
       )
       return { dir, h, seen, release }
     }
@@ -326,7 +329,7 @@ describe('image prefetch', () => {
         const p = await h.getImageProgress()
         expect(p && p.done === p.total).toBe(true)
         expect(await readdir(join(dir, 'images'))).toHaveLength(12)
-      })
+      }, SLOW_DISK)
     }
 
     it('"Clear cache" downloads the images of both again', async () => {

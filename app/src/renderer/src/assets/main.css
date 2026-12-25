@@ -194,7 +194,7 @@ main :is(.not-owned, .compare-not-owned) img {
   object-fit: contain;
 }
 /* the feet stay above the name written on the card */
-:is(.coll-card-in, [data-theme='astral'] .art-card-in, [data-theme='ruby'] .art-card-in)
+:is(.coll-card-in, :is([data-theme='astral'], [data-theme='ruby'], [data-animated]) .art-card-in)
   [data-crop][data-crop='whole-card'] {
   box-sizing: border-box;
   padding-bottom: 46px;
