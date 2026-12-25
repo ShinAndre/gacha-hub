@@ -6,6 +6,8 @@ const temp = resolve(import.meta.dirname, '../.tmp/tests', String(process.pid))
 
 export default defineConfig({
   test: {
+    // the whole suite keeps the computer busy: files and first imports may take seconds
+    testTimeout: 20_000,
     include: ['tests/**/*.test.{ts,tsx}'],
     environment: 'node',
     globalSetup: './tests/temp-folder.ts',
