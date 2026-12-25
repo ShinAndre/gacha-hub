@@ -45,3 +45,28 @@ A stage played by hand at 1920x1080 (LS-1, 25 December 2026) was photographed an
 
 Not tried yet: the overlay over the real game, the game in a window with a title bar (its height is taken off), screens that
 are not 16:9, and special modes with other counters.
+
+## By itself (26 December 2026)
+
+Asked for by the user: more automatic, more live, every stage, operators known in any outfit.
+
+- `overlay.watch`: every 5 s the window of the game is looked for; the overlay opens with it, stays out of sight until there
+  is a stage, and closes with it. Closed by hand, it waits for the next start of the game. Off: `akLive` in the settings.
+- Stage: the title on the loading screen, or in the panel of the stage, is read with Tesseract in a thread of its own
+  (package inside the app, nothing is sent) and looked for among all the stages (`find-stage.ts`). Stages with the same title
+  are told apart by the number of enemies. Tried on a quarter of the 2216 stages: all found with a clean title, 93% with
+  letters misread, never a wrong one.
+- Operators: each card is compared with the portraits of all the outfits, made 20x20 (`read-cards.ts`). The app comes with
+  1353 of them (`src/main/data/ak-faces.json.gz`) and adds the new ones once a day. An outfit it does not know is left out,
+  never guessed.
+- Light of the card: who can be paid. Red card: who is coming back. A card that is gone: who is on the field (`field.ts`).
+- `live-plan.ts`: a step is done when its operator is seen to go or leave; another order is fine; who fell is asked for again;
+  with three strangers on the field the squad is no longer followed.
+- `suggest.ts`: without a squad, advice from the roles that are missing, the enemies to come, the map and the ways.
+  Squads of fewer than four operators are followed only when picked by hand: they need the strongest accounts.
+
+Measured on PR-B-1, played by hand: 12 operators out of 12, a summer outfit included, and all 19 times somebody went on the
+field or left it.
+
+Not seen: the tile an operator really stands on, and when a skill is ready. Not tried: more than twelve cards in the row
+(tried smaller, by guess), Integrated Strategies and other modes with rules of their own.

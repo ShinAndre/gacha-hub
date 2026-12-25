@@ -6,6 +6,7 @@ import { isAnimated, themeFor } from '../shared/game-themes'
 import { backgroundOf } from '../shared/theme-background'
 import { createBackend } from './backend'
 import { firstLook } from './first-look'
+import { gameEyes } from './game-eyes'
 import { keepDataBeside } from './home'
 import { registerImageProtocol } from './images'
 import { registerHub } from './hub'
@@ -31,8 +32,6 @@ protocol.registerSchemesAsPrivileged([
 
 let mainWin: BrowserWindow | null = null
 
-const overlay = createOverlay(() => mainWin)
-
 /** Resolves when the first window is on screen, or will never be. */
 let windowShown: () => void
 const shown = new Promise<void>((done) => (windowShown = done))
@@ -47,6 +46,8 @@ const backend = createBackend(shown, async () => {
     onTheme: (settings) => mainWin?.setBackgroundColor(backgroundOf(settings))
   })
 })
+
+const overlay = createOverlay({ getMain: () => mainWin, ...gameEyes(backend) })
 
 function createWindow(): void {
   const look = firstLook(join(app.getPath('userData'), 'settings.json'))
@@ -140,6 +141,7 @@ const start = async (): Promise<void> => {
   createWindow()
   // Startup refresh: current game (settings.lastGame) first; results go to the renderer.
   void backend.start()
+  overlay.watch()
 }
 
 // First of all: the lock of the single instance is kept in the data folder too.

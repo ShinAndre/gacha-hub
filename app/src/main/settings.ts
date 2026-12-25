@@ -61,6 +61,8 @@ export interface Settings {
   lastGame: GameId
   /** ids of the Arknights operators in use, for the help over the game */
   akTeam?: string[]
+  /** that help opens by itself with the game; missing means yes */
+  akLive?: boolean
   /** games added to those of the app */
   games: AddedGame[]
   music: MusicSettings
@@ -114,6 +116,7 @@ const fields = {
   disabledProviders: z.array(z.string()),
   lastGame: game,
   akTeam: z.array(z.string()).max(13),
+  akLive: z.boolean(),
   games: z.array(addedGame),
   music: z.object(musicFields).partial().strict()
 }

@@ -1,4 +1,4 @@
-import type { Squad, SquadStep, SquadUnit } from './guides'
+import type { Squad, SquadUnit } from './guides'
 import type { Character } from './types'
 
 /** The help shown over Arknights while a stage is played: which squad to follow and which step is next. */
@@ -71,64 +71,17 @@ export const isUseful = (f: FittedSquad): boolean => {
   return parts > 0 && f.missing + f.swaps / 2 <= parts / 3
 }
 
+/** Clears with one or two operators are for the strongest accounts, and levels are not known: only a choice by hand. */
+const SMALLEST = 4
+export const isForEverybody = (f: FittedSquad): boolean =>
+  isUseful(f) && f.squad.operators.length + f.squad.choices.length >= SMALLEST
+
 /** What is read from the screen; null where nothing sure was read. */
 export interface Reading {
   kills: number | null
   total: number | null
   dp: number | null
 }
-
-export interface Progress {
-  /** the step to do, or to wait for; as many as the steps when all are done */
-  at: number
-  /** its conditions are met */
-  ready: boolean
-  kills: number
-  dp: number | null
-}
-
-export const START: Progress = { at: 0, ready: false, kills: 0, dp: null }
-
-/** Points spent at once from here on are a deployment. */
-const SPENT = 3
-/** Points given back by a retreat: half of what the operator cost. Several enemies defeated together may give fewer. */
-const REFUND = 5
-
-const isReady = (step: SquadStep | undefined, kills: number, dp: number | null): boolean =>
-  step !== undefined &&
-  (step.kills ?? 0) <= kills &&
-  // unread points do not hold a step back
-  (step.dp === undefined || dp === null || step.dp <= dp)
-
-const at = (steps: SquadStep[], index: number, kills: number, dp: number | null): Progress => ({
-  at: index,
-  ready: isReady(steps[index], kills, dp),
-  kills,
-  dp
-})
-
-/** Moves on when the points say that the step was done. Skills leave no trace: the key does, or the next step reached. */
-export function follow(steps: SquadStep[], p: Progress, r: Reading): Progress {
-  const kills = r.kills ?? p.kills
-  // the counter never goes back: the stage was started again
-  if (kills < p.kills) return at(steps, 0, kills, r.dp)
-  const step = steps[p.at]
-  const change = r.dp !== null && p.dp !== null ? r.dp - p.dp : 0
-  const done =
-    p.ready &&
-    ((step?.do === 'deploy' && change <= -SPENT) || (step?.do === 'retreat' && change >= REFUND))
-  let next = done ? p.at + 1 : p.at
-  // a skill is not held on screen once a later step has been reached by newly defeated enemies
-  if (!done && p.ready && step?.do === 'skill' && kills > p.kills) {
-    const later = steps.findIndex((s, i) => i > p.at && s.kills !== undefined)
-    if (later > 0 && (steps[later].kills ?? 0) <= kills) next = p.at + 1
-  }
-  return at(steps, next, kills, r.dp ?? p.dp)
-}
-
-/** The key that corrects it by hand. */
-export const moveBy = (steps: SquadStep[], p: Progress, by: 1 | -1): Progress =>
-  at(steps, Math.min(steps.length, Math.max(0, p.at + by)), p.kills, p.dp)
 
 /**
  * Lets a number through only when it was read twice in a row, and only when it can be true: a digit misread once must not

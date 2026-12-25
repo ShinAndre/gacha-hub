@@ -1,15 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { Squad, SquadStep } from '../../src/shared/guides'
-import {
-  createSteady,
-  fitSquad,
-  follow,
-  isUseful,
-  moveBy,
-  rankSquads,
-  START,
-  type Progress
-} from '../../src/shared/live-help'
+import type { Squad } from '../../src/shared/guides'
+import { createSteady, fitSquad, isUseful, rankSquads } from '../../src/shared/live-help'
 import type { Character } from '../../src/shared/types'
 
 const op = (id: string, path: string, rarity = 5): Character => ({
@@ -67,48 +58,6 @@ describe('a squad for the operators in use', () => {
     expect(rankSquads(squads, pick('kroos', 'myrtle'), byId).map((f) => f.squad.id)).toEqual([
       3, 4, 1, 2
     ])
-  })
-})
-
-describe('following the steps', () => {
-  const steps: SquadStep[] = [
-    { do: 'deploy', name: 'a', dp: 10 },
-    { do: 'deploy', name: 'b', kills: 5 },
-    { do: 'skill', name: 'b' },
-    { do: 'retreat', name: 'a', kills: 9 }
-  ]
-  const read = (p: Progress, kills: number | null, dp: number | null): Progress =>
-    follow(steps, p, { kills, total: 20, dp })
-
-  it('waits for the points, then sees the deployment', () => {
-    let p = read(START, 0, 8)
-    expect(p).toMatchObject({ at: 0, ready: false })
-    p = read(p, 0, 10)
-    expect(p).toMatchObject({ at: 0, ready: true })
-    p = read(p, 0, 11)
-    expect(p.at).toBe(0)
-    p = read(p, 0, 1)
-    expect(p).toMatchObject({ at: 1, ready: false })
-    expect(read(p, 5, 6)).toMatchObject({ at: 1, ready: true })
-  })
-  it('leaves a skill behind only when the enemies of a later step are defeated', () => {
-    const p: Progress = { at: 2, ready: true, kills: 6, dp: 5 }
-    expect(read(p, 8, 6).at).toBe(2)
-    expect(read(p, 9, 6)).toMatchObject({ at: 3, ready: true })
-  })
-  it('sees a retreat, and ends after the last step', () => {
-    // enemies defeated together give points too
-    expect(read({ at: 3, ready: true, kills: 9, dp: 5 }, 9, 9).at).toBe(3)
-    const end = read({ at: 3, ready: true, kills: 9, dp: 5 }, 9, 11)
-    expect(end).toMatchObject({ at: 4, ready: false })
-    expect(moveBy(steps, end, 1).at).toBe(4)
-    expect(moveBy(steps, end, -1)).toMatchObject({ at: 3, ready: true })
-    expect(moveBy(steps, START, -1).at).toBe(0)
-  })
-  it('keeps still when nothing is read, and begins again with the stage', () => {
-    const p: Progress = { at: 3, ready: true, kills: 9, dp: 5 }
-    expect(read(p, null, null)).toEqual(p)
-    expect(read(p, 0, 10)).toMatchObject({ at: 0, ready: true, kills: 0 })
   })
 })
 

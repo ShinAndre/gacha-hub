@@ -16,8 +16,8 @@ if (first.has('light')) document.documentElement.dataset.light = ''
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    {first.has('stage') ? (
-      <Overlay stageId={first.get('stage') ?? ''} squadId={Number(first.get('squad')) || null} />
+    {first.has('overlay') ? (
+      <Overlay stageId={first.get('stage') || null} squadId={Number(first.get('squad')) || null} />
     ) : (
       <>
         <App />

@@ -45,12 +45,19 @@ export function LiveHelp({
   index: StageIndex
   characters: Character[]
 }): React.JSX.Element {
-  const saved = useStore().settings?.akTeam
+  const { settings } = useStore()
+  const saved = settings?.akTeam
   const [text, setText] = useState('')
   const [open, setOpen] = useState(false)
   const [failed, setFailed] = useState(false)
   const [chosen, setChosen] = useState<number | null>(null)
-  useEffect(() => window.overlay?.onClosed(() => setOpen(false)), [])
+  useEffect(() => {
+    const api = window.overlay
+    if (!api) return
+    api.isOpen().then(setOpen, (e) => console.error('overlay not asked', e))
+    const offs = [api.onOpened(() => setOpen(true)), api.onClosed(() => setOpen(false))]
+    return () => offs.forEach((off) => off())
+  }, [])
 
   const found = useSearch(characters, text)
   const { team, ranked } = useMemo(() => {
@@ -78,15 +85,24 @@ export function LiveHelp({
     <section className="guide-card live-help">
       <h3>Live help over the game</h3>
       <p>
-        A small window over Arknights tells the next step while you play by hand. It reads the
-        enemies defeated and the deployment points from the screen; clicks go through it.
+        A small window over Arknights tells the next step while you play by hand. It recognises the
+        stage, your operators in any outfit, who is on the field and who you can pay for, and its
+        advice changes with what you do. Clicks go through it.
       </p>
+      <label className="setting-switch">
+        <input
+          type="checkbox"
+          checked={settings?.akLive !== false}
+          onChange={(e) => void updateSettings({ akLive: e.target.checked })}
+        />{' '}
+        Opens by itself with Arknights, while Gacha Hub is open
+      </label>
       <p className="guide-dim">
         It never touches the game, but the terms of Yostar forbid unauthorised programs that
         interfere with it and do not mention windows like this one: using it is at your own risk.
       </p>
       <h4>
-        Operators you use ({team.length} of {TEAM})
+        Operators you used last ({team.length} of {TEAM})
       </h4>
       <ul className="live-team">
         {team.map((c) => (
@@ -163,13 +179,8 @@ export function LiveHelp({
         </fieldset>
       )}
       <div className="guide-switch">
-        <button
-          type="button"
-          className="shell-button primary"
-          disabled={team.length === 0 || !squads}
-          onClick={start}
-        >
-          {open ? 'Open again' : 'Open over the game'}
+        <button type="button" className="shell-button primary" onClick={start}>
+          {open ? 'Open again for this stage' : 'Open for this stage'}
         </button>
         {open && (
           <button
@@ -183,8 +194,8 @@ export function LiveHelp({
       </div>
       {failed && <p role="alert">The window could not be opened. Try again.</p>}
       <p className="guide-dim">
-        Keys while it is open: F7 next step, F6 step back, F8 hide or show, F9 move to another side
-        or display.
+        To follow a squad of your choice, pick it and open the window from here. Keys while it is on
+        the screen: F7 next step, F6 step back, F8 hide or show, F9 move to another side or display.
       </p>
     </section>
   )

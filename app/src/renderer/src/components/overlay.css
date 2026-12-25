@@ -60,6 +60,13 @@
   outline: 3px solid var(--accent);
   outline-offset: -1px;
 }
+.overlay .map-facing::before {
+  top: -9px;
+  border-width: 0 8px 9px;
+}
+.overlay .overlay-target {
+  z-index: 1;
+}
 .overlay-next {
   margin: 0;
   padding-left: 18px;

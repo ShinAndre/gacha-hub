@@ -4,6 +4,8 @@ import type { AddedGameId, Build, GameId, Showcase, SourceState } from '../share
 import type { Costs } from '../shared/costs'
 import type { Squad, SquadStep, StageDetail } from '../shared/guides'
 import type { LocalTrack, VideoAnswer } from '../shared/music'
+import type { Face } from '../shared/read-cards'
+import type { Grey } from '../shared/read-numbers'
 import type { OverlayChoice } from '../main/overlay'
 import type { Settings, SettingsPatch } from '../main/settings'
 
@@ -134,10 +136,18 @@ const on = (channel: string, cb: (value: string) => void): (() => void) => {
 const overlay = {
   open: (choice: OverlayChoice): Promise<void> => ipcRenderer.invoke('overlay:open', choice),
   close: (): Promise<void> => ipcRenderer.invoke('overlay:close'),
+  isOpen: (): Promise<boolean> => ipcRenderer.invoke('overlay:isOpen'),
+  onOpened: (cb: () => void): (() => void) => on('overlay:opened', cb),
   onClosed: (cb: () => void): (() => void) => on('overlay:closed', cb),
   /** ids of the windows that may be the game */
   findGame: (): Promise<string[]> => ipcRenderer.invoke('overlay:findGame'),
-  onKey: (cb: (key: string) => void): (() => void) => on('overlay:key', cb)
+  /** Shows the window, or hides it while there is nothing to say. */
+  show: (yes: boolean): Promise<void> => ipcRenderer.invoke('overlay:show', yes),
+  faces: (): Promise<Face[]> => ipcRenderer.invoke('overlay:faces'),
+  readText: (picture: Grey): Promise<string> => ipcRenderer.invoke('overlay:readText', picture),
+  onKey: (cb: (key: string) => void): (() => void) => on('overlay:key', cb),
+  /** keys another program already uses */
+  onTaken: (cb: (keys: string) => void): (() => void) => on('overlay:taken', cb)
 }
 export type OverlayApi = typeof overlay
 
