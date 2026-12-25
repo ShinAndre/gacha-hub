@@ -154,7 +154,7 @@ async function cznCosts(c: Character, { characters, getText }: CostsNeeds): Prom
     goal: `level ${level}, with every ascension${potential ? ' and potential node' : ''}`,
     parts: [part, ...parts, ...(borrowed ? [borrowed] : [])],
     notes: [
-      'The last two levels are opened by playing Sortie. The Units paid to use the Battle Memories are not counted.',
+      'The last two levels are opened by playing Sortie. Their Units are counted at the rate the developers gave to level 60.',
       ...(borrowed
         ? [
             `${GACHAGG} does not list its potential nodes yet: these are those of everybody of its element.`

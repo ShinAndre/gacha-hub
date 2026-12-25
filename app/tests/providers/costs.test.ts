@@ -462,7 +462,7 @@ describe('costs of each game', () => {
     it('the EXP to the last level, and what the page does not have yet is told', async () => {
       const costs = await of(who('czn', 'Void', { element: 'Void' }))
       expect(costs.goal).toBe('level 62, with every ascension')
-      expect(amounts(costs)).toEqual({ EXP: 840_500, Unit: 1000 })
+      expect(amounts(costs)).toEqual({ EXP: 840_500, Unit: 253_150 })
       expect(costs.parts[2]).toMatchObject({ copies: true, items: [{ count: 2 }] })
       expect(costs.notes.join()).toContain('potential nodes yet')
     })
@@ -472,7 +472,7 @@ describe('costs of each game', () => {
         who('czn', 'Just', { element: 'Justice' })
       )
       expect(costs.goal).toBe('level 62, with every ascension and potential node')
-      expect(amounts(costs)).toEqual({ EXP: 840_500, Unit: 1005, 'Stone of Justice': 22 })
+      expect(amounts(costs)).toEqual({ EXP: 840_500, Unit: 253_155, 'Stone of Justice': 22 })
       expect(costs.notes.join()).toContain('everybody of its element')
     })
   })

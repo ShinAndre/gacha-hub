@@ -34,6 +34,10 @@ describe('categories', () => {
     expect(of(who('hsr', 'Acheron', { path: 'Warlock' }))).toEqual(['DPS'])
     expect(of(who('hsr', 'Hyacine', { path: 'Memory' }))).toEqual(['Healer'])
     expect(of(who('bd2', 'Helena', { path: 'Magic' }))).toEqual(['Support', 'Healer'])
+    expect(of(who('x-another-eden', 'Riica', { path: 'Patriarch' }))).toEqual(['Support', 'Healer'])
+    expect(of(who('x-another-eden', 'Soira'))).toEqual(['Tank', 'Support'])
+    expect(of(who('x-another-eden', 'Strawboy (Heal)'))).toEqual(['Support', 'Healer'])
+    expect(of(who('x-another-eden', 'Strawboy (Slash)'))).toEqual(['DPS'])
   })
   it('of somebody new, from the parts of the tier lists', () => {
     const tiers = list({ Overall: ['New'], 'Sub-DPS': ['New'], Supports: ['Other'] })
@@ -59,5 +63,7 @@ describe('categories', () => {
   it('nobody is written twice in the same list', () => {
     for (const game of ['hsr', 'sp'] as const)
       expect(new Set(namesWithCategory(game)).size).toBe(namesWithCategory(game).length)
+    // everybody of Another Eden whom its source leaves without a role, some with two categories
+    expect(new Set(namesWithCategory('x-another-eden')).size).toBe(137)
   })
 })

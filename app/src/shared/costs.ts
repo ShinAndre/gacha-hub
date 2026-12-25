@@ -18,7 +18,7 @@ export interface CostPart {
 
 /** What it takes to bring a character from the first level to the last. */
 /** Raised when the app counts more than before: the copies kept from an older version are read again. */
-export const COSTS_VERSION = 2
+export const COSTS_VERSION = 3
 
 export interface Costs {
   version: typeof COSTS_VERSION
