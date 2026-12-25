@@ -329,7 +329,8 @@ export const SquadListSchema = z.array(
     uploaded: z.string(),
     challenge: z.enum(['no', 'also', 'only']),
     operators: z.array(SquadUnitSchema),
-    choices: z.array(z.array(SquadUnitSchema))
+    choices: z.array(z.array(SquadUnitSchema)),
+    groupNames: z.array(z.string()).optional()
   })
 )
 

@@ -149,6 +149,8 @@ export interface Squad {
   operators: SquadUnit[]
   /** one operator of each group */
   choices: SquadUnit[][]
+  /** what the steps call each of them, in Chinese */
+  groupNames?: string[]
 }
 
 export interface SquadUnit {

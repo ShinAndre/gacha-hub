@@ -419,3 +419,19 @@ describe('parseMaterials', () => {
     )
   })
 })
+
+it('a squad keeps the names its steps use for the groups', () => {
+  const content = JSON.stringify({
+    stage_name: 'main_01-07',
+    opers: [{ name: '桃金娘' }],
+    groups: [
+      { name: 'empty', opers: [] },
+      { name: '重装', opers: [{ name: '塞雷娅' }] }
+    ]
+  })
+  const [squad] = parseSquads(
+    { data: { data: [{ id: 1, like: 3, dislike: 0, content }] } },
+    'main_01-07'
+  )
+  expect(squad).toMatchObject({ groupNames: ['重装'], choices: [[{ name: '塞雷娅' }]] })
+})

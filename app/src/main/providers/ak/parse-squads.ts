@@ -2,7 +2,8 @@ import type { Squad, SquadStep, SquadUnit } from '../../../shared/guides'
 
 /** Squads of players on PRTS Copilot, the site of the MAA helper. Its texts are in Chinese: only names and numbers are used. */
 const API = 'https://prts.maa.plus/copilot'
-const SHOWN = 6
+/** Enough to find one that suits the operators somebody has. The page shows the first ones. */
+const KEPT = 30
 
 /** The address of a page about one squad. */
 export const squadPage = (id: number): string => `https://prts.plus/?op=${id}`
@@ -59,9 +60,10 @@ export function parseSquads(raw: unknown, stageId: string): Squad[] {
     const c = content(entry)
     if (id === undefined || c.stage_name !== stageId || entry.available === false) return []
     const operators = units(c.opers)
-    const choices = list(c.groups)
-      .map((g) => units(g.opers))
-      .filter((g) => g.length > 0)
+    const groups = list(c.groups)
+      .map((g) => ({ name: String(g.name ?? '').trim(), units: units(g.opers) }))
+      .filter((g) => g.units.length > 0)
+    const choices = groups.map((g) => g.units)
     if (operators.length + choices.length === 0) return []
     const [likes, dislikes] = [num(entry.like) ?? 0, num(entry.dislike) ?? 0]
     if (dislikes > likes) return []
@@ -76,13 +78,14 @@ export function parseSquads(raw: unknown, stageId: string): Squad[] {
         uploaded: Number.isNaN(uploaded) ? '' : new Date(uploaded).toISOString(),
         challenge: difficulty === 2 ? 'only' : difficulty === 3 ? 'also' : 'no',
         operators,
-        choices
+        choices,
+        ...(groups.length > 0 ? { groupNames: groups.map((g) => g.name) } : {})
       }
     ]
   })
   return squads
     .sort((a, b) => trust(b.likes, b.dislikes) - trust(a.likes, a.dislikes) || b.likes - a.likes)
-    .slice(0, SHOWN)
+    .slice(0, KEPT)
 }
 
 const ACTIONS: Record<string, SquadStep['do']> = {
