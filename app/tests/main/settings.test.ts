@@ -135,7 +135,7 @@ describe('settings hardening', () => {
   })
   it('concurrent updates all survive', async () => {
     const f = join(dir, 's.json')
-    const games = ['hsr', 'zzz', 'ak', 'ef', 'bd2', 'sp', 'czn'] as const
+    const games = ['hsr', 'zzz', 'ak', 'ef', 'lc', 'sp', 'czn'] as const
     await Promise.all(games.map((g) => updateSettings(f, { uid: { [g]: g } })))
     expect(Object.keys((await loadSettings(f)).uid).sort()).toEqual([...games].sort())
   })

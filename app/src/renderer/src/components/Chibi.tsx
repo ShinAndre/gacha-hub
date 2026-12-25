@@ -25,12 +25,51 @@ interface Look {
   top?: ReactNode
   /** of the hair, in place of the usual one */
   fringe?: string
+  /** in place of face and hair */
+  head?: ReactNode
 }
 
 const FRINGE =
   'M10.5 21C9 9 16 4.5 24 4.5S39.5 9 38 21c-1.2-3-2.6-5-4.6-6.6-.6 2-1.6 3.4-3 4.4-.2-2-.8-3.6-1.8-4.8-1.6 2.6-3.8 4.4-6.8 5.2.4-1.4.4-2.8 0-4-2.6 1.6-4.6 3.8-5.6 6.6-.8-1-1.2-2-1.4-3.2-2 1-3.4 1.6-4.3 2.400z'
 const TORSO = 'M19 31.500h10.500l2 10h-14.500z'
 const SKIRT = 'M18 39.500h12.500l3.5 6.500h-19.500z'
+
+/** The burning clock Dante has for a head. */
+const ClockHead = (): React.JSX.Element => (
+  <>
+    <g className="chibi-flame">
+      <path
+        d="M11 14C6 8 9 2 8-3c4 2 6 4 7 7 0-6 3-10 7-14 0 5 2 7 4 10 1-4 4-6 7-8-1 5 2 7 2 11 2-1 3-3 3-5 3 5 2 11-1 16z"
+        fill="#e8622c"
+      />
+      <path
+        d="M14 12c-3-4-2-7-2-10 3 2 4 4 5 6 0-5 2-8 5-11 0 5 2 6 3 9 1-3 3-5 5-6-1 4 2 6 1 9 2 0 3-2 3-3 1 3 0 5-1 7z"
+        fill="#f7b23e"
+      />
+    </g>
+    <circle cx="24.3" cy="19" r="13.4" fill="#2a2730" />
+    <circle cx="24.3" cy="19" r="11.4" fill="#b98a3a" />
+    <circle cx="24.3" cy="19" r="10" fill="#f0e2bf" />
+    {Array.from({ length: 12 }, (_, i) => (
+      <path
+        key={i}
+        d={i % 3 ? 'M24.3 10.200v1.300' : 'M24.3 10.200v2.600'}
+        stroke="#3a2c1c"
+        strokeWidth={i % 3 ? 0.8 : 1.4}
+        transform={`rotate(${i * 30} 24.3 19)`}
+      />
+    ))}
+    <path d="M24.3 19l-4.200-3.600" stroke="#2a2730" strokeWidth="2" strokeLinecap="round" />
+    <path
+      className="chibi-hand"
+      d="M24.3 19V12"
+      stroke="#a3282c"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+    />
+    <circle cx="24.3" cy="19" r="1.5" fill="#2a2730" />
+  </>
+)
 
 /** For the added games, whose characters nobody has drawn: a traveller with a cape of the color of the game. */
 const traveller = (color: string): Look => ({
@@ -163,36 +202,29 @@ const LOOKS: Record<string, Look> = {
       </>
     )
   },
-  bd2: {
-    name: 'Justia',
-    hair: '#ecd9a6',
-    hairBack: '#c9b27c',
-    eyes: ['#5f86d6', '#5f86d6'],
-    legs: '#8d95ab',
-    shoes: '#6a728a',
-    sleeve: '#4c78cf',
-    behind: <path d="M16 30C8 36 5 42 3 49l8-2 3 3 7-4h9l3-14z" fill="#e9edf8" />,
+  lc: {
+    name: 'Dante',
+    skin: '#26242b',
+    hair: '#26242b',
+    hairBack: '#26242b',
+    eyes: ['#f2b13c', '#f2b13c'],
+    legs: '#1d1b22',
+    shoes: '#5a2a22',
+    sleeve: '#a3282c',
+    behind: (
+      <path d="M16 31C11 36 9 43 7 50l6-1.500 3 2 4-2.500h8l4 2.500 3-2-2-17z" fill="#7d1d22" />
+    ),
     body: (
       <>
-        <path d={TORSO} fill="#5b6379" />
-        <path d="M18 39h12.500l4.5 8.5-6-1.5-4.5 2-4.5-2-6 1.500z" fill="#f4f6fc" />
-        <path d="M17 30.500h15l2.5 4.5-10-2-10 2z" fill="#f4f6fc" />
-        <path d="M23 33h3l-1.5 5z" fill="#c9d2ea" />
+        <path d="M18 31.500h12.500l3.5 15-5 .5-4.500-1-5 1-5-.5z" fill="#a3282c" />
+        <path d="M21.500 31.500h6l-3 7.500z" fill="#f1ece4" />
+        <path d="M23.800 32h1.500l1 6-1.700 2.500-1.700-2.500z" fill="#1d1b22" />
+        <path d="M17 40.500h15.300l.4 2H16.600z" fill="#1d1b22" />
+        <path d="M18 31.500l3.500 0 3 8-1 7.500h-1.200z" fill="#8c2126" />
+        <path d="M31 31.500h-3.500l-3 8 1.500 7.500h1z" fill="#8c2126" />
       </>
     ),
-    top: (
-      <>
-        <path
-          d="M9 29C5 14 9 7 13 5l1-5 6 3.500c3-1 6-1 9 0L35-1l1 6c4 3 7 10 3.5 24-1.5-1-2.5-3-2.5-6 1-9-5-13-12.5-13S11 14 12 23c0 3-1 5-3 6z"
-          fill="#f7f9ff"
-        />
-        <path d="M14.5 5l.6-2.800L18.5 4zM30.5 3.700l3.4-2.4.6 3.300z" fill="#b9c7ec" />
-        <path
-          d="M12 23C11 13 17 10 24.5 10S38 14 37 23c-.5-8-5.5-11.5-12.5-11.500S12.5 15 12 23z"
-          fill="#9fb4e6"
-        />
-      </>
-    )
+    head: <ClockHead />
   },
   sp: {
     name: 'Gratia',
@@ -298,27 +330,31 @@ export function Chibi({
         {look.body}
         <g className="chibi-arm chibi-near">{arm(18, look.sleeve, skin)}</g>
         <g className="chibi-head">
-          <circle cx="24.3" cy="18.5" r="13.8" fill={look.hairBack} />
-          <ellipse cx="25" cy="21.5" rx="11.3" ry="9.8" fill={skin} />
-          <g className="chibi-eyes">
-            {[20.8, 30].map((x, i) => (
-              <g key={x}>
-                <ellipse cx={x} cy="22.8" rx="2.1" ry="3" fill="#2a2430" />
-                <ellipse cx={x} cy="23.7" rx="1.6" ry="2" fill={eyes[i]} />
-                <circle cx={x + 0.7} cy="21.5" r=".8" fill="#fff" />
+          {look.head ?? (
+            <>
+              <circle cx="24.3" cy="18.5" r="13.8" fill={look.hairBack} />
+              <ellipse cx="25" cy="21.5" rx="11.3" ry="9.8" fill={skin} />
+              <g className="chibi-eyes">
+                {[20.8, 30].map((x, i) => (
+                  <g key={x}>
+                    <ellipse cx={x} cy="22.8" rx="2.1" ry="3" fill="#2a2430" />
+                    <ellipse cx={x} cy="23.7" rx="1.6" ry="2" fill={eyes[i]} />
+                    <circle cx={x + 0.7} cy="21.5" r=".8" fill="#fff" />
+                  </g>
+                ))}
               </g>
-            ))}
-          </g>
-          <ellipse cx="17.8" cy="26.3" rx="1.7" ry=".9" fill="#f59a9a" opacity=".6" />
-          <ellipse cx="32.8" cy="26.3" rx="1.7" ry=".9" fill="#f59a9a" opacity=".6" />
-          <path
-            d="M24 27.200q1.5 1.4 3 0"
-            stroke="#a8504f"
-            strokeWidth=".9"
-            strokeLinecap="round"
-          />
-          <path d={look.fringe ?? FRINGE} fill={look.hair} />
-          {look.top}
+              <ellipse cx="17.8" cy="26.3" rx="1.7" ry=".9" fill="#f59a9a" opacity=".6" />
+              <ellipse cx="32.8" cy="26.3" rx="1.7" ry=".9" fill="#f59a9a" opacity=".6" />
+              <path
+                d="M24 27.200q1.5 1.4 3 0"
+                stroke="#a8504f"
+                strokeWidth=".9"
+                strokeLinecap="round"
+              />
+              <path d={look.fringe ?? FRINGE} fill={look.hair} />
+              {look.top}
+            </>
+          )}
         </g>
       </g>
     </svg>

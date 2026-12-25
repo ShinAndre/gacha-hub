@@ -138,9 +138,22 @@ const GACHAGG_GUIDES: [title: string, topic: GuideTopic, page: string][] = [
   ['Game modes', 'routine', 'modes']
 ]
 
-/** The page keeps its words apart with styles alone, and writes the numbers of its lists itself. */
-export const spaced = (html: string): string =>
-  html.replace(/(<li\b[^>]*>(?:\s*<[^>]+>)*\s*)\d{1,2}(?=\s*<\/)/g, '$1').replace(/></g, '> <')
+/**
+ * The page keeps its words apart with styles alone, and writes the numbers of its lists itself: 1, 2, 3... Another number
+ * at the start of a line says something.
+ */
+export function spaced(html: string): string {
+  let line = 0
+  return html
+    .replace(
+      /<[ou]l\b|(<li\b[^>]*>(?:\s*<[^>]+>)*\s*)(\d{1,2})(?=\s*<\/)|<li\b/g,
+      (all, before: string | undefined, number: string) => {
+        line = /^<[ou]l/.test(all) ? 0 : line + 1
+        return before !== undefined && Number(number) === line ? before : all
+      }
+    )
+    .replace(/></g, '> <')
+}
 
 async function gachaggGuide(game: AddedGameId): Promise<FarmingGuide> {
   const there: typeof GACHAGG_GUIDES = []

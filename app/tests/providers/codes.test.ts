@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { parseBd2WikiCodes } from '../../src/main/providers/bd2/codes-wiki'
 import { parseGachaggCodes } from '../../src/main/providers/codes-gachagg'
 import { parseGame8Codes } from '../../src/main/providers/codes-game8'
 import { parseCodeLists } from '../../src/main/providers/codes-lists'
@@ -106,7 +105,7 @@ it('hoyo-codes: rewards written for a machine are made readable', () => {
 
 describe('gacha.gg codes', () => {
   it('working and expired codes with their rewards', () => {
-    const r = parseGachaggCodes(fx('bd2/gachagg-codes.html'))
+    const r = parseGachaggCodes(fx('gachagg-codes.html'))
     expect(r.active).toEqual([
       { code: 'COFFEEWITHMASTER', rewards: '' },
       { code: 'BD2RADIOSANTA', rewards: '3 Draw Ticket' },
@@ -126,8 +125,13 @@ describe('gacha.gg codes', () => {
     expect(parseGachaggCodes(html).active).toEqual([])
     expect(parseGachaggCodes(fx('ef/gachagg-codes.html')).expired).toContain('ENDFIELDSTEAM')
   })
+  it('of a game that has none at the moment', () => {
+    const r = parseGachaggCodes(fx('lc/codes.html'))
+    expect(r.active).toEqual([])
+    expect(r.expired).toEqual([])
+  })
   it('without the list and without saying there are none, the layout changed', () => {
-    const html = fx('bd2/gachagg-codes.html').replace(/Working codes<\/h2>/, 'Codes</h2>')
+    const html = fx('gachagg-codes.html').replace(/Working codes<\/h2>/, 'Codes</h2>')
     expect(() => parseGachaggCodes(html)).toThrow(/layout/)
   })
 })
@@ -176,21 +180,6 @@ it('gacha.gg: a list under another title, of any level, is not of working codes'
   }
 })
 
-describe('browndust2.wiki codes', () => {
-  it('active codes with the end of their window, and the expired ones', () => {
-    const r = parseBd2WikiCodes(fx('bd2/wiki-codes.html'))
-    expect(r.active).toHaveLength(8)
-    expect(r.active.slice(0, 4).map((c) => [c.code, c.expires])).toEqual([
-      ['2026BD2DEC', '2026-12-31T14:59:59.000Z'],
-      ['BD2RADIOWOLF', '2026-12-31T23:59:59.000Z'],
-      ['BD2RADIOSANTA', '2027-01-31T23:59:59.000Z'],
-      ['COFFEEWITHMASTER', undefined]
-    ])
-    expect(r.expired).toContain('BD2UNZIPPED')
-    expect(r.expired).toContain('2026BD2APR')
-  })
-})
-
 describe('dates and phrases', () => {
   it('end of a day in the ways the sources write it', () => {
     for (const d of ['12/31/2027', '31 Dec 2027', 'December 31, 2027'])
@@ -202,7 +191,7 @@ describe('dates and phrases', () => {
     expect(endOfDayNear('December 31', '2027-01-02')).toBe('2026-12-31T23:59:59.000Z')
   })
   it('knows how a page says that there are no codes', () => {
-    expect(saysNoCodes('Unfortunately, there are currently no active Brown Dust 2 codes.')).toBe(
+    expect(saysNoCodes('Unfortunately, there are currently no active Limbus Company codes.')).toBe(
       true
     )
     expect(saysNoCodes('None confirmed at the moment.')).toBe(true)

@@ -2,8 +2,8 @@ import { GAME_DATA } from '../../../shared/game-data'
 import { characterFinder } from '../../../shared/names'
 import type { Build, Character } from '../../../shared/types'
 import { parseGame8Build } from '../hsr/build-game8'
+import { lcBuild } from '../lc/builds'
 import { requireWholePage } from '../page-date'
-import { parseDotggBuild } from './dotgg'
 import {
   efTeamsUrl,
   parseCznBuild,
@@ -59,6 +59,7 @@ export async function parseBuild(
   if (character.game === 'hsr') return hsrBuild(html, character.id, url)
   const find = characterFinder([character], GAME_DATA[character.game].aliases)
   const isCharacter = (name: string): boolean => !!find(name)
+  if (character.game === 'lc') return lcBuild(html, character, url, getText, saved)
   const build = await readPage(html, character, url, isCharacter, getText, saved)
   // a page may show the team of someone else as an example
   return { ...build, teams: build.teams.filter((t) => t.members.some(isCharacter)) }
@@ -81,8 +82,6 @@ async function readPage(
       return parseRhodesBuild(html, id, url)
     case 'ef':
       return efBuild(html, id, url, isCharacter, getText, saved)
-    case 'bd2':
-      return parseDotggBuild(html, id, url)
     case 'sp':
       return parseSpBuild(html, id, url)
     case 'czn':

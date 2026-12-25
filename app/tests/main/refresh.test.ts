@@ -208,13 +208,13 @@ describe('refreshGame / refreshAll', () => {
 
 describe('games', () => {
   it('lists 7 games, all implemented', () => {
-    expect(GAMES.map((g) => g.id)).toEqual(['hsr', 'zzz', 'ak', 'ef', 'bd2', 'sp', 'czn'])
+    expect(GAMES.map((g) => g.id)).toEqual(['hsr', 'zzz', 'ak', 'ef', 'lc', 'sp', 'czn'])
     expect(GAMES.filter((g) => g.implemented).map((g) => g.id)).toEqual([
       'hsr',
       'zzz',
       'ak',
       'ef',
-      'bd2',
+      'lc',
       'sp',
       'czn'
     ])

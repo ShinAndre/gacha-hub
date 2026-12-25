@@ -6,7 +6,6 @@ import { writeCache } from '../../src/main/cache'
 import { HttpError } from '../../src/main/http'
 import { createHandlers } from '../../src/main/ipc'
 import { parseBuild } from '../../src/main/providers/builds'
-import { parseDotggIndex } from '../../src/main/providers/builds/dotgg'
 import {
   parseLinkIndex,
   parseSpIndex,
@@ -242,37 +241,6 @@ describe('Arknights', () => {
   })
 })
 
-it('Brown Dust 2: equipment by the names of its pictures; what has no name is counted, not guessed', async () => {
-  const b = await read('bd2', 'Darian', 'bd2/dotgg-build-darian.html')
-  expect(b.variants.map((v) => v.name)).toEqual(['PvE'])
-  expect(said(b)).toEqual({
-    Equipment: [
-      'Revelatio',
-      'Invulnerable Armor + Helm of Carnage or Fiend Guard + Radiant Wisdom',
-      '2 more shown only as pictures there'
-    ],
-    Substats: ['5 ATK% substats + 10 CDMG substats']
-  })
-  expect(shared(b)).toEqual({
-    'Exclusive gear': ['Revelatio (exclusive 45 ATK%, main stats ATK + CDMG)'],
-    'Bond potential': [
-      'Prophetic Dream: ATK 52%, MRES 13.4%',
-      'Bittersweet Bunny: ATK 80, Crit DMG 28.4%, Water DMG 30%'
-    ]
-  })
-  // older than 30 days: the page of the character says "Possibly outdated"
-  expect(b.sourceUpdated).toBe('2026-01-02T04:12:58.000Z')
-})
-
-it('Brown Dust 2: the substats end with their line', async () => {
-  const page = fx('bd2/dotgg-build-darian.html').replace(
-    /10 CDMG substats/,
-    '10 CDMG substats<br>Bond Potentials — Prophetic Dream'
-  )
-  const b = await parseBuild(page, char('bd2', 'Darian'), 'u', none)
-  expect(said(b).Substats).toEqual(['5 ATK% substats + 10 CDMG substats'])
-})
-
 describe('lists of the pages', () => {
   it('only addresses of the source', () => {
     const row = (href: string): string => `<a href="${href}">A Build</a>`
@@ -315,13 +283,6 @@ describe('lists of the pages', () => {
         '<loc>https://arknightsguide.com/tools</loc><loc>https://arknightsguide.com/operators/chen</loc>'
       )
     ).toEqual({ chen: 'https://arknightsguide.com/operators/chen' })
-    expect(
-      parseDotggIndex(
-        '<a href="https://dotgg.gg/brown-dust-2/character-guide-sacred-justia/">x</a><a href="https://evil.test/character-guide-a/">y</a>'
-      )
-    ).toEqual({
-      'sacred-justia': 'https://dotgg.gg/brown-dust-2/character-guide-sacred-justia/'
-    })
   })
   it('a character gets the page with its exact name before one that only stands for it', () => {
     const chars = [char('ak', 'Amiya'), char('ak', 'Chen')]

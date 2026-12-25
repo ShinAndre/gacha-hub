@@ -175,10 +175,11 @@ export async function fetchRosterPages(
 }
 
 /** The site has a bigger picture of every character, which the roster does not name. */
-const WHOLE_FIGURE: Partial<Record<GameId, string>> = { bd2: 'standing', czn: 'splash', sp: 'full' }
+const WHOLE_FIGURE: Partial<Record<GameId, string>> = { czn: 'splash', sp: 'full' }
 
 /** Address of the whole figure, built from that of the card; a second version of a card ("-v2") has the same figure. */
 function wholeFigure(game: GameId, art: string): string {
+  if (game === 'lc') return art.replace('/id/thumb/', '/id/info/')
   const kind = WHOLE_FIGURE[game]
   return kind ? art.replace(/(-v\d+)?-(card|tile|face)\.webp$/, `-${kind}.webp`) : art
 }

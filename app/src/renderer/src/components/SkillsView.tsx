@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { toClipUrl, toImgUrl } from '../../../shared/imgUrl'
 import type { Skill, SkillEntry, SkillVideo } from '../../../shared/skills'
 import { SILENT } from './attempt'
+import { LayeredAnimation } from './LayeredAnimation'
 import { useSilence } from './musicContext'
 import { connect, STATE, YOUTUBE_ORIGIN, type FrameEvent } from './youtubeFrame'
 
@@ -27,6 +28,7 @@ function SkillList({ entry }: { entry: SkillEntry }): React.JSX.Element {
         entry.skills.findIndex((s) => s.name === picked.name)
       )
   const skill = entry.skills[at]
+  const url = skill.url ?? entry.url
   const stage = useRef<HTMLDivElement>(null)
   // in a narrow window the animation is above the list, maybe out of sight
   useEffect(() => {
@@ -64,6 +66,7 @@ function SkillList({ entry }: { entry: SkillEntry }): React.JSX.Element {
             skill={skill}
             playing={playing}
             onToggle={() => setPlaying(!playing)}
+            onEnd={() => setPlaying(false)}
           />
           <h4>{skill.name}</h4>
           {skill.text.split('\n').map((line, i) => (
@@ -72,15 +75,21 @@ function SkillList({ entry }: { entry: SkillEntry }): React.JSX.Element {
           <button
             type="button"
             className="skills-source"
-            onClick={() => void window.hub.openExternal(entry.url)}
+            onClick={() => void window.hub.openExternal(url)}
           >
-            Open on HoYoWiki
+            {`Open on ${sourceOf(url)}`}
           </button>
         </div>
       </div>
     </section>
   )
 }
+
+/** Who shows the animations, by the address of the page. */
+const sourceOf = (url: string): string =>
+  url.startsWith('https://saigo-no-dante.com/') ? 'Saigo No Dante' : 'HoYoWiki'
+/** The others are pictures that move by themselves. */
+const isLayered = (url: string): boolean => url.endsWith('/layers.json')
 
 function SkillIcon({ skill }: { skill: Skill }): React.JSX.Element {
   const [failed, setFailed] = useState(false)
@@ -94,11 +103,14 @@ function SkillIcon({ skill }: { skill: Skill }): React.JSX.Element {
 function Clips({
   skill,
   playing,
-  onToggle
+  onToggle,
+  onEnd
 }: {
   skill: Skill
   playing: boolean
   onToggle: () => void
+  /** of an animation that plays once */
+  onEnd: () => void
 }): React.JSX.Element {
   const [shown, setShown] = useState(0)
   const clip = skill.clips[shown]
@@ -106,13 +118,26 @@ function Clips({
   return (
     <>
       <div className="skills-screen">
-        {playing ? (
-          <Animation key={clip.url} url={clip.url} label={clip.note ?? skill.name} />
-        ) : null}
+        {playing &&
+          (isLayered(clip.url) ? (
+            <LayeredAnimation
+              key={clip.url}
+              url={clip.url}
+              label={clip.note ?? skill.name}
+              onEnd={onEnd}
+            />
+          ) : (
+            <Animation key={clip.url} url={clip.url} label={clip.note ?? skill.name} />
+          ))}
         <button type="button" className="skills-play" onClick={onToggle}>
           {playing ? 'Stop' : 'Play the animation'}
         </button>
       </div>
+      {isLayered(clip.url) && (
+        <p className="skills-note">
+          Animation by Saigo No Dante, a fan site: it may not be the same as in the game.
+        </p>
+      )}
       {skill.clips.length > 1 && (
         <div className="skills-parts" role="group" aria-label="Animations of this skill">
           {skill.clips.map((c, i) => (

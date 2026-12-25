@@ -20,7 +20,8 @@ const END =
 export function firstSentences(text: string, max: number): string {
   if (text.length <= max) return text
   let kept = ''
-  for (const s of text.match(/[^.!?]+(?:[.!?]+(?=\s|$)|[.!?]+|$)["”’)]*\s*/g) ?? []) {
+  // the dots of "E.G.O" and of "3.0" end nothing
+  for (const s of text.match(/(?:[^.!?]|[.!?]+(?=[^\s.!?"”’)]))+(?:[.!?]+["”’)]*\s*|$)/g) ?? []) {
     if ((kept + s).trimEnd().length > max) break
     kept += s
   }

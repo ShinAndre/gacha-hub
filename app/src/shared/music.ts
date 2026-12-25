@@ -35,12 +35,6 @@ const hoyo = (playlistId: string, title: string, channel = 'HOYO-MiX'): Playlist
   channel,
   title
 })
-const browndust = (playlistId: string, title: string): Playlist => ({
-  playlistId,
-  channel: 'BrownDust2',
-  channelUrl: 'https://www.youtube.com/@browndust2_en',
-  title
-})
 
 /**
  * Playlists published by the studios themselves, all checked in the embedded player on 2026-12-22.
@@ -75,9 +69,13 @@ export const OFFICIAL_PLAYLISTS: Partial<Record<GameId, Playlist[]>> = {
       title: 'EP'
     }
   ],
-  bd2: [
-    browndust('PLCHSn3xX8l25hgmy0Ofp4KbE0Js0BYCyw', 'OST Playlist'),
-    browndust('PLCHSn3xX8l24siH6VUWoolub6gzlU2Irg', 'BGM Playlist')
+  lc: [
+    {
+      playlistId: 'PL9-RBacZ4KMzFjhRY4zD7_GbwL1LgNWXD',
+      channel: 'ProjectMoon Official',
+      channelUrl: 'https://www.youtube.com/@ProjectMoonOfficial',
+      title: 'LCB OST'
+    }
   ],
   czn: [
     {

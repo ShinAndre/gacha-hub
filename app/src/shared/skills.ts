@@ -2,7 +2,7 @@ import { GAME_DATA } from './game-data'
 import { characterFinder, normalizeName } from './names'
 import type { Character } from './types'
 
-/** An animation of a skill: a GIF at the source. */
+/** An animation of a skill: a GIF, or the `layers.json` that tells how to play a video in planes (LayeredClip.tsx). */
 export interface SkillClip {
   url: string
   /** which move it shows, when the skill has several */
@@ -16,6 +16,8 @@ export interface Skill {
   /** plain text, one line per paragraph */
   text: string
   icon?: string
+  /** its own page at the source, when it has one */
+  url?: string
   clips: SkillClip[]
 }
 

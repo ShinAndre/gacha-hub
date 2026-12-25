@@ -17,7 +17,7 @@ const ELEMENT_COLORS: Record<string, string> = {
   Heat: '#FF623D',
   Cryo: '#21CDCB',
   Nature: '#AAC94A',
-  // Silver Palace, Chaos Zero Nightmare, Browndust 2: main colour of the icon of each
+  // Silver Palace, Chaos Zero Nightmare: main colour of the icon of each
   Ignis: '#D85838',
   Alba: '#8898C8',
   Gravitas: '#9868E8',
@@ -32,7 +32,15 @@ const ELEMENT_COLORS: Record<string, string> = {
   Order: '#189868',
   Dark: '#B878F8',
   Light: '#E8B848',
-  Water: '#48B8F8'
+  Water: '#48B8F8',
+  // Limbus Company: the keyword an identity is built on, in the colour of its icon
+  Burn: '#E8502C',
+  Bleed: '#C8283C',
+  Tremor: '#D8A838',
+  Rupture: '#38B8A0',
+  Sinking: '#4878D8',
+  Poise: '#A8D8E8',
+  Charge: '#48D0F0'
 }
 const FALLBACK = '#8872F1'
 const LIGHT_TEXT = '#FFFFFF'

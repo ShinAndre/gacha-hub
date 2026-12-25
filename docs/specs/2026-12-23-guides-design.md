@@ -29,7 +29,7 @@ No written English guide stage by stage exists. Considered:
 | `ak.materials.penguin` | best stages per material, computed from real drops | Penguin Statistics, global server |
 | `ak.farming.wiki` | Orundum, Originite Prime, Annihilation, LMD, certificates, credits | Arknights Terra Wiki |
 | `<game>.farming.game8` | hsr, zzz, ef, sp, czn | Game8 |
-| `bd2.farming.wiki` | Browndust 2 | browndust2.wiki |
+| `lc.farming.gachagg` | Limbus Company | gacha.gg |
 
 ## Rules
 
@@ -45,8 +45,7 @@ No written English guide stage by stage exists. Considered:
 
 Asked by the user on 23 December 2026, after the first version.
 
-- Pictures: operators, enemies and items from the repositories of the game; currencies from StarRailRes, the Endfield wiki and
-  browndust2.wiki. Game8 does not let its pictures be downloaded, so its headings, and the pages of the games without another
+- Pictures: operators, enemies and items from the repositories of the game; currencies from StarRailRes and the Endfield wiki. Game8 does not let its pictures be downloaded, so its headings, and the pages of the games without another
   source, get signs drawn by the app (`GuideIcon.tsx`).
 - The map of a stage shows the ways of the enemies, computed from the routes of the level file (`routes.ts`), with the enemies
   walking on them; one enemy can be picked and the movement stopped. The steps of a squad play on the map one after the other.

@@ -123,7 +123,7 @@
   max-width: 860px;
   aspect-ratio: 16 / 9;
 }
-.skills-screen :is(img, iframe) {
+.skills-screen :is(img, iframe, canvas) {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -140,7 +140,7 @@
   font-weight: 700;
 }
 /* while it plays, out of the way in a corner */
-.skills-screen > :is(img, p) ~ .skills-play {
+.skills-screen > :is(img, canvas, p) ~ .skills-play {
   position: absolute;
   right: 10px;
   bottom: 10px;

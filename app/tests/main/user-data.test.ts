@@ -190,12 +190,12 @@ describe('data beside the program', () => {
   it('comes from the newest of the earlier folders, and from it alone', async () => {
     await oldApp()
     await put('gacha-hub/settings.json', JSON.stringify({ ...settings, theme: 'ruby' }))
-    await put('gacha-hub/data/bd2.characters.json', '{"newest":1}')
+    await put('gacha-hub/data/lc.characters.json', '{"newest":1}')
     setOldFolders(beside, [user, old])
     expect(firstLook(join(beside, 'settings.json')).theme).toBe('ruby')
     await bringOldData(beside)
     expect((await loadSettings(join(beside, 'settings.json'))).theme).toBe('ruby')
-    expect(await readdir(join(beside, 'data'))).toEqual(['bd2.characters.json'])
+    expect(await readdir(join(beside, 'data'))).toEqual(['lc.characters.json'])
   })
 
   it('comes from the older one when the newest is not there', async () => {
@@ -280,21 +280,21 @@ describe('data beside the program', () => {
 
   it('settings and data come from the same folder, also when the newest has no settings', async () => {
     await oldApp()
-    await put('gacha-hub/data/bd2.characters.json', '{"newest":1}')
+    await put('gacha-hub/data/lc.characters.json', '{"newest":1}')
     await put('gacha-hub/old-data-copied', '')
     setOldFolders(beside, [user, old])
     await bringOldData(beside)
     expect(await loadSettings(join(beside, 'settings.json'))).toEqual(DEFAULT_SETTINGS)
-    expect(await readdir(join(beside, 'data'))).toEqual(['bd2.characters.json'])
+    expect(await readdir(join(beside, 'data'))).toEqual(['lc.characters.json'])
   })
 
   it('a folder that was still copying its settings gives the ones it was copying', async () => {
     await oldApp()
-    await put('gacha-hub/data/bd2.characters.json', '{"newest":1}')
+    await put('gacha-hub/data/lc.characters.json', '{"newest":1}')
     setOldFolders(beside, [user, old])
     await bringOldData(beside)
     expect(await loadSettings(join(beside, 'settings.json'))).toEqual(settings)
-    expect(await readdir(join(beside, 'data'))).toEqual(['bd2.characters.json'])
+    expect(await readdir(join(beside, 'data'))).toEqual(['lc.characters.json'])
   })
 
   it('after "Clear cache" with settings in use, only they are copied later', async () => {

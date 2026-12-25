@@ -412,33 +412,6 @@ describe('costs of each game', () => {
         'layout changed?'
       ))
   })
-  it('Browndust 2: the rank-ups of the rarity and the skills of every costume', async () => {
-    const costs = await read(who('bd2', 'Alec', { aliases: ['Pirate Alec', 'Idol Alec'] }), {
-      '/progression': `<main><article><h2>Rank</h2><p>5-star characters</p><p>Stage 1: level cap 50</p><p>1 ★5 Rank-up Star + 1,000 Gold</p><p>Stage 2: level cap 100</p><p>2 ★5 Rank-up Star + 2,000 Gold</p><p>4-star characters</p><p>Stage 1: level cap 40</p><p>9 ★4 Rank-up Star + 1,000 Gold</p><h2>Costume levels</h2><p>Burst 1</p><p>1,500,000 Gold + 60 Spark of Rampage</p><dl><div><dt>5-star costume (165)</dt><dd>860,000 Gold + 3,000 Magic Crystal of the costume's element + 3 Tear of Goddess</dd></div></dl></article></main>`
-    })
-    expect(costs.goal).toBe(
-      'level 100, engraved and awakened, with the skill tree of all its 2 costumes'
-    )
-    expect(amounts(costs)).toEqual({
-      EXP: 1_504_810,
-      'Rank-up Star': 3,
-      Gold: 5_223_000,
-      'Engraving Scroll': 1110,
-      'Essence of Life': 100,
-      'Essence of Strength': 100,
-      'Essence of Perseverance': 100,
-      'Awakening Elixir': 200,
-      'Magic Crystal of its element': 6000,
-      'Tear of Goddess': 6
-    })
-    // copies of the costumes: told, and not in the total
-    expect(costs.parts.at(-1)).toEqual({
-      name: '2 costumes to +5',
-      items: [{ name: 'Costume Design', count: 10 }],
-      copies: true
-    })
-    expect(costs.notes[0]).toContain('4,500,000 Gold and 180 Spark of Rampage')
-  })
   describe('Chaos Zero Nightmare', () => {
     const curve = `<table><tr>${['Level', 'Combatant EXP', 'Combatant total', 'Partner total'].map((h) => `<th>${h}</th>`).join('')}</tr><tr><td>1</td><td>100</td><td>100</td><td>90</td></tr><tr><td>61</td><td>62,300</td><td>840,500</td><td></td></tr></table>`
     const rita = upgrades({

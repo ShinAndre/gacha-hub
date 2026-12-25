@@ -5,10 +5,10 @@ import { adapter } from 'parse5-htmlparser2-tree-adapter'
 /**
  * Limits for downloaded pages. cheerio's tools take quadratic time, or run out of stack, on hostile pages
  * (domutils advisories GHSA-42h4-gpjh-8xhf, GHSA-qx47-vpjg-465w and others), and a fixed version does not work with
- * cheerio 1.2. In December 2026 the largest page of our sources had 20 levels and 5600 elements.
+ * cheerio 1.2. In December 2026 the largest page of our sources had 20 levels and 11400 elements.
  */
 export const MAX_DEPTH = 200
-export const MAX_ELEMENTS = 30_000
+export const MAX_ELEMENTS = 60_000
 /** The parser compares every attribute with those before it in the tag. The real pages reach 26, or 99 as counted here. */
 export const MAX_ATTRIBUTES = 500
 

@@ -37,7 +37,17 @@
 .player-course:has(.chibi) .player-seek::-webkit-slider-thumb {
   opacity: 0;
 }
-.chibi :is(.chibi-leg, .chibi-arm, .chibi-head, .chibi-behind, .chibi-ears, .chibi-eyes) {
+.chibi
+  :is(
+    .chibi-leg,
+    .chibi-arm,
+    .chibi-head,
+    .chibi-behind,
+    .chibi-ears,
+    .chibi-eyes,
+    .chibi-flame,
+    .chibi-hand
+  ) {
   transform-box: view-box;
 }
 .chibi-leg {
@@ -57,6 +67,12 @@
 }
 .chibi-eyes {
   transform-origin: 24px 23px;
+}
+.chibi-flame {
+  transform-origin: 24px 12px;
+}
+.chibi-hand {
+  transform-origin: 24.3px 19px;
 }
 @media (prefers-reduced-motion: no-preference) {
   /* the time comes once a second: the steps in between are drawn here, but a jump is not */
@@ -80,11 +96,30 @@
   [data-walking='true'] :is(.chibi-behind, .chibi-ears) {
     animation: chibi-sway 0.64s ease-in-out infinite alternate;
   }
+  .chibi-flame {
+    animation: chibi-flame 0.45s ease-in-out infinite alternate;
+  }
+  .chibi-hand {
+    animation: chibi-hand 8s linear infinite;
+  }
   [data-walking='true'] .chibi-head {
     animation: chibi-nod 1.28s ease-in-out infinite alternate;
   }
   [data-walking='false'] .chibi-bob {
     animation: chibi-breathe 1.8s ease-in-out infinite alternate;
+  }
+}
+@keyframes chibi-flame {
+  from {
+    transform: scale(1, 0.92) skewX(-3deg);
+  }
+  to {
+    transform: scale(0.96, 1.06) skewX(4deg);
+  }
+}
+@keyframes chibi-hand {
+  to {
+    transform: rotate(360deg);
   }
 }
 @keyframes chibi-swing {

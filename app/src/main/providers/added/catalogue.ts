@@ -11,7 +11,7 @@ export const OWN = new Set([
   'zenless-zone-zero',
   'arknights',
   'arknights-endfield',
-  'brown-dust-2',
+  'limbus-company',
   'silver-palace',
   'chaos-zero-nightmare'
 ])

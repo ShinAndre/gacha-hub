@@ -9,13 +9,12 @@ export function portraitUrl(c: Character): string {
 }
 
 /**
- * What a picture leaves empty around the character: `bust` has an empty upper third and margins at the sides,
- * `round` is a circle with empty corners. The styles cut that part away (data-crop).
+ * What a picture leaves empty around the character: `round` is a circle with empty corners. The styles cut that part
+ * away (data-crop).
  * `whole` is the opposite: a figure of any width, from head to foot, of which nothing may be cut.
  */
-export function pictureCrop(url: string): 'bust' | 'round' | 'whole' | undefined {
+export function pictureCrop(url: string): 'round' | 'whole' | undefined {
   if (url.startsWith('https://img.outerpedia.com/images/characters/full/')) return 'whole'
-  if (/\/brown-dust-2\/.*-card\.webp$/.test(url)) return 'bust'
   if (/\/silver-palace\/.*-face\.webp$|\/IconRoleCircle\w*\.png$/.test(url)) return 'round'
   return undefined
 }
