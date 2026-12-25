@@ -61,6 +61,10 @@ const hub = {
   },
   getImageProgress: (): Promise<{ done: number; total: number } | null> =>
     ipcRenderer.invoke('hub:getImageProgress'),
+  /** saves settings and owned characters in a file for another device; false when cancelled */
+  exportData: (): Promise<boolean> => ipcRenderer.invoke('hub:exportData'),
+  /** reads such a file; null when cancelled */
+  importData: (): Promise<Settings | null> => ipcRenderer.invoke('hub:importData'),
   refreshAll: (): Promise<void> => ipcRenderer.invoke('hub:refreshAll'),
   /** games that can be added */
   getCatalogue: (): Promise<CatalogueGame[]> => ipcRenderer.invoke('hub:getCatalogue'),

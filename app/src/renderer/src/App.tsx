@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState
+} from 'react'
 import { GAME_DATA } from '../../shared/game-data'
 import { isAddedId } from '../../shared/added-id'
 import { GAMES } from '../../shared/games'
@@ -21,7 +29,9 @@ import {
 } from './hooks'
 import { smoothly } from './smoothly'
 import { initStore, saveOwned, saveSource, updateSettings, useStore } from './store'
+import { useNarrow } from './useNarrow'
 import { Sidebar } from './components/Sidebar'
+import { TopBar } from './components/TopBar'
 import { PageCover } from './components/GameCover'
 import { Scene } from './components/Scene'
 import { SettingsView } from './components/SettingsView'
@@ -98,6 +108,20 @@ function App(): React.JSX.Element {
   /** the same for the guides */
   const [guidePlaces] = useState(() => new Map<GameId, GuidePlace>())
   const progress = useImageProgress()
+  const narrow = useNarrow()
+  const [menu, setMenu] = useState(false)
+  /** One step back, for the button of a phone: menu, character or settings, first tab. */
+  const back = useEffectEvent((): boolean => {
+    if (menu) setMenu(false)
+    else if (view === 'settings') smoothly(() => setView('game'))
+    else if (openId !== null) setOpenId(null)
+    else if (tab !== 'characters') smoothly(() => setTab('characters'))
+    else return false
+    return true
+  })
+  useEffect(() => {
+    if (window.phone) window.phone.back = () => back()
+  }, [])
 
   useEffect(() => initStore(), [])
   // with the page it belongs to, never a moment later: a change of game may bring another theme
@@ -134,6 +158,7 @@ function App(): React.JSX.Element {
   if (!settings || !game || !theme) return <p className="startup-wait">Loading…</p>
 
   const select = (g: GameId): void => {
+    setMenu(false)
     smoothly(() => {
       setPicked(g)
       setView('game')
@@ -166,14 +191,33 @@ function App(): React.JSX.Element {
             place={view === 'settings' ? view : `${game}/${tab}/${openId ?? ''}`}
           />
         )}
-        <div className="shell-side">
+        {narrow && (
+          <TopBar
+            game={game}
+            title={view === 'settings' ? 'Settings' : undefined}
+            open={menu}
+            onToggle={() => setMenu(!menu)}
+          />
+        )}
+        {narrow && menu && (
+          <button
+            type="button"
+            className="drawer-shade"
+            aria-label="Close the menu"
+            onClick={() => setMenu(false)}
+          />
+        )}
+        <div className="shell-side" data-open={menu ? '' : undefined}>
           <Sidebar
             current={game}
             onSelect={select}
-            onSettings={() => smoothly(() => setView('settings'))}
+            onSettings={() => {
+              setMenu(false)
+              smoothly(() => setView('settings'))
+            }}
             progress={progress}
           />
-          <PlayerVideo />
+          {!narrow && <PlayerVideo />}
           <PlayerSlot slot="sidebar" />
         </div>
         <div className="shell-main">
@@ -226,6 +270,7 @@ function App(): React.JSX.Element {
               />
             </main>
           </div>
+          {narrow && <PlayerVideo />}
           <PlayerSlot slot="bottom" />
         </div>
       </div>
@@ -286,7 +331,7 @@ function GameArea({
   guidePlaces: Map<GameId, GuidePlace>
   onGame: (g: GameId) => void
 }): React.JSX.Element {
-  const { settings, data: store } = useStore()
+  const { settings, data: store, refreshing } = useStore()
   const info = GAMES.find((g) => g.id === game)!
   const data = useGameData(game)
   const guides = useGuides(game)
@@ -360,6 +405,11 @@ function GameArea({
     <>
       <h1>{info.name}</h1>
       <Tabs tabs={tabs} current={tab} onSelect={onTab} />
+      {refreshing && data.sources.length === 0 && (
+        <p className="loading" role="status">
+          Downloading…
+        </p>
+      )}
       {/* in the tab it was opened from, where Back returns */}
       {shown && (
         <>

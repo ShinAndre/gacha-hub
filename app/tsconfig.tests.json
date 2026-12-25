@@ -4,6 +4,8 @@
     "tests/**/*",
     "scripts/**/*",
     "vitest.config.mts",
+    "vite.phone.config.mts",
+    "src/phone/**/*",
     "src/renderer/src/env.d.ts",
     "src/preload/*.d.ts"
   ],

@@ -32,15 +32,17 @@ export function MusicSettings({ game, music }: { game: GameId; music: Saved }): 
       <h3>Music</h3>
       <p>
         Folder for your own files, with one subfolder per game (mp3, flac, ogg, m4a, wav):{' '}
-        <b>{path}</b>
+        <b>{path || 'none yet'}</b>
       </p>
       <div className="settings-actions">
         <button type="button" className="shell-button" onClick={() => void change()}>
-          Change folder
+          {path ? 'Change folder' : 'Choose a folder'}
         </button>
-        <button type="button" className="shell-button" onClick={() => void open()}>
-          Open folder
-        </button>
+        {!window.phone && (
+          <button type="button" className="shell-button" onClick={() => void open()}>
+            Open folder
+          </button>
+        )}
       </div>
       {error && (
         <p className="form-error" role="alert">

@@ -21,6 +21,7 @@ import {
 } from '../../../shared/music'
 import type { GameId } from '../../../shared/types'
 import type { MusicSettings } from '../../../main/settings'
+import { NARROW } from '../useNarrow'
 import { answered, arrived, begin, ended, SILENT, SLOW, timeUp, type Attempt } from './attempt'
 import { command, connect, embedUrl, STATE, type FrameEvent } from './youtubeFrame'
 
@@ -197,7 +198,7 @@ export function useMusic(
   const [on, setOnState] = useState(settings.enabled)
   const [held, setHeld] = useState(false)
   const [volume, setVolumeState] = useState(settings.volume)
-  const [collapsed, setCollapsed] = useState(false)
+  const [collapsed, setCollapsed] = useState(() => window.innerWidth <= NARROW)
   const [files, setFiles] = useState<{
     key: string
     tracks: LocalTrack[]

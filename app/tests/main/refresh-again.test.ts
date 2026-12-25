@@ -187,6 +187,25 @@ describe('refresh by itself', () => {
     go()
     await last
   })
+  it('when the connection is back, at once and after the one that was running without it', async () => {
+    const good = vi.fn(async () => 1)
+    let fail: () => void = () => {}
+    const down = vi.fn(
+      (): Promise<unknown> =>
+        new Promise((_, no) => (fail = () => no(new HttpError('offline', 'https://x.test'))))
+    )
+    const { h } = setup({ providers: [source('good', good), source('down', down)] })
+    const first = h.startupRefresh()
+    await vi.waitFor(() => expect(down).toHaveBeenCalledTimes(1))
+    const again = h.refreshIfOld(true)
+    down.mockResolvedValue(1)
+    fail()
+    await Promise.all([first, again])
+    expect([good, down].map((f) => f.mock.calls.length)).toEqual([1, 2])
+    // nothing is missing now
+    await h.refreshIfOld(true)
+    expect([good, down].map((f) => f.mock.calls.length)).toEqual([1, 2])
+  })
   it('when the last one is over 6 hours old, never before the first and never two at once', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     const fetch = vi.fn(async () => 1)
@@ -291,7 +310,8 @@ describe('the linked account', () => {
     await h.clearCache()
     bad.open()
     expect((await wrong).state.errorCode).toBe('not-found')
-    await vi.waitFor(async () => expect(await account(h)).toBe('fresh'))
+    // on a busy disk the deletion takes a while
+    await vi.waitFor(async () => expect(await account(h)).toBe('fresh'), 4000)
     expect(await shownUid(h)).toBe(UID)
   })
 

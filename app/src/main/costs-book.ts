@@ -33,7 +33,7 @@ export function createCostsBook(deps: CostsBookDeps): {
       if (pages.get(url) === page) pages.delete(url)
     }
     page.catch(drop)
-    setTimeout(drop, SHARED).unref()
+    setTimeout(drop, SHARED).unref?.()
     return page
   }
   return {

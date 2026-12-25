@@ -375,13 +375,21 @@ export function playIntro(root: HTMLElement, onEnd: () => void, voice = false): 
       const menu = document.querySelector('.sidebar nav')?.getBoundingClientRect()
       cards.forEach(({ id, card, glow, rest, x, y }, i) => {
         const start = i * 38
-        const icon = document
-          .querySelector(`.sidebar [data-game-icon="${id}"]`)
-          ?.getBoundingClientRect()
+        const at = (place: string): DOMRect | undefined =>
+          document.querySelector(`${place} [data-game-icon="${id}"]`)?.getBoundingClientRect()
+        // a phone has the menu out of sight, and the game on screen in the bar above
+        const bar = at('.top-bar')
+        const icon = bar ?? at('.sidebar')
         // in a low window some rows are out of view
-        const seen = icon?.width && menu && icon.top >= menu.top && icon.bottom <= menu.bottom
+        const seen =
+          bar ||
+          (icon?.width &&
+            menu &&
+            menu.right > 0 &&
+            icon.top >= menu.top &&
+            icon.bottom <= menu.bottom)
         move(glow, [{ opacity: 0.22 }, { opacity: 0 }], start, 250, 'linear', 'forwards')
-        if (!seen) {
+        if (!icon || !seen) {
           move(card, [{ opacity: 1 }, { opacity: 0 }], start, 350, 'ease', 'forwards')
           return
         }
@@ -403,7 +411,7 @@ export function playIntro(root: HTMLElement, onEnd: () => void, voice = false): 
           IN_OUT,
           'forwards'
         )
-        const at = `translate(${toX}px,${toY}px)`
+        const place = `translate(${toX}px,${toY}px)`
         move(
           box('intro-ping', scene, {
             width: `${icon.width}px`,
@@ -411,8 +419,8 @@ export function playIntro(root: HTMLElement, onEnd: () => void, voice = false): 
             '--game': cards[i].colour
           }),
           [
-            { transform: `${at} scale(.9)`, opacity: 1 },
-            { transform: `${at} scale(1.9)`, opacity: 0 }
+            { transform: `${place} scale(.9)`, opacity: 1 },
+            { transform: `${place} scale(1.9)`, opacity: 0 }
           ],
           start + 610,
           260,

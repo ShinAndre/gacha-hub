@@ -18,6 +18,7 @@
     "postinstall": "install-electron && electron-builder install-app-deps",
     "icon": "tsx scripts/make-icon.ts",
     "build:win": "npm run build && electron-builder --win --publish never",
+    "build:apk": "tsx scripts/build-apk.ts",
     "install:local": "tsx scripts/install-local.ts",
     "test": "vitest run"
   },

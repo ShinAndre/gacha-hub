@@ -20,7 +20,7 @@
   user-select: none;
 }
 /* the logos on their way are those of the menu */
-[data-intro] .sidebar [data-game-icon]:not([data-game-icon^='x-']) {
+[data-intro] :is(.sidebar, .top-bar) [data-game-icon]:not([data-game-icon^='x-']) {
   opacity: 0;
 }
 .intro-ground,

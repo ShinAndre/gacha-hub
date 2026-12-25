@@ -18,6 +18,8 @@ const CHANNELS: Record<Exclude<keyof Handlers, 'startupRefresh' | 'refreshIfOld'
   getSources: true,
   getSourcesNotLoaded: true,
   getRefreshing: true,
+  exportData: true,
+  importData: true,
   refreshAll: true,
   getSavedBuild: true,
   getBuild: true,
