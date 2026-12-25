@@ -59,7 +59,9 @@ type Named = Partial<Record<Category, string[]>>
 /**
  * Characters whose class does not tell, read one by one in December 2026: Star Rail and Silver Palace from their pages
  * at gacha.gg, Browndust 2 (where the class is only the kind of damage) from the tier list of dotGG and, for who is not
- * there, from the skills at gacha.gg. By name: one in more lists does more things.
+ * there, from the skills at gacha.gg. Another Eden: those without a role at gacha.gg, from the lists of the Japanese wiki
+ * anothereden.game-info.wiki, matched by name, element and weapon; the 29 it does not have (3 stars, Spirika, Strawboy)
+ * from their skills. By name: one in more lists does more things.
  */
 const BY_NAME: Partial<Record<GameId, Named>> = {
   hsr: {
@@ -101,6 +103,54 @@ const BY_NAME: Partial<Record<GameId, Named>> = {
     ],
     Healer: ['Helena', 'Lisianne', 'Julie'],
     Control: ['Olstein', 'Kry', 'Lucrezia', 'Gynt', 'Remnunt', 'Rigenette']
+  },
+  'x-another-eden': {
+    DPS: [
+      ...['Aldo', 'Aldo AS', 'Alphen', 'Amy', 'Ashtear'],
+      ...['Asia', 'Azami', 'Azami AS', 'Breeno', 'Cerrine'],
+      ...['Cerrine AS', 'Chiyo', 'Clarte AS', 'Colette', 'Cress'],
+      ...['Ctos', 'Curio', 'Cyrus', 'Cyrus Albright', 'Cyuca'],
+      ...['Darunis', 'Darunis AS', 'Deirdre', 'Denny', 'Een'],
+      ...['Emms', 'Esta', 'Foran', 'Galliard', 'Gariyu'],
+      ...['Gariyu AS', 'Glenn', 'Good Macky', 'Guildna', 'Harle'],
+      ...['Helena', 'Hozuki AC AS', 'Jade', 'Jillfunny AS', 'Joker'],
+      ...['Kamlanage', 'Kid', 'Komachi', 'Koot', 'Kula'],
+      ...['Kyo', 'Lele', 'Levia', 'Levia AS', 'Lingli'],
+      ...['Lloyd', 'Lovinia', 'Mai', 'Menesia', 'Miranda'],
+      ...['Morgana', 'Myron', 'Natore', 'Naylia', 'Nero'],
+      ...['Nikeh', 'Nixa', 'Noahxis', 'Noahxis AS', 'Nomar'],
+      ...['Nona', 'Oor', 'Otoha', 'Parisa', 'Pasia'],
+      ...['Raven', 'Rodeia', 'Rufus', 'Ruina', 'Ruvi'],
+      ...['Ryza', 'Saithe', 'Saki', 'Saki AS', 'Samora'],
+      ...['Sauria', 'Senya', 'Senya AS', 'Serge', 'Sheila'],
+      ...['Sheila AS', 'Skull', 'Spirika', 'Steiner', 'Strawboy (Blunt)'],
+      ...['Strawboy (Magic)', 'Strawboy (Pierce)', 'Strawboy (Slash)', 'Tayme', 'Terry'],
+      ...['Tithi', 'Tohme', 'Toole', 'Uquaji', 'Urania'],
+      ...['Uuo', 'Velvet', 'Violet', 'Vivi', 'Wryz'],
+      ...['Yazuki', 'Yio', 'Yuri', 'Zidane', 'Zilva']
+    ],
+    Tank: [
+      ...['Altena', 'Galliard', 'Jillfunny AS', 'Nomar', 'Partitio'],
+      ...['Soira', 'Starky', 'Steiner']
+    ],
+    Support: [
+      ...['Aisha', 'Altena', 'Ashtear', 'Cerrine AS', 'Chiyo'],
+      ...['Clarte', 'Colette', 'Cress', 'Dagger', 'Darunis AS'],
+      ...['Empel', 'Erina', 'Feinne AS', 'Harle', 'Helena'],
+      ...['Hozuki AC AS', 'Jade', 'Kilqia', 'Klaudia', 'Krervo'],
+      ...['Kula', 'Lloyd', 'Lovinia', 'Mana', 'Mayu'],
+      ...['Milla', 'Nona', 'Nona AS', 'Noome', 'Pom'],
+      ...['Riica', 'Ruvi', 'Saki', 'Saki AS', 'Sheila'],
+      ...['Sheila AS', 'Shionne', 'Soira', 'Sophia', 'Starky'],
+      ...['Strawboy (Heal)', 'Suzuné', 'Tithi', 'Uquaji', 'Yssis'],
+      ...['Zidane']
+    ],
+    Healer: [
+      ...['Clarte', 'Erina', 'Feinne', 'Kilqia', 'Krervo'],
+      ...['Levia AS', 'Mayu', 'Milla', 'Morgana', 'Nero'],
+      ...['Nona AS', 'Noome', 'Nopaew', 'Pom', 'Riica'],
+      ...['Sophia', 'Strawboy (Heal)', 'Yssis', 'Yuri']
+    ]
   }
 }
 

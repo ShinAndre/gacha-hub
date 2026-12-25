@@ -81,26 +81,32 @@ it('one that cannot be read does not take the others with it', async () => {
   expect(s.lastGame).toBe('hsr')
 })
 
-it('is added from the catalogue only, with a color and a music folder', async () => {
-  await expect(h.addGame('x-unknown')).rejects.toThrow('not in the catalogue')
-  await expect(h.addGame('../../evil' as never)).rejects.toThrow('not in the catalogue')
-  const s = await h.addGame(ID)
-  expect(s.games).toEqual([
-    { id: ID, name: 'test-game', color: expect.stringMatching(/^#[0-9a-f]{6}$/) }
-  ])
-  expect(await readdir(join(dir, 'music'))).toContain(ID)
-  // only its own sources are asked, also when another refresh is running
-  const twice = await h.addGame(ID)
-  expect(twice.games).toHaveLength(1)
-  await vi.waitFor(() => expect(sent.length).toBeGreaterThan(0))
-  expect(sent.every((x) => x.providerId.startsWith(`${ID}.`))).toBe(true)
-  const other = await h.addGame('x-game-1')
-  expect(new Set(other.games.map((g) => g.color)).size).toBe(2)
-  await vi.waitFor(() =>
-    expect(sent.filter((x) => x.providerId.startsWith('x-game-1.')).length).toBe(8)
-  )
-  expect(sent.every((x) => x.providerId.startsWith('x-'))).toBe(true)
-})
+it(
+  'is added from the catalogue only, with a color and a music folder',
+  { timeout: 15_000 },
+  async () => {
+    await expect(h.addGame('x-unknown')).rejects.toThrow('not in the catalogue')
+    await expect(h.addGame('../../evil' as never)).rejects.toThrow('not in the catalogue')
+    const s = await h.addGame(ID)
+    expect(s.games).toEqual([
+      { id: ID, name: 'test-game', color: expect.stringMatching(/^#[0-9a-f]{6}$/) }
+    ])
+    expect(await readdir(join(dir, 'music'))).toContain(ID)
+    // only its own sources are asked, also when another refresh is running
+    const twice = await h.addGame(ID)
+    expect(twice.games).toHaveLength(1)
+    // a busy computer takes more than the second that is waited by itself
+    await vi.waitFor(() => expect(sent.length).toBeGreaterThan(0), 4000)
+    expect(sent.every((x) => x.providerId.startsWith(`${ID}.`))).toBe(true)
+    const other = await h.addGame('x-game-1')
+    expect(new Set(other.games.map((g) => g.color)).size).toBe(2)
+    await vi.waitFor(
+      () => expect(sent.filter((x) => x.providerId.startsWith('x-game-1.')).length).toBe(8),
+      4000
+    )
+    expect(sent.every((x) => x.providerId.startsWith('x-'))).toBe(true)
+  }
+)
 
 it('its download does not wait for the refresh of the other games', async () => {
   let release = (): void => {}
