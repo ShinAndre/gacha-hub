@@ -489,3 +489,108 @@ export function parseCznBuild(
     )
   })
 }
+
+/** Rows "label | what": the names a row links to, with the number of pieces of a set ("5-pc: Eternal Radiance"). */
+const setsIn = ($: cheerio.CheerioAPI, cell: cheerio.Cheerio<AnyNode>): string[] =>
+  cell
+    .find('a')
+    .toArray()
+    .flatMap((a) => {
+      const name = clean($(a).text()) || pictureName($, a)
+      const pieces = /^\d-pc/i.exec(clean($(a).parent().children('b').first().text()))?.[0]
+      return name ? [pieces ? `${name} (${pieces})` : name] : []
+    })
+
+/** "1. CRIT Rate ★★★", more than one to a line: "CRIT Rate = CRIT DMG > ATK%", highest first. */
+const tuning = (list: string[]): string[] =>
+  priority(
+    list.flatMap((l) => {
+      const [, name, rank] = /^\d+\. ?(.+?) ?(★+)/.exec(l) ?? []
+      return name ? [{ name, rank: rank.length }] : []
+    })
+  )
+
+export function parseWwBuild(html: string, characterId: string, url: string): Build {
+  const $ = loadPage(html)
+  const { nodes, character } = buildSection($, 2, / (?:Build Guide|Best Builds?)$/i)
+  const variants: BuildVariant[] = []
+  let summary = ''
+  for (const { title, tab, table } of tables($, nodes)) {
+    const rows = $(table).find('tr').toArray()
+    const head = clean(cellsOf($, rows[0]).first().text())
+    if (/^Best Weapon/i.test(head)) {
+      const row = (label: RegExp): cheerio.Cheerio<Element> => {
+        const found = rows.find((r) => label.test(clean(cellsOf($, r).first().text())))
+        return cellsOf($, found).slice(1)
+      }
+      const cost = clean(row(/^Cost Pattern/i).text())
+      const name = variantName(title, character, variants.length + 1)
+      variants.push(
+        fieldVariant(tab ? `${name}: ${tab}` : name, [
+          { label: 'Weapon', values: links($, row(/^Best Weapon/i)) },
+          { label: 'Alternatives', values: links($, row(/^Alt/i)) },
+          { label: 'Sonata Effect', values: setsIn($, row(/^Sonata/i)) },
+          { label: 'Main Echo', values: links($, row(/^Main Echo/i)) },
+          { label: 'Echo costs', values: cost ? [cost] : [] }
+        ])
+      )
+    }
+    // in a table of its own, or at the end of the other one on the newest pages
+    const variant = variants.at(-1)
+    const main = rows.findIndex((r) => /^Echo Main Stats/i.test(clean($(r).text())))
+    if (!variant || main < 0) continue
+    const costs = cellsOf($, rows[main + 1])
+      .toArray()
+      .map((c) => /^(\d) ?-?COST$/i.exec(clean($(c).text()))?.[1])
+    const stats = cellsOf($, rows[main + 2])
+    costs.forEach((c, i) => {
+      const values = lines($, stats.eq(i))
+      if (c && values.length > 0)
+        variant.fields!.push({ label: `${c}-cost Echo`, values: [values.join(' ')] })
+    })
+    const at = rows.findIndex((r) => /^Echo Substats/i.test(clean($(r).text())))
+    const values = at < 0 ? [] : tuning(lines($, cellsOf($, rows[at + 1])))
+    if (values.length > 0) variant.fields!.push({ label: 'Substats', values })
+    summary ||= paragraphs($, $(table).nextAll().toArray())
+  }
+  const skills = tables($, section($, 3, /^(?:Forte|Skill) Tree Priority$/i))
+    .map((t) => $(t.table).find('tr').slice(1).toArray())
+    .at(0)
+  const teams = tables($, section($, 2, /Best Teams?\b/i)).flatMap(({ title, table }) => {
+    if (!title || !/^Character ?\/ ?Role/i.test(headOf($, table))) return []
+    const members = $(table)
+      .find('tr')
+      .slice(1)
+      .toArray()
+      // a row of one cell is a note
+      .filter((r) => cellsOf($, r).length > 1)
+      .map((r) => rolelessName($, cellsOf($, r).first()))
+      .filter(Boolean)
+    return members.length > 1 ? [{ name: title, members }] : []
+  })
+  return fieldBuild({
+    source: SOURCE,
+    characterId,
+    url,
+    html,
+    variants,
+    required: ['Weapon', 'Sonata Effect', 'Main Echo'],
+    fields: [
+      {
+        label: 'Skill priority',
+        values: priority(
+          (skills ?? []).map((r) => ({
+            name: clean(cellsOf($, r).eq(0).text()),
+            rank: stars(cellsOf($, r).eq(1).text())
+          }))
+        )
+      }
+    ],
+    teams,
+    summary
+  })
+}
+
+/** The resonator of a team: the first of a cell, whose role is under it in brackets. */
+const rolelessName = ($: cheerio.CheerioAPI, cell: cheerio.Cheerio<AnyNode>): string =>
+  pictureName($, cell[0]) || clean(cell.text()).replace(/ ?\(.*$/, '')

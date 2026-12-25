@@ -83,6 +83,13 @@ const LC_ALIASES = Object.fromEntries(
   }).map((names) => names.map(normalizeName))
 )
 
+// Names typed by hand at PocketGamer, and that of the official site.
+const WW_ALIASES: Record<string, string> = {
+  susui: 'suisui',
+  chise: 'chisa',
+  theshorekeeper: 'shorekeeper'
+}
+
 /** What differs from game to game, apart from its sources (providers/registry.ts). */
 export const GAME_DATA: Record<GameId, GameInfo> = {
   hsr: {
@@ -155,5 +162,17 @@ export const GAME_DATA: Record<GameId, GameInfo> = {
     },
     account: false,
     redeem: { inGame: 'Settings, then Account Settings, then Register Coupon' }
+  },
+  ww: {
+    aliases: WW_ALIASES,
+    joinedNames: true,
+    // PocketGamer has nothing above S: its S stands for the first two tiers of Game8.
+    scales: {
+      Game8: { SS: 5, 'S+': 4, S: 3, A: 2, B: 1, C: 0 },
+      'gacha.gg': { S: 5, A: 4, B: 3, C: 2, D: 1 },
+      PocketGamer: { S: 4.5, A: 3, B: 2, C: 1, D: 0 }
+    },
+    account: false,
+    redeem: { inGame: 'Settings, then Other Settings, then Redemption Code' }
   }
 }

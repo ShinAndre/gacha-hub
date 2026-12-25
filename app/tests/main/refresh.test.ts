@@ -207,8 +207,8 @@ describe('refreshGame / refreshAll', () => {
 })
 
 describe('games', () => {
-  it('lists 7 games, all implemented', () => {
-    expect(GAMES.map((g) => g.id)).toEqual(['hsr', 'zzz', 'ak', 'ef', 'lc', 'sp', 'czn'])
+  it('lists 8 games, all implemented', () => {
+    expect(GAMES.map((g) => g.id)).toEqual(['hsr', 'zzz', 'ak', 'ef', 'lc', 'sp', 'czn', 'ww'])
     expect(GAMES.filter((g) => g.implemented).map((g) => g.id)).toEqual([
       'hsr',
       'zzz',
@@ -216,7 +216,8 @@ describe('games', () => {
       'ef',
       'lc',
       'sp',
-      'czn'
+      'czn',
+      'ww'
     ])
   })
 })

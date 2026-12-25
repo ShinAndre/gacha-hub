@@ -231,7 +231,7 @@
   transform: none;
 }
 [data-theme='jade'] .art-card-tier:has(.art-card-note) .art-card-name {
-  padding: 4px 0 24px;
+  padding: 4px 0 38px;
 }
 [data-theme='jade'] .part-tier-unmatched {
   flex-direction: row;

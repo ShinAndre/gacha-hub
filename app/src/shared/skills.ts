@@ -41,7 +41,7 @@ export interface SkillEntry {
   /** page of the source */
   url: string
   skills: Skill[]
-  /** for the games that have no animation for each skill; the best first */
+  /** next to the animations, or in place of them for the games that have none; the best first */
   videos?: SkillVideo[]
   /** when its page was read, for a source with a page for every character */
   readAt?: string

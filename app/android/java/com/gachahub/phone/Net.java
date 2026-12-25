@@ -52,11 +52,13 @@ final class Net {
         }
     }
 
-    /** An animation of a skill, straight from the wiki while it arrives: up to 21 MB each, so none is kept. */
+    /** An animation of a skill, straight from its source while it arrives: up to 21 MB each, so none is kept. */
     static WebResourceResponse clip(String address) {
         try {
             URL url = new URL(address);
-            if (!url.getProtocol().equals("https") || !url.getHost().endsWith(".hoyoverse.com")) {
+            String host = url.getHost();
+            boolean known = host.endsWith(".hoyoverse.com") || host.equals("hw-media-cdn-mingchao.kurogame.com");
+            if (!url.getProtocol().equals("https") || !known) {
                 return Server.answer(404, "text/plain", null, new HashMap<>());
             }
             HttpURLConnection c = open(url);

@@ -7,13 +7,18 @@ import { useSilence } from './musicContext'
 import { connect, STATE, YOUTUBE_ORIGIN, type FrameEvent } from './youtubeFrame'
 
 /**
- * Skills of the open character, under its page in every theme: picking one plays its animation. For the games that
- * have none, a video of its moves. Remount (key) per character.
+ * Skills of the open character, under its page in every theme: picking one plays its animation. Then a video of its
+ * moves, the only thing there is for some games. Remount (key) per character.
  */
-export function SkillsView({ entry }: { entry: SkillEntry }): React.JSX.Element | null {
-  if (entry.videos?.length) return <MovesVideo videos={entry.videos} name={entry.name} />
-  if (!entry.skills.length) return null
-  return <SkillList entry={entry} />
+export function SkillsView({ entry }: { entry: SkillEntry }): React.JSX.Element {
+  return (
+    <>
+      {entry.skills.length > 0 && <SkillList entry={entry} />}
+      {entry.videos && entry.videos.length > 0 && (
+        <MovesVideo videos={entry.videos} name={entry.name} />
+      )}
+    </>
+  )
 }
 
 function SkillList({ entry }: { entry: SkillEntry }): React.JSX.Element {
@@ -29,6 +34,8 @@ function SkillList({ entry }: { entry: SkillEntry }): React.JSX.Element {
       )
   const skill = entry.skills[at]
   const url = skill.url ?? entry.url
+  // without any there would be a column of empty circles
+  const icons = entry.skills.some((s) => s.icon)
   const stage = useRef<HTMLDivElement>(null)
   // in a narrow window the animation is above the list, maybe out of sight
   useEffect(() => {
@@ -39,7 +46,7 @@ function SkillList({ entry }: { entry: SkillEntry }): React.JSX.Element {
     <section className="skills" aria-labelledby="skills-heading">
       <h3 id="skills-heading">Skills</h3>
       <div className="skills-in">
-        <ul className="skills-list">
+        <ul className="skills-list" data-plain={!icons || undefined}>
           {entry.skills.map((s, i) => (
             <li key={i}>
               <button
@@ -50,7 +57,7 @@ function SkillList({ entry }: { entry: SkillEntry }): React.JSX.Element {
                   setPlaying(true)
                 }}
               >
-                <SkillIcon skill={s} />
+                {icons && <SkillIcon skill={s} />}
                 <span>
                   <b>{s.name}</b>
                   {s.type && <small>{s.type}</small>}
@@ -69,9 +76,7 @@ function SkillList({ entry }: { entry: SkillEntry }): React.JSX.Element {
             onEnd={() => setPlaying(false)}
           />
           <h4>{skill.name}</h4>
-          {skill.text.split('\n').map((line, i) => (
-            <p key={i}>{line}</p>
-          ))}
+          {skill.text && skill.text.split('\n').map((line, i) => <p key={i}>{line}</p>)}
           <button
             type="button"
             className="skills-source"
@@ -86,8 +91,10 @@ function SkillList({ entry }: { entry: SkillEntry }): React.JSX.Element {
 }
 
 /** Who shows the animations, by the address of the page. */
-const sourceOf = (url: string): string =>
-  url.startsWith('https://saigo-no-dante.com/') ? 'Saigo No Dante' : 'HoYoWiki'
+const sourceOf = (url: string): string => {
+  if (url.startsWith('https://saigo-no-dante.com/')) return 'Saigo No Dante'
+  return url.startsWith('https://wutheringwaves.kurogames.com/') ? 'the official site' : 'HoYoWiki'
+}
 /** The others are pictures that move by themselves. */
 const isLayered = (url: string): boolean => url.endsWith('/layers.json')
 
@@ -161,6 +168,7 @@ function Clips({
 
 function Animation({ url, label }: { url: string; label: string }): React.JSX.Element {
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading')
+  const [tall, setTall] = useState(false)
   const image = useRef<HTMLImageElement>(null)
   useEffect(() => {
     const img = image.current!
@@ -179,7 +187,11 @@ function Animation({ url, label }: { url: string; label: string }): React.JSX.El
         <img
           ref={image}
           alt={`Animation: ${label}`}
-          onLoad={() => setState('ready')}
+          data-tall={tall || undefined}
+          onLoad={({ currentTarget: { naturalWidth, naturalHeight } }) => {
+            setTall(naturalHeight > naturalWidth)
+            setState('ready')
+          }}
           onError={() => setState('failed')}
         />
       )}
@@ -224,8 +236,8 @@ function MovesVideo({ videos, name }: { videos: SkillVideo[]; name: string }): R
     setPlaying(false)
   }
   return (
-    <section className="skills" aria-labelledby="skills-heading">
-      <h3 id="skills-heading">Skills in combat</h3>
+    <section className="skills" aria-labelledby="moves-heading">
+      <h3 id="moves-heading">Skills in combat</h3>
       {video ? (
         <>
           <div className="skills-screen skills-video">

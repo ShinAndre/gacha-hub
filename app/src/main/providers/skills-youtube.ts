@@ -23,8 +23,9 @@ interface Feed {
 const ENDFIELD = 'Arknights: Endfield'
 const CZN = 'Chaos Zero Nightmare'
 const SILVER_PALACE = 'Silver Palace'
+const WUTHERING_WAVES = 'Wuthering Waves'
 /** Official channels, as named in skill-videos.json. */
-const OFFICIAL = new Set([ENDFIELD, CZN, SILVER_PALACE])
+const OFFICIAL = new Set([ENDFIELD, CZN, SILVER_PALACE, WUTHERING_WAVES])
 
 const FEEDS: Partial<Record<GameId, Feed[]>> = {
   ak: [
@@ -76,6 +77,15 @@ const FEEDS: Partial<Record<GameId, Feed[]>> = {
       official: true,
       // "Silver Palace | Cinderella Character Demo - The Vengeful Ant"
       title: /^Silver Palace \| (.+?) Character Demo\b/i
+    }
+  ],
+  ww: [
+    {
+      id: 'PLkJ-t-Cn6PgrUDbYKmw0zLIPPqKgV2Bs4',
+      by: WUTHERING_WAVES,
+      official: true,
+      // "Wuthering Waves Resonator Combat Showcase | Suoming"
+      title: /Combat Showcase \|\s*(.+?)\s*$/i
     }
   ],
   'x-outerplane': [
@@ -170,7 +180,8 @@ export function youtubeSkills(game: GameId): Provider<SkillBook> {
       const lists = await Promise.all(
         feeds.map(async (feed) => {
           try {
-            const page = await fetchText(`https://www.youtube.com/playlist?list=${feed.id}`)
+            // some titles would come translated, in the language of the country
+            const page = await fetchText(`https://www.youtube.com/playlist?list=${feed.id}&hl=en`)
             return parseSkillVideos(page, feed)
           } catch (e) {
             // those of the last time stay, next to the chosen ones, which need no page

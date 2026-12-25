@@ -8,6 +8,7 @@ describe('pictureCrop', () => {
     ))
   it('knows the pictures with empty margins', () => {
     expect(pictureCrop('https://www.gacha.gg/img/silver-palace/chars/rex-face.webp')).toBe('round')
+    expect(pictureCrop('https://hw-media-cdn-mingchao.kurogame.com/object/1/a.jpg')).toBe('poster')
     expect(pictureCrop('https://enka.network/ui/zzz/IconRoleCircle01.png')).toBe('round')
   })
   it('leaves the others as they are', () => {

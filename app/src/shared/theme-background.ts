@@ -15,7 +15,8 @@ export const THEME_BACKGROUND: Record<Settings['theme'], string> = {
   endfield: '#17181a',
   mephisto: '#120606',
   silver: '#1b232c',
-  chaos: '#0b0613'
+  chaos: '#0b0613',
+  solaris: '#061217'
 }
 /** The same of the light versions. */
 export const LIGHT_BACKGROUND: Record<AnimatedTheme, string> = {
@@ -25,7 +26,8 @@ export const LIGHT_BACKGROUND: Record<AnimatedTheme, string> = {
   endfield: '#e6e4db',
   mephisto: '#f4e8d4',
   silver: '#e4e9ed',
-  chaos: '#f8eef6'
+  chaos: '#f8eef6',
+  solaris: '#eaf2ef'
 }
 
 /** Colour of the window with these settings. */

@@ -238,3 +238,6 @@
   top: auto;
   bottom: -9px;
 }
+[data-theme='ruby'] .art-card-tier:has(.art-card-note) .art-card-name {
+  padding-bottom: 24px;
+}

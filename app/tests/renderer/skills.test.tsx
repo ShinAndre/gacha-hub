@@ -175,3 +175,19 @@ it('an animation in layers says who made it, and its button goes to its page', (
   press('Open on Saigo No Dante')
   expect(hub.openExternal).toHaveBeenCalledWith(page)
 })
+
+it('animations of the official site: no column for icons, upright ones have more room, videos after them', () => {
+  const url = 'https://wutheringwaves.kurogames.com/en/main/news/detail/1'
+  const skills = [{ name: 'Forte Circuit', type: '', text: '', clips: [{ url: clip('forte') }] }]
+  const { container } = render(
+    <SkillsView entry={{ name: 'Lily', url, skills, videos: [video('aaaaaaaaaaa')] }} />
+  )
+  expect(container.querySelector('.skills-list i, .skills-list img')).toBeNull()
+  expect(screen.getByRole('button', { name: 'Open on the official site' })).toBeTruthy()
+  expect(screen.getByRole('heading', { name: 'Skills in combat' })).toBeTruthy()
+  press('Play the animation')
+  const img = screen.getByRole<HTMLImageElement>('img')
+  Object.defineProperties(img, { naturalWidth: { value: 1080 }, naturalHeight: { value: 1920 } })
+  fireEvent.load(img)
+  expect(img.dataset.tall).toBe('true')
+})

@@ -119,7 +119,8 @@ describe('dark themes in the settings', () => {
       'Endfield',
       'Mephistopheles',
       'Silver Fog',
-      'Chaos'
+      'Chaos',
+      'Solaris-3'
     ])
   })
 

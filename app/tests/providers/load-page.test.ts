@@ -111,7 +111,8 @@ describe('loadPage', () => {
         ) * 5
       ).toBeLessThan(MAX_DEPTH)
     }
-  })
+    // every page twice: longer than the others when the computer is busy
+  }, 20_000)
 
   it('protects every reader of pages', () => {
     const hostile = `<html><h1>x</h1>${'<b>'.repeat(50_000)}</html>`

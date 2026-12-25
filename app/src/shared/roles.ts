@@ -61,7 +61,8 @@ type Named = Partial<Record<Category, string[]>>
  * at gacha.gg, Limbus Company (where the class is only the Sinner) from what gacha.gg says each identity does and, for
  * who has no such words, from the tips of Limbus Company Tools and the skills. Another Eden: those without a role at gacha.gg, from the lists of the Japanese wiki
  * anothereden.game-info.wiki, matched by name, element and weapon; the 29 it does not have (3 stars, Spirika, Strawboy)
- * from their skills. By name: one in more lists does more things.
+ * from their skills. Wuthering Waves: who heals, defends or groups the enemies, from the guides of Game8; the others from
+ * its tier lists. By name: one in more lists does more things.
  */
 const BY_NAME: Partial<Record<GameId, Named>> = {
   hsr: {
@@ -75,6 +76,19 @@ const BY_NAME: Partial<Record<GameId, Named>> = {
       ...['Aeon ★ Aha', 'Yao Guang', 'Trailblazer (Elation)']
     ],
     Healer: ['Hyacine']
+  },
+  ww: {
+    DPS: ['Rover (Aero)', 'Brant', 'Cantarella', 'Jianxin'],
+    Tank: ['Taoqi'],
+    Support: [
+      ...['Verina', 'Shorekeeper', 'Baizhi', 'Buling', 'Youhu', 'Mornye', 'Suisui', 'Lily'],
+      ...['Chisa', 'Rover (Aero)']
+    ],
+    Healer: [
+      ...['Verina', 'Shorekeeper', 'Baizhi', 'Buling', 'Youhu', 'Mornye', 'Suisui', 'Lily'],
+      ...['Chisa', 'Rover (Aero)', 'Brant', 'Cantarella']
+    ],
+    Control: ['Jianxin']
   },
   sp: {
     DPS: ['Cinderella', 'Detective', 'Rex', 'Alf', 'Bentham'],
@@ -428,7 +442,7 @@ function fromTiers(tiers: TierList[]): Map<string, Category[]> {
 }
 
 /** Games whose class says less than the parts of their tier lists. */
-const TIERS_FIRST: ReadonlySet<GameId> = new Set(['ef'])
+const TIERS_FIRST: ReadonlySet<GameId> = new Set(['ef', 'ww'])
 
 /** What each character does, by id. Empty: the sources do not say it. */
 export function categoriesOf(

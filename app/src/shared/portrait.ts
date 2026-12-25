@@ -11,10 +11,12 @@ export function portraitUrl(c: Character): string {
 /**
  * What a picture leaves empty around the character: `round` is a circle with empty corners. The styles cut that part
  * away (data-crop).
- * `whole` is the opposite: a figure of any width, from head to foot, of which nothing may be cut.
+ * `whole` is the opposite: a figure of any width, from head to foot, of which nothing may be cut. `poster` has the
+ * character in its upper half, with words under it.
  */
-export function pictureCrop(url: string): 'round' | 'whole' | undefined {
+export function pictureCrop(url: string): 'round' | 'whole' | 'poster' | undefined {
   if (url.startsWith('https://img.outerpedia.com/images/characters/full/')) return 'whole'
+  if (url.startsWith('https://hw-media-cdn-mingchao.kurogame.com/')) return 'poster'
   if (/\/silver-palace\/.*-face\.webp$|\/IconRoleCircle\w*\.png$/.test(url)) return 'round'
   return undefined
 }

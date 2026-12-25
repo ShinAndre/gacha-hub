@@ -26,7 +26,8 @@ const THEME_IDS = [
   'endfield',
   'mephisto',
   'silver',
-  'chaos'
+  'chaos',
+  'solaris'
 ] as const
 
 export interface MusicSettings {

@@ -10,6 +10,7 @@ import {
   parseEfBuild,
   parseEfTeams,
   parseSpBuild,
+  parseWwBuild,
   parseZzzBuild
 } from './game8'
 import { parseRhodesBuild } from './rhodes'
@@ -84,6 +85,8 @@ async function readPage(
       return efBuild(html, id, url, isCharacter, getText, saved)
     case 'sp':
       return parseSpBuild(html, id, url)
+    case 'ww':
+      return parseWwBuild(html, id, url)
     case 'czn':
       return parseCznBuild(html, id, url, name)
     default:

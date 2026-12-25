@@ -19,11 +19,16 @@ export interface Game8Table {
   header: RegExp
   mode: string
   nameFromAlt: (alt: string) => string
+  /** name of the tab it is in, on a page whose tables all begin alike */
+  tab?: string
+  /** title of the only column that counts, in a table with more than one list */
+  column?: string
 }
 
-/** "SS Tier" and "A Rank" are "SS" and "A"; "Tier 1+" is "T1+". */
+/** "SS Tier", "A Rank" and "A Rank Icon" are "SS" and "A"; "Tier 1+" is "T1+". */
 const tierLabel = (s: string): string =>
   s
+    .replace(/\s*Icon$/i, '')
     .replace(/\s*(Tier|Rank)$/i, '')
     .replace(/^Tier\s*(?=\d)/i, 'T')
     .trim()
@@ -53,46 +58,47 @@ export function readGame8Tables(
    * Names in the cells of a row. A link is every known character among its pictures or, without one, its first
    * picture with a text. A picture without a link is one too, but next to links only if known: others are badges.
    */
-  const namesIn = (row: Element, spec: Game8Table): string[] =>
-    $(row)
-      .children('td')
-      .toArray()
-      .flatMap((cell) => {
-        const links = new Map<AnyNode, string[]>()
-        for (const img of $(cell).find('img').toArray()) {
-          const link = $(img).closest('a')[0] ?? img
-          links.set(link, [...(links.get(link) ?? []), altOf(img, spec)])
+  const namesIn = (cells: Element[], spec: Game8Table): string[] =>
+    cells.flatMap((cell) => {
+      const links = new Map<AnyNode, string[]>()
+      for (const img of $(cell).find('img').toArray()) {
+        const link = $(img).closest('a')[0] ?? img
+        links.set(link, [...(links.get(link) ?? []), altOf(img, spec)])
+      }
+      const hasLinks = $(cell).find('a img').length > 0
+      return [...links].flatMap(([link, names]) => {
+        const byId = new Map<string, string>()
+        for (const name of names)
+          for (const id of idsIn(name)) if (!byId.has(id)) byId.set(id, name)
+        if (byId.size > 0) return [...new Set(byId.values())]
+        if (known && hasLinks && $(link).is('img')) {
+          console.warn(
+            `Game8: picture "${names[0]}" without a link skipped, it is no known character`
+          )
+          return []
         }
-        const hasLinks = $(cell).find('a img').length > 0
-        return [...links].flatMap(([link, names]) => {
-          const byId = new Map<string, string>()
-          for (const name of names)
-            for (const id of idsIn(name)) if (!byId.has(id)) byId.set(id, name)
-          if (byId.size > 0) return [...new Set(byId.values())]
-          if (known && hasLinks && $(link).is('img')) {
-            console.warn(
-              `Game8: picture "${names[0]}" without a link skipped, it is no known character`
-            )
-            return []
-          }
-          return [names.find(Boolean) ?? MISSING_NAME]
-        })
+        return [names.find(Boolean) ?? MISSING_NAME]
       })
+    })
 
   const unread: string[][] = []
   const read = (table: Element, spec: Game8Table): TierList['modes'][number] => {
     const tiers: string[] = []
     const entries: TierEntry[] = []
+    // the first cell of a row is that of the tier, also in the row of the titles
+    const titles = $(table).find('tr').first().children().toArray()
+    const at = titles.findIndex((c) => clean($(c).text()) === spec.column) - 1
     for (const row of rowsOf(table)) {
       const th = $(row).children('th').first()
       // Next to a picture the text can be something else: Endfield has "SS Tier" as picture and "Tier 1" as text.
       const picture = th.find('img')
       const label = tierLabel(clean(picture.length > 0 ? picture.attr('alt') : th.text()))
-      const names = namesIn(row, spec)
+      const all = $(row).children('td').toArray()
+      const cells = spec.column ? all.slice(at, at + 1) : all
+      const names = namesIn(cells, spec)
       if (names.length === 0) {
-        const cells = $(row).children('td')
-        if (isTier(label)) requireEmptyTier('Game8', label, cells.text())
-        else unread.push([label, ...cells.toArray().map((c) => $(c).text())])
+        if (isTier(label)) requireEmptyTier('Game8', label, $(cells).text())
+        else unread.push([label, ...cells.map((c) => $(c).text())])
         continue
       }
       const tier = requireTier('Game8', label)
@@ -112,10 +118,15 @@ export function readGame8Tables(
         .map((c) => $(c).text())
         .join(' ')
     )
+  const tabOf = (table: Element): string => {
+    const panel = $(table).closest('.a-tabPanel')
+    const tabs = panel.closest('.a-tabContainer').children('.a-tabs').children('.a-tab')
+    return clean(tabs.eq(panel.index()).text())
+  }
   const modes = tables.map((spec) => {
     const table = $('table')
       .toArray()
-      .filter((t) => spec.header.test(headOf(t)))
+      .filter((t) => spec.header.test(headOf(t)) && (!spec.tab || tabOf(t) === spec.tab))
       .find((t) =>
         $(rowsOf(t))
           .find('td img')

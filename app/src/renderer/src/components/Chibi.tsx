@@ -284,6 +284,39 @@ const LOOKS: Record<string, Look> = {
         <circle cx="36.1" cy="12.8" r=".8" fill="#2a2b35" />
       </>
     )
+  },
+  ww: {
+    name: 'Rover',
+    hair: '#23262f',
+    hairBack: '#14161d',
+    eyes: ['#e8b83e', '#e8b83e'],
+    legs: '#24262e',
+    shoes: '#15161b',
+    sleeve: '#2b2e37',
+    // the long tail of her hair, and the sword at her back
+    behind: (
+      <>
+        <path d="M6 24l3-1.500 27 20-1.500 2.500z" fill="#6f7685" />
+        <path d="M6 24l3-1.500 5 3.700-2 2.500z" fill="#c9a24e" />
+        <path d="M12 16C4 20 2 30 5 45l3-3 2 4c1-7 4-12 9-15z" fill="#1b1e26" />
+      </>
+    ),
+    body: (
+      <>
+        <path d={TORSO} fill="#2b2e37" />
+        <path d="M18 39.500h12.500l2.500 5h-17.500z" fill="#1d1f27" />
+        <path d="M21 31.500h7l-1 7h-5z" fill="#e9e6df" />
+        <path d="M24.500 32v8" stroke="#c9a24e" strokeWidth="1.2" />
+        <path d="M17.200 38.300h14.800l.4 2h-15.600z" fill="#c9a24e" />
+        <circle cx="30.500" cy="42" r="1.700" fill="#7fe3dc" />
+      </>
+    ),
+    top: (
+      <path
+        d="M34 11.500l4.500-1.500.4 1.200-4.300 1.500zM34.500 14l4.300-.6.2 1.200-4.300.7z"
+        fill="#e0b64c"
+      />
+    )
   }
 }
 

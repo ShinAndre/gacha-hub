@@ -13,7 +13,8 @@ export const OWN = new Set([
   'arknights-endfield',
   'limbus-company',
   'silver-palace',
-  'chaos-zero-nightmare'
+  'chaos-zero-nightmare',
+  'wuthering-waves'
 ])
 /** Far below what the site has (over a hundred): the page changed. */
 const MIN_GAMES = 20

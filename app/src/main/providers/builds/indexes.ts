@@ -7,6 +7,8 @@ import { requireWholePage } from '../page-date'
 import type { Provider } from '../types'
 import { parseRhodesIndex } from './rhodes'
 import { clean, game8Url } from './shared'
+import { MIN_RESONATORS } from '../ww/characters'
+import { parseWwList } from '../ww/game8-list'
 
 type Index = Record<string, string>
 const RHODES_SITEMAP = 'https://arknightsguide.com/sitemap.xml'
@@ -96,4 +98,7 @@ export const efBuildIndex = indexProvider('ef', 27, (html) =>
 export const spBuildIndex = indexProvider('sp', 14, parseSpIndex)
 export const cznBuildIndex = indexProvider('czn', 30, (html) =>
   parseLinkIndex(html, /^(.+?) Best (?:Team|Build)(?: and Build)?$/)
+)
+export const wwBuildIndex = indexProvider('ww', MIN_RESONATORS, (html) =>
+  Object.fromEntries(parseWwList(html, MIN_RESONATORS).map((r) => [r.name, r.url]))
 )

@@ -1,0 +1,19 @@
+[data-theme='solaris'][data-light] {
+  color-scheme: light;
+  --bg: #eaf2ef;
+  --surface: #fbfefc;
+  --ink: #0b2327;
+  --dim: #43615f;
+  --accent: #0d6b68;
+  --on-accent: #f4fffc;
+  --accent-text: #0b605d;
+  --warn: #8c4300;
+  --ok: #2c6430;
+  --side: #d6e5e1;
+  --active: #c2dad5;
+  --line: #a9c8c3;
+  --line-off: #5f8581;
+  --surface-off: #dfebe7;
+  --mark-off: #2f4f4d;
+  --flare: #a37b2c;
+}

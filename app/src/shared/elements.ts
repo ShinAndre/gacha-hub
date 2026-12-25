@@ -33,6 +33,13 @@ const ELEMENT_COLORS: Record<string, string> = {
   Dark: '#B878F8',
   Light: '#E8B848',
   Water: '#48B8F8',
+  // Wuthering Waves (names not used by the others)
+  Aero: '#55E8B4',
+  Electro: '#B46BFF',
+  Fusion: '#F0744E',
+  Glacio: '#41AEFB',
+  Havoc: '#E649A6',
+  Spectro: '#F8E56C',
   // Limbus Company: the keyword an identity is built on, in the colour of its icon
   Burn: '#E8502C',
   Bleed: '#C8283C',
