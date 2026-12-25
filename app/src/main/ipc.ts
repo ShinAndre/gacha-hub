@@ -145,8 +145,8 @@ export interface IpcDeps {
   pickFolder?: (current: string) => Promise<string | null>
   /** shows a folder in Explorer; resolves to an error message, '' when it worked */
   openPath?: (path: string) => Promise<string>
-  /** a theme has been saved */
-  onTheme?: (theme: Settings['theme']) => void
+  /** something that decides the colours of the window has been saved */
+  onTheme?: (settings: Settings) => void
   /** ms between two attempts of the startup refresh */
   settingsRetry?: number
 }
@@ -685,7 +685,8 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
         throw new Error('the music folder is chosen in the dialog')
       if (patch && 'games' in patch) throw new Error('games are added and removed one at a time')
       const saved = await updateSettings(settingsFile, patch)
-      if (patch.theme) deps.onTheme?.(saved.theme)
+      if (['theme', 'followGame', 'light', 'lastGame'].some((k) => k in patch))
+        deps.onTheme?.(saved)
       if (patch.disabledProviders) sourcesChanged(saved)
       return saved
     },

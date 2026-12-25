@@ -1,0 +1,38 @@
+/* Chaos: cut corners, and a picture that breaks. */
+[data-theme='chaos'] .anim-card .art-card-in {
+  clip-path: polygon(0 0, 88% 0, 100% 9%, 100% 100%, 12% 100%, 0 91%);
+}
+[data-theme='chaos'] .anim-card .art-card-name {
+  padding-left: 14%;
+}
+[data-theme='chaos'] .anim-card:is(:hover, :focus-visible) {
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--accent) 60%, transparent));
+}
+[data-theme='chaos'] .anim-card:is(:hover, :focus-visible) img {
+  animation: chaos-break 0.45s steps(4);
+}
+@keyframes chaos-break {
+  25% {
+    transform: translateX(-9px) skewX(9deg);
+    filter: hue-rotate(90deg);
+  }
+  50% {
+    transform: translateX(8px);
+    clip-path: inset(20% 0 30% 0);
+  }
+  75% {
+    transform: skewX(-6deg);
+    filter: hue-rotate(-70deg);
+  }
+}
+/* the vortex */
+[data-theme='chaos'] .anim-figure::before {
+  border-radius: 46% 54% 58% 42% / 52% 44% 56% 48%;
+  background: repeating-radial-gradient(
+    circle,
+    transparent 0 9px,
+    color-mix(in srgb, var(--accent) 70%, transparent) 10px 11px
+  );
+  box-shadow: 0 0 80px color-mix(in srgb, var(--accent) 40%, transparent);
+  animation: anim-turn 14s linear infinite;
+}

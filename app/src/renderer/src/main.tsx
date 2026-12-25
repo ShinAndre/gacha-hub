@@ -9,6 +9,7 @@ import { Intro } from './components/Intro'
 const first = new URLSearchParams(window.location.search)
 const theme = first.get('theme')
 if (theme) document.documentElement.dataset.theme = theme
+if (first.has('light')) document.documentElement.dataset.light = ''
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

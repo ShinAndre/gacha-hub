@@ -1,0 +1,19 @@
+[data-theme='chaos'][data-light] {
+  color-scheme: light;
+  --bg: #f8eef6;
+  --surface: #ffffff;
+  --ink: #2a0a24;
+  --dim: #6b4a68;
+  --accent: #c4125f;
+  --on-accent: #ffffff;
+  --accent-text: #b30f56;
+  --warn: #8f4300;
+  --ok: #146146;
+  --side: #f0dfee;
+  --active: #ebd0e6;
+  --line: #dcb4d3;
+  --line-off: #9f7398;
+  --surface-off: #f0e4ee;
+  --mark-off: #5a3a56;
+  --flare: #0092b8;
+}

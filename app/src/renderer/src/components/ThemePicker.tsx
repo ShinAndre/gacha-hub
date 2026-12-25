@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useRef } from 'react'
 import type { Settings } from '../../../main/settings'
+import { isAnimated } from '../../../shared/game-themes'
 import { previewTheme } from '../store'
 import { THEMES } from '../themes'
 
@@ -10,9 +11,12 @@ const SETTLE = 500
 
 export function ThemePicker({
   shown,
+  light,
   onSave
 }: {
   shown: ThemeId
+  /** the animated themes are in their light version */
+  light: boolean
   onSave: (t: ThemeId) => void
 }): React.JSX.Element {
   const pending = useRef<ThemeId | null>(null)
@@ -49,7 +53,12 @@ export function ThemePicker({
     >
       {(Object.keys(THEMES) as ThemeId[]).map((t) => (
         <label key={t} className="theme-option">
-          <span className="theme-swatch" data-theme={t} aria-hidden="true">
+          <span
+            className="theme-swatch"
+            data-theme={t}
+            data-light={light && isAnimated(t) ? '' : undefined}
+            aria-hidden="true"
+          >
             <span className="theme-swatch-side" />
             <span className="theme-swatch-text">Aa</span>
           </span>

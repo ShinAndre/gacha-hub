@@ -1,0 +1,37 @@
+@import '@fontsource/bebas-neue/latin-400.css';
+@import '@fontsource/karla/latin-400.css';
+@import '@fontsource/karla/latin-700.css';
+
+[data-theme='mephisto'] {
+  color-scheme: dark;
+  --bg: #120606;
+  --surface: #2a0f0d;
+  --ink: #f8ead2;
+  --dim: #c4a48f;
+  --accent: #e6a521;
+  --on-accent: #1d0705;
+  --accent-text: #f0b434;
+  --warn: #ff9a5a;
+  --ok: #a3cf8a;
+  --side: #0c0303;
+  --active: #3a1410;
+  --line: #6b1c16;
+  --line-off: #9a5a48;
+  --surface-off: #1c0a08;
+  --mark-off: #e6d2bc;
+  --flare: #ff7a18;
+  --font-display: 'Bebas Neue', sans-serif;
+  --font-body: 'Karla', sans-serif;
+  --title: 400 54px/1 var(--font-display);
+  --name: 400 19px/1.05 var(--font-display);
+  --radius: 0;
+  --play: 50%;
+  --title-space: 0.03em;
+  /* element colour and text on it; views override both per character */
+  --el: var(--accent);
+  --on-el: var(--on-accent);
+  /* behind names and marks on the card art */
+  --scrim: color-mix(in srgb, var(--bg) 94%, transparent);
+  /* rows of the tier list: the scene is seen through them */
+  --panel: color-mix(in srgb, var(--side) 82%, transparent);
+}

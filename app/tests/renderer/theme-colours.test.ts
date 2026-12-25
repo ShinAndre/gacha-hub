@@ -1,16 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { ANIMATED_THEMES } from '../../src/shared/game-themes'
 import { elementColor, onElementColor } from '../../src/shared/elements'
 
 const src = join(__dirname, '../../src/renderer/src')
 const read = (f: string): string => readFileSync(join(src, f), 'utf8')
+/** `name/light` is the light version of an animated theme. */
+const fileOf = (theme: string): string =>
+  `themes/${theme.includes('/') ? theme : `${theme}/tokens`}.css`
 const tokensOf = (theme: string): Record<string, string> =>
   Object.fromEntries(
-    [...read(`themes/${theme}/tokens.css`).matchAll(/--([\w-]+):\s*(#[0-9a-f]{6});/gi)].map((m) => [
-      m[1],
-      m[2]
-    ])
+    [...read(fileOf(theme)).matchAll(/--([\w-]+):\s*(#[0-9a-f]{6});/gi)].map((m) => [m[1], m[2]])
   )
 
 const rgb = (hex: string): number[] => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
@@ -28,10 +29,14 @@ const contrast = (a: number[], b: number[]): number => {
   return (x + 0.05) / (y + 0.05)
 }
 
-const THEMES = ['cinematico', 'collezione', 'tattico', 'astral', 'jade', 'ruby']
-const DARK = ['astral', 'jade', 'ruby']
+const LIGHT = ANIMATED_THEMES.map((t) => `${t}/light`)
+const THEMES = [
+  ...['cinematico', 'collezione', 'tattico', 'astral', 'jade', 'ruby'],
+  ...ANIMATED_THEMES
+]
+const DARK = ['astral', 'jade', 'ruby', ...ANIMATED_THEMES]
 
-describe.each(THEMES)('%s text contrast', (theme) => {
+describe.each([...THEMES, ...LIGHT])('%s text contrast', (theme) => {
   const pairs = ['ink', 'dim', 'warn', 'ok'].flatMap((text) => [
     [text, 'bg'],
     [text, 'surface']
@@ -45,7 +50,7 @@ describe.each(THEMES)('%s text contrast', (theme) => {
   )
 })
 
-describe.each(DARK)('%s tokens', (theme) => {
+describe.each([...DARK, ...LIGHT])('%s tokens', (theme) => {
   it.each([
     ['accent-text', 'bg'],
     ['accent-text', 'surface'],
@@ -58,13 +63,15 @@ describe.each(DARK)('%s tokens', (theme) => {
     const t = tokensOf(theme)
     expect(contrast(rgb(t[text]), rgb(t[surface]))).toBeGreaterThanOrEqual(4.5)
   })
+})
 
+describe.each(DARK)('%s files', (theme) => {
   it('imports only latin font files', () => {
     const imports = [...read(`themes/${theme}/tokens.css`).matchAll(/@import '([^']+)'/g)].map(
       (m) => m[1]
     )
     expect(imports.length).toBeGreaterThan(1)
-    for (const i of imports) expect(i).toMatch(/^@fontsource\/[a-z-]+\/latin-\d00\.css$/)
+    for (const i of imports) expect(i).toMatch(/^@fontsource\/[a-z-]+\/latin-\d00(-italic)?\.css$/)
   })
 
   it('views use tokens only, no literal colours', () => {
@@ -96,6 +103,29 @@ describe('names on the cards of the dark themes', () => {
     for (const text of ['ink', 'dim'])
       for (const under of [rgb(t.surface), hover])
         expect(contrast(rgb(t[text]), under)).toBeGreaterThanOrEqual(4.5)
+  })
+})
+
+describe.each([...ANIMATED_THEMES, ...LIGHT])('%s cards', (theme) => {
+  const t = tokensOf(theme)
+  it('names and marks are readable on the scrim, over any picture', () => {
+    expect(read(`themes/${theme.replace('/light', '')}/tokens.css`)).toContain(
+      '--scrim: color-mix(in srgb, var(--bg) 94%, transparent);'
+    )
+    for (const picture of [
+      [255, 255, 255],
+      [0, 0, 0]
+    ])
+      for (const text of ['ink', 'accent-text'])
+        expect(contrast(rgb(t[text]), blend(rgb(t.bg), picture, 0.94))).toBeGreaterThanOrEqual(4.5)
+  })
+  it('the dashed line of one not owned is visible', () => {
+    for (const under of ['bg', 'side'])
+      expect(contrast(rgb(t['line-off']), rgb(t[under]))).toBeGreaterThanOrEqual(3)
+  })
+  it('the text of the player is readable', () => {
+    for (const text of ['ink', 'dim', 'warn'])
+      expect(contrast(rgb(t[text]), rgb(t.side))).toBeGreaterThanOrEqual(4.5)
   })
 })
 
@@ -155,10 +185,13 @@ describe('colours of the dark themes', () => {
 })
 
 describe('music player', () => {
-  it.each(THEMES)('%s: tokens only (black in a mask is not a colour)', (theme) => {
-    const css = read(`themes/${theme}/player.css`).replaceAll('#000 ', '')
-    expect(css).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i)
-  })
+  it.each([...THEMES.slice(0, 6), 'animated'])(
+    '%s: tokens only (black in a mask is not a colour)',
+    (theme) => {
+      const css = read(`themes/${theme}/player.css`).replaceAll('#000 ', '')
+      expect(css).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i)
+    }
+  )
   it('structure: tokens only', () => {
     expect(read('components/player.css')).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i)
   })

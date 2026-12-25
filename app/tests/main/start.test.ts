@@ -7,7 +7,8 @@ import { firstLook } from '../../src/main/first-look'
 import { registerHub } from '../../src/main/hub'
 import { createHandlers, type Handlers } from '../../src/main/ipc'
 import type { Provider } from '../../src/main/providers/types'
-import { THEME_BACKGROUND } from '../../src/shared/theme-background'
+import { ANIMATED_THEMES } from '../../src/shared/game-themes'
+import { backgroundOf, LIGHT_BACKGROUND, THEME_BACKGROUND } from '../../src/shared/theme-background'
 import type { GameId, SourceState } from '../../src/shared/types'
 
 let dir: string
@@ -129,6 +130,20 @@ describe('theme of the first moments', () => {
     await writeFile(file(), JSON.stringify({ theme: 'jade' }))
     expect(firstLook(file()).theme).toBe('jade')
   })
+  it('knows the last game, whether the theme follows it and its light version', async () => {
+    const saved = { theme: 'jade', followGame: false, light: true, lastGame: 'x-outerplane' }
+    await writeFile(file(), JSON.stringify(saved))
+    expect(firstLook(file())).toMatchObject(saved)
+    await writeFile(file(), JSON.stringify({ followGame: 1, light: 'yes', lastGame: 'nope' }))
+    expect(firstLook(file())).toMatchObject({ followGame: true, light: false, lastGame: 'hsr' })
+  })
+  it('opens in the colour of the game, light or dark, and in the picked one for an added game', () => {
+    const look = { theme: 'jade', followGame: true, light: false, lastGame: 'lc' } as const
+    expect(backgroundOf(look)).toBe(THEME_BACKGROUND.mephisto)
+    expect(backgroundOf({ ...look, light: true })).toBe(LIGHT_BACKGROUND.mephisto)
+    expect(backgroundOf({ ...look, light: true, followGame: false })).toBe(THEME_BACKGROUND.jade)
+    expect(backgroundOf({ ...look, lastGame: 'x-outerplane' })).toBe(THEME_BACKGROUND.jade)
+  })
   it.each(['{"theme":"toString"}', '{"theme":5}', 'null', '{"theme"'])(
     'is the default one for %s',
     async (text) => {
@@ -166,6 +181,14 @@ describe('theme of the first moments', () => {
   )
 })
 
+it.each(ANIMATED_THEMES)('the light version of %s has the background it draws', async (theme) => {
+  const css = await readFile(
+    join(__dirname, `../../src/renderer/src/themes/${theme}/light.css`),
+    'utf8'
+  )
+  expect(/--bg:\s*([^;]+);/.exec(css)?.[1]).toBe(LIGHT_BACKGROUND[theme])
+})
+
 it('a theme that has been saved is passed on to the window', async () => {
   const onTheme = vi.fn()
   const h = createHandlers(
@@ -174,7 +197,12 @@ it('a theme that has been saved is passed on to the window', async () => {
   )
   await h.setSettings({ theme: 'jade' })
   await h.setSettings({ lastGame: 'ak' })
-  expect(onTheme.mock.calls).toEqual([['jade']])
+  expect(onTheme.mock.calls).toEqual([
+    [expect.objectContaining({ theme: 'jade' })],
+    // the theme may follow the game
+    [expect.objectContaining({ theme: 'jade', lastGame: 'ak' })]
+  ])
+  await h.setSettings({ intro: false })
   await expect(h.setSettings({ theme: 'x' } as never)).rejects.toThrow()
-  expect(onTheme).toHaveBeenCalledTimes(1)
+  expect(onTheme).toHaveBeenCalledTimes(2)
 })

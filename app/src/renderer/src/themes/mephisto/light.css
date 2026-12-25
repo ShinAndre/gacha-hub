@@ -1,0 +1,19 @@
+[data-theme='mephisto'][data-light] {
+  color-scheme: light;
+  --bg: #f4e8d4;
+  --surface: #fff8ea;
+  --ink: #2a0d08;
+  --dim: #6e4636;
+  --accent: #9c2013;
+  --on-accent: #fff8ea;
+  --accent-text: #8c1d12;
+  --warn: #8a4300;
+  --ok: #3d5f1c;
+  --side: #ead9bd;
+  --active: #e2ccaa;
+  --line: #cfa988;
+  --line-off: #9c7258;
+  --surface-off: #ecddc3;
+  --mark-off: #57301f;
+  --flare: #e8700f;
+}

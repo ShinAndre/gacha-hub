@@ -1,0 +1,19 @@
+[data-theme='silver'][data-light] {
+  color-scheme: light;
+  --bg: #e4e9ed;
+  --surface: #fbfcfd;
+  --ink: #1b232c;
+  --dim: #4a5966;
+  --accent: #3d4e5d;
+  --on-accent: #ffffff;
+  --accent-text: #34434f;
+  --warn: #7c4009;
+  --ok: #256044;
+  --side: #d5dde3;
+  --active: #cdd6dd;
+  --line: #aab8c3;
+  --line-off: #667783;
+  --surface-off: #dbe2e7;
+  --mark-off: #3f4d59;
+  --flare: #b98a3c;
+}

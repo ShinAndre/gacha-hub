@@ -1,0 +1,41 @@
+/* Rhodes Island: a line scans the card from top to bottom. */
+[data-theme='rhodes'] .anim-card .art-card-name {
+  padding-top: 8px;
+  border-top: 3px solid var(--accent);
+  background: var(--scrim);
+}
+[data-theme='rhodes'] .anim-card .art-card-in::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: -20px;
+  right: 0;
+  left: 0;
+  height: 2px;
+  background: var(--accent);
+  box-shadow: 0 0 14px 3px var(--accent);
+  pointer-events: none;
+}
+[data-theme='rhodes'] .anim-card:is(:hover, :focus-visible) .art-card-in::before {
+  top: 110%;
+  transition: top 0.8s linear;
+}
+[data-theme='rhodes'] .anim-card img {
+  transition: scale 0.4s;
+}
+[data-theme='rhodes'] .anim-card:is(:hover, :focus-visible) img {
+  scale: 1.05;
+}
+/* a crystal seen from above */
+[data-theme='rhodes'] .anim-figure::before {
+  background: conic-gradient(
+    var(--accent) 0 72deg,
+    color-mix(in srgb, var(--accent) 45%, var(--surface)) 0 144deg,
+    color-mix(in srgb, var(--accent) 70%, var(--surface)) 0 216deg,
+    color-mix(in srgb, var(--accent) 30%, var(--surface)) 0 288deg,
+    color-mix(in srgb, var(--accent) 55%, var(--surface)) 0
+  );
+  clip-path: polygon(50% 0, 98% 35%, 80% 91%, 20% 91%, 2% 35%);
+  opacity: 0.55;
+  animation: anim-turn 40s linear infinite;
+}

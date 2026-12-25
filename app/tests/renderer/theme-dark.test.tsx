@@ -98,15 +98,29 @@ describe('dark themes in the settings', () => {
     const setSettings = await openApp()
     fireEvent.click(await screen.findByRole('radio', { name: LABELS[theme] }))
     await waitFor(() => expect(document.documentElement.dataset.theme).toBe(theme))
-    await waitFor(() => expect(setSettings).toHaveBeenCalledWith({ theme }))
+    await waitFor(() => expect(setSettings).toHaveBeenCalledWith({ theme, followGame: false }))
     expect(screen.getByRole<HTMLInputElement>('radio', { name: LABELS[theme] }).checked).toBe(true)
   })
 
-  it('offers six themes', async () => {
+  it('offers the themes, the animated ones after the others', async () => {
     await openApp()
     expect(
       (await screen.findAllByRole('radio')).map((r) => r.closest('label')!.lastChild!.textContent)
-    ).toEqual(['Cinematic', 'Collection', 'Tactical', 'Astral', 'Jade', 'Ruby'])
+    ).toEqual([
+      'Cinematic',
+      'Collection',
+      'Tactical',
+      'Astral',
+      'Jade',
+      'Ruby',
+      'Astral Express',
+      'New Eridu',
+      'Rhodes Island',
+      'Endfield',
+      'Mephistopheles',
+      'Silver Fog',
+      'Chaos'
+    ])
   })
 
   const load = async (theme: string): Promise<Settings> => {

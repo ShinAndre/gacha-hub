@@ -11,7 +11,22 @@ import { isPlaylistId, type MusicSource } from '../shared/music'
 import { whileInUse, writeFileAtomic } from './files'
 import { OldSettingsInUse, readOldSettings } from './user-data'
 
-const THEME_IDS = ['cinematico', 'collezione', 'tattico', 'astral', 'jade', 'ruby'] as const
+const THEME_IDS = [
+  'cinematico',
+  'collezione',
+  'tattico',
+  'astral',
+  'jade',
+  'ruby',
+  // the animated ones (shared/game-themes.ts)
+  'express',
+  'eridu',
+  'rhodes',
+  'endfield',
+  'mephisto',
+  'silver',
+  'chaos'
+] as const
 
 export interface MusicSettings {
   /** music was playing: it resumes at the next start */
@@ -28,6 +43,12 @@ export interface MusicSettings {
 
 export interface Settings {
   theme: (typeof THEME_IDS)[number]
+  /** each of the games of the app is shown in its own animated theme; the others in `theme` */
+  followGame: boolean
+  /** the light version of the animated themes */
+  light: boolean
+  /** the animated themes move */
+  motion: boolean
   /** the animation at the start */
   intro: boolean
   /** a voice says the name of the app during it */
@@ -46,6 +67,9 @@ export type SettingsPatch = Partial<Omit<Settings, 'music'>> & { music?: Partial
 
 export const DEFAULT_SETTINGS: Settings = {
   theme: 'cinematico',
+  followGame: true,
+  light: false,
+  motion: true,
   intro: true,
   introVoice: true,
   uid: {},
@@ -76,6 +100,9 @@ const musicFields = {
 
 const fields = {
   theme: z.enum(THEME_IDS),
+  followGame: z.boolean(),
+  light: z.boolean(),
+  motion: z.boolean(),
   intro: z.boolean(),
   introVoice: z.boolean(),
   uid: z.record(game, z.string()),

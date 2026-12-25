@@ -1,0 +1,37 @@
+@import '@fontsource/kanit/latin-800-italic.css';
+@import '@fontsource/karla/latin-400.css';
+@import '@fontsource/karla/latin-700.css';
+
+[data-theme='eridu'] {
+  color-scheme: dark;
+  --bg: #111111;
+  --surface: #242424;
+  --ink: #fafafa;
+  --dim: #b4b4b4;
+  --accent: #f7e01e;
+  --on-accent: #0a0a0a;
+  --accent-text: #f7e01e;
+  --warn: #ff9a5c;
+  --ok: #7fe08a;
+  --side: #0a0a0a;
+  --active: #2e2e2e;
+  --line: #4a4a4a;
+  --line-off: #7a7a7a;
+  --surface-off: #1a1a1a;
+  --mark-off: #dddddd;
+  --flare: #ff5b1f;
+  --font-display: 'Kanit', sans-serif;
+  --font-body: 'Karla', sans-serif;
+  --title: italic 800 42px/1.05 var(--font-display);
+  --name: italic 800 15px/1.1 var(--font-display);
+  --radius: 14px;
+  --play: 12px;
+  --case: uppercase;
+  /* element colour and text on it; views override both per character */
+  --el: var(--accent);
+  --on-el: var(--on-accent);
+  /* behind names and marks on the card art */
+  --scrim: color-mix(in srgb, var(--bg) 94%, transparent);
+  /* rows of the tier list: the scene is seen through them */
+  --panel: color-mix(in srgb, var(--side) 82%, transparent);
+}

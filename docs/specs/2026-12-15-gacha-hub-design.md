@@ -284,3 +284,21 @@ What the app had saved about Browndust 2 is left on the disk and no longer read.
   Such an animation is a video whose frames hold brightness and colours one under the other, with its sounds apart
   (`layeredClip.ts` puts them together with WebGL). It is played from the site, never saved; the music is silent meanwhile.
 - At the start: its icon, emblem, letters, picture and voice; in the player, Dante with the clock for a head.
+
+## Animated themes (25 Dec 2026)
+
+Seven more themes, one for each game of the app (`shared/game-themes.ts`), each in a dark and a light version: Astral
+Express, New Eridu, Rhodes Island, Endfield, Mephistopheles, Silver Fog, Chaos. The six earlier themes stay as they were.
+
+- Settings, Theme: "Follow the game" (on by default) opens every game in its own theme; an added game, which has none,
+  opens in the one picked. Picking a theme while a game with its own is open stops following. "Light version" and
+  "Movement" act on the animated themes only.
+- `components/Scene.tsx` draws the background on a canvas behind the page (`scenes/<theme>.ts`, 30 pictures a second) and,
+  on a second one above it, what covers the page for 550 to 900 ms when the game, the tab or the character changes. A veil
+  in the colour of the background keeps the text readable, thicker where there is text to read. The scene has the place of
+  the cover of the game; the character of an open page is still shown, above the scene.
+- With "Movement" off, or less motion asked of Windows, there is one picture and no cover. A hidden window draws nothing.
+- Tokens in `themes/<id>/tokens.css` (dark) and `light.css`; what they share is in `themes/animated`, what is only of one
+  theme (shape of the cards, what they do under the mouse, the sign behind the portrait) in its `views.css`. The tests
+  check the contrast of both versions.
+- Measured at 1920 x 1040: 1 to 9% of the graphics card, and up to about a tenth of one processor core more than without.

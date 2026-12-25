@@ -8,6 +8,9 @@ import type { Settings } from '../../src/main/settings'
 const ID: AddedGameId = 'x-test-game'
 const settings: Settings = {
   theme: 'jade',
+  followGame: false,
+  light: false,
+  motion: true,
   intro: true,
   introVoice: true,
   uid: {},

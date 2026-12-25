@@ -1,0 +1,36 @@
+/* New Eridu: a sticker that wobbles, with the picture of a badly tuned television. */
+[data-theme='eridu'] .anim-card .art-card-in {
+  border-width: 3px;
+}
+[data-theme='eridu'] .anim-card:is(:hover, :focus-visible) {
+  animation: eridu-wobble 0.35s steps(3);
+}
+[data-theme='eridu'] .anim-card:is(:hover, :focus-visible) .art-card-in {
+  box-shadow: 0 0 0 3px var(--accent);
+}
+[data-theme='eridu'] .anim-card:is(:hover, :focus-visible) img {
+  animation: eridu-tune 0.3s steps(2);
+}
+@keyframes eridu-wobble {
+  30% {
+    rotate: -3deg;
+    scale: 1.05;
+  }
+  70% {
+    rotate: 2deg;
+    scale: 1.05;
+  }
+}
+@keyframes eridu-tune {
+  50% {
+    filter: contrast(2) saturate(3) hue-rotate(40deg);
+    translate: 7px;
+  }
+}
+/* a round sticker with a striped edge */
+[data-theme='eridu'] .anim-figure::before {
+  border-radius: 50%;
+  background: repeating-conic-gradient(var(--accent) 0 10deg, var(--on-accent) 10deg 20deg);
+  mask-image: radial-gradient(circle, transparent 60%, currentcolor 60.5%);
+  animation: anim-turn 24s linear infinite;
+}

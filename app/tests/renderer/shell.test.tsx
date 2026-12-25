@@ -9,6 +9,9 @@ import { CharacterListSchema, TierListSchema } from '../../src/shared/schemas'
 
 const baseSettings: Settings = {
   theme: 'cinematico',
+  followGame: false,
+  light: false,
+  motion: true,
   intro: true,
   introVoice: true,
   uid: {},
@@ -369,6 +372,70 @@ describe('shell', () => {
       expect(swatch.dataset.theme).toBe(r.value)
       expect(swatch.getAttribute('aria-hidden')).toBe('true')
     }
+  })
+
+  describe('animated themes', () => {
+    beforeEach(() => {
+      vi.stubGlobal('matchMedia', () => ({
+        matches: false,
+        addEventListener: () => {},
+        removeEventListener: () => {}
+      }))
+      // the scene itself is tested in scene.test.tsx
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+    })
+    afterEach(() => {
+      vi.restoreAllMocks()
+      vi.unstubAllGlobals()
+    })
+    const root = document.documentElement
+
+    it('each game opens in its own, light when asked', async () => {
+      await mount({ settings: { followGame: true, light: true, theme: 'jade' } })
+      expect(root.dataset.theme).toBe('express')
+      expect(root.hasAttribute('data-light')).toBe(true)
+      expect(document.querySelector('.scene')).toBeTruthy()
+      expect(document.querySelector('.game-cover')).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: /Silver Palace/ }))
+      expect(root.dataset.theme).toBe('silver')
+    })
+
+    it('the other themes have no light version and no scene', async () => {
+      await mount({ settings: { light: true, theme: 'jade' } })
+      expect(root.dataset.theme).toBe('jade')
+      expect(root.hasAttribute('data-light')).toBe(false)
+      expect(root.hasAttribute('data-animated')).toBe(false)
+      expect(document.querySelector('.scene')).toBeNull()
+    })
+
+    it('an added game opens in the theme picked in Settings', async () => {
+      const games = [{ id: 'x-outerplane' as const, name: 'OUTERPLANE', color: '#888888' }]
+      await mount({
+        settings: { followGame: true, theme: 'jade', lastGame: 'x-outerplane', games }
+      })
+      expect(root.dataset.theme).toBe('jade')
+    })
+
+    it.each([
+      [/^Follow the game/, { followGame: false }],
+      [/^Light version/, { light: true }],
+      [/^Movement/, { motion: false }]
+    ])('the switch %s is saved', async (name, patch) => {
+      const hub = await mount({ settings: { followGame: true } })
+      fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+      fireEvent.click(await screen.findByRole('checkbox', { name }))
+      expect(hub.setSettings).toHaveBeenCalledWith(patch)
+    })
+
+    it('a theme picked for a game that has its own stops following', async () => {
+      const hub = await mount({ settings: { followGame: true } })
+      fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+      fireEvent.click(await screen.findByRole('radio', { name: 'Ruby' }))
+      expect(root.dataset.theme).toBe('ruby')
+      await waitFor(() =>
+        expect(hub.setSettings).toHaveBeenCalledWith({ theme: 'ruby', followGame: false })
+      )
+    })
   })
 
   it('"Back" and "Open on Prydwen" share the quiet shell button', async () => {

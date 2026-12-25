@@ -1,0 +1,19 @@
+[data-theme='endfield'][data-light] {
+  color-scheme: light;
+  --bg: #e6e4db;
+  --surface: #f7f6f1;
+  --ink: #17181a;
+  --dim: #55544d;
+  --accent: #fff200;
+  --on-accent: #17181a;
+  --accent-text: #4a4600;
+  --warn: #8f3f00;
+  --ok: #1d5f2b;
+  --side: #f3f2ec;
+  --active: #d6d3c4;
+  --line: #b3b0a3;
+  --line-off: #827f73;
+  --surface-off: #dbd9cf;
+  --mark-off: #44433d;
+  --flare: #17181a;
+}

@@ -1,0 +1,19 @@
+[data-theme='eridu'][data-light] {
+  color-scheme: light;
+  --bg: #f3f2ec;
+  --surface: #ffffff;
+  --ink: #111111;
+  --dim: #55544e;
+  --accent: #f7e01e;
+  --on-accent: #0a0a0a;
+  --accent-text: #665700;
+  --warn: #a63a06;
+  --ok: #1c6b2a;
+  --side: #e8e6dc;
+  --active: #dddacd;
+  --line: #bdbaad;
+  --line-off: #85827a;
+  --surface-off: #eae8df;
+  --mark-off: #44433e;
+  --flare: #ff5b1f;
+}

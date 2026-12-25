@@ -1,0 +1,36 @@
+@import '@fontsource/nunito-sans/latin-400.css';
+@import '@fontsource/nunito-sans/latin-700.css';
+
+[data-theme='express'] {
+  color-scheme: dark;
+  --bg: #0b0a1f;
+  --surface: #1a1740;
+  --ink: #f1eefc;
+  --dim: #a9a3cf;
+  --accent: #ead3a0;
+  --on-accent: #16122e;
+  --accent-text: #ead3a0;
+  --warn: #f2b66d;
+  --ok: #8fcfa6;
+  --side: #100e2a;
+  --active: #262055;
+  --line: #3b3570;
+  --line-off: #6f68a8;
+  --surface-off: #13112e;
+  --mark-off: #d5cff0;
+  --flare: #b79dff;
+  --font-display: Bahnschrift, sans-serif;
+  --font-body: 'Nunito Sans', sans-serif;
+  --title: 600 42px/1.05 var(--font-display);
+  --name: 600 15px/1.15 var(--font-display);
+  --radius: 8px;
+  --play: 50%;
+  --shape: 3px 14px;
+  /* element colour and text on it; views override both per character */
+  --el: var(--accent);
+  --on-el: var(--on-accent);
+  /* behind names and marks on the card art */
+  --scrim: color-mix(in srgb, var(--bg) 94%, transparent);
+  /* rows of the tier list: the scene is seen through them */
+  --panel: color-mix(in srgb, var(--side) 82%, transparent);
+}

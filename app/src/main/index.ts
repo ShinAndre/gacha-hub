@@ -2,7 +2,8 @@ import { app, dialog, shell, BrowserWindow, ipcMain, protocol, screen, session }
 import { rm } from 'node:fs/promises'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
-import { THEME_BACKGROUND } from '../shared/theme-background'
+import { isAnimated, themeFor } from '../shared/game-themes'
+import { backgroundOf } from '../shared/theme-background'
 import { createBackend } from './backend'
 import { firstLook } from './first-look'
 import { keepDataBeside } from './home'
@@ -40,19 +41,21 @@ const backend = createBackend(shown, async () => {
     userData,
     getWindow: () => mainWin,
     // seen at the edges while the window is being enlarged
-    onTheme: (theme) => mainWin?.setBackgroundColor(THEME_BACKGROUND[theme])
+    onTheme: (settings) => mainWin?.setBackgroundColor(backgroundOf(settings))
   })
 })
 
 function createWindow(): void {
-  const { theme, intro, introVoice } = firstLook(join(app.getPath('userData'), 'settings.json'))
+  const look = firstLook(join(app.getPath('userData'), 'settings.json'))
+  const { intro, introVoice } = look
+  const theme = themeFor(look, look.lastGame)
   const mainWindow = new BrowserWindow({
     ...windowSize(screen.getPrimaryDisplay().workArea),
     show: false,
     // the packaged app has it in its exe
     ...(app.isPackaged ? {} : { icon: join(__dirname, '../../build/icon.ico') }),
     autoHideMenuBar: true,
-    backgroundColor: THEME_BACKGROUND[theme],
+    backgroundColor: backgroundOf(look),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       sandbox: true,
@@ -83,7 +86,12 @@ function createWindow(): void {
 
   guardWindow(mainWindow, (url) => void shell.openExternal(url))
 
-  const query = { theme, intro: intro ? 'on' : 'off', voice: introVoice ? 'on' : 'off' }
+  const query = {
+    theme,
+    ...(look.light && isAnimated(theme) ? { light: 'on' } : {}),
+    intro: intro ? 'on' : 'off',
+    voice: introVoice ? 'on' : 'off'
+  }
   // `npm run dev` serves the page from an address of its own.
   if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
     mainWindow.loadURL(`${process.env['ELECTRON_RENDERER_URL']}?${new URLSearchParams(query)}`)
