@@ -303,7 +303,8 @@ The eighth game of the app.
   gets one entry, "Skills", with nothing guessed. An article is read again after 30 days. Next to them the videos of the
   official channel, and 13 chosen ones (`skill-videos.json`).
 - Music: official playlists of KURO GAMES.
-- Its theme, Solaris-3: the tower and the dial of the logo, a sea made of waves of sound, and rain that rises. Letters:
+- Its theme, Solaris-3: the tower and the dial of the logo under curtains of light, ruins on the horizon, a sea made of
+  waves of sound with a ribbon of it above, crystals and rain that rise; the levels of a sound under the titles. Letters:
   Smythe, free and close to those of the logo, which are drawn by hand. The emblem is drawn again after the logo; the
   picture of the start is the one of its Steam page. In the player, Rover.
 
