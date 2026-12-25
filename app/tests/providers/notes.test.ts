@@ -3,13 +3,13 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { parseAkPocketgamerTier } from '../../src/main/providers/ak/tier-pocketgamer'
 import { parseAkPocketTacticsTier } from '../../src/main/providers/ak/tier-pockettactics'
-import { parseBd2PocketgamerTier } from '../../src/main/providers/bd2/tier-pocketgamer'
 import { parseCznGame8Tier } from '../../src/main/providers/czn/tier-game8'
 import { parseCznPocketgamerTier } from '../../src/main/providers/czn/tier-pocketgamer'
 import { parseEfGame8Tier } from '../../src/main/providers/ef/tier-game8'
 import { parseEfPocketgamerTier } from '../../src/main/providers/ef/tier-pocketgamer'
 import { parseBeebomTier } from '../../src/main/providers/hsr/tier-beebom'
 import { parseGame8Tier } from '../../src/main/providers/hsr/tier-game8'
+import { parseLcPocketgamerTier } from '../../src/main/providers/lc/tiers'
 import type { KnownNames } from '../../src/main/providers/known-names'
 import { providersFor } from '../../src/main/providers/registry'
 import { parseSpGame8Tier } from '../../src/main/providers/sp/tier-game8'
@@ -40,14 +40,16 @@ const SOURCES: [string, Parse, string, RegExp][] = [
   ['sp.tier.pocketgamer', parseSpPocketgamerTier, 'sp/pocketgamer-tier', /Captain Kaboom/],
   ['czn.tier.game8', parseCznGame8Tier, 'czn/game8-tier', /alt="C Rank"/],
   ['czn.tier.pocketgamer', parseCznPocketgamerTier, 'czn/pocketgamer-tier', /class="list-entry"/],
-  ['bd2.tier.pocketgamer', parseBd2PocketgamerTier, 'bd2/pocketgamer-tier', /Honourable/]
+  ['lc.tier.pocketgamer', parseLcPocketgamerTier, 'lc/tier-pocketgamer', /S\+ Tier/]
 ]
 
 it('covers every tier list of the app', () => {
   const ids = GAMES.flatMap((g) => providersFor(g.id))
     .filter((p) => p.kind === 'tier')
     .map((p) => p.id)
-  expect(SOURCES.map(([id]) => id).sort()).toEqual(ids.sort())
+  // the names of this one are links to the characters: nothing of its text is guessed
+  const linked = ['lc.tier.gachagg']
+  expect([...SOURCES.map(([id]) => id), ...linked].sort()).toEqual(ids.sort())
 })
 
 describe.each(SOURCES)('a note in the list of %s', (id, parse, file, inside) => {
@@ -65,10 +67,9 @@ describe.each(SOURCES)('a note in the list of %s', (id, parse, file, inside) => 
         '<div class="list-entry">',
         `<div class="list-entry"><h3>Note</h3><ul><li>${note}</li></ul></div>$&`
       )
-    if (id === 'bd2.tier.pocketgamer') {
-      const next = html.indexOf('</table>', at) + '</table>'.length
-      const table = `<h3>Note</h3><table><tr><td>Element</td><td>Characters</td></tr><tr><td>Fire</td><td>${note}</td></tr></table>`
-      return html.slice(0, next) + table + html.slice(next)
+    if (id === 'lc.tier.pocketgamer') {
+      const next = html.indexOf('</ul>', at) + '</ul>'.length
+      return `${html.slice(0, next)}<h3>Note</h3><ul><li>${note}</li></ul>${html.slice(next)}`
     }
     const end = html.indexOf('</table>', at)
     return `${html.slice(0, end)}<tr><th>Note</th><td>${note}</td></tr>${html.slice(end)}`
@@ -80,7 +81,7 @@ describe.each(SOURCES)('a note in the list of %s', (id, parse, file, inside) => 
     const acceptNote = vi.fn(() => true)
     expect(parse(page, known, acceptNote)).toEqual(list)
     expect(acceptNote).toHaveBeenCalledExactlyOnceWith(
-      expect.stringMatching(/^note \| (fire \| )?nobody coming soon$/)
+      expect.stringMatching(/^(note \| )?nobody coming soon$/)
     )
   })
   it('is skipped and logged when it names a rated character', () => {

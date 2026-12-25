@@ -26,11 +26,6 @@ const TERRA: Site = {
   base: 'https://arknights.wiki.gg/wiki/',
   root: '.mw-parser-output'
 }
-const BD2_WIKI: Site = {
-  name: 'browndust2.wiki',
-  base: 'https://browndust2.wiki/',
-  root: '.prose-content'
-}
 
 /** "This page was last edited on 6 November 2026": only MediaWiki writes the day first. */
 function pageDate(html: string): string | undefined {
@@ -79,7 +74,6 @@ const starRailItem = (id: number): string =>
 const endfieldItem = (name: string): string => `https://endfield.wiki.gg/images/${name}_icon.png`
 const arknightsItem = (id: string): string =>
   `https://raw.githubusercontent.com/yuanyan3060/ArknightsGameResource/main/item/${id}.png`
-const bd2Scene = (name: string): string => `${BD2_WIKI.base}images/ss-${name}.jpg`
 
 function farming(
   id: string,
@@ -147,15 +141,6 @@ export const cznFarming = game8('czn', 'Chaos-Zero-Nightmare', [
   ['Aether', 'resources', 559632],
   ['Upgrade materials', 'resources', 560785],
   ['Dailies', 'routine', 559691]
-])
-export const bd2Farming = farming('bd2.farming.wiki', 'bd2', BD2_WIKI, `${BD2_WIKI.base}guides/`, [
-  ['How to get Dia', 'premium', 'guides/dia-farming/', bd2Scene('03-characters')],
-  ['Gold', 'resources', 'guides/gold-farming/', bd2Scene('04-story')],
-  ['Stamina', 'resources', 'guides/stamina/', bd2Scene('01-adventure')],
-  ['Items', 'resources', 'guides/item-farming/', bd2Scene('06-cast')],
-  ['Leveling', 'resources', 'guides/leveling/'],
-  ['What to upgrade first', 'resources', 'guides/upgrade-priority/'],
-  ['Daily and weekly checklist', 'routine', 'tools/daily-checklist/']
 ])
 export const akFarming = farming('ak.farming.wiki', 'ak', TERRA, `${TERRA.base}Orundum`, [
   ['How to get Orundum', 'premium', 'Orundum', arknightsItem('DIAMOND_SHD')],

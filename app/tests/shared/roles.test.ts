@@ -33,7 +33,9 @@ describe('categories', () => {
     expect(of(who('hsr', 'Pela', { path: 'Warlock' }))).toEqual(['Control'])
     expect(of(who('hsr', 'Acheron', { path: 'Warlock' }))).toEqual(['DPS'])
     expect(of(who('hsr', 'Hyacine', { path: 'Memory' }))).toEqual(['Healer'])
-    expect(of(who('bd2', 'Helena', { path: 'Magic' }))).toEqual(['Support', 'Healer'])
+    expect(
+      of(who('lc', 'The Pequod Captain Ishmael', { path: 'Ishmael' }))?.length
+    ).toBeGreaterThan(0)
     expect(of(who('x-another-eden', 'Riica', { path: 'Patriarch' }))).toEqual(['Support', 'Healer'])
     expect(of(who('x-another-eden', 'Soira'))).toEqual(['Tank', 'Support'])
     expect(of(who('x-another-eden', 'Strawboy (Heal)'))).toEqual(['Support', 'Healer'])
@@ -55,7 +57,7 @@ describe('categories', () => {
     expect(of(who('x-another-eden', 'A', { path: 'Offensive Support' }))).toEqual(['Support'])
   })
   it('are not made up', () => {
-    expect(of(who('bd2', 'New', { path: 'Magic' }))).toEqual([])
+    expect(of(who('lc', 'New', { path: 'Faust' }))).toEqual([])
     expect(of(who('x-another-eden', 'A', { path: 'Phalanx' }))).toEqual([])
     expect(of(who('x-another-eden', 'A'))).toEqual([])
     expect(categoryOf('Overall')).toBeUndefined()

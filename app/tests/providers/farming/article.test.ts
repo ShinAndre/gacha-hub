@@ -65,6 +65,7 @@ describe('readArticle', () => {
 describe('firstSentences', () => {
   it('keeps whole sentences up to the limit', () => {
     expect(firstSentences('One. Two. Three.', 10)).toBe('One. Two.')
+    expect(firstSentences('An E.G.O of 3.0 helps. More of it.', 25)).toBe('An E.G.O of 3.0 helps.')
     expect(firstSentences('Costs 1.5 gems. More.', 16)).toBe('Costs 1.5 gems.')
   })
   it('cuts at a word when the first sentence is too long', () => {

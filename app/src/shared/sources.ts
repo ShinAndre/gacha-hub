@@ -53,15 +53,19 @@ export const KNOWN_SOURCES: Partial<
     { id: 'ef.skills.youtube', kind: 'skills', label: SKILLS_YOUTUBE },
     costsSource('ef')
   ],
-  bd2: [
-    { id: 'bd2.characters', kind: 'characters', label: 'gacha.gg' },
-    { id: 'bd2.tier.pocketgamer', kind: 'tier', label: 'PocketGamer' },
-    { id: 'bd2.buildindex.dotgg', kind: 'build', label: 'dotGG (build index)' },
-    { id: 'bd2.codes.gachagg', kind: 'codes', label: 'gacha.gg' },
-    { id: 'bd2.codes.wiki', kind: 'codes', label: 'browndust2.wiki' },
-    { id: 'bd2.farming.wiki', kind: 'farming', label: 'browndust2.wiki (farming)' },
-    { id: 'bd2.skills.youtube', kind: 'skills', label: SKILLS_YOUTUBE },
-    costsSource('bd2')
+  lc: [
+    { id: 'lc.characters', kind: 'characters', label: 'gacha.gg' },
+    { id: 'lc.tier.gachagg', kind: 'tier', label: 'gacha.gg' },
+    { id: 'lc.tier.pocketgamer', kind: 'tier', label: 'PocketGamer' },
+    {
+      id: 'lc.buildindex.gachagg',
+      kind: 'build',
+      label: 'gacha.gg and Limbus Company Tools (build index)'
+    },
+    { id: 'lc.codes.gachagg', kind: 'codes', label: 'gacha.gg' },
+    { id: 'lc.farming.gachagg', kind: 'farming', label: 'gacha.gg (guides)' },
+    { id: 'lc.skills.saigo', kind: 'skills', label: 'Saigo No Dante and GachaData' },
+    costsSource('lc')
   ],
   sp: [
     { id: 'sp.characters', kind: 'characters', label: 'gacha.gg' },
@@ -112,10 +116,10 @@ export const BUILD_SOURCES: Record<GameId, { index: string; label: string; url: 
     label: 'Game8',
     url: 'https://game8.co/games/Arknights-Endfield/archives/522751'
   },
-  bd2: {
-    index: 'bd2.buildindex.dotgg',
-    label: 'dotGG',
-    url: 'https://dotgg.gg/brown-dust-2/all-character-guides/'
+  lc: {
+    index: 'lc.buildindex.gachagg',
+    label: 'gacha.gg and Limbus Company Tools',
+    url: 'https://www.gacha.gg/limbus-company/characters'
   },
   sp: {
     index: 'sp.buildindex.game8',
@@ -131,5 +135,6 @@ export const BUILD_SOURCES: Record<GameId, { index: string; label: string; url: 
 
 /** Tier list the app only links to. */
 export const LINKED_TIER_LIST: Partial<Record<GameId, { label: string; url: string }>> = {
-  hsr: { label: 'Prydwen', url: 'https://www.prydwen.gg/star-rail/tier-list' }
+  hsr: { label: 'Prydwen', url: 'https://www.prydwen.gg/star-rail/tier-list' },
+  lc: { label: 'Great Limbus Library', url: 'https://gll-fun.com/limbus/en/tierlist/identities/' }
 }

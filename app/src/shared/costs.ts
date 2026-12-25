@@ -53,7 +53,7 @@ const LABELS: Partial<Record<GameId, string>> = {
   zzz: 'Game8, Kaption and ONE Esports',
   ak: 'gacha.gg and ArknightsGamedata',
   ef: 'gacha.gg and Kaption',
-  bd2: 'gacha.gg and Brown Dust 2 Wiki',
+  lc: 'GachaData',
   czn: 'gacha.gg and GachaData',
   'x-outerplane': 'Outerpedia'
 }
@@ -69,7 +69,7 @@ const SLUGS: Partial<Record<GameId, string>> = {
   zzz: 'zenless-zone-zero',
   ak: 'arknights',
   ef: 'arknights-endfield',
-  bd2: 'brown-dust-2',
+  lc: 'limbus-company',
   sp: 'silver-palace',
   czn: 'chaos-zero-nightmare'
 }

@@ -1,5 +1,5 @@
 import type { GameId } from './types'
-import { HSR_ALIASES } from './names'
+import { HSR_ALIASES, normalizeName } from './names'
 
 export interface GameInfo {
   /** normalised name as a source writes it -> normalised name of the character */
@@ -69,23 +69,19 @@ const EF_ALIASES: Record<string, string> = {
   endmin: 'endministrator'
 }
 
-// PocketGamer writes some costumes as "Name (Costume)" and misspells others. The value can be the name of a costume.
-const BD2_ALIASES: Record<string, string> = {
-  paletteshattereddream: 'shattereddreampalette',
-  samaykindliberator: 'kindliberatorsamay',
-  mamonirnightofdeath: 'nightofdeathmamonir',
-  // only the character is certain: no source says which of her costumes "Splash Queen" is
-  willhelminasplashqueen: 'waterparkqueenwilhelmina',
-  thedescendantofthegreatwitchcelia: 'descendantofthegreatwitchcelia',
-  booghostgrnahildr: 'booghostgranhildr',
-  desertedflowersylvia: 'desertflowersylvia',
-  golbinslayer: 'goblinslayer',
-  liartris: 'liatris',
-  rignette: 'rigenette',
-  // "(Avatar)": the character itself, no costume of that name exists
-  loenavatar: 'loen',
-  nebrisavatar: 'nebris'
-}
+// PocketGamer shortens some names, misspells others, or gives them to another Sinner.
+const LC_ALIASES = Object.fromEntries(
+  Object.entries({
+    'The Pinky Apprentice Sinclair': 'The House of Spiders: The Pinky Apprentice Sinclair',
+    'The Middle Apprentice Ishmael': 'The House of Spiders: The Middle Apprentice Ishmael',
+    'Drifting Blade Ryōshū': 'Drifting Blade of Hongyuan Ryōshū',
+    'Haute Couture:: Le Noir 3F Public Adress Room Hong Lu':
+      'Haute Couture::Le Noir 3F Public Address Room Hong Lu',
+    'The Sword Sharpened with Tears Hong Lu':
+      'Lobotomy E.G.O::The Sword Sharpened with Tears Rodion',
+    'Blade Lineage Cutthroat Outis': 'Blade Lineage Salsu Outis'
+  }).map((names) => names.map(normalizeName))
+)
 
 /** What differs from game to game, apart from its sources (providers/registry.ts). */
 export const GAME_DATA: Record<GameId, GameInfo> = {
@@ -131,11 +127,15 @@ export const GAME_DATA: Record<GameId, GameInfo> = {
     account: false,
     redeem: { inGame: 'Settings, then Platform & Account, then Exchange Code' }
   },
-  bd2: {
-    aliases: BD2_ALIASES,
-    scales: { PocketGamer: { S: 4, A: 3, 'A-': 2.5, 'B/C': 1.5 } },
+  lc: {
+    aliases: LC_ALIASES,
+    // The D of gacha.gg is a tier more than PocketGamer has, whose S+ takes a fifth of the identities.
+    scales: {
+      'gacha.gg': { S: 5, A: 4, B: 3, C: 2, D: 1 },
+      PocketGamer: { 'S+': 5, S: 4, A: 3, B: 2, C: 1 }
+    },
     account: false,
-    redeem: { url: () => 'https://redeem.bd2.pmang.cloud/bd2/' }
+    redeem: { inGame: 'Settings, then Input Coupon Code' }
   },
   sp: {
     aliases: {},

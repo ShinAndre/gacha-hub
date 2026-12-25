@@ -1,6 +1,7 @@
 # Builds and codes for the other six games
 
 Approved by the user in chat on 2026-12-23 (sources, and old Browndust 2 guides shown with a warning).
+Since 25 December 2026 Limbus Company has the place of Browndust 2: see the end of `2026-12-15-gacha-hub-design.md`.
 
 ## Goal
 

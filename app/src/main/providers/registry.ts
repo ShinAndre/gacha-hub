@@ -9,7 +9,6 @@ import { hsrTierBeebom } from './hsr/tier-beebom'
 import { hsrBuildIndexGame8 } from './hsr/build-game8'
 import {
   akBuildIndex,
-  bd2BuildIndex,
   cznBuildIndex,
   efBuildIndex,
   spBuildIndex,
@@ -18,7 +17,6 @@ import {
 import { game8Codes } from './codes-game8'
 import { gachaggCodes } from './codes-gachagg'
 import { listedCodes } from './codes-lists'
-import { bd2CodesWiki } from './bd2/codes-wiki'
 import { hoyoCodes, hsrCodesHoyo } from './hsr/codes-hoyo'
 import { hsrCodesPocketgamer } from './hsr/codes-pocketgamer'
 import { zzzCharacters } from './zzz/characters'
@@ -30,23 +28,18 @@ import { akTierPocketTactics } from './ak/tier-pockettactics'
 import { efCharacters } from './ef/characters'
 import { efTierGame8 } from './ef/tier-game8'
 import { efTierPocketgamer } from './ef/tier-pocketgamer'
-import { bd2Characters } from './bd2/characters'
-import { bd2TierPocketgamer } from './bd2/tier-pocketgamer'
+import { lcCharacters } from './lc/characters'
+import { lcTierGachagg, lcTierPocketgamer } from './lc/tiers'
+import { lcBuildIndex } from './lc/builds'
+import { lcFarming } from './lc/farming'
+import { lcSkills } from './lc/skills'
 import { spCharacters } from './sp/characters'
 import { spTierGame8 } from './sp/tier-game8'
 import { spTierPocketgamer } from './sp/tier-pocketgamer'
 import { cznCharacters } from './czn/characters'
 import { cznTierGame8 } from './czn/tier-game8'
 import { cznTierPocketgamer } from './czn/tier-pocketgamer'
-import {
-  akFarming,
-  bd2Farming,
-  cznFarming,
-  efFarming,
-  hsrFarming,
-  spFarming,
-  zzzFarming
-} from './farming'
+import { akFarming, cznFarming, efFarming, hsrFarming, spFarming, zzzFarming } from './farming'
 import { hoyowikiSkills } from './skills-hoyowiki'
 import { youtubeSkills } from './skills-youtube'
 import { akMaterials } from './ak/materials-penguin'
@@ -96,14 +89,14 @@ const PROVIDERS: Partial<Record<GameId, unknown[]>> = {
     efFarming,
     youtubeSkills('ef')
   ],
-  bd2: [
-    bd2Characters,
-    bd2TierPocketgamer,
-    bd2BuildIndex,
-    gachaggCodes('bd2', 'brown-dust-2'),
-    bd2CodesWiki,
-    bd2Farming,
-    youtubeSkills('bd2')
+  lc: [
+    lcCharacters,
+    lcTierGachagg,
+    lcTierPocketgamer,
+    lcBuildIndex,
+    gachaggCodes('lc', 'limbus-company'),
+    lcFarming,
+    lcSkills
   ],
   sp: [
     spCharacters,

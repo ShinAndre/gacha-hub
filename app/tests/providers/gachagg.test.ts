@@ -34,11 +34,11 @@ const page = (chars: Raw[], info: Raw = {}): string => {
 }
 
 describe('characterFields', () => {
-  const portrait = (game: 'bd2' | 'czn' | 'sp', art: string): string | undefined =>
+  const portrait = (game: 'lc' | 'czn' | 'sp', art: string): string | undefined =>
     characterFields(game, { slug: 'a', name: 'A', icon: 'https://x/a-face.webp', art, rarity: 5 })
       .portrait
   it('builds the address of the whole figure from the known one', () => {
-    expect(portrait('bd2', 'https://x/60301-card.webp')).toBe('https://x/60301-standing.webp')
+    expect(portrait('lc', 'https://x/id/thumb/10216.webp')).toBe('https://x/id/info/10216.webp')
     expect(portrait('czn', 'https://x/mei-lin-tile.webp')).toBe('https://x/mei-lin-splash.webp')
     expect(portrait('sp', 'https://x/rex-card.webp')).toBe('https://x/rex-full.webp')
   })

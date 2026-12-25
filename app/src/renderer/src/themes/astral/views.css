@@ -147,6 +147,11 @@
     var(--surface) 70%
   );
 }
+/* a picture with its own background fills the circle */
+.astral-orbit .part-portrait[data-game='lc'] {
+  padding: 0;
+  object-fit: cover;
+}
 .astral-centre h2 {
   font: 400 38px/1.1 var(--font-display);
 }

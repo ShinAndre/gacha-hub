@@ -5,7 +5,6 @@ import { fetchText } from '../../http'
 import { loadPage } from '../load-page'
 import { requireWholePage } from '../page-date'
 import type { Provider } from '../types'
-import { parseDotggIndex } from './dotgg'
 import { parseRhodesIndex } from './rhodes'
 import { clean, game8Url } from './shared'
 
@@ -94,7 +93,6 @@ export const akBuildIndex = indexProvider('ak', 310, parseRhodesIndex, RHODES_SI
 export const efBuildIndex = indexProvider('ef', 27, (html) =>
   parseLinkIndex(html, /^(.+?) (?:Best )?Builds?(?: and Teams)?$/)
 )
-export const bd2BuildIndex = indexProvider('bd2', 40, parseDotggIndex)
 export const spBuildIndex = indexProvider('sp', 14, parseSpIndex)
 export const cznBuildIndex = indexProvider('czn', 30, (html) =>
   parseLinkIndex(html, /^(.+?) Best (?:Team|Build)(?: and Build)?$/)

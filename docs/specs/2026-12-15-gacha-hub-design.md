@@ -12,7 +12,7 @@ A program for Windows PCs, for personal use only, that brings together in one pl
 - Zenless Zone Zero (ZZZ)
 - Arknights (AK)
 - Arknights: Endfield (EF)
-- Browndust 2 (BD2)
+- Limbus Company (LC), in place of Browndust 2 since 25 December 2026: see the end
 - Silver Palace (SP)
 - Chaos Zero Nightmare (CZN)
 
@@ -83,7 +83,7 @@ The central requirement is that the data is always "live": every time it opens, 
 ```ts
 interface Provider<T> {
   id: string;            // "hsr.tier.prydwen"
-  game: GameId;          // "hsr" | "zzz" | "ak" | "ef" | "bd2" | "sp" | "czn"
+  game: GameId;          // "hsr" | "zzz" | "ak" | "ef" | "lc" | "sp" | "czn"
   kind: "characters" | "tier" | "build" | "codes" | "account";
   sourceUrl: string;
   fetch(ctx: FetchCtx): Promise<T>; // throws an error if the data does not pass the schema
@@ -100,7 +100,7 @@ Situation verified on 2026-12-15. The entries marked "to be verified" are chosen
 | ZZZ | Enka store (`EnkaNetwork/API-docs/store/zzz/*.json`), images from `enka.network/ui/zzz/` | Prydwen | Prydwen | hoyo-codes (`game=nap`) | UID through Enka (`enka.network/api/zzz/uid/{uid}`) + Enka store for decoding |
 | AK | ArknightsGameData (GitHub, Kengxxiao) + Aceship images (`Arknight-Images`) | to be verified | to be verified | to be verified (codes are rare) | manual |
 | EF | endfield.wiki.gg (MediaWiki API, `*_icon.png`) | Prydwen (`/arknights-endfield`), to be verified | Prydwen, to be verified | to be verified | manual |
-| BD2 | DotGG (`dotgg.gg/brown-dust-2/characters/`) | Pocket Tactics | DotGG | PocketGamer + Pocket Tactics, compared | manual |
+| LC | gacha.gg | gacha.gg | gacha.gg and Limbus Company Tools | gacha.gg + PocketGamer, compared | manual |
 | SP | Icy Veins (`static.icy-veins.com/images/silver-palace/characters/busts/*.webp`) | Icy Veins, Prydwen | Icy Veins, Prydwen | Icy Veins (codes page) | manual |
 | CZN | Prydwen (`cdn.prydwen.gg/images/chaos/characters/{name}_icon.webp`, `_card.webp`, `_full.webp`) | Prydwen | Prydwen | Destructoid + PocketGamer, compared | manual |
 
@@ -186,7 +186,7 @@ Videoteca was discarded by the user. Each dark theme reuses the structure of the
 2. Complete HSR: characters, tier list, builds, teams and guides, codes, account with equipment.
 3. Complete ZZZ, with disc equipment from Enka.
 4. Arknights.
-5. Endfield, Browndust 2, Silver Palace, Chaos Zero Nightmare.
+5. Endfield, Browndust 2 (now Limbus Company), Silver Palace, Chaos Zero Nightmare.
 
 Each phase ends with the app working and verified. The sources marked "to be verified" are chosen at the beginning of their game's phase.
 
@@ -195,7 +195,7 @@ Each phase ends with the app working and verified. The sources marked "to be ver
 - The selectors and the reading method of each site, that is HTML or the internal JSON files (Prydwen and similar sites often have them).
 - The "to be verified" sources in the table, following the rule in section 6.
 - Exact cache format and timeouts. Indicative rule: 15 s per source, 2 attempts.
-- How to handle several variants of the same character (forms, BD2 costumes).
+- How to handle several variants of the same character (forms).
 
 ## 12. Choices I made (to be checked)
 
@@ -210,9 +210,9 @@ Each phase ends with the app working and verified. The sources marked "to be ver
 
 - "The pull", about 4 seconds: a shooting star hits, seven cards come out and turn into the logos of the games of the app, the title is written, the logos fly to their rows of the menu. Colours follow the game chosen for the title (see below).
 - It plays at every start over the page, which loads meanwhile; it begins when the page has been drawn (1.2 s at most), or it would stutter. A click or a key ends it. Not played when Windows asks for less motion or when it is off in Settings.
-- The title takes at random the letters of one of the seven games. Files of the games are not used: Oswald (Arknights), Space Grotesk (Endfield), Lato (Browndust 2), Cinzel Decorative (Silver Palace) and Pretendard (Chaos Zero Nightmare) are free fonts named in the styles of their official sites; Kanit is named by the sites of HoYoverse and goes to Zenless Zone Zero; Honkai Star Rail gets Bahnschrift, the DIN of Windows, as its players say it uses a DIN.
-- Behind it an illustration of the same game appears with the hit: files of the app, from gacha.gg (Honkai Star Rail, Zenless Zone Zero, Arknights, Endfield) and the official sites (Browndust 2, Silver Palace, Chaos Zero Nightmare); sparks and gleam have the colour of that game.
-- Right behind the title, the mark in the logo of that game without its words, as in "Honkai: Star Rail" with the moon and the train. Honkai Star Rail and Zenless Zone Zero: from the logos on Wikipedia; Silver Palace: the curl between its two words (logo at RPGFan); Arknights: Rhodes Island (Aceship/Arknight-Images); Endfield, Browndust 2 and Chaos Zero Nightmare: drawn again after the marks on their official sites.
+- The title takes at random the letters of one of the seven games. Files of the games are not used: Oswald (Arknights), Space Grotesk (Endfield), Cinzel Decorative (Silver Palace) and Pretendard (Chaos Zero Nightmare) are free fonts named in the styles of their official sites; Limbus Company gets Bebas Neue, free and close to the tall letters of its logo; Kanit is named by the sites of HoYoverse and goes to Zenless Zone Zero; Honkai Star Rail gets Bahnschrift, the DIN of Windows, as its players say it uses a DIN.
+- Behind it an illustration of the same game appears with the hit: files of the app, from gacha.gg (Honkai Star Rail, Zenless Zone Zero, Arknights, Endfield, Limbus Company) and the official sites (Silver Palace, Chaos Zero Nightmare); sparks and gleam have the colour of that game.
+- Right behind the title, the mark in the logo of that game without its words, as in "Honkai: Star Rail" with the moon and the train. Honkai Star Rail and Zenless Zone Zero: from the logos on Wikipedia; Silver Palace: the curl between its two words (logo at RPGFan); Arknights: Rhodes Island (Aceship/Arknight-Images); Limbus Company: the train with the clock of the game; Endfield and Chaos Zero Nightmare: drawn again after the marks on their official sites.
 - While the title is written a voice says "Gacha Hub" the Japanese way, one for each game: seven short files made once with VOICEVOX (synthetic voices, never a copy of an actor's), in the calm version the user chose. No character is shown with it. It has a switch of its own in Settings, where the voices are named as their terms ask.
 - The menu shows the logo of each game: files of the app for its own, gacha.gg for the added ones.
 
@@ -242,7 +242,7 @@ Each phase ends with the app working and verified. The sources marked "to be ver
 **Categories.** Every character is DPS, Tank, Support, Healer or Control, even two of them at once. The list of the
 characters has a button for each category with its count (any of those picked), and "Sort by" with Default, Category,
 Name and Rarity; by category there is a part for each. They come, in this order, from a table checked by hand for whoever
-has a class that does not say it (`shared/roles.ts`: exceptions of Star Rail, Silver Palace, Browndust 2), the tier lists
+has a class that does not say it (`shared/roles.ts`: exceptions of Star Rail and Silver Palace, and every identity of Limbus Company, which has no classes), the tier lists
 for Endfield, the class of the game, the words of the source for the games added from the app, and the tier lists.
 Whoever has none is "Not listed": nothing is guessed.
 
@@ -256,7 +256,7 @@ can wear are left out. What is paid with copies of the character is shown apart 
 | Zenless Zone Zero | Game8 (names of the materials), Kaption for who is new and not there yet, ONE Esports (levels) | |
 | Arknights | gacha.gg; the files of the game (ArknightsGamedata) for who has no costs there | what neither has, told in a note. Raidian takes nothing, being raised by missions |
 | Endfield, Silver Palace | planner of gacha.gg; Kaption for an operator of Endfield who is not in it | |
-| Browndust 2 | gacha.gg; EXP, engraving and awakening are constants of the app, on which the tables of the game and the Brown Dust 2 Wiki agree (the wiki rounds the EXP) | |
+| Limbus Company | GachaData: levels and Upties, equal for every identity of the same rarity | |
 | Chaos Zero Nightmare | gacha.gg, GachaData (EXP); potential nodes a page lacks are those of its element, equal for everybody. Units of the levels: 0.3 for each EXP, the rate of the note of the developers of 21 Nov 2025 (216,000 to level 60), used for the last two levels too | |
 | OUTERPLANE | Outerpedia: guide, and its file of the EXP | |
 | Echocalypse, Another Eden, other added games | gacha.gg | |
@@ -267,3 +267,20 @@ characters of Another Eden whom gacha.gg leaves without a role are in `shared/ro
 wiki anothereden.game-info.wiki (kept by hand, updated in December 2026), 29 from their skills. The totals were compared
 with the files of the game: equal for all 94 characters of Star Rail, and for the operators of Arknights but for modules
 newer than those files.
+
+## Limbus Company (25 Dec 2026)
+
+It took the place of Browndust 2 among the seven games of the app; Browndust 2 can still be added from Settings, Games.
+What the app had saved about Browndust 2 is left on the disk and no longer read.
+
+- Characters are the identities (199). Their number in the game, read from the address of the picture, joins the sources.
+- Tier lists: gacha.gg and PocketGamer. Great Limbus Library does not let programs like this one read it: there is only
+  a button that opens its tier list in the browser.
+- Build: what the identity does and its traits (gacha.gg), tips written by people (Limbus Company Tools), and the best
+  team of its keyword (gacha.gg). Each part may be missing for the newest ones.
+- Guides and codes: gacha.gg.
+- Skills: animations of Saigo No Dante, a fan site that plays the files of the game, so they may differ from what is
+  seen there; names and texts from GachaData, or from the pages of gacha.gg for whoever GachaData does not have yet.
+  Such an animation is a video whose frames hold brightness and colours one under the other, with its sounds apart
+  (`layeredClip.ts` puts them together with WebGL). It is played from the site, never saved; the music is silent meanwhile.
+- At the start: its icon, emblem, letters, picture and voice; in the player, Dante with the clock for a head.

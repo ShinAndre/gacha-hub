@@ -6,40 +6,41 @@ import { Picture } from '../../src/renderer/src/components/Picture'
 import { toImgUrl } from '../../src/shared/imgUrl'
 
 afterEach(cleanup)
-const card = 'https://www.gacha.gg/img/brown-dust-2/dm/chars/60301-card.webp'
-const standing = card.replace('card', 'standing')
+const face = 'https://www.gacha.gg/img/silver-palace/chars/rex-face.webp'
+const card = 'https://www.gacha.gg/img/limbus-company/dm/id/thumb/10216.webp'
+const whole = card.replace('thumb', 'info')
 
 describe('pictures with empty margins', () => {
   it('a list picture says how to cut it, by the shape of its place', () => {
     render(
       <>
-        <Picture url={card} shape="face" alt="face" />
-        <Picture url={card} shape="card" alt="card" />
-        <Picture url={standing} shape="card" alt="other" />
+        <Picture url={face} shape="face" alt="face" />
+        <Picture url={face} shape="card" alt="card" />
+        <Picture url={card} shape="card" alt="other" />
       </>
     )
-    expect(screen.getByAltText('face').dataset.crop).toBe('bust-face')
-    expect(screen.getByAltText('card').dataset.crop).toBe('bust-card')
+    expect(screen.getByAltText('face').dataset.crop).toBe('round-face')
+    expect(screen.getByAltText('card').dataset.crop).toBe('round-card')
     expect(screen.getByAltText('other').dataset.crop).toBeUndefined()
   })
-  it('a missing whole figure gives way to the card, cut like the cards of the list', () => {
+  it('a missing whole figure gives way to the picture of the list', () => {
     render(
       <Portrait
         character={{
-          id: '603',
-          game: 'bd2',
-          name: 'Alec',
+          id: 'rex',
+          game: 'sp',
+          name: 'Rex',
           rarity: 5,
-          icon: card,
-          art: card,
-          portrait: standing
+          icon: face,
+          art: face,
+          portrait: whole
         }}
       />
     )
-    const img = screen.getByAltText('Portrait of Alec')
+    const img = screen.getByAltText('Portrait of Rex')
     expect(img.dataset.crop).toBeUndefined()
     fireEvent.error(img)
-    expect(img.getAttribute('src')).toBe(toImgUrl(card))
-    expect(img.dataset.crop).toBe('bust-card')
+    expect(img.getAttribute('src')).toBe(toImgUrl(face))
+    expect(img.dataset.crop).toBe('round-card')
   })
 })

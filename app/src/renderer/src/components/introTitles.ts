@@ -12,8 +12,9 @@ export interface TitleStyle {
 }
 
 /**
- * One for each game of the app. Arknights, Endfield, Browndust 2, Silver Palace and Chaos Zero Nightmare: a free font
- * named in the styles of their official sites (Dec 2026). The site of the HoYoverse games names Kanit, given to Zenless Zone Zero;
+ * One for each game of the app. Arknights, Endfield, Silver Palace and Chaos Zero Nightmare: a free font
+ * named in the styles of their official sites (Dec 2026). That of Limbus Company names Bebas Kai, a Bebas Neue with other
+ * accents. The site of the HoYoverse games names Kanit, given to Zenless Zone Zero;
  * Honkai Star Rail is written in a DIN according to its players, and Bahnschrift is the DIN of Windows.
  */
 export const TITLES: Record<string, TitleStyle> = {
@@ -48,12 +49,13 @@ export const TITLES: Record<string, TitleStyle> = {
     scale: 1,
     emblem: { height: 1.08, down: 0.04 }
   },
-  bd2: {
-    fontFamily: "'Lato', sans-serif",
-    fontWeight: 900,
-    letterSpacing: '-0.01em',
-    scale: 1.03,
-    emblem: { height: 1.2, down: 0.09 }
+  lc: {
+    fontFamily: "'Bebas Neue', sans-serif",
+    fontWeight: 400,
+    letterSpacing: '0.04em',
+    scale: 1.2,
+    upper: true,
+    emblem: { height: 1.2, down: 0 }
   },
   sp: {
     fontFamily: "'Cinzel Decorative', serif",

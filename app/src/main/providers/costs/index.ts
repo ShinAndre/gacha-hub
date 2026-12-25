@@ -8,7 +8,6 @@ import {
   parseAkLevels,
   hsrLeftOut,
   parseAnotherEdenLevels,
-  parseBd2Levels,
   parseEchocalypseLevels,
   parseHsrLevels,
   parseUpgradeCosts,
@@ -18,6 +17,7 @@ import {
 } from './gachagg'
 import { AK_FILES, parseAkFiles } from './ak-files'
 import { CZN_LEVELS, parseCznLevels, sameStones } from './czn'
+import { LC_COSTS, parseLcCosts } from './lc'
 import { kaptionPage, parseKaption } from './kaption'
 import { parseOuterpediaCosts } from './outerpedia'
 import { parsePlanner } from './planner'
@@ -28,7 +28,6 @@ const OUTERPEDIA = 'https://outerpedia.com/en/guides/general-guides/heroes-growt
 /** Its own file, taken from the game: the guide does not write the EXP. */
 const OUTERPEDIA_EXP =
   'https://raw.githubusercontent.com/Sevih/outerpedia/HEAD/data/generated/solver/exp-character.json'
-const BD2_WIKI = 'https://browndust2.miraheze.org/wiki/Character'
 const KAPTION = 'Kaption'
 const ONE_ESPORTS = 'https://www.oneesports.gg/zenless-zone-zero/exp-level-60-investigator-log/'
 
@@ -187,13 +186,11 @@ async function find(c: Character, needs: CostsNeeds): Promise<Found> {
         sources: [{ label: KAPTION, url: page }, ...links(url)]
       }
     }
-    case 'bd2': {
-      const url = site(c.game, 'progression')
+    case 'lc':
       return {
-        ...parseBd2Levels(await getText(url), c),
-        sources: [...links(url), { label: 'Brown Dust 2 Wiki', url: BD2_WIKI }]
+        ...parseLcCosts(await getText(LC_COSTS), c.rarity),
+        sources: [{ label: 'GachaData', url: LC_COSTS }]
       }
-    }
     case 'zzz': {
       const url = buildPage((await needs.buildIndex()) ?? {}, c, characters, GAME_DATA.zzz.aliases)
       const [levels, page] = await Promise.all([getText(ONE_ESPORTS), url ? getText(url) : ''])

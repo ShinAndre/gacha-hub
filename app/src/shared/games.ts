@@ -5,7 +5,7 @@ export const GAMES: { id: GameId; name: string; color: string; implemented: bool
   { id: 'zzz', name: 'Zenless Zone Zero', color: '#f2c94c', implemented: true },
   { id: 'ak', name: 'Arknights', color: '#5bc0de', implemented: true },
   { id: 'ef', name: 'Arknights: Endfield', color: '#e8e2cf', implemented: true },
-  { id: 'bd2', name: 'Browndust 2', color: '#e07a5f', implemented: true },
+  { id: 'lc', name: 'Limbus Company', color: '#d9a521', implemented: true },
   { id: 'sp', name: 'Silver Palace', color: '#c9d1d9', implemented: true },
   { id: 'czn', name: 'Chaos Zero Nightmare', color: '#d46a9f', implemented: true }
 ]

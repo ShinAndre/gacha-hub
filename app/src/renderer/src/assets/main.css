@@ -184,13 +184,7 @@ main :is(.not-owned, .compare-not-owned) img {
   }
 }
 
-/* Pictures with empty margins (pictureCrop): only the part with the character counts. */
-[data-crop='bust-face'] {
-  object-view-box: inset(32% 17% 21% 17%);
-}
-[data-crop='bust-card'] {
-  object-view-box: inset(30% 13% 0 13%);
-}
+/* Pictures with empty margins, or that are shown whole (pictureCrop). */
 /* a circle stays whole in an upright card: filling it would leave only the eyes */
 [data-crop][data-crop='round-card'] {
   object-fit: contain;

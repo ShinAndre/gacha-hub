@@ -161,3 +161,17 @@ it('leaving an animation stops its download, and a new list keeps the chosen ski
   press('Stop')
   expect(img.getAttribute('src')).toBe('')
 })
+
+it('an animation in layers says who made it, and its button goes to its page', () => {
+  const page = 'https://saigo-no-dante.com/en/motion/skills/watch?skill=id10216~1021601'
+  const layered = {
+    ...entry,
+    skills: [
+      { ...entry.skills[0], url: page, clips: [{ url: 'https://assets.test/x/layers.json' }] }
+    ]
+  }
+  render(<SkillsView entry={layered} />)
+  expect(screen.getByText(/Animation by Saigo No Dante, a fan site/)).toBeTruthy()
+  press('Open on Saigo No Dante')
+  expect(hub.openExternal).toHaveBeenCalledWith(page)
+})
