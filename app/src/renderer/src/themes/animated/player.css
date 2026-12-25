@@ -4,7 +4,16 @@
   --thumb: 14px;
   --player-rail: var(--line-off);
   border-top: 1px solid var(--line);
-  background: var(--side);
+  background: color-mix(in srgb, var(--side) 88%, transparent);
+}
+/* the part already played is drawn by the theme */
+[data-animated] .player-seek {
+  --rail: 8px;
+}
+[data-animated] .player-seek::-webkit-slider-runnable-track {
+  background:
+    linear-gradient(to right, transparent var(--fill), var(--line) var(--fill)),
+    var(--track, var(--accent));
 }
 .anim-deck {
   display: flex;

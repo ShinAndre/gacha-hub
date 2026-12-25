@@ -1,4 +1,4 @@
-import { circle, many, noise, radial, random, TAU, wrap } from './draw'
+import { circle, layer, many, noise, radial, random, TAU, wrap } from './draw'
 import type { SceneLook } from './types'
 
 const HOURS = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI']
@@ -37,13 +37,13 @@ const LIGHT: typeof DARK = {
 
 /** The clock that burns, at the real time, with the gears that move it. */
 export const mephisto: SceneLook = {
-  make({ c, w, h, light }) {
+  make({ c, w, h, light, look: eye }) {
     const look = light ? LIGHT : DARK
     const glow = light ? 'multiply' : 'lighter'
-    const [x, y, r] = [w * 0.76, h * 0.56, h * 0.3]
+    const [x, y, r] = [w * 0.86, h * 0.26, h * 0.2]
     const air = radial(
       c,
-      [w * 0.72, h * 0.55, 0, w * 0.65],
+      [x, y, 0, w * 0.65],
       [
         [0, look.air[0]],
         [0.5, look.air[1]],
@@ -113,10 +113,28 @@ export const mephisto: SceneLook = {
       const part = now.getMilliseconds() / 1000
       // every second is a tick: a quick turn, then nothing
       const tick = Math.floor(s) + Math.min(1, (s % 1) * 7)
-      gear(x - r * 1.5, y + r * 0.85, r * 0.75, 16, (tick * TAU) / 64, look.gear)
-      gear(x + r * 1.15, y - r * 1.1, r * 0.62, 13, (-tick * TAU) / 52, look.gear)
-      gear(x + r * 0.9, y + r * 1.25, r * 0.5, 11, (tick * TAU) / 44 + 0.2, look.gearNear)
+      layer(c, eye, 14, () => {
+        gear(x - r * 1.75, y + r * 1.3, r * 1.1, 16, (tick * TAU) / 64, look.gear)
+        gear(x + r * 1.15, y - r * 1.1, r * 0.62, 13, (-tick * TAU) / 52, look.gear)
+        gear(x - r * 0.1, y + r * 2, r * 0.9, 11, (tick * TAU) / 44 + 0.2, look.gearNear)
+        gear(w * 0.1, h * 0.95, r * 0.95, 20, (tick * TAU) / 80, look.gear)
+        gear(w * 0.3, h * 0.08, r * 0.42, 12, (-tick * TAU) / 48, look.gear)
+      })
+      c.translate(-eye.x * 26, -eye.y * 14)
+      // the fire lights what is around, never the same
+      const heat = 0.75 + 0.25 * noise(s * 6, 2)
+      c.globalAlpha = heat
       c.globalCompositeOperation = glow
+      c.fillStyle = radial(
+        c,
+        [x, y - r * 0.7, 0, r * 2.1],
+        [
+          [0, light ? '#ffb45488' : '#a8300f99'],
+          [1, look.gone]
+        ]
+      )
+      c.fillRect(x - r * 2.1, y - r * 2.8, r * 4.2, r * 4.2)
+      c.globalAlpha = 1
       for (const f of flames) {
         const life = (f.phase + s * f.speed) % 1
         const a = -Math.PI * (0.18 + 0.64 * f.at)
@@ -163,11 +181,28 @@ export const mephisto: SceneLook = {
       c.fillStyle = look.rim
       c.fill()
       c.globalCompositeOperation = glow
+      // the tick strikes sparks from the rim
+      const spark = part * 1.6
+      const at = (seconds * TAU) / 60 - Math.PI / 2
+      c.fillStyle = look.big
+      if (spark < 1)
+        for (let i = 0; i < 14; i++) {
+          const a = at + (((i * 7) % 14) / 14 - 0.5) * 1.8
+          const far = r * (1.02 + spark * (0.12 + ((i * 5) % 9) * 0.035))
+          c.globalAlpha = 1 - spark
+          circle(c, x + Math.cos(a) * far, y + Math.sin(a) * far + spark * spark * r * 0.12, 2.4)
+          c.fill()
+        }
       for (const p of embers) {
         const ey = wrap(p.y - s * p.speed, h)
         c.globalAlpha = (ey / h) * 0.9
         c.fillStyle = p.size > 2.2 ? look.big : look.small
-        circle(c, p.x + Math.sin(s * 1.4 + p.phase) * 20, ey, p.size * (0.4 + (ey / h) * 0.6))
+        circle(
+          c,
+          p.x - eye.x * p.size * 12 + Math.sin(s * 1.4 + p.phase) * 20,
+          ey,
+          p.size * (0.4 + (ey / h) * 0.6)
+        )
         c.fill()
       }
       c.globalAlpha = 1

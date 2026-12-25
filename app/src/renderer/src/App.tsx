@@ -156,6 +156,16 @@ function App(): React.JSX.Element {
       onSave={(music) => void updateSettings({ music })}
     >
       <div className="shell">
+        {animated && (
+          <Scene
+            theme={animated}
+            light={light}
+            still={still}
+            // where there is text to read it steps back
+            quiet={view === 'settings' || openId !== null || tab !== 'characters'}
+            place={view === 'settings' ? view : `${game}/${tab}/${openId ?? ''}`}
+          />
+        )}
         <div className="shell-side">
           <Sidebar
             current={game}
@@ -169,16 +179,6 @@ function App(): React.JSX.Element {
         <div className="shell-main">
           <PlayerSlot slot="top" />
           <div className="page-area">
-            {animated && (
-              <Scene
-                theme={animated}
-                light={light}
-                still={still}
-                // where there is text to read it steps back
-                quiet={view === 'settings' || openId !== null || tab !== 'characters'}
-                place={view === 'settings' ? view : `${game}/${tab}/${openId ?? ''}`}
-              />
-            )}
             {/* the scene has the place of the cover, not that of the open character */}
             {(!animated || (view === 'game' && openId)) && (
               <PageCover game={game} openId={view === 'game' ? openId : null} />

@@ -1,3 +1,5 @@
+import type { Look } from './types'
+
 export const TAU = Math.PI * 2
 
 /** A random number between `from` and `to`. */
@@ -23,6 +25,19 @@ export function noise(x: number, y: number, z = 0): number {
   const side = (k: number): number =>
     mix(mix(at(0, 0, k), at(1, 0, k), u), mix(at(0, 1, k), at(1, 1, k), u), v)
   return mix(side(0), side(1), w)
+}
+
+/** Draws a layer moved with the mouse, by `depth` pixels at most. */
+export function layer(
+  c: CanvasRenderingContext2D,
+  look: Look,
+  depth: number,
+  draw: () => void
+): void {
+  c.save()
+  c.translate(-look.x * depth, -look.y * depth * 0.6)
+  draw()
+  c.restore()
 }
 
 type Stops = [at: number, colour: string][]

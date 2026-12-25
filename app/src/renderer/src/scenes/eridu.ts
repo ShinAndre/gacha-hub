@@ -1,4 +1,4 @@
-import { circle, linear, wrap } from './draw'
+import { circle, layer, linear, many, noise, wrap } from './draw'
 import type { SceneLook } from './types'
 
 const STEP = 26
@@ -11,21 +11,34 @@ const STRIPS = [
 
 /** Dots of a printed page, strips of tape that run and the lines of an old television. */
 export const eridu: SceneLook = {
-  make({ c, w, h, light }) {
+  make({ c, w, h, light, look: eye }) {
     const [paper, dot] = light ? ['#f3f2ec', '#dcdad0'] : ['#111111', '#2b2b2b']
     const strips = light ? ['#f7e01e', '#ff5b1f', '#0a0a0a'] : ['#f7e01e', '#ff5b1f', '#f4f4f4']
-    return (s) => {
-      c.fillStyle = paper
-      c.fillRect(0, 0, w, h)
-      for (let y = 0; y < h + STEP; y += STEP)
-        for (let x = 0; x < w + STEP; x += STEP) {
+    /** The levels of a loud song, at the foot of the page. */
+    const levels = many(48, (i) => i)
+    const bars = (s: number): void => {
+      const wide = w / levels.length
+      for (const i of levels) {
+        const loud = noise(i * 0.55, s * 2.4) ** 1.6 * noise(i * 0.13 + 7, s * 0.7)
+        const steps = Math.round(loud * 26)
+        for (let n = 0; n < steps; n++) {
+          c.fillStyle = n > 9 ? '#ff5b1f' : '#f7e01e'
+          c.fillRect(i * wide + 3, h - 14 - n * 14, wide - 6, 9)
+        }
+      }
+    }
+    const dots = (s: number): void => {
+      for (let y = -STEP * 2; y < h + STEP * 2; y += STEP)
+        for (let x = -STEP * 2; x < w + STEP; x += STEP) {
           const k = 0.5 + 0.5 * Math.sin(x * 0.008 + y * 0.011 - s * 1.6)
           const r = k * k * (4 + (8 * x) / w)
           if (r < 0.6) continue
           c.fillStyle = k > 0.93 ? '#f7e01e' : dot
-          circle(c, x + ((y / STEP) % 2) * 13, y, r)
+          circle(c, x + (Math.abs(y / STEP) % 2) * 13, y, r)
           c.fill()
         }
+    }
+    const tapes = (s: number): void => {
       c.save()
       c.translate(w * 0.62, h * 0.5)
       c.rotate(-0.17)
@@ -42,6 +55,13 @@ export const eridu: SceneLook = {
           c.fillText(words, x, y + tall * 0.04)
       })
       c.restore()
+    }
+    return (s) => {
+      c.fillStyle = paper
+      c.fillRect(0, 0, w, h)
+      layer(c, eye, 10, () => dots(s))
+      layer(c, eye, 34, () => tapes(s))
+      bars(s)
       c.fillStyle = light ? '#00000009' : '#00000033'
       for (let y = (s * 30) % 4; y < h; y += 4) c.fillRect(0, y, w, 1.6)
       const beam = (((s * 0.13) % 1.4) - 0.2) * h

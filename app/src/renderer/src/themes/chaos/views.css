@@ -36,3 +36,36 @@
   box-shadow: 0 0 80px color-mix(in srgb, var(--accent) 40%, transparent);
   animation: anim-turn 14s linear infinite;
 }
+
+[data-theme='chaos'] .sidebar nav button.active {
+  clip-path: polygon(0 0, 95% 0, 100% 28%, 100% 100%, 5% 100%, 0 72%);
+}
+[data-theme='chaos'] .sidebar nav button.active::before {
+  animation: chaos-slip 3.6s steps(1) infinite;
+}
+@keyframes chaos-slip {
+  92% {
+    translate: 40px;
+  }
+  95% {
+    translate: -30px;
+  }
+  97% {
+    translate: 90px;
+  }
+}
+/* the lines of the cut corners */
+[data-theme='chaos'] .anim-card .art-card-in::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to top right, transparent 47%, var(--line-off) 47% 53%, transparent 53%) right
+      top / 12% 9% no-repeat,
+    linear-gradient(to top right, transparent 47%, var(--line-off) 47% 53%, transparent 53%) left
+      bottom / 12% 9% no-repeat;
+  pointer-events: none;
+}
+[data-theme='chaos'] .part-tier-row:not(.part-tier-minor) .part-tier-label {
+  clip-path: polygon(0 0, 78% 0, 100% 24%, 100% 100%, 22% 100%, 0 76%);
+}

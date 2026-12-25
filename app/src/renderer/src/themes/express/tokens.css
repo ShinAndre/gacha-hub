@@ -33,4 +33,19 @@
   --scrim: color-mix(in srgb, var(--bg) 94%, transparent);
   /* rows of the tier list: the scene is seen through them */
   --panel: color-mix(in srgb, var(--side) 82%, transparent);
+  /* what moves on the active game, the line under the titles, the part of the music already played */
+  --sign: linear-gradient(
+      100deg,
+      transparent 40%,
+      color-mix(in srgb, var(--on-accent) 28%, transparent) 50%,
+      transparent 60%
+    )
+    0 0 / 300% 100%;
+  --rule: linear-gradient(
+    90deg,
+    var(--accent),
+    color-mix(in srgb, var(--flare) 70%, transparent) 60%,
+    transparent
+  );
+  --track: linear-gradient(90deg, var(--flare), var(--accent));
 }

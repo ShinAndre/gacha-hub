@@ -24,8 +24,35 @@
 :where([data-animated]) .part-switch button {
   background: var(--surface);
 }
-[data-animated] :is(.sidebar, .shell-side) {
-  background: var(--side);
+[data-animated] .shell-side {
+  /* the scene is seen through it */
+  background: color-mix(in srgb, var(--side) 80%, transparent);
+}
+[data-animated] .sidebar {
+  background: none;
+}
+/* the active game: --sign is what moves on it, in the way of each theme */
+[data-animated] .sidebar button {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  transition: translate 0.2s;
+}
+[data-animated] .sidebar nav button:hover:not(.active) {
+  translate: 4px;
+}
+[data-animated] .sidebar nav button.active::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--sign);
+}
+/* a line of the theme under the name of the game */
+[data-animated] .shell main h1 {
+  width: fit-content;
+  padding-bottom: 9px;
+  background: var(--rule) left bottom / 100% 5px no-repeat;
 }
 [data-animated] .shell-side {
   border-right: 1px solid var(--line);
@@ -109,9 +136,12 @@
 }
 
 .anim-card.not-owned .art-card-in {
-  border-style: dashed;
   border-color: var(--line-off);
-  background: var(--surface-off);
+  /* a figure without a background has the scene behind it */
+  background: color-mix(in srgb, var(--surface-off) 62%, transparent);
+}
+.art-card.anim-card.not-owned img {
+  opacity: 0.88;
 }
 .anim-card.not-owned .art-card-rarity {
   color: var(--mark-off);
@@ -246,16 +276,16 @@
 }
 
 /* no movement: asked in Settings, or to the system */
-[data-still] :is(.anim-card, .anim-card *, .anim-figure, .player *),
-[data-still] :is(.anim-card, .anim-card *, .anim-figure, .player *)::before,
-[data-still] :is(.anim-card, .anim-card *, .anim-figure, .player *)::after {
+[data-still] :is(.anim-card, .anim-card *, .anim-figure, .sidebar button, .player *),
+[data-still] :is(.anim-card, .anim-card *, .anim-figure, .sidebar button, .player *)::before,
+[data-still] :is(.anim-card, .anim-card *, .anim-figure, .sidebar button, .player *)::after {
   transition: none !important;
   animation: none !important;
 }
 @media (prefers-reduced-motion: reduce) {
-  [data-animated] :is(.anim-card, .anim-card *, .anim-figure, .player *),
-  [data-animated] :is(.anim-card, .anim-card *, .anim-figure, .player *)::before,
-  [data-animated] :is(.anim-card, .anim-card *, .anim-figure, .player *)::after {
+  [data-animated] :is(.anim-card, .anim-card *, .anim-figure, .sidebar button, .player *),
+  [data-animated] :is(.anim-card, .anim-card *, .anim-figure, .sidebar button, .player *)::before,
+  [data-animated] :is(.anim-card, .anim-card *, .anim-figure, .sidebar button, .player *)::after {
     transition: none !important;
     animation: none !important;
   }

@@ -1,4 +1,4 @@
-import { linear, many, noise, random, TAU, wrap } from './draw'
+import { layer, linear, many, noise, random, TAU, wrap } from './draw'
 import type { SceneLook } from './types'
 
 const SIDE = 66
@@ -6,7 +6,7 @@ const TALL = SIDE * 0.866
 
 /** Originium crystals that rise in front of a grid of triangles, and a line that scans them. */
 export const rhodes: SceneLook = {
-  make({ c, w, h, light, emblem }) {
+  make({ c, w, h, light, emblem, look: eye }) {
     const wall = linear(
       c,
       [0, 0, w, h],
@@ -47,12 +47,34 @@ export const rhodes: SceneLook = {
           c.fill()
           c.stroke()
         }
+      // the instrument that measures them, around the mark
+      layer(c, eye, 12, () => {
+        const [x, y] = [w - h * 0.36, h * 0.34]
+        c.strokeStyle = light ? '#00719c' : '#56c8ef'
+        for (const [r, gap, turn, wide] of [
+          [0.44, 3, 0.05, 2],
+          [0.4, 26, -0.12, 7],
+          [0.36, 1.2, 0.2, 1]
+        ]) {
+          c.save()
+          c.translate(x, y)
+          c.rotate(s * turn)
+          c.globalAlpha = 0.4
+          c.lineWidth = wide
+          c.setLineDash([(h * gap) / 100, (h * gap) / 160])
+          c.beginPath()
+          c.arc(0, 0, h * r, 0, TAU)
+          c.stroke()
+          c.restore()
+        }
+      })
+      c.lineWidth = 1.4
       if (emblem.complete && emblem.naturalWidth) {
         const size = h * 0.8
         c.globalAlpha = 0.12 + 0.03 * Math.sin(s)
         // a white mark, to be seen on a light wall as well
         if (light) c.filter = 'invert(1)'
-        c.drawImage(emblem, w - size * 0.95, h * 0.08, size, size)
+        c.drawImage(emblem, w - size * 0.95, -h * 0.06, size, size)
         c.filter = 'none'
         c.globalAlpha = 1
       }
@@ -61,8 +83,8 @@ export const rhodes: SceneLook = {
         const a = p.turn + s * p.spin
         /** A corner of the crystal on the screen, and how far it is. */
         const corner = (cx: number, cy: number, cz: number): [number, number, number] => [
-          p.x + p.size * (cx * Math.cos(a) + cz * Math.sin(a)),
-          y + p.size * cy,
+          p.x - eye.x * p.size * 0.7 + p.size * (cx * Math.cos(a) + cz * Math.sin(a)),
+          y - eye.y * p.size * 0.4 + p.size * cy,
           cz * Math.cos(a) - cx * Math.sin(a)
         ]
         const tips = [corner(0, -1.7, 0), corner(0, 1.7, 0)]
@@ -86,7 +108,7 @@ export const rhodes: SceneLook = {
       c.fillStyle = light ? '#2f5a6c' : '#dff4fb'
       for (const [x, y, z] of dust) {
         c.globalAlpha = z * 0.6
-        c.fillRect(x, (y + s * 22 * z) % h, 2, 2)
+        c.fillRect(x - eye.x * 40 * z, (y + s * 22 * z) % h, 2, 2)
       }
       c.globalAlpha = 1
       const scan = (((s * 0.12) % 1.2) - 0.1) * w
