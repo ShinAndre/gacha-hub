@@ -215,3 +215,33 @@
 .show-over {
   margin-inline: 8px;
 }
+.risk-dialog {
+  max-width: min(480px, calc(100vw - 32px));
+  margin: auto;
+  padding: 20px 24px;
+  border: 1px solid color-mix(in srgb, var(--ink) 25%, transparent);
+  border-radius: min(var(--radius), 12px);
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.5;
+}
+.risk-dialog::backdrop {
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+}
+.risk-dialog h2 {
+  margin: 0 0 8px;
+  font-size: 20px;
+}
+.risk-dialog p {
+  margin: 0 0 10px;
+}
+.risk-dialog label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.risk-dialog .guide-switch {
+  justify-content: flex-end;
+  margin: 0;
+}

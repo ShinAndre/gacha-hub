@@ -8,7 +8,7 @@ import type { GameId } from '../shared/types'
 import { setAddedGames, type AddedGame } from '../shared/added-games'
 import { isAddedId } from '../shared/added-id'
 import { AddedGameIdSchema, GameIdSchema } from '../shared/schemas'
-import { MOST_CARDS } from '../shared/over-game'
+import { CARD_GAMES, MOST_CARDS, type CardGame } from '../shared/over-game'
 import { isPlaylistId, type MusicSource } from '../shared/music'
 import { whileInUse, writeFileAtomic } from './files'
 import { OldSettingsInUse, readOldSettings } from './user-data'
@@ -66,6 +66,8 @@ export interface Settings {
   akLive?: boolean
   /** ids of the characters in the window over each game */
   overlayTeam?: Partial<Record<GameId, string[]>>
+  /** games whose warning before that window is not shown any more */
+  overlayAccepted?: CardGame[]
   /** games added to those of the app */
   games: AddedGame[]
   music: MusicSettings
@@ -120,6 +122,7 @@ const fields = {
   lastGame: game,
   akTeam: z.array(z.string()).max(13),
   akLive: z.boolean(),
+  overlayAccepted: z.array(z.enum(CARD_GAMES)),
   overlayTeam: z.record(game, z.array(z.string()).max(MOST_CARDS)),
   games: z.array(addedGame),
   music: z.object(musicFields).partial().strict()

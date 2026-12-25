@@ -91,6 +91,8 @@ describe('settings hardening', () => {
     expect(s.overlayTeam).toEqual({ lc: ['a'], czn: ['b'] })
     expect(await loadSettings(f)).toEqual(s)
     expect(fromShared(toShare(s)).overlayTeam).toMatchObject({ lc: ['a'], czn: ['b'], hsr: [] })
+    expect((await updateSettings(f, { overlayAccepted: ['lc'] })).overlayAccepted).toEqual(['lc'])
+    await expect(updateSettings(f, { overlayAccepted: ['ww'] })).rejects.toThrow()
     const many = Array.from({ length: 13 }, String)
     await expect(updateSettings(f, { overlayTeam: { lc: many } })).rejects.toThrow()
   })

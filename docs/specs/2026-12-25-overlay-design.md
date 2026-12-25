@@ -98,6 +98,8 @@ Done for Limbus Company and Chaos Zero Nightmare.
   does not depend on what happens in the game.
 - F7 next character, F6 the one before, F10 next page (nothing can be scrolled over a game), F8 hide or show, F9 move. The keys
   are taken only while it is open. The game must run in a window or borderless.
+- A pop-up tells the risk each time before the window opens, until "Do not show this again" is ticked for that game
+  (`overlayAccepted`). Without a yes nothing opens.
 - One window over the games at a time. While these cards are open the help for Arknights does not look for its game.
 
 What the terms say, read on 26 December 2026. None of them names windows like this one, and none allows them. No ban for a

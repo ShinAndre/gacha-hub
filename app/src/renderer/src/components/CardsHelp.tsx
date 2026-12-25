@@ -2,18 +2,24 @@ import { useEffect, useMemo, useState } from 'react'
 import { MOST_CARDS, termsOf, type CardGame } from '../../../shared/over-game'
 import type { Character } from '../../../shared/types'
 import { updateSettings, useStore } from '../store'
+import { RiskDialog } from './RiskDialog'
 import { TeamPicker } from './TeamPicker'
 
 interface Cards {
   open: boolean
   failed: boolean
   /** saves who is in the window, which follows at once when it is open */
-  save: (ids: string[], show?: boolean) => Promise<void>
+  save: (ids: string[], show?: boolean) => void
+  /** the warning, while it waits for an answer */
+  warning: React.JSX.Element | null
 }
 
 function useCards(game: CardGame): Cards {
   const [open, setOpen] = useState(false)
   const [failed, setFailed] = useState(false)
+  /** who is going to be shown, once the risk is accepted */
+  const [asked, setAsked] = useState<string[] | null>(null)
+  const accepted = useStore().settings?.overlayAccepted ?? []
   useEffect(() => {
     const api = window.overlay
     if (!api) return
@@ -27,18 +33,36 @@ function useCards(game: CardGame): Cards {
     ]
     return () => offs.forEach((off) => off())
   }, [game])
+  const apply = async (ids: string[], show: boolean, silent = false): Promise<void> => {
+    setFailed(false)
+    const patch = {
+      overlayTeam: { [game]: ids },
+      ...(silent && { overlayAccepted: [...accepted, game] })
+    }
+    // the app says by itself when a change is not saved
+    if (!(await updateSettings(patch)) || !show) return
+    await window.overlay?.cards(game).catch((e) => {
+      console.error('overlay not opened', e)
+      setFailed(true)
+    })
+  }
   return {
     open,
     failed,
-    save: async (ids, show = open) => {
-      setFailed(false)
-      // the app says by itself when a change is not saved
-      if (!(await updateSettings({ overlayTeam: { [game]: ids } })) || !show) return
-      await window.overlay?.cards(game).catch((e) => {
-        console.error('overlay not opened', e)
-        setFailed(true)
-      })
-    }
+    save: (ids, show = open) => {
+      if (show && !open && !accepted.includes(game)) setAsked(ids)
+      else void apply(ids, show)
+    },
+    warning: asked && (
+      <RiskDialog
+        game={game}
+        onCancel={() => setAsked(null)}
+        onAccept={(silent) => {
+          setAsked(null)
+          void apply(asked, true, silent)
+        }}
+      />
+    )
   }
 }
 
@@ -53,7 +77,7 @@ export function CardsHelp({
   characters: Character[]
 }): React.JSX.Element {
   const saved = useStore().settings?.overlayTeam?.[game]
-  const { open, failed, save } = useCards(game)
+  const { open, failed, save, warning } = useCards(game)
   const team = useMemo(
     () => (saved ?? []).flatMap((id) => characters.find((c) => c.id === id) ?? []),
     [saved, characters]
@@ -76,7 +100,7 @@ export function CardsHelp({
         team={team}
         most={MOST_CARDS}
         what={what}
-        onChange={(ids) => void save(ids)}
+        onChange={(ids) => save(ids)}
       />
       <div className="guide-switch">
         {!open && team.length > 0 && (
@@ -84,7 +108,7 @@ export function CardsHelp({
             type="button"
             className="shell-button primary"
             onClick={() =>
-              void save(
+              save(
                 team.map((c) => c.id),
                 true
               )
@@ -104,6 +128,7 @@ export function CardsHelp({
         )}
       </div>
       {!open && team.length === 0 && <p>Add {what} to open the window.</p>}
+      {warning}
       {failed && <p role="alert">{NOT_OPENED}</p>}
       <p className="guide-dim">
         Keys while it is open: F7 next character, F6 the one before, F10 next page, F8 hide or show,
@@ -122,14 +147,14 @@ export function ShowOverGame({
   character: Character
 }): React.JSX.Element {
   const saved = useStore().settings?.overlayTeam?.[game] ?? []
-  const { failed, save } = useCards(game)
+  const { failed, save, warning } = useCards(game)
   return (
     <>
       <button
         type="button"
         className="shell-button show-over"
         onClick={() =>
-          void save(
+          save(
             [character.id, ...saved.filter((id) => id !== character.id)].slice(0, MOST_CARDS),
             true
           )
@@ -137,6 +162,7 @@ export function ShowOverGame({
       >
         Show over the game
       </button>
+      {warning}
       {failed && <span role="alert">{NOT_OPENED}</span>}
     </>
   )

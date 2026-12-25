@@ -55,11 +55,13 @@ const costs = {
   sources: []
 }
 let team: string[]
+let accepted: string[]
 let key: (k: string) => void = () => {}
 let opened: (game: string) => void = () => {}
 const nothing = (): (() => void) => () => {}
 const settings = (): object => ({
   overlayTeam: { czn: team },
+  overlayAccepted: accepted,
   owned: {},
   uid: {},
   disabledProviders: [],
@@ -67,14 +69,25 @@ const settings = (): object => ({
 })
 const cards = vi.fn(async () => {})
 const show = vi.fn(async () => {})
-const setSettings = vi.fn(async (patch: { overlayTeam: { czn: string[] } }) => {
-  team = patch.overlayTeam.czn
-  return settings()
-})
+const setSettings = vi.fn(
+  async (patch: { overlayTeam: { czn: string[] }; overlayAccepted?: string[] }) => {
+    accepted = patch.overlayAccepted ?? accepted
+    team = patch.overlayTeam.czn
+    return settings()
+  }
+)
 const findGame = vi.fn()
 beforeEach(() => {
   vi.clearAllMocks()
   team = ['a', 'gone', 'b']
+  accepted = ['czn']
+  // jsdom does not open dialogs
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true
+  }
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false
+  }
   window.overlay = {
     cards,
     show,
@@ -204,4 +217,37 @@ it('the page of a character puts it first, within the most that fit, and tells w
   await act(async () => fireEvent.click(screen.getByText('Show over the game')))
   expect(screen.getByRole('alert').textContent).toContain('could not be opened')
   vi.restoreAllMocks()
+})
+
+it('warns of the risk before it opens, and nothing happens without a yes', async () => {
+  accepted = ['lc']
+  setSettingsState(settings() as never)
+  render(<ShowOverGame game="czn" character={characters[2]} />)
+  const ask = (): Promise<unknown> =>
+    act(async () => fireEvent.click(screen.getByText('Show over the game')))
+  await ask()
+  const box = screen.getByRole('dialog', { name: 'Before you open it over Chaos Zero Nightmare' })
+  expect(box.textContent).toContain('at your own risk')
+  expect(document.activeElement?.textContent).toBe('Cancel')
+  await act(async () => fireEvent.click(screen.getByText('Cancel')))
+  expect(screen.queryByRole('dialog')).toBeNull()
+  await ask()
+  // Esc
+  await act(async () => fireEvent(screen.getByRole('dialog'), new Event('cancel')))
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(setSettings).not.toHaveBeenCalled()
+  expect(cards).not.toHaveBeenCalled()
+
+  await ask()
+  await act(async () => fireEvent.click(screen.getByText('I understand, open it')))
+  expect(setSettings).toHaveBeenLastCalledWith({ overlayTeam: { czn: ['c', 'a', 'gone', 'b'] } })
+  expect(cards).toHaveBeenCalledTimes(1)
+  // asked again the next time, until told otherwise
+  await ask()
+  fireEvent.click(screen.getByRole('checkbox'))
+  await act(async () => fireEvent.click(screen.getByText('I understand, open it')))
+  expect(accepted).toEqual(['lc', 'czn'])
+  await ask()
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(cards).toHaveBeenCalledTimes(3)
 })
