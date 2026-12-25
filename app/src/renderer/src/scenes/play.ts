@@ -11,6 +11,7 @@ import { express } from './express'
 import { mephisto } from './mephisto'
 import { rhodes } from './rhodes'
 import { silver } from './silver'
+import { solaris } from './solaris'
 import type { SceneLook } from './types'
 
 const SCENES: Record<AnimatedTheme, SceneLook> = {
@@ -20,7 +21,8 @@ const SCENES: Record<AnimatedTheme, SceneLook> = {
   endfield,
   mephisto,
   silver,
-  chaos
+  chaos,
+  solaris
 }
 
 /** Width of the menu, at the left of the pages; a phone has it above them. */

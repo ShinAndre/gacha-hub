@@ -5,7 +5,7 @@ Approved by the user on 23 December 2026 ("Dati, video e squadre").
 ## Intent
 
 - Arknights: a guide for every stage of the campaign and of the events, running, upcoming and past.
-- All seven games: how to farm best, both the currency for pulls and the other resources, and the daily and weekly routine.
+- All the games of the app: how to farm best, both the currency for pulls and the other resources, and the daily and weekly routine.
 
 Personal use only. Free sources, no accounts. Everything keeps the rules of the app: live data, a saved copy when a source fails,
 "Possibly outdated" when a page declares a date older than 30 days, a link to every source.
@@ -28,7 +28,7 @@ No written English guide stage by stage exists. Considered:
 | `ak.squads` (on demand, `ak.squads.<id>`, `ak.squad.<n>`) | squads and their steps | prts.maa.plus |
 | `ak.materials.penguin` | best stages per material, computed from real drops | Penguin Statistics, global server |
 | `ak.farming.wiki` | Orundum, Originite Prime, Annihilation, LMD, certificates, credits | Arknights Terra Wiki |
-| `<game>.farming.game8` | hsr, zzz, ef, sp, czn | Game8 |
+| `<game>.farming.game8` | hsr, zzz, ef, sp, czn, ww | Game8 |
 | `lc.farming.gachagg` | Limbus Company | gacha.gg |
 
 ## Rules

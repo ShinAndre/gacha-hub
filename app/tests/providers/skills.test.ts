@@ -244,7 +244,7 @@ describe('combat videos of YouTube', () => {
       }
       const known = isAddedId(game)
         ? SKILLS_OF_ADDED.has(slugOf(game))
-        : KNOWN_SOURCES[game]!.some((s) => s.id === `${game}.skills.youtube`)
+        : KNOWN_SOURCES[game]!.some((s) => s.kind === 'skills' && /YouTube/.test(s.label))
       expect(known, game).toBe(true)
     }
   })

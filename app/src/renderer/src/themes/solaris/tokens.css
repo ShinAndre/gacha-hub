@@ -1,0 +1,45 @@
+@import '@fontsource/smythe/latin-400.css';
+@import '@fontsource/zen-kaku-gothic-new/latin-400.css';
+@import '@fontsource/zen-kaku-gothic-new/latin-700.css';
+
+[data-theme='solaris'] {
+  color-scheme: dark;
+  --bg: #061217;
+  --surface: #10272d;
+  --ink: #ecf6f3;
+  --dim: #9fbab8;
+  --accent: #7fe3dc;
+  --on-accent: #04191b;
+  --accent-text: #8ee9e2;
+  --warn: #ffb27a;
+  --ok: #9fdc9a;
+  --side: #030b0f;
+  --active: #17363c;
+  --line: #27525a;
+  --line-off: #5f8a8e;
+  --surface-off: #0b1b20;
+  --mark-off: #c4dad7;
+  --flare: #e8cf97;
+  --font-display: 'Smythe', serif;
+  --font-body: 'Zen Kaku Gothic New', sans-serif;
+  --title: 400 54px/1 var(--font-display);
+  --name: 400 19px/1.1 var(--font-display);
+  --radius: 3px;
+  --play: 50%;
+  --title-space: 0.02em;
+  /* element colour and text on it; views override both per character */
+  --el: var(--accent);
+  --on-el: var(--on-accent);
+  /* behind names and marks on the card art */
+  --scrim: color-mix(in srgb, var(--bg) 94%, transparent);
+  /* rows of the tier list: the scene is seen through them */
+  --panel: color-mix(in srgb, var(--side) 82%, transparent);
+  /* what moves on the active game, the line under the titles, the part of the music already played */
+  --sign: repeating-radial-gradient(
+    circle at 100% 50%,
+    transparent 0 9px,
+    color-mix(in srgb, var(--accent) 32%, transparent) 9px 10.5px
+  );
+  --rule: linear-gradient(90deg, var(--flare), var(--accent) 45%, transparent);
+  --track: linear-gradient(90deg, var(--line), var(--accent) 70%, var(--flare));
+}

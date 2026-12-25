@@ -1,0 +1,82 @@
+/* Solaris-3: a note runs over the card, and leaves its rings. */
+/* the letters of the titles have one weight */
+[data-theme='solaris'] {
+  font-synthesis-weight: none;
+}
+[data-theme='solaris'] .anim-card .art-card-in::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-radial-gradient(
+    circle at 50% 100%,
+    transparent 0 22px,
+    color-mix(in srgb, var(--accent) 75%, transparent) 23px 24.5px,
+    transparent 26px 44px
+  );
+  mask-image: radial-gradient(circle at 50% 100%, currentcolor 12%, transparent 74%);
+  opacity: 0;
+  transform-origin: 50% 100%;
+  transition: opacity 0.3s;
+  pointer-events: none;
+}
+[data-theme='solaris'] .anim-card:is(:hover, :focus-visible) .art-card-in {
+  border-color: var(--flare);
+  box-shadow: 0 0 26px color-mix(in srgb, var(--accent) 42%, transparent);
+}
+[data-theme='solaris'] .anim-card:is(:hover, :focus-visible) .art-card-in::after {
+  opacity: 0.8;
+  animation: solaris-note 1.4s linear infinite;
+}
+/* these letters are narrow */
+[data-theme='solaris'] .anim-card.art-card-tier .art-card-name {
+  font-size: 16px;
+}
+/* the name stays above the rings */
+[data-theme='solaris'] .anim-card .art-card-name {
+  z-index: 1;
+}
+@keyframes solaris-note {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.42);
+  }
+}
+/* the dial of the tower: bars of sound around the character */
+[data-theme='solaris'] .anim-figure::before {
+  border-radius: 50%;
+  background: repeating-conic-gradient(
+    var(--accent) 0 1.4deg,
+    transparent 1.4deg 5deg,
+    var(--flare) 5deg 6deg,
+    transparent 6deg 10deg
+  );
+  mask-image: radial-gradient(circle, transparent 58%, currentcolor 58.5% 66%, transparent 66.5%);
+  animation: anim-turn 90s linear infinite;
+}
+
+[data-theme='solaris'] .sidebar nav button.active::before {
+  animation: solaris-ring 2.4s linear infinite;
+}
+@keyframes solaris-ring {
+  from {
+    background-size: 100% 100%;
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+  to {
+    background-size: 128% 128%;
+    opacity: 0.35;
+  }
+}
+[data-theme='solaris'] .part-tier-row:not(.part-tier-minor) .part-tier-label {
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 3px var(--panel),
+    0 0 0 4.5px var(--flare);
+  aspect-ratio: 1;
+  justify-self: center;
+}

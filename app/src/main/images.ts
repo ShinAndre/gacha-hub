@@ -230,8 +230,11 @@ const CLIP_ANSWER = 20_000
  */
 export async function streamClip(remote: string): Promise<Response> {
   const { protocol, hostname } = new URL(remote)
-  if (protocol !== 'https:' || !hostname.endsWith('.hoyoverse.com'))
-    throw new Error(`not an animation of the wiki: ${remote}`)
+  if (
+    protocol !== 'https:' ||
+    !(hostname.endsWith('.hoyoverse.com') || hostname === 'hw-media-cdn-mingchao.kurogame.com')
+  )
+    throw new Error(`not an animation of the sources: ${remote}`)
   const controller = new AbortController()
   // only for the beginning of the answer: a slow line may take longer for the rest
   const timer = setTimeout(() => controller.abort(), CLIP_ANSWER)

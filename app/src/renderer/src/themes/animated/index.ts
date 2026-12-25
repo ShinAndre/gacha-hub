@@ -13,7 +13,8 @@ export const MARKS: Record<AnimatedTheme, string> = {
   endfield: '■',
   mephisto: '✹',
   silver: '❖',
-  chaos: '◆'
+  chaos: '◆',
+  solaris: '✧'
 }
 
 const cards = Object.fromEntries(

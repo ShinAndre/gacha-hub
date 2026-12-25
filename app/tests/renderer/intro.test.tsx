@@ -134,7 +134,7 @@ describe('animation of the start', () => {
     const css = readFileSync(join(__dirname, '../../src/renderer/src/components/intro.css'), 'utf8')
     const ours = Object.values(TITLES).flatMap((t) => /'([^']+)'/.exec(t.fontFamily)?.[1] ?? [])
     // Bahnschrift is only on Windows: that one has the letters of a theme after it
-    expect(ours).toHaveLength(7)
+    expect(ours).toHaveLength(8)
     for (const name of ours.filter((n) => n !== 'Saira'))
       expect(css).toContain(`@fontsource/${name.toLowerCase().replace(/ /g, '-')}/latin-`)
   })

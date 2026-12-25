@@ -7,5 +7,6 @@ export const GAMES: { id: GameId; name: string; color: string; implemented: bool
   { id: 'ef', name: 'Arknights: Endfield', color: '#e8e2cf', implemented: true },
   { id: 'lc', name: 'Limbus Company', color: '#d9a521', implemented: true },
   { id: 'sp', name: 'Silver Palace', color: '#c9d1d9', implemented: true },
-  { id: 'czn', name: 'Chaos Zero Nightmare', color: '#d46a9f', implemented: true }
+  { id: 'czn', name: 'Chaos Zero Nightmare', color: '#d46a9f', implemented: true },
+  { id: 'ww', name: 'Wuthering Waves', color: '#58c4c0', implemented: true }
 ]

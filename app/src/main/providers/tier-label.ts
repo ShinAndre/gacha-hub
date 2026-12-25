@@ -46,10 +46,10 @@ export const distinctNames = (entries: TierEntry[]): number =>
     .size
 
 /**
- * For a tier without characters: a dash says so, a blank cell or other text means that they could not be read.
+ * For a tier without characters: a dash or "N/A" says so, a blank cell or other text means that they could not be read.
  */
 export function requireEmptyTier(source: string, tier: string, cell: string): void {
-  if (/^[-–—]+$/.test(cell.replace(/\s/g, ''))) return
+  if (/^(?:[-–—]+|N\/A)$/i.test(cell.replace(/\s/g, ''))) return
   const what = cell.trim() ? 'text instead of characters' : 'a blank cell'
   throw new Error(`${source}: tier "${tier}" has ${what} (layout changed?)`)
 }

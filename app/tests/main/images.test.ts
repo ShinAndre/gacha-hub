@@ -247,9 +247,13 @@ describe('images', () => {
     const res = await streamClip(url)
     expect(res.headers.get('Content-Type')).toBe('image/gif')
     expect(await res.text()).toBe('GIF89a')
-    await streamClip(url)
+    await streamClip('https://hw-media-cdn-mingchao.kurogame.com/object/1/a.gif')
     expect(fetched).toHaveBeenCalledTimes(2)
-    for (const other of ['http://a.hoyoverse.com/a.gif', 'https://hoyoverse.com.test/a.gif'])
+    for (const other of [
+      'http://a.hoyoverse.com/a.gif',
+      'https://hoyoverse.com.test/a.gif',
+      'https://a.kurogame.com/a.gif'
+    ])
       await expect(streamClip(other)).rejects.toThrow('not an animation')
     expect(fetched).toHaveBeenCalledTimes(2)
     fetched.mockResolvedValue(new Response('no', { status: 404 }))

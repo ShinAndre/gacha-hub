@@ -77,6 +77,9 @@ import './silver/views.css'
 import './chaos/tokens.css'
 import './chaos/light.css'
 import './chaos/views.css'
+import './solaris/tokens.css'
+import './solaris/light.css'
+import './solaris/views.css'
 
 export interface ThemeViews {
   CharacterGrid: FC<GridProps>
@@ -136,5 +139,6 @@ export const THEMES: Record<Settings['theme'], Theme> = {
   endfield: animated('endfield', 'Endfield'),
   mephisto: animated('mephisto', 'Mephistopheles'),
   silver: animated('silver', 'Silver Fog'),
-  chaos: animated('chaos', 'Chaos')
+  chaos: animated('chaos', 'Chaos'),
+  solaris: animated('solaris', 'Solaris-3')
 }

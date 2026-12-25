@@ -193,6 +193,14 @@ main :is(.not-owned, .compare-not-owned) img {
 [data-crop][data-crop='whole-card'] {
   object-fit: contain;
 }
+/* a poster has words above and under the character: only what is between them is shown, wherever it is */
+img[src*='hw-media-cdn-mingchao'][src*='.jpg'] {
+  object-view-box: inset(9.5% 0 31% 0);
+}
+/* the one with the face has it in a circle */
+[data-crop][data-crop='poster-face'] {
+  object-view-box: inset(8% 4% 45% 4%);
+}
 /* the feet stay above the name written on the card */
 :is(.coll-card-in, :is([data-theme='astral'], [data-theme='ruby'], [data-animated]) .art-card-in)
   [data-crop][data-crop='whole-card'] {

@@ -1,6 +1,7 @@
 import { COSTS_VERSION, type CostPart, type Costs } from '../../../shared/costs'
 import type { Character } from '../../../shared/types'
 import { GAME_DATA } from '../../../shared/game-data'
+import { BUILD_SOURCES } from '../../../shared/sources'
 import { notThere } from '../added/pages'
 import { buildPage } from '../../../shared/builds'
 import {
@@ -21,6 +22,7 @@ import { LC_COSTS, parseLcCosts } from './lc'
 import { kaptionPage, parseKaption } from './kaption'
 import { parseOuterpediaCosts } from './outerpedia'
 import { parsePlanner } from './planner'
+import { parseWwCosts, parseWwLevels, WW_COSTS, WW_DATA, WW_FILES } from './ww'
 import { parseZzzCosts, parseZzzLevels } from './zzz'
 
 const GACHAGG = 'gacha.gg'
@@ -204,6 +206,26 @@ async function find(c: Character, needs: CostsNeeds): Promise<Found> {
         sources: [
           other ? { label: KAPTION, url: other } : { label: 'Game8', url: url! },
           { label: 'ONE Esports', url: ONE_ESPORTS }
+        ]
+      }
+    }
+    case 'ww': {
+      const index = (await needs.buildIndex()) ?? {}
+      const url = buildPage(index, c, characters, GAME_DATA.ww.aliases)
+      if (!url) throw notThere(`the costs of ${c.name}`, BUILD_SOURCES.ww.url)
+      const [page, levels, potions] = await Promise.all([
+        getText(url),
+        getText(WW_FILES.levels),
+        getText(WW_FILES.potions)
+      ])
+      const parts = parseWwCosts(page)
+      if (parts.length === 0) throw notThere(`the costs of ${c.name}`, url)
+      return {
+        ...WW_COSTS,
+        parts: [parseWwLevels(levels, potions), ...parts],
+        sources: [
+          { label: 'Game8', url },
+          { label: 'WutheringWaves_Data', url: WW_DATA }
         ]
       }
     }

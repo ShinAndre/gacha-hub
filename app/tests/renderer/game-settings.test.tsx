@@ -119,7 +119,7 @@ it('search, preview, add: the game opens and is in the list', async () => {
   press('Add Test Game')
   await screen.findByRole('heading', { level: 1, name: 'Test Game' })
   expect(hub.addGame).toHaveBeenCalledWith(ID)
-  expect(games()).toHaveLength(8)
+  expect(games()).toHaveLength(9)
   expect(games().at(-1)).toBe('Test Game')
 })
 

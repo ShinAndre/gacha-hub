@@ -15,6 +15,7 @@ import { providersFor } from '../../src/main/providers/registry'
 import { parseSpGame8Tier } from '../../src/main/providers/sp/tier-game8'
 import { parseSpPocketgamerTier } from '../../src/main/providers/sp/tier-pocketgamer'
 import { RefusedError, type AcceptNote } from '../../src/main/providers/tier-label'
+import { parseWwGame8Tier, parseWwPocketgamerTier } from '../../src/main/providers/ww/tiers'
 import { parseZzzGame8Tier } from '../../src/main/providers/zzz/tier-game8'
 import { parseZzzPocketTacticsTier } from '../../src/main/providers/zzz/tier-pockettactics'
 import { GAMES } from '../../src/shared/games'
@@ -40,15 +41,17 @@ const SOURCES: [string, Parse, string, RegExp][] = [
   ['sp.tier.pocketgamer', parseSpPocketgamerTier, 'sp/pocketgamer-tier', /Captain Kaboom/],
   ['czn.tier.game8', parseCznGame8Tier, 'czn/game8-tier', /alt="C Rank"/],
   ['czn.tier.pocketgamer', parseCznPocketgamerTier, 'czn/pocketgamer-tier', /class="list-entry"/],
-  ['lc.tier.pocketgamer', parseLcPocketgamerTier, 'lc/tier-pocketgamer', /S\+ Tier/]
+  ['lc.tier.pocketgamer', parseLcPocketgamerTier, 'lc/tier-pocketgamer', /S\+ Tier/],
+  ['ww.tier.game8', parseWwGame8Tier, 'ww/game8-tier', /alt="Shorekeeper Icon"/],
+  ['ww.tier.pocketgamer', parseWwPocketgamerTier, 'ww/pocketgamer-tier', /Hsin/]
 ]
 
 it('covers every tier list of the app', () => {
   const ids = GAMES.flatMap((g) => providersFor(g.id))
     .filter((p) => p.kind === 'tier')
     .map((p) => p.id)
-  // the names of this one are links to the characters: nothing of its text is guessed
-  const linked = ['lc.tier.gachagg']
+  // the names of these are links to the characters: nothing of their text is guessed
+  const linked = ['lc.tier.gachagg', 'ww.tier.gachagg']
   expect([...SOURCES.map(([id]) => id), ...linked].sort()).toEqual(ids.sort())
 })
 

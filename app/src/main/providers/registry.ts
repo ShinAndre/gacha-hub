@@ -12,6 +12,7 @@ import {
   cznBuildIndex,
   efBuildIndex,
   spBuildIndex,
+  wwBuildIndex,
   zzzBuildIndex
 } from './builds/indexes'
 import { game8Codes } from './codes-game8'
@@ -39,7 +40,18 @@ import { spTierPocketgamer } from './sp/tier-pocketgamer'
 import { cznCharacters } from './czn/characters'
 import { cznTierGame8 } from './czn/tier-game8'
 import { cznTierPocketgamer } from './czn/tier-pocketgamer'
-import { akFarming, cznFarming, efFarming, hsrFarming, spFarming, zzzFarming } from './farming'
+import { wwCharacters } from './ww/characters'
+import { wwSkills } from './ww/skills'
+import { wwTierGachagg, wwTierGame8, wwTierPocketgamer } from './ww/tiers'
+import {
+  akFarming,
+  cznFarming,
+  efFarming,
+  hsrFarming,
+  spFarming,
+  wwFarming,
+  zzzFarming
+} from './farming'
 import { hoyowikiSkills } from './skills-hoyowiki'
 import { youtubeSkills } from './skills-youtube'
 import { akMaterials } from './ak/materials-penguin'
@@ -127,6 +139,17 @@ const PROVIDERS: Partial<Record<GameId, unknown[]>> = {
     ),
     cznFarming,
     youtubeSkills('czn')
+  ],
+  ww: [
+    wwCharacters,
+    wwTierGame8,
+    wwTierGachagg,
+    wwTierPocketgamer,
+    wwBuildIndex,
+    game8Codes('ww', `${G8}/Wuthering-Waves/archives/453149`),
+    gachaggCodes('ww', 'wuthering-waves'),
+    wwFarming,
+    wwSkills
   ]
 }
 

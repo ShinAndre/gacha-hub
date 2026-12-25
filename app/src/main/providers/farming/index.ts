@@ -142,6 +142,16 @@ export const cznFarming = game8('czn', 'Chaos-Zero-Nightmare', [
   ['Upgrade materials', 'resources', 560785],
   ['Dailies', 'routine', 559691]
 ])
+export const wwFarming = game8('ww', 'Wuthering-Waves', [
+  ['How to get Astrites', 'premium', 454235],
+  ['What to spend currencies on', 'premium', 454385],
+  ['Free characters', 'premium', 452816],
+  ['Waveplates', 'resources', 456214],
+  ['Shell Credits', 'resources', 457455],
+  ['Echoes', 'resources', 454120],
+  ['Daily quests', 'routine', 453489],
+  ['Weekly activities', 'routine', 605757]
+])
 export const akFarming = farming('ak.farming.wiki', 'ak', TERRA, `${TERRA.base}Orundum`, [
   ['How to get Orundum', 'premium', 'Orundum', arknightsItem('DIAMOND_SHD')],
   ['Originite Prime', 'premium', 'Originite_Prime', arknightsItem('DIAMOND')],

@@ -44,6 +44,10 @@
   background: var(--surface);
   text-align: left;
 }
+.skills-list[data-plain] button {
+  grid-template-columns: minmax(0, 1fr);
+  padding: 13px 16px;
+}
 .skills-list button:hover {
   border-color: var(--accent);
 }
@@ -118,6 +122,11 @@
   border-radius: min(var(--radius), 10px);
   background: #10121a;
   color: #f2f3f7;
+}
+/* the official posters of Wuthering Waves are upright, with words to read under each part */
+.skills-screen:has(> [data-tall]) {
+  aspect-ratio: 3 / 4;
+  max-height: 78vh;
 }
 .skills-video {
   max-width: 860px;

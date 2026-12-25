@@ -88,6 +88,18 @@ export const KNOWN_SOURCES: Partial<
     { id: 'czn.farming.game8', kind: 'farming', label: 'Game8 (farming)' },
     { id: 'czn.skills.youtube', kind: 'skills', label: SKILLS_YOUTUBE },
     costsSource('czn')
+  ],
+  ww: [
+    { id: 'ww.characters', kind: 'characters', label: 'gacha.gg and Game8' },
+    { id: 'ww.tier.game8', kind: 'tier', label: 'Game8' },
+    { id: 'ww.tier.gachagg', kind: 'tier', label: 'gacha.gg' },
+    { id: 'ww.tier.pocketgamer', kind: 'tier', label: 'PocketGamer' },
+    { id: 'ww.buildindex.game8', kind: 'build', label: 'Game8 (build index)' },
+    { id: 'ww.codes.game8', kind: 'codes', label: 'Game8' },
+    { id: 'ww.codes.gachagg', kind: 'codes', label: 'gacha.gg' },
+    { id: 'ww.farming.game8', kind: 'farming', label: 'Game8 (farming)' },
+    { id: 'ww.skills.official', kind: 'skills', label: 'Kuro Games and YouTube' },
+    costsSource('ww')
   ]
 }
 
@@ -130,6 +142,11 @@ export const BUILD_SOURCES: Record<GameId, { index: string; label: string; url: 
     index: 'czn.buildindex.game8',
     label: 'Game8',
     url: 'https://game8.co/games/Chaos-Zero-Nightmare/archives/558105'
+  },
+  ww: {
+    index: 'ww.buildindex.game8',
+    label: 'Game8',
+    url: 'https://game8.co/games/Wuthering-Waves/archives/457465'
   }
 }
 

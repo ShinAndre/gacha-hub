@@ -103,6 +103,7 @@ Situation verified on 2026-12-15. The entries marked "to be verified" are chosen
 | LC | gacha.gg | gacha.gg | gacha.gg and Limbus Company Tools | gacha.gg + PocketGamer, compared | manual |
 | SP | Icy Veins (`static.icy-veins.com/images/silver-palace/characters/busts/*.webp`) | Icy Veins, Prydwen | Icy Veins, Prydwen | Icy Veins (codes page) | manual |
 | CZN | Prydwen (`cdn.prydwen.gg/images/chaos/characters/{name}_icon.webp`, `_card.webp`, `_full.webp`) | Prydwen | Prydwen | Destructoid + PocketGamer, compared | manual |
+| WW | gacha.gg, Game8 | Game8, gacha.gg, PocketGamer | Game8 | Game8 + gacha.gg | manual |
 
 Already verified with the prototype: StarRailRes, Enka (ZZZ images and API), Aceship, endfield.wiki.gg, DotGG, Icy Veins (images), Prydwen's CZN images, hoyo-codes and Mihomo (with a real UID).
 
@@ -127,7 +128,7 @@ Prydwen blocks its internal data files on purpose (`/page-data/...` answers 410)
 
 ## 8. Screens
 
-- **Sidebar:** the 7 games, the time of the last refresh and the state of the sources (for example "1 source offline").
+- **Sidebar:** the 8 games, the time of the last refresh and the state of the sources (for example "1 source offline").
 - **Tabs per game:**
   - **Tier list:** per source or compared. Owned characters are in colour, the others in grey.
   - **Characters:** grid with search. A character's page contains portrait, data, recommended build, teams with "you can build it", guide and link to the source, and the "mark as owned" button.
@@ -208,12 +209,12 @@ Each phase ends with the app working and verified. The sources marked "to be ver
 
 ## Animation of the start (23 Dec 2026)
 
-- "The pull", about 4 seconds: a shooting star hits, seven cards come out and turn into the logos of the games of the app, the title is written, the logos fly to their rows of the menu. Colours follow the game chosen for the title (see below).
+- "The pull", about 4 seconds: a shooting star hits, a card for each game comes out and they turn into the logos, the title is written, the logos fly to their rows of the menu. Colours follow the game chosen for the title (see below).
 - It plays at every start over the page, which loads meanwhile; it begins when the page has been drawn (1.2 s at most), or it would stutter. A click or a key ends it. Not played when Windows asks for less motion or when it is off in Settings.
-- The title takes at random the letters of one of the seven games. Files of the games are not used: Oswald (Arknights), Space Grotesk (Endfield), Cinzel Decorative (Silver Palace) and Pretendard (Chaos Zero Nightmare) are free fonts named in the styles of their official sites; Limbus Company gets Bebas Neue, free and close to the tall letters of its logo; Kanit is named by the sites of HoYoverse and goes to Zenless Zone Zero; Honkai Star Rail gets Bahnschrift, the DIN of Windows, as its players say it uses a DIN.
+- The title takes at random the letters of one of the games of the app. Files of the games are not used: Oswald (Arknights), Space Grotesk (Endfield), Cinzel Decorative (Silver Palace) and Pretendard (Chaos Zero Nightmare) are free fonts named in the styles of their official sites; Limbus Company gets Bebas Neue, free and close to the tall letters of its logo; Kanit is named by the sites of HoYoverse and goes to Zenless Zone Zero; Honkai Star Rail gets Bahnschrift, the DIN of Windows, as its players say it uses a DIN.
 - Behind it an illustration of the same game appears with the hit: files of the app, from gacha.gg (Honkai Star Rail, Zenless Zone Zero, Arknights, Endfield, Limbus Company) and the official sites (Silver Palace, Chaos Zero Nightmare); sparks and gleam have the colour of that game.
 - Right behind the title, the mark in the logo of that game without its words, as in "Honkai: Star Rail" with the moon and the train. Honkai Star Rail and Zenless Zone Zero: from the logos on Wikipedia; Silver Palace: the curl between its two words (logo at RPGFan); Arknights: Rhodes Island (Aceship/Arknight-Images); Limbus Company: the train with the clock of the game; Endfield and Chaos Zero Nightmare: drawn again after the marks on their official sites.
-- While the title is written a voice says "Gacha Hub" the Japanese way, one for each game: seven short files made once with VOICEVOX (synthetic voices, never a copy of an actor's), in the calm version the user chose. No character is shown with it. It has a switch of its own in Settings, where the voices are named as their terms ask.
+- While the title is written a voice says "Gacha Hub" the Japanese way, one for each game: short files made once with VOICEVOX (synthetic voices, never a copy of an actor's), in the calm version the user chose. No character is shown with it. It has a switch of its own in Settings, where the voices are named as their terms ask.
 - The menu shows the logo of each game: files of the app for its own, gacha.gg for the added ones.
 
 ## Whole figures of OUTERPLANE (23 Dec 2026)
@@ -226,7 +227,7 @@ Each phase ends with the app working and verified. The sources marked "to be ver
 ## Cover of the game behind its pages (23 Dec 2026)
 
 - `GameCover.tsx`: behind the pages of a game its cover shows through, at 24% in the dark themes and 18% in the light ones, and the quieter texts are a little stronger so as to be read on it; the menu and the player stay as they are.
-- The seven games use the illustration of the start. OUTERPLANE has a file of the app (background of its Steam page), because the banner of gacha.gg is an advertisement full of words. The other added games use `<slug>-hero.webp` of gacha.gg, else the banner, blurred for its words; without either, nothing.
+- The games of the app use the illustration of the start. OUTERPLANE has a file of the app (background of its Steam page), because the banner of gacha.gg is an advertisement full of words. The other added games use `<slug>-hero.webp` of gacha.gg, else the banner, blurred for its words; without either, nothing.
 - Behind the page of a character there is that character (its large picture, whole: as high as the page, never enlarged to fill it), and the cover of the game only when the picture does not load.
 - A character that is not owned is grey, and gets its colours under the mouse or with the focus of the keyboard.
 
@@ -257,6 +258,7 @@ can wear are left out. What is paid with copies of the character is shown apart 
 | Arknights | gacha.gg; the files of the game (ArknightsGamedata) for who has no costs there | what neither has, told in a note. Raidian takes nothing, being raised by missions |
 | Endfield, Silver Palace | planner of gacha.gg; Kaption for an operator of Endfield who is not in it | |
 | Limbus Company | GachaData: levels and Upties, equal for every identity of the same rarity | |
+| Wuthering Waves | Game8; WutheringWaves_Data (levels) | |
 | Chaos Zero Nightmare | gacha.gg, GachaData (EXP); potential nodes a page lacks are those of its element, equal for everybody. Units of the levels: 0.3 for each EXP, the rate of the note of the developers of 21 Nov 2025 (216,000 to level 60), used for the last two levels too | |
 | OUTERPLANE | Outerpedia: guide, and its file of the EXP | |
 | Echocalypse, Another Eden, other added games | gacha.gg | |
@@ -285,10 +287,30 @@ What the app had saved about Browndust 2 is left on the disk and no longer read.
   (`layeredClip.ts` puts them together with WebGL). It is played from the site, never saved; the music is silent meanwhile.
 - At the start: its icon, emblem, letters, picture and voice; in the player, Dante with the clock for a head.
 
+## Wuthering Waves (25 Dec 2026)
+
+The eighth game of the app.
+
+- Characters: gacha.gg (whole figures) and Game8 (weapon, and the newest resonators gacha.gg gets later, with their posters
+  of the official site). Rover is four characters, one for each attribute, with one picture.
+- Tier lists: Game8 (one for each role, and the two endgame modes), gacha.gg and PocketGamer. A list that ranks Rover once
+  gives the same place to the four.
+- Builds, teams, farming: Game8. Codes: Game8 and gacha.gg.
+- Resources to max: Game8 for ranks and skills, each amount checked against the one of the game, equal for everybody;
+  WutheringWaves_Data for the levels.
+- Skills: the animations of the "Profile Reveal" articles of the official site, played from there. Their titles are drawn
+  inside the pictures: they were read one by one (`ww/skills.ts`), and whoever comes with another number of animations
+  gets one entry, "Skills", with nothing guessed. An article is read again after 30 days. Next to them the videos of the
+  official channel, and 13 chosen ones (`skill-videos.json`).
+- Music: official playlists of KURO GAMES.
+- Its theme, Solaris-3: the tower and the dial of the logo, a sea made of waves of sound, and rain that rises. Letters:
+  Smythe, free and close to those of the logo, which are drawn by hand. The emblem is drawn again after the logo; the
+  picture of the start is the one of its Steam page. In the player, Rover.
+
 ## Animated themes (25 Dec 2026)
 
-Seven more themes, one for each game of the app (`shared/game-themes.ts`), each in a dark and a light version: Astral
-Express, New Eridu, Rhodes Island, Endfield, Mephistopheles, Silver Fog, Chaos. The six earlier themes stay as they were.
+One more theme for each game of the app (`shared/game-themes.ts`), each in a dark and a light version: Astral
+Express, New Eridu, Rhodes Island, Endfield, Mephistopheles, Silver Fog, Chaos, Solaris-3. The six earlier themes stay as they were.
 
 - Settings, Theme: "Follow the game" (on by default) opens every game in its own theme; an added game, which has none,
   opens in the one picked. Picking a theme while a game with its own is open stops following. "Light version" and

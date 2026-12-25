@@ -36,6 +36,13 @@ const hoyo = (playlistId: string, title: string, channel = 'HOYO-MiX'): Playlist
   title
 })
 
+/** The albums Kuro Games delivers to YouTube. */
+const wuwa = (playlistId: string, title: string): Playlist => ({
+  playlistId,
+  channel: 'KURO GAMES',
+  title
+})
+
 /**
  * Playlists published by the studios themselves, all checked in the embedded player on 2026-12-22.
  * Silver Palace has none. The "Arknights OST5" album is left out on purpose: YouTube fills
@@ -77,6 +84,13 @@ export const OFFICIAL_PLAYLISTS: Partial<Record<GameId, Playlist[]>> = {
       title: 'LCB OST'
     }
   ],
+  ww: [
+    wuwa('OLAK5uy_m85JinPzGOR8oxmt5mCjU7xa56LoBZJts', 'Rustbound Trail, Westbound'),
+    wuwa('OLAK5uy_nAkn4zHUiFLAvsu0CBqxqSjwlEyK6bhno', 'Flowers in a Dream'),
+    wuwa('OLAK5uy_mdmvMqNQefMVBV4UusNrR7yunORTwVtxE', 'Stars Intertwined Vol. 4'),
+    wuwa('OLAK5uy_mHzEQ8aFFeg17gevKpGxX8vJh0H7lsNRQ', 'Myriad Notes, Ever New'),
+    wuwa('OLAK5uy_kjXg4Zr47-93s60n9LKfXd9TC9BUX3GuQ', 'Songs for the Waking Moon')
+  ],
   czn: [
     {
       playlistId: 'PLrW30tpD-i8bRl9xA9ePetuNhKW6SOJd3',
@@ -93,6 +107,12 @@ const cznShort = {
   short: true,
   checkedAt: '2026-12-22T00:00:00.000Z'
 }
+const privateUser = (author: string): VideoFacts & { checkedAt: string } => ({
+  author,
+  authorUrl: '',
+  short: false,
+  checkedAt: '2026-12-25T00:00:00.000Z'
+})
 /** Videos of the playlists above that are not played, so that they are passed over without asking YouTube. */
 export const KNOWN_EXCLUDED: Readonly<Record<string, VideoFacts & { checkedAt: string }>> = {
   GxT66LIBcE8: cznShort,
@@ -111,7 +131,12 @@ export const KNOWN_EXCLUDED: Readonly<Record<string, VideoFacts & { checkedAt: s
     author: 'NARUMI',
     authorUrl: 'https://www.youtube.com/@narunde',
     short: false
-  }
+  },
+  // Rustbound Trail, Westbound: uploads by private users in place of four tracks
+  'W-uPd_xTRwo': privateUser('JuelDiCamillo'),
+  gxm8LhueAxc: privateUser('JuelDiCamillo'),
+  'nRMW2R-HVqY': privateUser('JuelDiCamillo'),
+  '2KKGmNVjBE4': privateUser('Streetwise Rhapsody')
 }
 
 /**

@@ -59,17 +59,17 @@ describe.each(ALL)('%s', (theme) => {
 
   it('rarity 0 shows no stars and no "0 stars" label', () => {
     const { container, rerender } = render(page({ ...bare, rarity: 4 }))
-    expect(container.textContent).toMatch(/[★✦◆■✹❖]{4}/)
+    expect(container.textContent).toMatch(/[★✦◆■✹❖✧]{4}/)
     expect(container.querySelector('[aria-label="4 stars"]')).toBeTruthy()
     rerender(page(bare))
-    expect(container.textContent).not.toMatch(/[★✦◆■✹❖]/)
+    expect(container.textContent).not.toMatch(/[★✦◆■✹❖✧]/)
     expect(container.querySelector('[aria-label$="stars"]')).toBeNull()
     expect(container.querySelector('[class*="rarity"], [class*="stars"]')).toBeNull()
   })
 
   it('rarity 6 shows six stars', () => {
     const { container } = render(page({ ...bare, rarity: 6 }))
-    expect(container.querySelector('[aria-label="6 stars"]')!.textContent).toMatch(/^[★✦◆■✹❖]{6}$/)
+    expect(container.querySelector('[aria-label="6 stars"]')!.textContent).toMatch(/^[★✦◆■✹❖✧]{6}$/)
   })
 
   it('no element and no path shows no "undefined"', () => {

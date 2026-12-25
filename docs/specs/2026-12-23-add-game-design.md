@@ -1,6 +1,6 @@
 # Add a game from the app
 
-**Intent.** Besides the seven built-in games, add any other gacha from Settings and let the app collect its characters, tier
+**Intent.** Besides the built-in games, add any other gacha from Settings and let the app collect its characters, tier
 lists, builds, codes and guides by itself.
 
 **Approach chosen.** The catalogue of gacha.gg is the base, completed by Game8 where the game is there. Discarded: an
