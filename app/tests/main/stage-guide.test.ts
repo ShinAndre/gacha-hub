@@ -2,9 +2,10 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { z } from 'zod'
 import { HttpError } from '../../src/main/http'
 import { createStageGuide, type StageGuideDeps } from '../../src/main/stage-guide'
-import { writeCache } from '../../src/main/cache'
+import { readCache, writeCache } from '../../src/main/cache'
 import type { StageIndex } from '../../src/shared/guides'
 
 const stage = (id: string, path: string): StageIndex['groups'][number]['stages'][number] => ({
@@ -128,5 +129,61 @@ describe('the squads of a stage', () => {
     guide.forget()
     await guide.getSquads('main_01')
     expect(get).toHaveBeenCalledTimes(2)
+  })
+})
+
+const page = (...videos: [string, string][]): string =>
+  `<script>var ytInitialData = ${JSON.stringify({
+    list: videos.map(([contentId, content]) => ({
+      lockupViewModel: { contentId, metadata: { lockupMetadataViewModel: { title: { content } } } }
+    }))
+  })};</script>`
+
+describe('video guides', () => {
+  const KYO = 'UUWwuijyo4x78iXup5hOvkbw'
+  it('adds the newest videos of the channels, and keeps those read before', async () => {
+    let feed = page(['AAAAAAAAAAA', '1-1 | Low End Squad |【Arknights】'])
+    const get = vi.fn(async (url: string) => {
+      if (!url.includes(KYO)) throw new HttpError('off', url, 500)
+      return feed
+    })
+    const first = await make(get).getStageVideos('main_01')
+    expect(first.state.state).toBe('fresh')
+    expect(first.data?.[0]).toEqual({
+      id: 'AAAAAAAAAAA',
+      by: 'KyoStinV',
+      label: 'Low end squad',
+      several: false
+    })
+    // also those that come with the app
+    expect(first.data?.length).toBeGreaterThan(1)
+
+    const saved = (await readCache(dir, 'ak.videos', z.array(z.any())))!
+    await writeCache(dir, { ...saved, fetchedAt: '2026-01-01T00:00:00.000Z' })
+    feed = page(
+      ['BBBBBBBBBBB', '1-1 | AFK Easy Strategy |【Arknights】'],
+      ['CCCCCCCCCCC', '1-1 Endfield | AFK 【Arknights: Endfield】']
+    )
+    const ids = (await make(get).getStageVideos('main_01')).data?.map((v) => v.id)
+    expect(ids).toEqual(expect.arrayContaining(['AAAAAAAAAAA', 'BBBBBBBBBBB']))
+    expect(ids).not.toContain('CCCCCCCCCCC')
+  })
+
+  it('without YouTube it has those of the app, and none when the source is off', async () => {
+    const get = vi.fn(async (url: string) => Promise.reject(new HttpError('off', url, 500)))
+    const { state, data } = await make(get).getStageVideos('main_01')
+    expect(state.state).toBe('error')
+    expect(data?.length).toBeGreaterThan(0)
+    const off = make(get, { isDisabled: async (id) => id === 'ak.videos' })
+    expect((await off.getStageVideos('main_01')).data).toBeNull()
+  })
+
+  it('reads where the stage starts under the video', async () => {
+    const text = JSON.stringify('Hello\n0:00 0-1\n12:05  1-1\n')
+    const get = vi.fn(async () => `{"shortDescription":${text},"x":1}`)
+    const guide = make(get)
+    expect(await guide.getVideoStart('AAAAAAAAAAA', 'main_01')).toBe(725)
+    await expect(guide.getVideoStart('../../etc', 'main_01')).rejects.toThrow('Unknown video')
+    expect(get).toHaveBeenCalledTimes(1)
   })
 })

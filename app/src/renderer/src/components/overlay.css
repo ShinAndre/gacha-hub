@@ -109,3 +109,29 @@
 .live-squads small {
   display: block;
 }
+
+/* the window of the video guides: the video first, as large as the window */
+.guide-window {
+  height: 100vh;
+  overflow-y: auto;
+  background: var(--bg);
+}
+.guide-window .stage-videos {
+  margin: 0;
+  padding: 0 0 10px;
+  border: 0;
+}
+.guide-window :is(h3, .source-badge) {
+  display: none;
+}
+.guide-window :is(p, .guide-switch) {
+  margin: 8px 10px 0;
+}
+.guide-window .guide-switch {
+  gap: 6px;
+}
+.guide-window .stage-videos .guide-switch .shell-button {
+  min-height: 0;
+  padding: 4px 9px;
+  font-size: 12px;
+}

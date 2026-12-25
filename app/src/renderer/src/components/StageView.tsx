@@ -17,6 +17,7 @@ import { EnemyPicture } from './EnemyPicture'
 import { Picture } from './Picture'
 import { SourceBadge } from './SourceBadge'
 import { LiveHelp } from './LiveHelp'
+import { StageVideos } from './StageVideos'
 import { EnemyMap, StepsMap } from './StageMap'
 
 const DROPS: { kind: DropKind; label: string }[] = [
@@ -166,7 +167,7 @@ export function StageView({
           className="shell-button primary"
           onClick={() => void window.hub.openExternal(video)}
         >
-          Find a video guide
+          Search other videos
         </button>
         <button
           type="button"
@@ -208,6 +209,8 @@ export function StageView({
           </ul>
         </section>
       )}
+
+      <StageVideos key={stageId} stageId={stageId} />
 
       {window.overlay && (
         <LiveHelp

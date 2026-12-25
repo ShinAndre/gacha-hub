@@ -116,6 +116,8 @@ function Help({
   const [game, setGame] = useState<boolean | null>(null)
   const [taken, setTaken] = useState('')
   const advised = useRef<Suggestion | null>(null)
+  /** the stage whose video guides F10 opens */
+  const guided = useRef<string | null>(null)
   const api = window.overlay
 
   useEffect(() => {
@@ -149,11 +151,14 @@ function Help({
       },
       setGame
     )
-    const offKey = api.onKey((key) =>
-      setMatch((m) =>
-        m.plan ? { ...m, progress: moveBy(m.plan, m.progress, key === 'back' ? -1 : 1) } : m
-      )
-    )
+    const offKey = api.onKey((key) => {
+      if (key !== 'guide')
+        return setMatch((m) =>
+          m.plan ? { ...m, progress: moveBy(m.plan, m.progress, key === 'back' ? -1 : 1) } : m
+        )
+      if (guided.current)
+        api.guide(guided.current).catch((e) => console.error('video guide not opened', e))
+    })
     const offTaken = api.onTaken(setTaken)
     return () => {
       clearTimeout(timer)
@@ -195,6 +200,24 @@ function Help({
         console.error('squads not read', e)
         if (alive) setSquads({ of: id, list: [] })
       }
+    )
+    return () => {
+      alive = false
+    }
+  }, [id])
+
+  const [videos, setVideos] = useState<{ of: string; by: string } | null>(null)
+  useEffect(() => {
+    guided.current = null
+    if (!id) return
+    let alive = true
+    window.hub.getStageVideos(id).then(
+      ({ data }) => {
+        if (!alive || !data?.length) return
+        guided.current = id
+        setVideos({ of: id, by: data[0].by })
+      },
+      (e) => console.error('videos not read', e)
     )
     return () => {
       alive = false
@@ -427,6 +450,11 @@ function Help({
           {match.plan
             ? 'You are playing it your own way: advice from the map and your operators.'
             : 'No full shared squad suits your operators: advice from the map and your operators.'}
+        </p>
+      )}
+      {videos && videos.of === id && (
+        <p className="overlay-line">
+          <b>F10:</b> video guide by {videos.by}
         </p>
       )}
       <footer>

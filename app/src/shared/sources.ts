@@ -39,6 +39,7 @@ export const KNOWN_SOURCES: Partial<
     { id: 'ak.materials.penguin', kind: 'materials', label: 'Penguin Statistics' },
     { id: 'ak.stages', kind: 'stages', label: 'ArknightsGamedata (stages)' },
     { id: 'ak.squads', kind: 'squads', label: 'PRTS Copilot (squads)' },
+    { id: 'ak.videos', kind: 'videos', label: 'KyoStinV and Eckogen (video guides)' },
     { id: 'ak.skills.youtube', kind: 'skills', label: SKILLS_YOUTUBE },
     costsSource('ak')
   ],

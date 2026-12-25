@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 interface Fake {
+  options: object
   shown: boolean
   gone: boolean
   sent: unknown[][]
@@ -17,11 +18,13 @@ vi.mock('electron', () => {
     sent: unknown[][] = []
     onClosed = (): void => {}
     webContents = { send: (...m: unknown[]) => void this.sent.push(m) }
-    constructor() {
+    options: object
+    constructor(options: object) {
+      this.options = options
       windows.push(this)
     }
-    on(_event: string, cb: () => void): void {
-      this.onClosed = cb
+    on(event: string, cb: () => void): void {
+      if (event === 'closed') this.onClosed = cb
     }
     close(): void {
       this.gone = true
@@ -33,6 +36,7 @@ vi.mock('electron', () => {
     setIgnoreMouseEvents = vi.fn()
     setAlwaysOnTop = vi.fn()
     setBounds = vi.fn()
+    getBounds = (): object => ({ x: 12, y: 184, width: 340, height: 640 })
     loadFile = vi.fn(async () => {})
   }
   const display = { id: 1, bounds: { x: 0, y: 0, width: 1920, height: 1080 } }
@@ -43,7 +47,11 @@ vi.mock('electron', () => {
       register: (k: string, cb: () => void) => k !== 'F6' && Boolean(shortcuts.set(k, cb)),
       unregister: (k: string) => shortcuts.delete(k)
     },
-    screen: { getPrimaryDisplay: () => display, getAllDisplays: () => [display] }
+    screen: {
+      getPrimaryDisplay: () => display,
+      getAllDisplays: () => [display],
+      getDisplayMatching: () => display
+    }
   }
 })
 vi.mock('@electron-toolkit/utils', () => ({ is: { dev: false } }))
@@ -63,7 +71,8 @@ const make = (
     getMain: () => null,
     isAutomatic: async () => automatic,
     getFaces: async () => [],
-    openTextReader: () => reader
+    openTextReader: () => reader,
+    openExternal: () => {}
   })
   overlay.register({ handle: (channel, cb) => void handlers.set(channel, cb as never) })
   return { overlay, reader, call: async (channel, arg) => handlers.get(channel)?.({}, arg) }
@@ -137,7 +146,7 @@ it('takes the keys only while there is something to show', async () => {
   await call('overlay:open', { stageId: null, squadId: null })
   await call('overlay:show', true)
   expect(windows[0].shown).toBe(true)
-  expect([...shortcuts.keys()]).toEqual(['F7', 'F8', 'F9'])
+  expect([...shortcuts.keys()]).toEqual(['F7', 'F8', 'F9', 'F10'])
   expect(windows[0].sent).toContainEqual(['overlay:taken', 'F6'])
   shortcuts.get('F8')?.()
   expect(windows[0].shown).toBe(false)
@@ -156,4 +165,27 @@ it('takes the keys only while there is something to show', async () => {
   expect(reader.close).toHaveBeenCalled()
   expect(shortcuts.size).toBe(0)
   expect(await call('overlay:isOpen')).toBe(false)
+})
+
+it('opens the video guides on the other side, and closes them with the same key or with the game', async () => {
+  const { call } = make()
+  // nothing is open to be beside
+  await call('overlay:guide', 's1')
+  expect(windows).toHaveLength(0)
+  await call('overlay:open', { stageId: 's1', squadId: null })
+  await call('overlay:show', true)
+  shortcuts.get('F10')?.()
+  expect(windows[0].sent).toContainEqual(['overlay:key', 'guide'])
+  await call('overlay:guide', 's1')
+  expect(windows[1].shown).toBe(true)
+  expect(windows[1].options).toMatchObject({ x: 1920 - 500 - 12, y: 184 })
+  await call('overlay:guide', 's1')
+  expect(windows[1].gone).toBe(true)
+  expect(windows).toHaveLength(2)
+  await call('overlay:guide', 's1')
+  await call('overlay:guide', 's2')
+  expect(windows.map((w) => w.gone)).toEqual([false, true, true, false])
+  await expect(call('overlay:guide', '../x')).rejects.toThrow()
+  await call('overlay:close')
+  expect(windows.every((w) => w.gone)).toBe(true)
 })

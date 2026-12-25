@@ -91,6 +91,8 @@ async function mount(o: Opts = {}) {
     getStage: vi.fn(async () => ({ state: src({ kind: 'stages' }), data: null })),
     getSquads: vi.fn(async () => ({ state: src({ kind: 'squads' }), data: null })),
     getSquadSteps: vi.fn(async () => ({ state: src({ kind: 'squads' }), data: null })),
+    getStageVideos: vi.fn(async () => ({ state: src({ kind: 'videos' }), data: null })),
+    getVideoStart: vi.fn(async () => null),
     linkAccount: vi.fn(
       o.linkAccount ??
         (async () => ({

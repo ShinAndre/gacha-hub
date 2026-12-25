@@ -70,3 +70,19 @@ field or left it.
 
 Not seen: the tile an operator really stands on, and when a skill is ready. Not tried: more than twelve cards in the row
 (tried smaller, by guess), Integrated Strategies and other modes with rules of their own.
+
+## Video guides of expert players (26 December 2026)
+
+Asked for by the user: advice from experts such as KyoStinV, for new and veteran players, within the rules of the game.
+
+- Authors: KyoStinV first, then Eckogen (`stage-videos.ts`). Their videos are played with the player of YouTube, never copied.
+- `guide-videos.json`: id and title of the 4200 guides published until December 2026. The last hundred videos of each channel are
+  read once a day and kept, so the new ones arrive by themselves.
+- A video belongs to a stage when its title names it: codes, ranges, whole chapters or events, operations by name. Events that
+  use the same codes need their number or name in the title, otherwise nothing is matched. Measured: 1950 stages of 2216 have one.
+- A video of several stages starts where this one does: the moments are written in its description, read when it is played.
+- Stage page: section "Video guides". Over the game: F10 opens them in a window of their own on the other side of the display,
+  and closes it. Music of the app is silent meanwhile. "Off" in the settings, source `ak.videos`, removes all of it.
+
+The steps of the overlay do not come from the videos: squads and tiles are only seen in the pictures.
+Rules: it is a window with a video beside the game; nothing is read from the game, sent to it or clicked in it for this.

@@ -27,6 +27,8 @@ const CHANNELS: Record<Exclude<keyof Handlers, 'startupRefresh' | 'refreshIfOld'
   getStage: true,
   getSquads: true,
   getSquadSteps: true,
+  getStageVideos: true,
+  getVideoStart: true,
   linkAccount: true,
   openExternal: true,
   getCacheDir: true,

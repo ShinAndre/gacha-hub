@@ -102,7 +102,7 @@ const FEEDS: Partial<Record<GameId, Feed[]>> = {
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null
 
 /** Id and title of the videos in the page of a playlist. */
-function playlistVideos(html: string): { id: string; title: string }[] {
+export function playlistVideos(html: string): { id: string; title: string }[] {
   const json = /ytInitialData\s*=\s*(\{.*?\});\s*<\/script>/s.exec(html)?.[1]
   if (!json) throw new Error('YouTube: no list in the page (layout changed?)')
   const found: { id: string; title: string }[] = []

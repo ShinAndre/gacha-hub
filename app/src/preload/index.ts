@@ -3,6 +3,7 @@ import type { BuildCount, CatalogueGame, GamePreview } from '../shared/added-gam
 import type { AddedGameId, Build, GameId, Showcase, SourceState } from '../shared/types'
 import type { Costs } from '../shared/costs'
 import type { Squad, SquadStep, StageDetail } from '../shared/guides'
+import type { StageVideo } from '../shared/stage-videos'
 import type { LocalTrack, VideoAnswer } from '../shared/music'
 import type { Face } from '../shared/read-cards'
 import type { Grey } from '../shared/read-numbers'
@@ -104,6 +105,12 @@ const hub = {
     ipcRenderer.invoke('hub:getSquads', stageId),
   getSquadSteps: (squadId: number): Promise<{ state: SourceState; data: SquadStep[] | null }> =>
     ipcRenderer.invoke('hub:getSquadSteps', squadId),
+  /** video guides of well known players for a stage */
+  getStageVideos: (stageId: string): Promise<{ state: SourceState; data: StageVideo[] | null }> =>
+    ipcRenderer.invoke('hub:getStageVideos', stageId),
+  /** second of the video where the stage starts, null when it is not known */
+  getVideoStart: (videoId: string, stageId: string): Promise<number | null> =>
+    ipcRenderer.invoke('hub:getVideoStart', videoId, stageId),
   linkAccount: (
     game: GameId,
     uid: string
@@ -145,6 +152,10 @@ const overlay = {
   show: (yes: boolean): Promise<void> => ipcRenderer.invoke('overlay:show', yes),
   faces: (): Promise<Face[]> => ipcRenderer.invoke('overlay:faces'),
   readText: (picture: Grey): Promise<string> => ipcRenderer.invoke('overlay:readText', picture),
+  /** Opens the video guides of a stage beside the game, or closes them when they are open. */
+  guide: (stageId: string): Promise<void> => ipcRenderer.invoke('overlay:guide', stageId),
+  /** the window of the video guides opens ("open") or closes ("") */
+  onGuide: (cb: (state: string) => void): (() => void) => on('overlay:guide', cb),
   onKey: (cb: (key: string) => void): (() => void) => on('overlay:key', cb),
   /** keys another program already uses */
   onTaken: (cb: (keys: string) => void): (() => void) => on('overlay:taken', cb)

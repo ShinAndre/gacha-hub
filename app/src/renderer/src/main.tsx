@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client'
 import App from './App'
 import { Intro } from './components/Intro'
 import { Overlay } from './components/Overlay'
+import { StageVideos } from './components/StageVideos'
 // after the looks of every component: on a phone it has the last word
 import './components/narrow.css'
 
@@ -16,7 +17,11 @@ if (first.has('light')) document.documentElement.dataset.light = ''
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    {first.has('overlay') ? (
+    {first.has('guide') ? (
+      <main className="guide-window">
+        <StageVideos stageId={first.get('guide') ?? ''} auto />
+      </main>
+    ) : first.has('overlay') ? (
       <Overlay stageId={first.get('stage') || null} squadId={Number(first.get('squad')) || null} />
     ) : (
       <>

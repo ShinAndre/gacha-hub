@@ -47,7 +47,11 @@ const backend = createBackend(shown, async () => {
   })
 })
 
-const overlay = createOverlay({ getMain: () => mainWin, ...gameEyes(backend) })
+const overlay = createOverlay({
+  getMain: () => mainWin,
+  openExternal: (url) => void shell.openExternal(url),
+  ...gameEyes(backend)
+})
 
 function createWindow(): void {
   const look = firstLook(join(app.getPath('userData'), 'settings.json'))

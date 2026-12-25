@@ -18,6 +18,7 @@ export const SourceKindSchema = z.enum([
   'materials',
   'stages',
   'squads',
+  'videos',
   'skills',
   'costs'
 ])

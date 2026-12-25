@@ -44,6 +44,7 @@ import { CharacterList, type ListChoice } from './components/CharacterList'
 import { CostsView } from './components/CostsView'
 import { Tabs } from './components/Tabs'
 import { MusicPlayer, PlayerSlot, PlayerVideo } from './components/MusicPlayer'
+import { GuideSilence } from './components/musicContext'
 import { THEMES } from './themes'
 import type { KeptScroll as KeptPlace, KeptView } from './themes/types'
 
@@ -180,6 +181,7 @@ function App(): React.JSX.Element {
       theme={theme}
       onSave={(music) => void updateSettings({ music })}
     >
+      <GuideSilence />
       <div className="shell">
         {animated && (
           <Scene

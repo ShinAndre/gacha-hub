@@ -99,6 +99,8 @@ const overlay = {
   onOpened: () => () => {},
   isOpen: async () => false,
   onTaken: () => () => {},
+  guide: vi.fn(async () => {}),
+  onGuide: () => () => {},
   show: vi.fn(async () => {}),
   faces: async () => [],
   readText: async () => '',
@@ -120,6 +122,9 @@ beforeEach(() => {
     getStage: async () => ({ data: detail }),
     getSquads: async () => ({ data: [squad] }),
     getSquadSteps: async () => ({ data: steps }),
+    getStageVideos: async () => ({
+      data: [{ id: 'v', by: 'KyoStinV', label: 'Easy', several: false }]
+    }),
     setSettings
   } as unknown as typeof window.hub
 })
@@ -152,6 +157,11 @@ it('recognises the stage and the operators, and tells the next step for them', a
   expect(overlay.show).toHaveBeenLastCalledWith(true)
   expect(text()).toContain('LS-1 Drill')
   expect(text()).toContain('Boss: keep your strongest skills')
+
+  // the key of the video guides is for this stage
+  expect(text()).toContain('F10: video guide by KyoStinV')
+  act(() => key('guide'))
+  expect(overlay.guide).toHaveBeenCalledWith('s1')
 
   const others = [card('c2', 'dear'), card('c4', 'dear'), card('c3', 'dear')]
   await play(0, 8, card('c1', 'dear'), ...others)

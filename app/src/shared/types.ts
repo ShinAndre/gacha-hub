@@ -13,6 +13,7 @@ export type SourceKind =
   | 'materials'
   | 'stages'
   | 'squads'
+  | 'videos'
   | 'skills'
   | 'costs'
 

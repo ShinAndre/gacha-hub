@@ -195,7 +195,8 @@ export function LiveHelp({
       {failed && <p role="alert">The window could not be opened. Try again.</p>}
       <p className="guide-dim">
         To follow a squad of your choice, pick it and open the window from here. Keys while it is on
-        the screen: F7 next step, F6 step back, F8 hide or show, F9 move to another side or display.
+        the screen: F7 next step, F6 step back, F8 hide or show, F9 move to another side or display,
+        F10 the video guide of the stage beside the game.
       </p>
     </section>
   )

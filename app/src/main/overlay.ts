@@ -9,12 +9,10 @@ import { guardWindow } from './youtube'
 /** The title of the official PC version, and of its launcher: the page keeps the larger of the two. */
 const GAME = 'Arknights'
 
+const StageIdSchema = z.string().regex(/^[\w-]+$/)
 const ChoiceSchema = z.object({
   /** null: it is recognised on the screen */
-  stageId: z
-    .string()
-    .regex(/^[\w-]+$/)
-    .nullable(),
+  stageId: StageIdSchema.nullable(),
   /** null: the one that suits the operators best */
   squadId: z.number().int().positive().nullable()
 })
@@ -34,9 +32,10 @@ const LOOK_EVERY = 5000
 const GONE = 3
 
 /** They are taken from every program, so only while the overlay is open. */
-export const KEYS = { back: 'F6', next: 'F7', hide: 'F8', move: 'F9' } as const
+export const KEYS = { back: 'F6', next: 'F7', hide: 'F8', move: 'F9', guide: 'F10' } as const
 
 const SIZE = { width: 340, height: 640 }
+const GUIDE = { width: 500, height: 480 }
 const EDGE = 12
 
 type Box = { x: number; y: number; width: number; height: number }
@@ -69,10 +68,17 @@ export interface OverlayDeps {
   getFaces: () => Promise<Face[]>
   /** closed when the overlay is */
   openTextReader: () => TextReader
+  openExternal: (url: string) => void
 }
 
 /** The window over the game. It only shows: clicks go through it, and it never takes the keyboard from the game. */
-export function createOverlay({ getMain, isAutomatic, getFaces, openTextReader }: OverlayDeps): {
+export function createOverlay({
+  getMain,
+  isAutomatic,
+  getFaces,
+  openTextReader,
+  openExternal
+}: OverlayDeps): {
   register: (ipcMain: Pick<IpcMain, 'handle'>) => void
   /** Opens it with the game and closes it with the game, from now on. Returns what ends that. */
   watch: () => () => void
@@ -80,6 +86,8 @@ export function createOverlay({ getMain, isAutomatic, getFaces, openTextReader }
   close: () => void
 } {
   let win: BrowserWindow | null = null
+  /** the video guides: a window like any other, over the game */
+  let guide: { win: BrowserWindow; stageId: string } | null = null
   let place = 0
   let reader: TextReader | null = null
   /** closed by hand: it stays closed until the game is opened again */
@@ -89,7 +97,14 @@ export function createOverlay({ getMain, isAutomatic, getFaces, openTextReader }
   /** there is something to show */
   let wanted = false
 
-  const close = (): void => win?.close()
+  const close = (): void => {
+    guide?.win.close()
+    win?.close()
+  }
+  const tellMain = (channel: string, value?: string): void => {
+    const main = getMain()
+    if (main && !main.isDestroyed()) main.webContents.send(channel, value)
+  }
 
   const move = (): void => {
     const primary = screen.getPrimaryDisplay()
@@ -99,9 +114,59 @@ export function createOverlay({ getMain, isAutomatic, getFaces, openTextReader }
     win?.setBounds(spots[place])
   }
 
+  const load = (into: BrowserWindow, query: Record<string, string>): Promise<void> =>
+    is.dev && process.env['ELECTRON_RENDERER_URL']
+      ? into.loadURL(`${process.env['ELECTRON_RENDERER_URL']}?${new URLSearchParams(query)}`)
+      : into.loadFile(join(__dirname, '../renderer/index.html'), { query })
+
+  /** The same key closes it; for another stage it changes video. */
+  const toggleGuide = async (stageId: string): Promise<void> => {
+    if (!win) return
+    const same = guide?.stageId === stageId
+    guide?.win.close()
+    if (same) return
+    // on the other side of the same display
+    const { x, y, width } = win.getBounds()
+    const { bounds } = screen.getDisplayMatching(win.getBounds())
+    const onLeft = x + width / 2 < bounds.x + bounds.width / 2
+    const made = new BrowserWindow({
+      ...GUIDE,
+      x: onLeft ? bounds.x + bounds.width - GUIDE.width - EDGE : bounds.x + EDGE,
+      y,
+      show: false,
+      minWidth: 320,
+      minHeight: 280,
+      autoHideMenuBar: true,
+      title: 'Video guide',
+      webPreferences: {
+        preload: join(__dirname, '../preload/index.js'),
+        sandbox: true,
+        contextIsolation: true,
+        nodeIntegration: false,
+        nodeIntegrationInSubFrames: false,
+        // the key that opens it is pressed over the game, not in this window
+        autoplayPolicy: 'no-user-gesture-required'
+      }
+    })
+    guide = { win: made, stageId }
+    made.setAlwaysOnTop(true, 'screen-saver')
+    guardWindow(made, openExternal)
+    made.on('page-title-updated', (e) => e.preventDefault())
+    made.on('closed', () => {
+      if (guide?.win !== made) return
+      guide = null
+      tellMain('overlay:guide', '')
+    })
+    tellMain('overlay:guide', 'open')
+    // the game keeps the keyboard
+    made.showInactive()
+    await load(made, { theme: 'rhodes', guide: stageId })
+  }
+
   const press = {
     back: () => win?.webContents.send('overlay:key', 'back'),
     next: () => win?.webContents.send('overlay:key', 'next'),
+    guide: () => win?.webContents.send('overlay:key', 'guide'),
     hide: () => {
       hidden = !hidden
       show()
@@ -167,8 +232,7 @@ export function createOverlay({ getMain, isAutomatic, getFaces, openTextReader }
       freeKeys()
       reader?.close()
       reader = null
-      const main = getMain()
-      if (main && !main.isDestroyed()) main.webContents.send('overlay:closed')
+      tellMain('overlay:closed')
     })
     const query = {
       theme: 'rhodes',
@@ -176,12 +240,8 @@ export function createOverlay({ getMain, isAutomatic, getFaces, openTextReader }
       stage: choice.stageId ?? '',
       squad: String(choice.squadId ?? '')
     }
-    if (is.dev && process.env['ELECTRON_RENDERER_URL'])
-      await made.loadURL(`${process.env['ELECTRON_RENDERER_URL']}?${new URLSearchParams(query)}`)
-    else await made.loadFile(join(__dirname, '../renderer/index.html'), { query })
-    if (made.isDestroyed()) return
-    const main = getMain()
-    if (main && !main.isDestroyed()) main.webContents.send('overlay:opened')
+    await load(made, query)
+    if (!made.isDestroyed()) tellMain('overlay:opened')
   }
 
   const watch = (): (() => void) => {
@@ -226,6 +286,9 @@ export function createOverlay({ getMain, isAutomatic, getFaces, openTextReader }
         dismissed = true
         close()
       })
+      ipcMain.handle('overlay:guide', (_e, stageId: unknown) =>
+        toggleGuide(StageIdSchema.parse(stageId))
+      )
       ipcMain.handle('overlay:isOpen', () => win !== null)
       ipcMain.handle('overlay:findGame', findGame)
       ipcMain.handle('overlay:show', (_e, yes: unknown) => want(yes === true))
