@@ -297,6 +297,9 @@ Express, New Eridu, Rhodes Island, Endfield, Mephistopheles, Silver Fog, Chaos. 
   on a second one above it, what covers the page for 550 to 900 ms when the game, the tab or the character changes. A veil
   in the colour of the background keeps the text readable, thicker where there is text to read. The scene has the place of
   the cover of the game; the character of an open page is still shown, above the scene.
+- The scene is behind the whole window, menu and player included, and its layers move with the mouse. What it is about
+  (the clock, the eye, the planet) is at the top right, where no card covers it. What covers a change of page leaves the
+  menu alone, for the YouTube video that may be there. Cards of who is not owned let the scene through.
 - With "Movement" off, or less motion asked of Windows, there is one picture and no cover. A hidden window draws nothing.
 - Tokens in `themes/<id>/tokens.css` (dark) and `light.css`; what they share is in `themes/animated`, what is only of one
   theme (shape of the cards, what they do under the mouse, the sign behind the portrait) in its `views.css`. The tests

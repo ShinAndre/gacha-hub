@@ -26,9 +26,9 @@ const LIGHT: typeof DARK = {
 
 /** The vortex, and the eye that looks out of it. */
 export const chaos: SceneLook = {
-  make({ c, w, h, light }) {
+  make({ c, w, h, light, look: mouse }) {
     const look = light ? LIGHT : DARK
-    const [x, y, r] = [w * 0.68, h * 0.47, h * 0.23]
+    const [x, y, r] = [w * 0.83, h * 0.19, h * 0.17]
     const halo = radial(
       c,
       [x, y, r * 0.6, w * 0.55],
@@ -55,6 +55,7 @@ export const chaos: SceneLook = {
       turn: random(0, TAU),
       corners: many(4, () => random(0.5, 1))
     }))
+    const motes = many(120, () => [random(0, TAU), random(0, 1), random(0.05, 0.14)])
     return (s) => {
       c.fillStyle = look.space
       c.fillRect(0, 0, w, h)
@@ -75,12 +76,28 @@ export const chaos: SceneLook = {
         c.lineWidth = k ? 1.2 : 3
         c.stroke()
       }
+      // what is around falls into it
+      c.fillStyle = `rgb(${look.line})`
+      for (const [at, phase, speed] of motes) {
+        const life = (phase + s * speed) % 1
+        const far = r * (0.9 + 3.2 * (1 - life) ** 1.5)
+        const a = at + life * 3.2
+        c.globalAlpha = Math.sin(life * Math.PI)
+        circle(c, x + Math.cos(a) * far * 1.3, y + Math.sin(a) * far, 1 + 1.6 * life)
+        c.fill()
+      }
+      c.globalAlpha = 1
       c.globalCompositeOperation = 'source-over'
       c.fillStyle = hole
       circle(c, x, y, r * 0.95)
       c.fill()
-      // the eye opens and looks around
-      const open = Math.max(0.04, Math.min(1, 1.5 * Math.sin(s * 0.9) + 1.15))
+      // the eye looks at the mouse, and blinks
+      const blink = s % 5.3
+      const open = blink < 0.3 ? Math.max(0.04, Math.abs(blink / 0.15 - 1)) : 1
+      const [ex, ey] = [
+        x + (mouse.x * 0.3 + (noise(s * 0.6, 3) - 0.5) * 0.12) * r,
+        y + mouse.y * 0.09 * r
+      ]
       c.save()
       c.beginPath()
       c.ellipse(x, y, r * 0.56, r * 0.27 * open, 0, 0, TAU)
@@ -90,14 +107,30 @@ export const chaos: SceneLook = {
       c.fill()
       c.shadowBlur = 0
       c.clip()
+      // the iris, thread by thread
+      c.strokeStyle = look.pupil
+      c.lineWidth = 1
+      c.globalAlpha = 0.45
+      c.beginPath()
+      for (let i = 0; i < 40; i++) {
+        const a = (i / 40) * TAU + s * 0.1
+        c.moveTo(ex + Math.cos(a) * r * 0.09, ey + Math.sin(a) * r * 0.09)
+        c.lineTo(ex + Math.cos(a) * r * 0.23, ey + Math.sin(a) * r * 0.23)
+      }
+      c.stroke()
+      circle(c, ex, ey, r * 0.24)
+      c.lineWidth = 3
+      c.stroke()
+      c.globalAlpha = 1
       c.fillStyle = look.pupil
       c.beginPath()
-      c.ellipse(x + (noise(s * 0.6, 3) - 0.5) * r * 0.5, y, r * 0.055, r * 0.25, 0, 0, TAU)
+      c.ellipse(ex, ey, r * 0.055, r * 0.2, 0, 0, TAU)
       c.fill()
       c.restore()
       c.fillStyle = look.shard
       c.strokeStyle = look.edge
       c.lineWidth = 1.2
+      c.translate(-mouse.x * 26, -mouse.y * 16)
       for (const p of shards) {
         const a = p.at + s * p.speed
         const far = r * 1.4 * p.far * (1 + 0.06 * Math.sin(s + p.turn))
@@ -114,6 +147,7 @@ export const chaos: SceneLook = {
         c.stroke()
         c.restore()
       }
+      c.translate(mouse.x * 26, mouse.y * 16)
       // now and then the picture slips
       if (s % 4.2 < 0.22)
         for (let i = 0; i < 7; i++) {

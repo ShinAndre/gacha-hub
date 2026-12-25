@@ -41,3 +41,20 @@
     0 0 70px color-mix(in srgb, var(--flare) 40%, transparent);
   animation: anim-turn 16s linear infinite;
 }
+
+[data-theme='express'] .sidebar nav button.active::before {
+  animation: express-light 5s linear infinite;
+}
+@keyframes express-light {
+  from {
+    background-position: 100% 0;
+  }
+  40%,
+  to {
+    background-position: 0 0;
+  }
+}
+/* a ticket: the tier is stamped on it */
+[data-theme='express'] .part-tier-row:not(.part-tier-minor) .part-tier-label {
+  box-shadow: 0 0 22px color-mix(in srgb, var(--accent) 45%, transparent);
+}

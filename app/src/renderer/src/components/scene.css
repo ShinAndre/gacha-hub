@@ -1,4 +1,9 @@
-/* Behind the page, and behind the character of an open page. */
+/* Behind the whole window: the menu and the player let it through. The cover of a change leaves the menu alone, where the
+   video is: YouTube wants nothing above it. */
+[data-animated] .shell {
+  position: relative;
+  isolation: isolate;
+}
 .scene,
 .scene-change {
   position: absolute;
@@ -11,6 +16,8 @@
   z-index: -2;
 }
 .scene-change {
+  left: 250px;
+  width: calc(100% - 250px);
   z-index: 5;
 }
 @media (forced-colors: active) {

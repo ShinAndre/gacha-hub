@@ -33,3 +33,24 @@
     background-position: 45.25px 0;
   }
 }
+
+[data-theme='endfield'] .sidebar nav button.active::after {
+  content: '';
+  position: absolute;
+  right: 9px;
+  width: 8px;
+  height: 8px;
+  background: var(--accent);
+  animation: endfield-lamp 1.2s steps(2) infinite;
+}
+@keyframes endfield-lamp {
+  50% {
+    opacity: 0;
+  }
+}
+[data-theme='endfield'] .part-tier-row:not(.part-tier-minor) .part-tier-label {
+  clip-path: polygon(0 0, 100% 0, 100% 76%, 80% 100%, 0 100%);
+}
+[data-theme='endfield'] :is(.part-box, .equip-panel > section) {
+  border-top: 5px solid var(--accent);
+}

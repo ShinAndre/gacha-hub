@@ -34,3 +34,24 @@
   mask-image: radial-gradient(circle, transparent 60%, currentcolor 60.5%);
   animation: anim-turn 24s linear infinite;
 }
+
+[data-theme='eridu'] .sidebar nav button.active::before {
+  inset: 0 -40px;
+  animation: eridu-tape 1.4s linear infinite;
+}
+@keyframes eridu-tape {
+  to {
+    translate: 39.6px;
+  }
+}
+[data-theme='eridu'] .sidebar nav button.active {
+  rotate: -1.5deg;
+}
+/* stickers, each put on by hand */
+[data-theme='eridu'] .part-tier-row:not(.part-tier-minor) .part-tier-label {
+  rotate: -4deg;
+  box-shadow: 4px 4px 0 var(--flare);
+}
+[data-theme='eridu'] .part-tier-row:nth-child(even):not(.part-tier-minor) .part-tier-label {
+  rotate: 3deg;
+}

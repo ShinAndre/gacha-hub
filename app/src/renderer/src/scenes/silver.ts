@@ -1,4 +1,4 @@
-import { circle, linear, many, noise, radial, random, TAU } from './draw'
+import { circle, layer, linear, many, noise, radial, random, TAU } from './draw'
 import type { SceneLook } from './types'
 
 const DARK = {
@@ -29,7 +29,7 @@ const LIGHT: typeof DARK = {
 
 /** The city in the fog: rain, windows and street lamps that flicker. */
 export const silver: SceneLook = {
-  make({ c, w, h, light }) {
+  make({ c, w, h, light, look: eye }) {
     const look = light ? LIGHT : DARK
     const sky = linear(
       c,
@@ -58,7 +58,7 @@ export const silver: SceneLook = {
     }))
     const row = (near: boolean): (() => void)[] => {
       const houses: (() => void)[] = []
-      for (let left = -20; left < w;) {
+      for (let left = -60; left < w + 40;) {
         const x = left
         const wide = random(56, 120)
         left += wide
@@ -67,7 +67,7 @@ export const silver: SceneLook = {
         const chimney = x + wide * 0.62
         houses.push(() => {
           c.fillStyle = near ? look.near : look.far
-          c.fillRect(x, top, wide + 1, h - top)
+          c.fillRect(x, top, wide + 1, h - top + 30)
           c.beginPath()
           if (pointed) {
             c.moveTo(x - 4, top)
@@ -89,7 +89,7 @@ export const silver: SceneLook = {
       return houses
     }
     const windows: number[][] = []
-    const houses = [...row(false), ...row(true)]
+    const [far, near] = [row(false), row(true)]
     const fog = (s: number, y: number, speed: number, thick: number): void => {
       const size = h * 0.36
       for (let i = 0; i < 7; i++) {
@@ -142,13 +142,42 @@ export const silver: SceneLook = {
       c.fillRect(0, 0, w, h)
       c.fillStyle = moon
       c.fillRect(0, 0, w, h)
-      for (const house of houses) house()
+      layer(c, eye, 6, () => {
+        for (const house of far) house()
+      })
+      // the lamp of whoever looks for something in the fog, that follows the mouse
+      const [hx, hy] = [w * (0.62 + eye.x * 0.36), h * (0.5 + eye.y * 0.4)]
+      const seek = hx + Math.sin(s * 0.4) * 40
+      c.fillStyle = linear(
+        c,
+        [w * 0.55, h * 1.1, seek, hy - h * 0.3],
+        [
+          [0, `rgba(${look.flame},.4)`],
+          [1, `rgba(${look.flame},0)`]
+        ]
+      )
+      c.beginPath()
+      c.moveTo(w * 0.55 - 6, h * 1.1)
+      c.lineTo(seek - h * 0.2, hy - h * 0.3)
+      c.lineTo(seek + h * 0.2, hy - h * 0.3)
+      c.lineTo(w * 0.55 + 6, h * 1.1)
+      c.fill()
+      c.translate(-eye.x * 16, -eye.y * 8)
+      for (const house of near) house()
       for (const [x, y, phase] of windows) {
         c.fillStyle = `rgba(${look.window},${0.35 + 0.3 * Math.sin(s * 0.6 + phase)})`
         c.fillRect(x, y, 8, 13)
       }
       fog(s, h * 0.68, 16, 0.3)
-      for (const { x, tall, phase } of lamps) lamp(s, x, tall, phase)
+      for (const { x, tall, phase } of lamps) {
+        lamp(s, x, tall, phase)
+        // its light on the wet street
+        for (let i = 0; i < 9; i++) {
+          const wide = 26 - i * 2 + Math.sin(s * 2.5 + i * 1.7) * 7
+          c.fillStyle = `rgba(${look.flame},${0.34 - i * 0.034})`
+          c.fillRect(x - wide / 2, h - 70 + i * 8, wide, 3)
+        }
+      }
       fog(s, h * 0.9, 34, 0.42)
       c.strokeStyle = look.rain
       c.lineWidth = 1

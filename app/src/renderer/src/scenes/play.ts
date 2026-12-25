@@ -22,6 +22,8 @@ const SCENES: Record<AnimatedTheme, SceneLook> = {
   chaos
 }
 
+/** Width of the menu, at the left of the pages. */
+const MENU = 250
 /** 30 pictures a second are enough for a background. */
 const FRAME = 1000 / 30 - 3
 /** The moment shown when nothing moves, and how often it is drawn again: one of the scenes has a clock. */
@@ -59,7 +61,11 @@ export function play(
     (g) => GAME_THEMES[g] === theme
   )!
   const emblem = new Image()
-  let [w, h, hidden] = [0, 0, false]
+  const [look, mouse] = [
+    { x: 0, y: 0 },
+    { x: 0, y: 0 }
+  ]
+  let [w, h, fw, fh, hidden] = [0, 0, 0, 0, false]
   let picture: ((s: number) => void) | null = null
   let veil: CanvasGradient | null = null
   let [last, frame, changedAt] = [0, 0, -1]
@@ -78,12 +84,17 @@ export function play(
   const drawNow = (): void => draw(still ? STILL : (performance.now() - start) / 1000 + STILL)
   const setVeil = (): void => {
     const [left, middle, right] = veilOf(theme, hidden)
+    // the menu has a colour of its own above the scene
+    const page = Math.min(0.3, MENU / w)
+    const menu = colour + (theme === 'eridu' ? 'a8' : '50')
     veil = linear(
       c,
       [0, 0, w, 0],
       [
-        [0, colour + left],
-        [theme === 'eridu' ? 0.38 : 0.55, colour + middle],
+        [0, menu],
+        [page, menu],
+        [page, colour + left],
+        [page + (1 - page) * (theme === 'eridu' ? 0.38 : 0.55), colour + middle],
         [1, colour + right]
       ]
     )
@@ -91,10 +102,13 @@ export function play(
   const resize = (): void => {
     const { width, height } = back.getBoundingClientRect()
     const [nw, nh] = [Math.round(width), Math.round(height)]
+    const over = front.getBoundingClientRect()
+    ;[fw, fh] = [Math.round(over.width), Math.round(over.height)]
     if (!nw || !nh || (nw === w && nh === h)) return
     ;[w, h] = [nw, nh]
-    for (const canvas of [back, front]) [canvas.width, canvas.height] = [w, h]
-    picture = scene.make({ c, w, h, light, emblem })
+    ;[back.width, back.height] = [w, h]
+    ;[front.width, front.height] = [fw, fh]
+    picture = scene.make({ c, w, h, light, emblem, look })
     setVeil()
     drawNow()
   }
@@ -102,13 +116,13 @@ export function play(
     if (changed) [changedAt, changed] = [at, false]
     if (changedAt < 0) return
     const k = Math.max(0, (at - changedAt) / scene.ms)
-    f.clearRect(0, 0, w, h)
+    f.clearRect(0, 0, fw, fh)
     if (k >= 1) {
       changedAt = -1
       return
     }
     f.save()
-    scene.change({ c: f, w, h, light }, k)
+    scene.change({ c: f, w: fw, h: fh, light }, k)
     f.restore()
   }
   const loop = (at: number): void => {
@@ -116,9 +130,16 @@ export function play(
     cover(at)
     if (at - last < FRAME) return
     last = at
+    look.x += (mouse.x - look.x) * 0.08
+    look.y += (mouse.y - look.y) * 0.08
     drawNow()
   }
 
+  const follow = (e: PointerEvent): void => {
+    mouse.x = (e.clientX / window.innerWidth) * 2 - 1
+    mouse.y = (e.clientY / window.innerHeight) * 2 - 1
+  }
+  if (!still) window.addEventListener('pointermove', follow, { passive: true })
   const watch = new ResizeObserver(resize)
   watch.observe(back)
   resize()
@@ -152,10 +173,11 @@ export function play(
     stop: () => {
       stopped = true
       watch.disconnect()
+      window.removeEventListener('pointermove', follow)
       cancelAnimationFrame(frame)
       clearInterval(again)
       emblem.onload = null
-      f.clearRect(0, 0, w, h)
+      f.clearRect(0, 0, fw, fh)
     }
   }
 }

@@ -28,9 +28,13 @@ function fadingSelectors(theme: string): string[] {
   const css = ['assets/main.css', 'components/parts.css', `themes/${theme}/views.css`]
     .map((f) => readFileSync(join(src, f), 'utf8').replace(/\/\*[^]*?\*\//g, ''))
     .join('\n')
-  return [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
-    .filter(([, , body]) => /opacity: 0?\.\d|grayscale/.test(body))
-    .map(([, selector]) => selector.trim())
+  return (
+    [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .filter(([, , body]) => /opacity: 0?\.\d|grayscale/.test(body))
+      .map(([, selector]) => selector.trim())
+      // the steps of an animation are not selectors
+      .filter((selector) => !/^(from|to|[\d.]+%)/.test(selector))
+  )
 }
 
 describe.each(ALL)('%s', (theme) => {

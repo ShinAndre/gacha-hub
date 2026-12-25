@@ -50,3 +50,25 @@
     box-shadow: 0 0 80px color-mix(in srgb, var(--flare) 60%, transparent);
   }
 }
+
+[data-theme='silver'] .sidebar nav button.active::before {
+  animation: silver-flicker 6s linear infinite;
+}
+@keyframes silver-flicker {
+  0%,
+  44%,
+  48%,
+  100% {
+    opacity: 0.9;
+  }
+  46%,
+  50% {
+    opacity: 0.3;
+  }
+}
+/* arches again */
+[data-theme='silver'] .part-tier-row:not(.part-tier-minor) .part-tier-label {
+  border-radius: 40px 40px 4px 4px;
+  outline: 1px solid var(--line-off);
+  outline-offset: 3px;
+}

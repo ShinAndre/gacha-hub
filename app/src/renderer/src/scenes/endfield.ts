@@ -1,4 +1,4 @@
-import { many, noise, random } from './draw'
+import { layer, many, noise, random, TAU } from './draw'
 import type { SceneLook } from './types'
 
 const CELL = 26
@@ -6,7 +6,7 @@ const YELLOW = '#fff200'
 
 /** Contour lines of a land that moves, and the belts of the factory with their crates. */
 export const endfield: SceneLook = {
-  make({ c, w, h, light }) {
+  make({ c, w, h, light, look: eye }) {
     const land = light ? '#e6e4db' : '#17181a'
     const [thin, thick] = light ? ['#17181a30', '#17181a66'] : ['#f3f2ec1c', '#f3f2ec44']
     const [rim, belt, tread] = light
@@ -19,10 +19,10 @@ export const endfield: SceneLook = {
       const turn = w * random(0.35, 0.8)
       const end = Math.max(h * 0.24, y + random(-110, 110))
       const points = [
-        [-20, y],
+        [-60, y],
         [turn, y],
         [turn, end],
-        [w + 20, end]
+        [w + 60, end]
       ]
       const sides = points
         .slice(1)
@@ -59,6 +59,45 @@ export const endfield: SceneLook = {
         c.stroke()
       }
     }
+    const marks = many(16, () => [random(0.05, 1), random(0.05, 0.95), random(0, TAU)])
+    /** The survey of the land: a dial that turns, its hand, and crosses that light up as it passes. */
+    const survey = (s: number): void => {
+      const [x, y, r] = [w * 0.82, h * 0.3, h * 0.24]
+      c.strokeStyle = thick
+      c.fillStyle = thick
+      c.lineWidth = 1.6
+      for (const k of [1, 0.66, 0.33]) {
+        c.beginPath()
+        c.arc(x, y, r * k, 0, TAU)
+        c.stroke()
+      }
+      for (let i = 0; i < 72; i++) {
+        const a = (i / 72) * TAU + s * 0.05
+        const long = i % 6 ? 6 : 14
+        c.beginPath()
+        c.moveTo(x + Math.cos(a) * (r + 5), y + Math.sin(a) * (r + 5))
+        c.lineTo(x + Math.cos(a) * (r + 5 + long), y + Math.sin(a) * (r + 5 + long))
+        c.stroke()
+      }
+      const hand = s * 0.7
+      c.fillStyle = light ? '#fff20066' : '#fff20022'
+      c.beginPath()
+      c.moveTo(x, y)
+      c.arc(x, y, r, hand - 0.7, hand)
+      c.fill()
+      c.strokeStyle = light ? '#17181a' : YELLOW
+      c.beginPath()
+      c.moveTo(x, y)
+      c.lineTo(x + Math.cos(hand) * r, y + Math.sin(hand) * r)
+      c.stroke()
+      for (const [mx, my, phase] of marks) {
+        const lit = Math.max(0, Math.cos(s * 0.7 - phase)) ** 6
+        c.fillStyle = lit > 0.4 ? YELLOW : light ? '#17181a88' : '#f3f2ec66'
+        const size = 5 + lit * 5
+        c.fillRect(w * mx - size, h * my - 1, size * 2, 2)
+        c.fillRect(w * mx - 1, h * my - size, 2, size * 2)
+      }
+    }
     return (s) => {
       c.fillStyle = land
       c.fillRect(0, 0, w, h)
@@ -68,6 +107,8 @@ export const endfield: SceneLook = {
             noise(i * 0.105 + s * 0.05, j * 0.105, s * 0.06) * 0.75 +
             noise(i * 0.24, j * 0.24, s * 0.08 + 9) * 0.25
       contours()
+      layer(c, eye, 14, () => survey(s))
+      c.translate(-eye.x * 26, -eye.y * 14)
       for (const { points, sides, long, speed, first } of belts) {
         c.beginPath()
         for (const [x, y] of points) c.lineTo(x, y)

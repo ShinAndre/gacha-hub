@@ -39,3 +39,22 @@
   opacity: 0.55;
   animation: anim-turn 40s linear infinite;
 }
+
+[data-theme='rhodes'] .sidebar nav button.active::before {
+  animation: rhodes-scan 3.5s linear infinite;
+}
+@keyframes rhodes-scan {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+[data-theme='rhodes'] .part-tier-row {
+  border-left: 4px solid var(--accent);
+}
+/* corners of a file */
+[data-theme='rhodes'] :is(.part-box, .equip-panel > section) {
+  border-top: 3px solid var(--accent);
+}

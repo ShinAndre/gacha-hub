@@ -53,3 +53,20 @@
   mask-image: radial-gradient(circle, transparent 52%, currentcolor 52.5%);
   animation: anim-turn 60s steps(60) infinite;
 }
+
+[data-theme='mephisto'] .sidebar nav button.active::before {
+  animation: mephisto-glow 0.7s ease-in-out infinite alternate;
+}
+@keyframes mephisto-glow {
+  from {
+    opacity: 0.35;
+  }
+}
+[data-theme='mephisto'] .part-tier-row:not(.part-tier-minor) .part-tier-label {
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 0 4px var(--accent),
+    inset 0 0 0 6px var(--on-accent);
+  aspect-ratio: 1;
+  justify-self: center;
+}
