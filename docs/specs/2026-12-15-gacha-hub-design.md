@@ -338,6 +338,8 @@ chosen, whose ids were others.
 - The materials are one page each at GamePress: read once a week, with the day they were read (`readAt`).
 - The pictures of Atlas Academy arrive slowly: a small one for the lists, the whole card for the page of the Servant,
   four requests at a time (`SLOW` in `http.ts`). Large portraits of every game are downloaded after the small pictures.
+- Above the page of a Servant: its four Ascensions and its costumes (`looks`), with the names of the game. The one picked
+  takes the place of the portrait and of the picture behind the page. They start to download when the page is opened.
 - Skills: the file with all of them is read once and one Servant at a time (`objectsOf`), being too large to keep in
   memory. 246 Servants have a video of their Noble Phantasm, from the official channels.
 - Music: Original Soundtrack I and III, official. IV cannot be played in Italy; II was not found.

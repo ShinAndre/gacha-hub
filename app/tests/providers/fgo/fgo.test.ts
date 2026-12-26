@@ -81,7 +81,9 @@ describe('Servants of Atlas Academy', () => {
   })
   it('takes the card and the role from GamePress, and does without it', () => {
     const list = toServants(crowd(), ranked)
-    expect(list.find((c) => c.id === '284')).toEqual({
+    const { looks, ...caster } = list.find((c) => c.id === '284')!
+    expect(looks).toHaveLength(4)
+    expect(caster).toEqual({
       id: '284',
       game: 'fgo',
       name: 'Altria Caster',
@@ -98,6 +100,23 @@ describe('Servants of Atlas Academy', () => {
     expect(alone?.element).toBeUndefined()
     expect(alone?.role).toBeUndefined()
     expect(() => toServants(few, ranked)).toThrow(/6 Servants/)
+  })
+  it('has the four Ascensions and the costumes, without what has no name', () => {
+    const { looks, art, portrait } = toServants(crowd(), ranked).find((c) => c.id === '2')!
+    expect(looks!.map((l) => l.name)).toEqual([
+      'Ascension 1',
+      'Ascension 2',
+      'Ascension 3',
+      'Ascension 4',
+      'Invisible Air'
+    ])
+    expect(looks![0]).toMatchObject({ picture: portrait, small: art })
+    const at = 'https://static.atlasacademy.io/NA'
+    expect(looks![3]).toMatchObject({
+      picture: `${at}/CharaGraph/100100/100100b@2.png`,
+      small: `${at}/NarrowFigure/100100/100100_2@0.png`
+    })
+    expect(looks![4].picture).toBe(`${at}/CharaGraph/100130/100130a.png`)
   })
   it('says so when the format changes', () => {
     expect(() => parseServants('[{"id":1}]')).toThrow(/format changed/)

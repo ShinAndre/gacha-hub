@@ -1,5 +1,5 @@
 import { CharacterListSchema } from '../../../shared/schemas'
-import type { Character } from '../../../shared/types'
+import type { Character, Look } from '../../../shared/types'
 import type { Provider } from '../types'
 import {
   ATLAS_IMAGES,
@@ -23,12 +23,37 @@ const ROLES: Record<string, string> = {
   support: 'Support'
 }
 
+/** The four Ascensions, then the costumes. */
+const looksOf = ({ id, costume = {} }: Servant): Look[] => {
+  const large = `${ATLAS_IMAGES}/CharaGraph`
+  const small = `${ATLAS_IMAGES}/NarrowFigure`
+  const ascension = (n: number, picture: string, narrow: string): Look => ({
+    name: `Ascension ${n}`,
+    picture: `${large}/${id}/${id}${picture}.png`,
+    small: `${small}/${id}/${id}${narrow}.png`
+  })
+  return [
+    ascension(1, 'a@1', '@0'),
+    ascension(2, 'a@2', '@1'),
+    ascension(3, 'b@1', '@2'),
+    ascension(4, 'b@2', '_2@0'),
+    ...Object.entries(costume)
+      .filter(([, { shortName }]) => shortName)
+      .map(([of, { shortName }]) => ({
+        name: shortName,
+        picture: `${large}/${of}/${of}a.png`,
+        small: `${small}/${of}/${of}@0.png`
+      }))
+  ]
+}
+
 export function toServants(servants: Servant[], ranked: Ranked[]): Character[] {
   const names = servantNames(servants)
   const known = new Map(ranked.map((r) => [r.number, r]))
   const list = servants.map((s): Character => {
     const { card, target } = known.get(s.collectionNo) ?? {}
     const role = target && ROLES[target]
+    const looks = looksOf(s)
     return {
       id: String(s.collectionNo),
       game: 'fgo',
@@ -39,8 +64,9 @@ export function toServants(servants: Servant[], ranked: Ranked[]): Character[] {
       ...(role ? { role } : {}),
       icon: s.face,
       // the site is slow, and the whole card weighs half a MB: that one is for the page of the Servant
-      art: `${ATLAS_IMAGES}/NarrowFigure/${s.id}/${s.id}@0.png`,
-      portrait: `${ATLAS_IMAGES}/CharaGraph/${s.id}/${s.id}a@1.png`
+      art: looks[0].small,
+      portrait: looks[0].picture,
+      looks
     }
   })
   if (list.length < MIN_SERVANTS)

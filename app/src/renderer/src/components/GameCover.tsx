@@ -41,10 +41,13 @@ const behind = (id: GameId, character?: Character): Cover[] => [
 /** What is behind the pages of a game: the character whose page is open, else the cover. */
 export function PageCover({
   game,
-  openId
+  openId,
+  picture
 }: {
   game: GameId
   openId: string | null
+  /** the figure picked for the open character, if not its first one */
+  picture?: string
 }): React.JSX.Element {
   const { sources, data } = useStore()
   const roster = Object.values(sources).find(
@@ -52,7 +55,13 @@ export function PageCover({
   )
   const characters = roster && (data[roster.providerId] as Character[] | null)
   const open = openId === null ? undefined : characters?.find((c) => c.id === openId)
-  return <GameCover key={`${game}/${open?.id ?? ''}`} id={game} character={open} />
+  return (
+    <GameCover
+      key={`${game}/${open?.id ?? ''}/${picture ?? ''}`}
+      id={game}
+      character={open && picture ? { ...open, portrait: picture } : open}
+    />
+  )
 }
 
 /**

@@ -55,6 +55,7 @@ export const CharacterSchema = z.object({
   art: z.string(),
   card: z.string().optional(),
   portrait: z.string().optional(),
+  looks: z.array(z.object({ name: z.string(), picture: z.string(), small: z.string() })).optional(),
   aliases: z.array(z.string()).optional()
 })
 export const CharacterListSchema = z.array(CharacterSchema).min(1)

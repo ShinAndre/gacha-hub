@@ -19,7 +19,9 @@ const ServantSchema = z.object({
   className: z.string(),
   type: z.string(),
   rarity: z.number().int().min(0).max(5),
-  face: z.string()
+  face: z.string(),
+  /** by id of its figure; those without a name are the Ascensions */
+  costume: z.record(z.string(), z.object({ shortName: z.string() })).optional()
 })
 export type Servant = z.infer<typeof ServantSchema>
 /** The list also has bosses that nobody can summon. */
