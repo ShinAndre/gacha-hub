@@ -330,6 +330,11 @@ What the sections above say of OUTERPLANE as an added game, and `added/elsewhere
 "Sort by", above the list of every game: as the source has them, alphabetical from A to Z or from Z to A, category,
 rarity. The last two are there only where they tell the characters apart.
 
+## Search in the tier lists (26 Dec 2026)
+
+The field above the characters is above the tier list of every game too, with the same text. It finds names, other names
+and what the source ranks (a costume), hides the tiers left empty, and works between two sources as well.
+
 ## Animated themes (25 Dec 2026)
 
 One more theme for each game of the app (`shared/game-themes.ts`), each in a dark and a light version: Astral

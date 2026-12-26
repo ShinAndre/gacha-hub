@@ -488,6 +488,8 @@ function GameArea({
             tiers={data.tiers}
             sources={data.tierSources.map((t) => t.state)}
             characters={data.characters}
+            search={search}
+            onSearch={setSearch}
             owned={data.owned}
             kept={keptViews.get(game)}
             onKeep={keepView}

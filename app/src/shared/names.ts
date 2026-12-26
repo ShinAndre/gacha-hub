@@ -9,6 +9,13 @@ export function normalizeName(s: string): string {
     .replace(/[^a-z0-9]/g, '')
 }
 
+/** Whether any of some names has the text searched for; null when nothing is. */
+export function nameSearch(text: string): ((names: readonly string[]) => boolean) | null {
+  if (!text.trim()) return null
+  const wanted = normalizeName(text)
+  return (names) => wanted !== '' && names.some((n) => normalizeName(n).includes(wanted))
+}
+
 /** The same for every spelling of a name; names in other scripts stay as they are. */
 export const nameKey = (name: string): string => normalizeName(name) || name
 

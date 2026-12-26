@@ -122,11 +122,14 @@ export function CompareControls({
 export function CompareTable({
   compared: { lists, whole, scale, rows },
   sources,
+  searching,
   owned,
   onOpen,
   classes
 }: Pick<TierProps, 'sources' | 'owned' | 'onOpen'> & {
   compared: Compared
+  /** the search field tells by itself when nobody is found */
+  searching: boolean
   classes: Pick<TierClasses, 'version'>
 }): React.JSX.Element {
   return (
@@ -179,7 +182,7 @@ export function CompareTable({
           ))}
         </tbody>
       </table>
-      {rows.length === 0 && <p>No character is rated a level or more apart.</p>}
+      {rows.length === 0 && !searching && <p>No character is rated a level or more apart.</p>}
     </>
   )
 }

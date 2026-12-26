@@ -14,7 +14,7 @@ import { costsSource, type Costs } from '../../shared/costs'
 import { GAME_DATA } from '../../shared/game-data'
 import type { FarmingGuide, MaterialGuide, StageIndex } from '../../shared/guides'
 import { BUILD_SOURCES, KNOWN_SOURCES } from '../../shared/sources'
-import { normalizeName } from '../../shared/names'
+import { nameSearch } from '../../shared/names'
 import { skillsOf, type SkillBook, type SkillEntry } from '../../shared/skills'
 import { resolveTier } from '../../shared/tiers'
 import { applySource, useStore } from './store'
@@ -135,12 +135,8 @@ export function useLastUpdate(): { at: string | undefined; behind: number } {
 /** Characters with the text in their name or in one of their other names. A blank text finds them all. */
 export function useSearch(characters: Character[], text: string): Character[] {
   return useMemo(() => {
-    if (!text.trim()) return characters
-    const wanted = normalizeName(text)
-    if (!wanted) return []
-    return characters.filter((c) =>
-      [c.name, ...(c.aliases ?? [])].some((n) => normalizeName(n).includes(wanted))
-    )
+    const matches = nameSearch(text)
+    return matches ? characters.filter((c) => matches([c.name, ...(c.aliases ?? [])])) : characters
   }, [characters, text])
 }
 
