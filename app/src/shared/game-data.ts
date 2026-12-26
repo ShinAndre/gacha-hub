@@ -90,6 +90,18 @@ const WW_ALIASES: Record<string, string> = {
   theshorekeeper: 'shorekeeper'
 }
 
+// gacha.gg writes some names as the story does, or tells apart two Servants its own way.
+const FGO_ALIASES = Object.fromEntries(
+  Object.entries({
+    'Demon King Nobunaga': 'Oda Nobunaga (Avenger)',
+    'Kishinami Hakuno': 'Kishinami Hakuno (Female)',
+    'Kotomine Kirei': 'Grigori Rasputin',
+    'Baobhan Sith': 'Tam Lin Tristan',
+    Barghest: 'Tam Lin Gawain',
+    'Okita Souji (Assassin)': 'Okita J. Souji'
+  }).map((names) => names.map(normalizeName))
+)
+
 /** What differs from game to game, apart from its sources (providers/registry.ts). */
 export const GAME_DATA: Record<GameId, GameInfo> = {
   hsr: {
@@ -185,5 +197,19 @@ export const GAME_DATA: Record<GameId, GameInfo> = {
     account: false,
     // on iOS the game has no such button
     redeem: { inGame: 'Menu, then Settings, then Coupon (on iOS, on the official website)' }
+  },
+  fgo: {
+    aliases: FGO_ALIASES,
+    // Each tier of gacha.gg stands for two or three of GamePress.
+    scales: {
+      GamePress: {
+        ...{ EX: 10, 'EX-': 9, 'A+': 8, A: 7, 'B+': 6, B: 5 },
+        ...{ 'C+': 4, C: 3, 'D+': 2, D: 1, E: 0 }
+      },
+      'gacha.gg': { S: 9.5, A: 7.5, B: 5.5, C: 3, D: 1 }
+    },
+    account: false,
+    // the English version has no codes to type
+    redeem: { howTo: 'https://www.gacha.gg/fate-grand-order/codes' }
   }
 }

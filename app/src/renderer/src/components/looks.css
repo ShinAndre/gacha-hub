@@ -1,0 +1,59 @@
+/* The figures of a character, above its page in every theme, in its colours. */
+.looks {
+  margin: 14px 0 6px;
+}
+.looks ul {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  /* room for the outlines, which the scroll would cut */
+  padding: 3px 3px 8px;
+  overflow-x: auto;
+  list-style: none;
+}
+.looks button {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  width: 96px;
+  height: 100%;
+  padding: 5px 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: min(var(--radius), 8px);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.looks button:hover {
+  border-color: var(--accent);
+}
+.looks button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+.looks button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.looks img {
+  width: 100%;
+  height: 96px;
+  border-radius: min(var(--radius), 5px);
+  object-fit: cover;
+  object-position: top;
+}
+.looks button[data-wait] img {
+  opacity: 0.45;
+}
+.looks p {
+  /* always there, or the page would jump when a figure is picked */
+  min-height: 20px;
+  margin: 0 3px;
+  color: var(--dim);
+  font-size: 13px;
+}

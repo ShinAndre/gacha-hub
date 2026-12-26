@@ -24,8 +24,9 @@ const ENDFIELD = 'Arknights: Endfield'
 const CZN = 'Chaos Zero Nightmare'
 const SILVER_PALACE = 'Silver Palace'
 const WUTHERING_WAVES = 'Wuthering Waves'
+const FATE_GO = ['【公式】Fate/Grand Order チャンネル', 'Aniplex USA']
 /** Official channels, as named in skill-videos.json. */
-const OFFICIAL = new Set([ENDFIELD, CZN, SILVER_PALACE, WUTHERING_WAVES])
+const OFFICIAL = new Set([ENDFIELD, CZN, SILVER_PALACE, WUTHERING_WAVES, ...FATE_GO])
 
 const FEEDS: Partial<Record<GameId, Feed[]>> = {
   ak: [

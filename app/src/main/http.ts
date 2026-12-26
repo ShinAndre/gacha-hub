@@ -57,8 +57,15 @@ function onScreenRank(): number {
   return view.rank
 }
 
-// Requests to the same host run one at a time: a host is in the map while one runs, with those that wait.
-const hostQueues = new Map<string, Waiting[]>()
+/**
+ * Requests to the same host run one at a time. The pictures of Atlas Academy arrive slowly, whatever the line: a few
+ * together, as a browser asks for them.
+ */
+const SLOW: Record<string, { together: number; timeoutMs: number }> = {
+  'static.atlasacademy.io': { together: 4, timeoutMs: 60_000 }
+}
+/** A host is in the map while something of it runs, with the requests that wait. */
+const hostQueues = new Map<string, { running: number; waiting: Waiting[] }>()
 
 function hostOf(url: string): string {
   try {
@@ -70,27 +77,29 @@ function hostOf(url: string): string {
 
 async function runSerialized<T>(url: string, rank: number, task: () => Promise<T>): Promise<T> {
   const host = hostOf(url)
-  const waiting = hostQueues.get(host)
-  if (waiting) await new Promise<void>((start) => waiting.push({ url, rank, start }))
-  else hostQueues.set(host, [])
+  const queue = hostQueues.get(host) ?? { running: 0, waiting: [] }
+  hostQueues.set(host, queue)
+  // one that ends gives its place to the next, which is already counted
+  if (queue.running < (SLOW[host]?.together ?? 1)) queue.running++
+  else await new Promise<void>((start) => queue.waiting.push({ url, rank, start }))
   try {
     return await task()
   } finally {
-    const queue = hostQueues.get(host) ?? []
-    const next = queue.reduce<Waiting | undefined>(
+    const { waiting } = queue
+    const next = waiting.reduce<Waiting | undefined>(
       (best, w) => (!best || w.rank > best.rank ? w : best),
       undefined
     )
     if (next) {
-      queue.splice(queue.indexOf(next), 1)
+      waiting.splice(waiting.indexOf(next), 1)
       next.start()
-    } else hostQueues.delete(host)
+    } else if (--queue.running === 0) hostQueues.delete(host)
   }
 }
 
 /** Brings forward a picture that is already waiting, because it is on screen now. */
 export function hurry(url: string): void {
-  const found = hostQueues.get(hostOf(url))?.find((w) => w.url === url)
+  const found = hostQueues.get(hostOf(url))?.waiting.find((w) => w.url === url)
   if (found) found.rank = Math.max(found.rank, onScreenRank())
 }
 
@@ -216,7 +225,7 @@ function fetchBody<T extends string | Buffer>(
   kind: Body,
   rank: number
 ): Promise<T> {
-  const timeoutMs = opts.timeoutMs ?? 15_000
+  const timeoutMs = opts.timeoutMs ?? SLOW[hostOf(url)]?.timeoutMs ?? 15_000
   const retries = opts.retries ?? 2
   return runSerialized(url, rank, async () => {
     let last: HttpError | undefined

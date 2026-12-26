@@ -1,0 +1,266 @@
+/* Chaldea: the gilded frames of the Servant cards, the three Command Cards of a turn, the circle of the summons. */
+[data-theme='chaldea'] {
+  --gold: var(--accent);
+  /* the circle on the floor, 200 x 200: rings, ticks, a star of seven points */
+  --circle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200' fill='none' stroke='%23000'%3E%3Ccircle cx='100' cy='100' r='98' stroke-width='2'/%3E%3Ccircle cx='100' cy='100' r='93' stroke-width='.8'/%3E%3Ccircle cx='100' cy='100' r='88' stroke-width='6' stroke-dasharray='1.200 6.480'/%3E%3Ccircle cx='100' cy='100' r='82' stroke-width='1.400'/%3E%3Cpath d='M100 18L135.600 173.900L35.900 48.900H164.100L64.400 173.900Z' stroke-width='1'/%3E%3Cpath d='M100 182L64.400 26.100L164.100 151.100H35.900L135.600 26.100Z' stroke-width='.7'/%3E%3Ccircle cx='100' cy='100' r='52' stroke-width='1.600'/%3E%3Ccircle cx='100' cy='100' r='47' stroke-width='4' stroke-dasharray='9 5.760'/%3E%3C/svg%3E");
+  /* a small rhombus, as those in the letters of the logo */
+  --gem: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  /* the figures of these letters go up and down, hard to read in tables */
+  font-variant-numeric: lining-nums;
+}
+
+[data-theme='chaldea'][data-light] {
+  --gold: var(--flare);
+}
+
+/* a double line of gold, open at the top for the mark of the class */
+[data-theme='chaldea'] .anim-card .art-card-in {
+  border: 2px solid var(--gold);
+  border-radius: 14px 14px 4px 4px;
+}
+[data-theme='chaldea'] .anim-card .art-card-in::before {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  inset: 3px;
+  border: 1px solid color-mix(in srgb, var(--gold) 75%, transparent);
+  border-radius: 10px 10px 2px 2px;
+  background:
+    linear-gradient(135deg, var(--gold) 5px, transparent 5.5px) left top / 12px 12px no-repeat,
+    linear-gradient(-135deg, var(--gold) 5px, transparent 5.5px) right top / 12px 12px no-repeat,
+    linear-gradient(45deg, var(--gold) 7px, transparent 7.5px) left bottom / 14px 14px no-repeat,
+    linear-gradient(-45deg, var(--gold) 7px, transparent 7.5px) right bottom / 14px 14px no-repeat;
+  pointer-events: none;
+}
+/* the light of a summons climbs over the card, with its three rings */
+[data-theme='chaldea'] .anim-card .art-card-in::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 62% 9% at 50% 50%, transparent 86%, var(--flare) 90% 96%, transparent) 0
+      0 / 100% 100% no-repeat,
+    radial-gradient(ellipse 50% 6% at 50% 62%, transparent 84%, var(--ink) 90% 95%, transparent) 0
+      0 / 100% 100% no-repeat,
+    linear-gradient(
+        0deg,
+        transparent 20%,
+        color-mix(in srgb, var(--flare) 45%, transparent) 50%,
+        transparent 54%
+      )
+      0 0 / 100% 100% no-repeat;
+  opacity: 0;
+  pointer-events: none;
+}
+[data-theme='chaldea'] .anim-card:is(:hover, :focus-visible) .art-card-in {
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--el) 80%, transparent),
+    0 0 26px color-mix(in srgb, var(--flare) 60%, transparent);
+}
+[data-theme='chaldea'] .anim-card:is(:hover, :focus-visible) .art-card-in::after {
+  animation: chaldea-summon 0.85s ease-out both;
+}
+@keyframes chaldea-summon {
+  from {
+    translate: 0 62%;
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  to {
+    translate: 0 -70%;
+    opacity: 0;
+  }
+}
+/* the name stays above the light, on a plate of its own */
+[data-theme='chaldea'] .anim-card .art-card-name {
+  z-index: 1;
+}
+
+/* the circle under the character: two rings that turn against each other */
+[data-theme='chaldea'] .anim-figure::before {
+  border: 0;
+  border-radius: 50%;
+  background: conic-gradient(
+    var(--gold),
+    var(--flare) 25%,
+    var(--gold) 50%,
+    var(--el) 75%,
+    var(--gold)
+  );
+  mask: var(--circle) center / contain no-repeat;
+  animation: chaldea-turn 60s linear infinite;
+}
+[data-theme='chaldea'] .anim-figure::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 18% 12%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--el) 60%, transparent),
+    color-mix(in srgb, var(--flare) 26%, transparent) 45%,
+    transparent 70%
+  );
+  animation: chaldea-breath 5s ease-in-out infinite;
+}
+@keyframes chaldea-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes chaldea-breath {
+  0%,
+  100% {
+    scale: 0.92;
+    opacity: 0.6;
+  }
+  50% {
+    scale: 1.06;
+    opacity: 1;
+  }
+}
+
+/* the active game: a Command Card, with the three colours at its side */
+[data-theme='chaldea'] .sidebar nav button.active {
+  background:
+    linear-gradient(var(--buster) 0 33.3%, var(--arts) 33.3% 66.6%, var(--quick) 66.6%) left / 6px
+      100% no-repeat,
+    linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 82%, var(--ink)));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--on-accent) 40%, transparent),
+    0 0 20px color-mix(in srgb, var(--accent) 38%, transparent);
+}
+[data-theme='chaldea'] .sidebar nav button.active::before {
+  background-size: 260% 100%;
+  animation: chaldea-sign 5s ease-in-out infinite;
+}
+@keyframes chaldea-sign {
+  from {
+    background-position: 130% 0;
+  }
+  40%,
+  to {
+    background-position: -30% 0;
+  }
+}
+[data-theme='chaldea'] .tabs [aria-current] {
+  box-shadow:
+    inset 0 -3px 0 var(--buster),
+    0 0 18px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+/* the line of the logo under the titles: thin at its ends, with a rhombus that runs along it */
+[data-theme='chaldea'] .shell main h1 {
+  position: relative;
+  padding-bottom: 18px;
+  background:
+    linear-gradient(90deg, transparent, var(--gold) 4% 55%, transparent) left calc(100% - 8px) /
+      100% 2px no-repeat,
+    linear-gradient(90deg, transparent, var(--flare) 8% 30%, transparent 60%) left
+      calc(100% - 3px) / 100% 1px no-repeat;
+}
+[data-theme='chaldea'] .shell main h1::after {
+  content: '';
+  position: absolute;
+  bottom: 1px;
+  left: 0;
+  width: 11px;
+  height: 16px;
+  background: var(--gold);
+  clip-path: var(--gem);
+}
+[data-theme='chaldea'] .anim-detail :is(.part-box, .equip-panel > section) h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 700 22px/1.1 var(--font-display);
+}
+[data-theme='chaldea'] .anim-detail :is(.part-box, .equip-panel > section) h3::before {
+  content: '';
+  width: 10px;
+  height: 15px;
+  background: var(--gold);
+  clip-path: var(--gem);
+}
+[data-theme='chaldea'] .anim-detail :is(.part-box, .equip-panel > section) h3::after {
+  content: '';
+  flex: 1;
+  height: 2px;
+  background: linear-gradient(90deg, var(--gold), transparent);
+}
+
+[data-theme='chaldea'] .anim-panels .part-box {
+  border: 1px solid color-mix(in srgb, var(--gold) 65%, var(--line));
+  background:
+    repeating-linear-gradient(
+      0deg,
+      transparent 0 5px,
+      color-mix(in srgb, var(--arts) 7%, transparent) 5px 6px
+    ),
+    linear-gradient(180deg, color-mix(in srgb, var(--arts) 16%, var(--surface)), var(--surface) 70%);
+  outline: 1px solid color-mix(in srgb, var(--gold) 30%, transparent);
+  outline-offset: -5px;
+}
+[data-theme='chaldea'] .part-tier-row:not(.part-tier-minor) {
+  border-left: 4px solid var(--gold);
+  background: var(--panel);
+}
+/* the seal of a class: a gilded octagon */
+[data-theme='chaldea'] .part-tier-row:not(.part-tier-minor) .part-tier-label {
+  width: 66px;
+  background: linear-gradient(
+      160deg,
+      color-mix(in srgb, var(--accent) 70%, var(--ink)),
+      var(--accent) 60%
+    )
+    padding-box;
+  clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%);
+  justify-self: center;
+}
+
+/* the banner: the light of the globe behind the character */
+[data-theme='chaldea'] .anim-banner {
+  border: 2px solid var(--gold);
+  background:
+    radial-gradient(
+      ellipse 55% 120% at 80% 60%,
+      color-mix(in srgb, var(--el) 46%, transparent),
+      transparent 72%
+    ),
+    linear-gradient(
+      100deg,
+      color-mix(in srgb, var(--surface) 92%, transparent) 40%,
+      color-mix(in srgb, var(--arts) 34%, var(--surface))
+    );
+}
+[data-theme='chaldea'] .anim-banner::after {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  inset: 4px;
+  border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-theme='chaldea']:not([data-still]) .shell main h1::after {
+    animation: chaldea-gem 8s ease-in-out infinite;
+  }
+}
+@keyframes chaldea-gem {
+  0%,
+  10% {
+    left: 0;
+  }
+  50%,
+  60% {
+    left: calc(55% - 11px);
+  }
+  to {
+    left: 0;
+  }
+}

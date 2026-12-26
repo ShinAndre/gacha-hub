@@ -61,7 +61,7 @@ it('a saved game is among the games, with its sources, once the settings are rea
   await saveSettings(file(), { ...DEFAULT_SETTINGS, games: [added], lastGame: ID })
   expect((await loadSettings(file())).lastGame).toBe(ID)
   expect(GAMES.at(-1)).toEqual({ ...added, implemented: true })
-  expect(GAMES).toHaveLength(10)
+  expect(GAMES).toHaveLength(11)
   expect(KNOWN_SOURCES[ID]?.every((s) => s.id.startsWith(`${ID}.`))).toBe(true)
   expect(BUILD_SOURCES[ID].url).toBe('https://www.gacha.gg/test-game/characters')
   expect(GAME_DATA[ID].account).toBe(false)

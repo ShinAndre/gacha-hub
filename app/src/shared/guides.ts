@@ -21,6 +21,8 @@ export interface GuidePage {
   sourceUpdated?: string
   /** when the pages of a guide are not all of its `source` */
   source?: string
+  /** ISO time it was put together, for one made of many pages that are not asked for every day */
+  readAt?: string
   /** none: the page could not be read, only its link is left */
   sections: GuideSection[]
 }

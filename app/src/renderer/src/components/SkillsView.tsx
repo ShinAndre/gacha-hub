@@ -95,6 +95,7 @@ function SkillList({ entry }: { entry: SkillEntry }): React.JSX.Element {
 const sourceOf = (url: string): string => {
   if (url.startsWith('https://saigo-no-dante.com/')) return 'Saigo No Dante'
   if (url.startsWith('https://outerpedia.com/')) return 'Outerpedia'
+  if (url.startsWith('https://apps.atlasacademy.io/')) return 'Atlas Academy'
   return url.startsWith('https://wutheringwaves.kurogames.com/') ? 'the official site' : 'HoYoWiki'
 }
 /** The others are pictures that move by themselves. */

@@ -36,6 +36,7 @@ import { TopBar } from './components/TopBar'
 import { PageCover } from './components/GameCover'
 import { Scene } from './components/Scene'
 import { SettingsView } from './components/SettingsView'
+import { Looks } from './components/Looks'
 import { SkillsView } from './components/SkillsView'
 import { SourceBadge } from './components/SourceBadge'
 import { ShowOverGame } from './components/CardsHelp'
@@ -97,6 +98,8 @@ function App(): React.JSX.Element {
   const [tab, setTab] = useState<Tab>('characters')
   const [view, setView] = useState<'game' | 'settings'>('game')
   const [openId, setOpen] = useState<string | null>(null)
+  /** the figure picked on the page of a character, if not its first one */
+  const [look, setLook] = useState<{ of: string; picture: string } | null>(null)
   const shownId = useRef<string | null>(null)
   const setOpenId = useCallback((id: string | null): void => {
     const card = pictureOf(id ?? shownId.current)
@@ -229,7 +232,11 @@ function App(): React.JSX.Element {
           <div className="page-area">
             {/* the scene has the place of the cover, not that of the open character */}
             {(!animated || (view === 'game' && openId)) && (
-              <PageCover game={game} openId={view === 'game' ? openId : null} />
+              <PageCover
+                game={game}
+                openId={view === 'game' ? openId : null}
+                picture={look?.of === openId ? look?.picture : undefined}
+              />
             )}
             <main>
               {sourcesNotLoaded && (
@@ -264,6 +271,8 @@ function App(): React.JSX.Element {
                 view={view}
                 openId={openId}
                 setOpenId={setOpenId}
+                look={look}
+                setLook={setLook}
                 search={search}
                 setSearch={setSearch}
                 choice={choice}
@@ -312,6 +321,8 @@ function GameArea({
   view,
   openId,
   setOpenId,
+  look,
+  setLook,
   search,
   setSearch,
   choice,
@@ -327,6 +338,8 @@ function GameArea({
   view: 'game' | 'settings'
   openId: string | null
   setOpenId: (id: string | null) => void
+  look: { of: string; picture: string } | null
+  setLook: (look: { of: string; picture: string }) => void
   search: string
   setSearch: (text: string) => void
   choice: ListChoice
@@ -428,8 +441,16 @@ function GameArea({
             Back
           </button>
           {window.overlay && isCardGame(game) && <ShowOverGame game={game} character={shown} />}
+          {shown.looks && (
+            <Looks
+              key={`looks-${shown.id}`}
+              looks={shown.looks}
+              picked={look?.of === shown.id ? look.picture : shown.looks[0].picture}
+              onPick={(picture) => smoothly(() => setLook({ of: shown.id, picture }))}
+            />
+          )}
           <views.CharacterDetail
-            character={shown}
+            character={look?.of === shown.id ? { ...shown, portrait: look.picture } : shown}
             build={build}
             buildState={buildState}
             owned={data.owned.has(shown.id)}

@@ -45,6 +45,13 @@ const wuwa = (playlistId: string, title: string): Playlist => ({
   title
 })
 
+/** The soundtracks Aniplex delivers to YouTube. The second is not among its albums, and the fourth cannot be played in Italy. */
+const fate = (playlistId: string, volume: string): Playlist => ({
+  playlistId,
+  channel: 'Aniplex',
+  title: `Original Soundtrack ${volume}`
+})
+
 /**
  * Playlists published by the studios themselves, all checked in the embedded player on 2026-12-22.
  * Silver Palace has none. The "Arknights OST5" album is left out on purpose: YouTube fills
@@ -92,6 +99,10 @@ export const OFFICIAL_PLAYLISTS: Partial<Record<GameId, Playlist[]>> = {
     wuwa('OLAK5uy_mdmvMqNQefMVBV4UusNrR7yunORTwVtxE', 'Stars Intertwined Vol. 4'),
     wuwa('OLAK5uy_mHzEQ8aFFeg17gevKpGxX8vJh0H7lsNRQ', 'Myriad Notes, Ever New'),
     wuwa('OLAK5uy_kjXg4Zr47-93s60n9LKfXd9TC9BUX3GuQ', 'Songs for the Waking Moon')
+  ],
+  fgo: [
+    fate('OLAK5uy_mNo1apdiAfNvvXz-IS2Zn0oU0izdssSEM', 'III'),
+    fate('OLAK5uy_kHE2o28rgA0gioCyG55ItrkChzQ3ps6tc', 'I')
   ],
   // the channel has no playlist of its music (Dec 2026): these are its two songs
   op: [

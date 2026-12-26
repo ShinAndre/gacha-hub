@@ -1,5 +1,5 @@
 /** Games the app was made for. */
-export type OwnGameId = 'hsr' | 'zzz' | 'ak' | 'ef' | 'lc' | 'sp' | 'czn' | 'ww' | 'op'
+export type OwnGameId = 'hsr' | 'zzz' | 'ak' | 'ef' | 'lc' | 'sp' | 'czn' | 'ww' | 'op' | 'fgo'
 /** A game the person added: "x-" and its address on gacha.gg. */
 export type AddedGameId = `x-${string}`
 export type GameId = OwnGameId | AddedGameId
@@ -37,6 +37,14 @@ export interface Cached<T> {
   data: T
 }
 
+export interface Look {
+  name: string
+  /** remote URL of the large image */
+  picture: string
+  /** the same figure, light enough for a button */
+  small: string
+}
+
 export interface Character {
   id: string
   game: GameId
@@ -52,6 +60,8 @@ export interface Character {
   card?: string
   /** remote URL of the large image */
   portrait?: string
+  /** every figure of the character, the first being `portrait`: its Ascensions and costumes */
+  looks?: Look[]
   /** other names of the same character, e.g. its costumes */
   aliases?: string[]
 }

@@ -121,7 +121,8 @@ describe('dark themes in the settings', () => {
       'Silver Fog',
       'Chaos',
       'Solaris-3',
-      'Mirsha'
+      'Mirsha',
+      'Chaldea'
     ])
   })
 

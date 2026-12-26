@@ -1,0 +1,22 @@
+[data-theme='chaldea'][data-light] {
+  color-scheme: light;
+  --bg: #eef2f8;
+  --surface: #ffffff;
+  --ink: #0d1c40;
+  --dim: #475778;
+  --accent: #1d4596;
+  --on-accent: #ffffff;
+  --accent-text: #1d4596;
+  --warn: #8c4300;
+  --ok: #2c6430;
+  --side: #dbe5f3;
+  --active: #c3d5ee;
+  --line: #a9bfdf;
+  --line-off: #617ba4;
+  --surface-off: #e3eaf5;
+  --mark-off: #34486c;
+  --flare: #a67a12;
+  --buster: #cf2f24;
+  --arts: #1f6fd6;
+  --quick: #2b8f36;
+}

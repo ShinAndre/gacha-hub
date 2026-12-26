@@ -83,6 +83,9 @@ import './solaris/views.css'
 import './mirsha/tokens.css'
 import './mirsha/light.css'
 import './mirsha/views.css'
+import './chaldea/tokens.css'
+import './chaldea/light.css'
+import './chaldea/views.css'
 
 export interface ThemeViews {
   CharacterGrid: FC<GridProps>
@@ -144,5 +147,6 @@ export const THEMES: Record<Settings['theme'], Theme> = {
   silver: animated('silver', 'Silver Fog'),
   chaos: animated('chaos', 'Chaos'),
   solaris: animated('solaris', 'Solaris-3'),
-  mirsha: animated('mirsha', 'Mirsha')
+  mirsha: animated('mirsha', 'Mirsha'),
+  chaldea: animated('chaldea', 'Chaldea')
 }

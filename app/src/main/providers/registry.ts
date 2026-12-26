@@ -41,6 +41,11 @@ import { cznCharacters } from './czn/characters'
 import { cznTierGame8 } from './czn/tier-game8'
 import { cznTierPocketgamer } from './czn/tier-pocketgamer'
 import { wwCharacters } from './ww/characters'
+import { fgoBuildIndex } from './fgo/builds'
+import { fgoCharacters } from './fgo/characters'
+import { fgoFarming } from './fgo/farming'
+import { fgoSkills } from './fgo/skills'
+import { fgoTierGachagg, fgoTierGamepress } from './fgo/tiers'
 import { opBuildIndex } from './op/builds'
 import { opCharacters } from './op/characters'
 import { opCodes } from './op/codes'
@@ -157,7 +162,16 @@ const PROVIDERS: Partial<Record<GameId, unknown[]>> = {
     wwFarming,
     wwSkills
   ],
-  op: [opCharacters, opTierOuterpedia, opTierGachagg, opBuildIndex, opCodes, opFarming, opSkills]
+  op: [opCharacters, opTierOuterpedia, opTierGachagg, opBuildIndex, opCodes, opFarming, opSkills],
+  fgo: [
+    fgoCharacters,
+    fgoTierGamepress,
+    fgoTierGachagg,
+    fgoBuildIndex,
+    gachaggCodes('fgo', 'fate-grand-order'),
+    fgoFarming,
+    fgoSkills
+  ]
 }
 
 export function providersFor(game: GameId): Provider<unknown>[] {

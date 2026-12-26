@@ -261,6 +261,7 @@ can wear are left out. What is paid with copies of the character is shown apart 
 | Wuthering Waves | Game8; WutheringWaves_Data (levels) | |
 | Chaos Zero Nightmare | gacha.gg, GachaData (EXP); potential nodes a page lacks are those of its element, equal for everybody. Units of the levels: 0.3 for each EXP, the rate of the note of the developers of 21 Nov 2025 (216,000 to level 60), used for the last two levels too | |
 | OUTERPLANE | Outerpedia: guide, and its file of the EXP | |
+| Fate/Grand Order | Atlas Academy | QP to use the EXP cards, levels above the last one (Holy Grails) |
 | Echocalypse, Another Eden, other added games | gacha.gg | |
 
 They are asked for when the page is opened and kept for 24 hours (`<game>.costs.<character>`); `COSTS_VERSION` is raised
@@ -325,6 +326,28 @@ What the sections above say of OUTERPLANE as an added game, and `added/elsewhere
   picture of the start is the one of its Steam page. In the player, Monad Eva.
 - No window over the game: see the rules in `2026-12-25-overlay-design.md`.
 
+## Fate/Grand Order (26 Dec 2026)
+
+The tenth and last game of the app (`fgo`), as it is on the English server. A Servant is known by its number in the game,
+the same in both main sources. Whoever had it as an added game (`x-fate-grand-order`) keeps everything but the characters
+chosen, whose ids were others.
+
+- Atlas Academy (public API): Servants, pictures, skills with their numbers, materials. GamePress: tier list, builds
+  (Craft Essences, skills to raise first, strengths), where to farm each material, bond points. gacha.gg: second tier
+  list, without who is only on the Japanese server, and the other guides. The English server has no codes to type.
+- The materials are one page each at GamePress: read once a week, with the day they were read (`readAt`).
+- The pictures of Atlas Academy arrive slowly: a small one for the lists, the whole card for the page of the Servant,
+  four requests at a time (`SLOW` in `http.ts`). Large portraits of every game are downloaded after the small pictures.
+- Above the page of a Servant: its four Ascensions and its costumes (`looks`), with the names of the game. The one picked
+  takes the place of the portrait and of the picture behind the page. They start to download when the page is opened.
+- Skills: the file with all of them is read once and one Servant at a time (`objectsOf`), being too large to keep in
+  memory. 246 Servants have a video of their Noble Phantasm, from the official channels.
+- Music: Original Soundtrack I and III, official. IV cannot be played in Italy; II was not found.
+- Its theme, Chaldea: the globe with its rings among walls of striped light, cards of the classes, the circle of the
+  summons at every change of page; night in the dark version, white and gold in the light one. Letters: Cormorant
+  Garamond and Alegreya Sans. The emblem is drawn for the app. In the player, Mash. Voice: WhiteCUL (VOICEVOX).
+- No window over the game: it is only on phones.
+
 ## Order of the characters (26 Dec 2026)
 
 "Sort by", above the list of every game: as the source has them, alphabetical from A to Z or from Z to A, category,
@@ -338,7 +361,7 @@ and what the source ranks (a costume), hides the tiers left empty, and works bet
 ## Animated themes (25 Dec 2026)
 
 One more theme for each game of the app (`shared/game-themes.ts`), each in a dark and a light version: Astral
-Express, New Eridu, Rhodes Island, Endfield, Mephistopheles, Silver Fog, Chaos, Solaris-3, Mirsha. The six earlier themes stay as they were.
+Express, New Eridu, Rhodes Island, Endfield, Mephistopheles, Silver Fog, Chaos, Solaris-3, Mirsha, Chaldea. The six earlier themes stay as they were.
 
 - Settings, Theme: "Follow the game" (on by default) opens every game in its own theme; an added game, which has none,
   opens in the one picked. Picking a theme while a game with its own is open stops following. "Light version" and

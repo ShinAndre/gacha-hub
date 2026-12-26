@@ -42,6 +42,10 @@ const ELEMENT_COLORS: Record<string, string> = {
   Spectro: '#F8E56C',
   // OUTERPLANE (the others are above)
   Earth: '#58B868',
+  // Fate/Grand Order: the Command Card of the Noble Phantasm
+  Buster: '#EE4B3E',
+  Arts: '#3F8CF0',
+  Quick: '#43B649',
   // Limbus Company: the keyword an identity is built on, in the colour of its icon
   Burn: '#E8502C',
   Bleed: '#C8283C',

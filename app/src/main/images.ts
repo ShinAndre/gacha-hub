@@ -162,10 +162,10 @@ export async function showImage(
   return answer
 }
 
-/** Images to download in advance: icon, art and large portrait of every character. */
+/** Images to download in advance: those of the lists first, then the large portraits, which weigh more. */
 export function characterImageUrls(chars: Character[]): string[] {
-  return [...new Set(chars.flatMap((c) => [c.icon, c.art, portraitUrl(c)]))].filter((url) =>
-    /^https?:/.test(url)
+  return [...new Set([...chars.flatMap((c) => [c.icon, c.art]), ...chars.map(portraitUrl)])].filter(
+    (url) => /^https?:/.test(url)
   )
 }
 

@@ -93,6 +93,24 @@ describe('http', () => {
     expect(maxActive).toBe(1)
   })
 
+  it('a slow host of pictures gets four requests at a time, and no more', async () => {
+    let active = 0
+    let max = 0
+    const fetchMock = vi.fn().mockImplementation(async () => {
+      max = Math.max(max, ++active)
+      await new Promise((r) => setTimeout(r, 10))
+      active--
+      return ok('x')
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const all = Array.from({ length: 11 }, (_, i) =>
+      fetchOnScreen(`https://static.atlasacademy.io/${i}`)
+    )
+    await Promise.all(all)
+    expect(max).toBe(4)
+    expect(fetchMock).toHaveBeenCalledTimes(11)
+  })
+
   it('different hosts go in parallel', async () => {
     const started: string[] = []
     let release: () => void = () => {}

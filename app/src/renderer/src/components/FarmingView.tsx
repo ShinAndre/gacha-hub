@@ -94,6 +94,8 @@ function Page({
   open: boolean
 }): React.JSX.Element {
   const updated = page.sourceUpdated
+  const day = (iso: string): string =>
+    new Date(iso).toLocaleDateString('en-GB', { timeZone: 'UTC' })
   return (
     <details className="guide-card" open={open}>
       <summary>
@@ -101,8 +103,10 @@ function Page({
         <h2>{page.title}</h2>
         <small className="guide-dim">
           {updated
-            ? `Updated ${new Date(updated).toLocaleDateString('en-GB', { timeZone: 'UTC' })}`
-            : page.sections.length > 0 && 'No date on the page'}
+            ? `Updated ${day(updated)}`
+            : page.readAt
+              ? `Read on ${day(page.readAt)}`
+              : page.sections.length > 0 && 'No date on the page'}
         </small>
         {isStale(updated, new Date().toISOString()) && (
           <strong className="source-stale">Possibly outdated</strong>

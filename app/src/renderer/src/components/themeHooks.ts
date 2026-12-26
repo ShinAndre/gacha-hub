@@ -54,14 +54,16 @@ export function usePortrait(character: Character): {
   'data-crop'?: string
   'data-wide'?: true
 } {
-  const [failed, setFailed] = useState(false)
-  const url = failed ? character.art : portraitUrl(character)
+  // of this picture alone: the same character may be shown in another one
+  const [failed, setFailed] = useState('')
+  const wanted = portraitUrl(character)
+  const url = failed === wanted ? character.art : wanted
   const crop = pictureCrop(url)
   const [wide, setWide] = useState(false)
   return {
     src: toImgUrl(url),
     alt: `Portrait of ${character.name}`,
-    onError: () => setFailed(true),
+    onError: () => setFailed(wanted),
     // the figures of an added game may be in the middle of a landscape: the styles show that part of it
     onLoad: ({ currentTarget: img }) =>
       setWide(

@@ -358,6 +358,52 @@ const LOOKS: Record<string, Look> = {
         <path d="M25 5.500l1.600 2.700-1.600 2.700-1.600-2.700z" fill="#4fd2f4" />
       </>
     )
+  },
+  fgo: {
+    name: 'Mash Kyrielight',
+    hair: '#d9b3d4',
+    hairBack: '#b98cb8',
+    eyes: ['#8a62c4', '#8a62c4'],
+    legs: '#3a3550',
+    shoes: '#5a5476',
+    sleeve: '#3a3550',
+    // the round table, carried on her back as a shield
+    behind: (
+      <>
+        <path
+          d="M-1 24h8l3-9h5l3 9h8v14h-8l-3 14h-5l-3-14h-8z"
+          fill="#2f2b47"
+          stroke="#8f86b8"
+          strokeWidth="1.400"
+        />
+        <circle cx="12.5" cy="31" r="8.500" fill="#453f66" stroke="#c9c1e6" strokeWidth="1.300" />
+        <path d="M12.500 24.500l2 6.500-2 6.500-2-6.500z" fill="#e8dcae" />
+        <path d="M6 31l6.500-1.600L19 31l-6.500 1.600z" fill="#e8dcae" />
+      </>
+    ),
+    body: (
+      <>
+        <path d={TORSO} fill="#2c2840" />
+        <path d="M20 32h9l1 3.500-5.500 2.800-5.500-2.800z" fill="#6f6796" />
+        <path d="M24.500 34l1.300 2-1.300 2-1.300-2z" fill="#d8b6ff" />
+        <path d="M18 41h13l3 5h-18.500z" fill="#6f6796" />
+        <path d="M21.500 41l-1 5h7l-1-5z" fill="#2c2840" />
+      </>
+    ),
+    // a lock over one eye, and her glasses
+    top: (
+      <>
+        <path
+          d="M33 9c4 3 5.500 9 4.500 15-1.200-2.500-3-4.500-5.500-5.500 1.500-3 1.800-6 1-9.500z"
+          fill="#e6c6e1"
+        />
+        <g stroke="#3a3040" strokeWidth="1" fill="none">
+          <rect x="15.500" y="19.500" width="7.500" height="6" rx="2.500" />
+          <rect x="26" y="19.500" width="7.500" height="6" rx="2.500" />
+          <path d="M23 22h3" />
+        </g>
+      </>
+    )
   }
 }
 

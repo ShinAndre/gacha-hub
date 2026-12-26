@@ -207,7 +207,7 @@ describe('refreshGame / refreshAll', () => {
 })
 
 describe('games', () => {
-  it('lists 9 games, all implemented', () => {
+  it('lists 10 games, all implemented', () => {
     expect(GAMES.map((g) => g.id)).toEqual([
       'hsr',
       'zzz',
@@ -217,7 +217,8 @@ describe('games', () => {
       'sp',
       'czn',
       'ww',
-      'op'
+      'op',
+      'fgo'
     ])
     expect(GAMES.filter((g) => g.implemented).map((g) => g.id)).toEqual([
       'hsr',
@@ -228,7 +229,8 @@ describe('games', () => {
       'sp',
       'czn',
       'ww',
-      'op'
+      'op',
+      'fgo'
     ])
   })
 })

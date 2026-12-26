@@ -5,7 +5,7 @@ import type { AddedGameId, GameId } from './types'
 
 export const AddedGameIdSchema = z.custom<AddedGameId>(isAddedId)
 export const GameIdSchema: z.ZodType<GameId, GameId> = z.union([
-  z.enum(['hsr', 'zzz', 'ak', 'ef', 'lc', 'sp', 'czn', 'ww', 'op']),
+  z.enum(['hsr', 'zzz', 'ak', 'ef', 'lc', 'sp', 'czn', 'ww', 'op', 'fgo']),
   AddedGameIdSchema
 ])
 export const SourceKindSchema = z.enum([
@@ -55,6 +55,7 @@ export const CharacterSchema = z.object({
   art: z.string(),
   card: z.string().optional(),
   portrait: z.string().optional(),
+  looks: z.array(z.object({ name: z.string(), picture: z.string(), small: z.string() })).optional(),
   aliases: z.array(z.string()).optional()
 })
 export const CharacterListSchema = z.array(CharacterSchema).min(1)
@@ -191,6 +192,7 @@ export const FarmingGuideSchema = z.object({
         url: z.string(),
         picture: z.string().optional(),
         sourceUpdated: z.string().optional(),
+        readAt: z.string().optional(),
         sections: z.array(
           z.object({
             title: z.string(),
