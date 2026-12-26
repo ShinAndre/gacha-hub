@@ -13,7 +13,8 @@ export const GAME_THEMES = {
   sp: 'silver',
   czn: 'chaos',
   ww: 'solaris',
-  op: 'mirsha'
+  op: 'mirsha',
+  fgo: 'chaldea'
 } as const satisfies Partial<Record<GameId, ThemeId>>
 export type AnimatedTheme = (typeof GAME_THEMES)[keyof typeof GAME_THEMES]
 

@@ -29,7 +29,8 @@ const THEME_IDS = [
   'silver',
   'chaos',
   'solaris',
-  'mirsha'
+  'mirsha',
+  'chaldea'
 ] as const
 
 export interface MusicSettings {
@@ -248,7 +249,12 @@ export function waitingForOldSettings(file: string): Promise<boolean> {
 }
 
 /** Games the person could add, and that the app has of its own since: what was saved of them goes on. */
-const ADOPTED = new Map<string, OwnGameId>([['x-outerplane', 'op']])
+const ADOPTED = new Map<string, OwnGameId>([
+  ['x-outerplane', 'op'],
+  ['x-fate-grand-order', 'fgo']
+])
+/** Games whose characters all had another id: which ones were chosen cannot be told any more. */
+const OTHER_IDS = new Set<OwnGameId>(['fgo'])
 /** Characters whose id was another one with the old source. */
 const RENAMED = new Map([['holy-night-s-blessing-dianne', 'holy-nights-blessing-dianne']])
 
@@ -260,9 +266,10 @@ function adopt(raw: Record<string, unknown>): Record<string, unknown> {
     for (const values of records.filter(isRecord)) {
       if (!Object.hasOwn(values, old)) continue
       const value = values[old]
+      delete values[old]
+      if (Array.isArray(value) && OTHER_IDS.has(id)) continue
       const saved = Array.isArray(value) ? value.map((c) => RENAMED.get(c) ?? c) : value
       if (!Object.hasOwn(values, id)) values[id] = saved
-      delete values[old]
     }
     if (out.lastGame === old) out.lastGame = id
     if (Array.isArray(out.disabledProviders))

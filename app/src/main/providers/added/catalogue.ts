@@ -15,7 +15,8 @@ export const OWN = new Set([
   'silver-palace',
   'chaos-zero-nightmare',
   'wuthering-waves',
-  'outerplane'
+  'outerplane',
+  'fate-grand-order'
 ])
 /** Far below what the site has (over a hundred): the page changed. */
 const MIN_GAMES = 20

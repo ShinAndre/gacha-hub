@@ -46,6 +46,7 @@ beforeEach(() => {
     width: 900,
     height: 600
   } as DOMRect)
+  vi.stubGlobal('Path2D', class {})
   vi.stubGlobal(
     'ResizeObserver',
     class {

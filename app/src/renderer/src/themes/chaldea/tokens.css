@@ -1,0 +1,55 @@
+@import '@fontsource/cormorant-garamond/latin-700.css';
+@import '@fontsource/alegreya-sans/latin-400.css';
+@import '@fontsource/alegreya-sans/latin-700.css';
+
+[data-theme='chaldea'] {
+  color-scheme: dark;
+  --bg: #04123a;
+  --surface: #0f2a66;
+  --ink: #f4f7ff;
+  --dim: #b4c6ec;
+  --accent: #f6cf66;
+  --on-accent: #1a1405;
+  --accent-text: #f9da85;
+  --warn: #ffb27a;
+  --ok: #9fdc9a;
+  --side: #020a24;
+  --active: #1a3f8c;
+  --line: #2f57a8;
+  --line-off: #7690c8;
+  --surface-off: #0a1d4a;
+  --mark-off: #cfdcf6;
+  /* the light of the globe, and the three cards of a turn */
+  --flare: #5fe0ff;
+  --buster: #ff5a4c;
+  --arts: #4b9bff;
+  --quick: #55d160;
+  --font-display: 'Cormorant Garamond', serif;
+  --font-body: 'Alegreya Sans', sans-serif;
+  --title: 700 54px/1 var(--font-display);
+  --name: 700 19px/1.05 var(--font-display);
+  --radius: 3px;
+  --play: 50%;
+  --title-space: 0.005em;
+  /* element colour and text on it; views override both per character */
+  --el: var(--accent);
+  --on-el: var(--on-accent);
+  /* behind names and marks on the card art */
+  --scrim: color-mix(in srgb, var(--bg) 94%, transparent);
+  /* rows of the tier list: the scene is seen through them */
+  --panel: color-mix(in srgb, var(--side) 82%, transparent);
+  /* what moves on the active game, the line under the titles, the part of the music already played */
+  --sign: linear-gradient(
+    100deg,
+    transparent 40%,
+    color-mix(in srgb, var(--ink) 70%, transparent) 50%,
+    transparent 60%
+  );
+  --rule: linear-gradient(
+    90deg,
+    var(--buster) 0 33.3%,
+    var(--arts) 33.3% 66.6%,
+    var(--quick) 66.6%
+  );
+  --track: linear-gradient(90deg, var(--line), var(--flare) 60%, var(--accent));
+}

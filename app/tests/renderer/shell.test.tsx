@@ -1095,7 +1095,7 @@ describe('personal playlists in Settings', () => {
   it('one field per game, the current game first', async () => {
     await open({ settings: { lastGame: 'czn' } })
     const names = screen.getAllByRole('textbox', { name: /Your YouTube playlist for/ })
-    expect(names).toHaveLength(9)
+    expect(names).toHaveLength(10)
     expect(names[0]).toBe(field('Chaos Zero Nightmare'))
   })
 

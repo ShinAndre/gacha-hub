@@ -6,6 +6,7 @@ import { NARROW } from '../useNarrow'
 import { chaos } from './chaos'
 import { endfield } from './endfield'
 import { linear } from './draw'
+import { chaldea } from './chaldea'
 import { eridu } from './eridu'
 import { express } from './express'
 import { mephisto } from './mephisto'
@@ -24,7 +25,8 @@ const SCENES: Record<AnimatedTheme, SceneLook> = {
   silver,
   chaos,
   solaris,
-  mirsha
+  mirsha,
+  chaldea
 }
 
 /** Width of the menu, at the left of the pages; a phone has it above them. */

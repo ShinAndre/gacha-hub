@@ -8,6 +8,7 @@
 @import '@fontsource/pretendard/latin-900.css';
 @import '@fontsource/smythe/latin-400.css';
 @import '@fontsource/marcellus/latin-400.css';
+@import '@fontsource/cormorant-garamond/latin-700.css';
 
 .intro {
   position: fixed;

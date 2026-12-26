@@ -16,8 +16,10 @@ import {
   site,
   type GetText
 } from './gachagg'
+import { ATLAS_PAGE } from '../fgo/data'
 import { AK_FILES, parseAkFiles } from './ak-files'
 import { CZN_LEVELS, parseCznLevels, sameStones } from './czn'
+import { fgoCostsPage, parseFgoCosts } from './fgo'
 import { LC_COSTS, parseLcCosts } from './lc'
 import { kaptionPage, parseKaption } from './kaption'
 import { parseOuterpediaCosts } from './outerpedia'
@@ -234,6 +236,13 @@ async function find(c: Character, needs: CostsNeeds): Promise<Found> {
       return {
         ...parseOuterpediaCosts(guide, c.rarity, exp),
         sources: [{ label: 'Outerpedia', url: OUTERPEDIA }]
+      }
+    }
+    case 'fgo': {
+      const url = fgoCostsPage(c.id)
+      return {
+        ...parseFgoCosts(await getText(url), c.id),
+        sources: [{ label: 'Atlas Academy', url: `${ATLAS_PAGE}/${c.id}` }]
       }
     }
     case 'x-echocalypse':

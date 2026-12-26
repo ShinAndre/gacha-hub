@@ -50,8 +50,15 @@ it('covers every tier list of the app', () => {
   const ids = GAMES.flatMap((g) => providersFor(g.id))
     .filter((p) => p.kind === 'tier')
     .map((p) => p.id)
-  // the names of these are links to the characters: nothing of their text is guessed
-  const linked = ['lc.tier.gachagg', 'op.tier.gachagg', 'op.tier.outerpedia', 'ww.tier.gachagg']
+  // the names of these are links or fields of their own: nothing of their text is guessed
+  const linked = [
+    'fgo.tier.gachagg',
+    'fgo.tier.gamepress',
+    'lc.tier.gachagg',
+    'op.tier.gachagg',
+    'op.tier.outerpedia',
+    'ww.tier.gachagg'
+  ]
   expect([...SOURCES.map(([id]) => id), ...linked].sort()).toEqual(ids.sort())
 })
 

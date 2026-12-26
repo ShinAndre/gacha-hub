@@ -1,8 +1,8 @@
 # Gacha Hub
 
-A Windows program that shows tier lists, characters, builds, guides and codes of nine gacha games in one window, with their
+A Windows program that shows tier lists, characters, builds, guides and codes of ten gacha games in one window, with their
 music: Honkai Star Rail, Zenless Zone Zero, Arknights, Arknights: Endfield, Limbus Company, Silver Palace, Chaos Zero
-Nightmare, Wuthering Waves, OUTERPLANE.
+Nightmare, Wuthering Waves, OUTERPLANE, Fate/Grand Order.
 
 Other gachas can be added in the app: Settings, Games, "Add a game". What they get depends on what gacha.gg and Game8 have
 about them; the preview says it before anything is added.

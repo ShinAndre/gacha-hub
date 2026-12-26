@@ -45,7 +45,8 @@
   [data-game='sp'],
   [data-game='czn'],
   [data-game='ww'],
-  [data-game='op']
+  [data-game='op'],
+  [data-game='fgo']
 ) {
   right: 2%;
   max-width: max(40%, 98% - 520px);

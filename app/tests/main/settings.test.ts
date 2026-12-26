@@ -84,6 +84,19 @@ describe('settings hardening', () => {
     expect(s.uid).toEqual({ hsr: '9' })
     expect(s.lastGame).toBe('zzz')
   })
+  it('Fate/Grand Order, added before: its characters had other ids, so the chosen ones are dropped', async () => {
+    const f = join(dir, 's.json')
+    const old = {
+      uid: { 'x-fate-grand-order': '7' },
+      owned: { 'x-fate-grand-order': ['altria-caster'], hsr: ['1001'] },
+      lastGame: 'x-fate-grand-order',
+      games: [{ id: 'x-fate-grand-order', name: 'Fate/Grand Order', color: '#5a9be8' }]
+    }
+    await writeFile(f, JSON.stringify(old))
+    const s = await loadSettings(f)
+    expect(s).toMatchObject({ uid: { fgo: '7' }, lastGame: 'fgo', games: [] })
+    expect(s.owned).toEqual({ hsr: ['1001'] })
+  })
   it('a game that was added and is now of the app keeps what was saved of it', async () => {
     const f = join(dir, 's.json')
     const old = {
