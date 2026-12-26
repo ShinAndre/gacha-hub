@@ -27,7 +27,9 @@
   }
 
   /* lists come in one after the other, those out of view at once */
-  main :is([data-character], .stage-buttons li, .guide-card, .code-row, .material-list li) {
+  :root:not([data-no-rise])
+    main
+    :is([data-character], .stage-buttons li, .guide-card, .code-row, .material-list li) {
     animation: rise 0.28s ease-out calc(min(sibling-index(), 16) * 16ms) backwards;
   }
   @keyframes rise {

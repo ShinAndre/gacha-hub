@@ -402,6 +402,15 @@
   display: block;
   width: fit-content;
   margin-bottom: 6px;
+  accent-color: var(--accent);
+}
+.setting-switch select {
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
 }
 .setting-note {
   margin-top: 0;

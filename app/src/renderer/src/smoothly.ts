@@ -23,10 +23,11 @@ export interface Hero {
 }
 const HERO = 'figure'
 
-/** Changes what the page shows with a short fade (see `page` in main.css), at once for who wants less motion. */
+/** Changes what the page shows with a short fade (see `page` in main.css), at once for who wants none. */
 export function smoothly(change: () => void, hero?: Hero): void {
   if (
     !('startViewTransition' in document) ||
+    document.documentElement.hasAttribute('data-no-fade') ||
     window.matchMedia('(prefers-reduced-motion: reduce)').matches
   )
     return change()
