@@ -4,8 +4,11 @@ import type { DetailProps, KeptScroll, TierProps } from '../themes/types'
 import { toImgUrl } from '../../../shared/imgUrl'
 import { OTHER_TIER } from '../../../shared/tiers'
 import { CompareControls, CompareTable } from './CompareView'
+import { nameSearch } from '../../../shared/names'
+import { SearchField } from './SearchField'
 import { SourceBadge } from './SourceBadge'
 import { Switch } from './Switch'
+import './character-list.css'
 import { useComparison, useKeptScroll, useTierView } from './themeHooks'
 
 export interface TierClasses {
@@ -33,6 +36,8 @@ export function TierView({
   onOpen,
   kept,
   onKeep,
+  search = '',
+  onSearch,
   classes,
   renderCharacter
 }: TierProps & {
@@ -43,49 +48,82 @@ export function TierView({
   const view = useTierView(tiers, sources, characters, kept, onKeep)
   const comparison = useComparison(tiers, characters, kept, onKeep)
   const keepScroll = useCallback((scroll: KeptScroll) => onKeep?.({ scroll }), [onKeep])
-  const root = useKeptScroll({ ready: view !== null, kept: kept?.scroll, onKeep: keepScroll })
+  const root = useKeptScroll({
+    ready: view !== null,
+    kept: kept?.scroll,
+    onKeep: keepScroll,
+    text: search
+  })
   if (!view) return null
   const {
     list,
     sourceIndex,
     modeIndex,
-    rows,
+    rows: allRows,
     byId,
     noteFor,
-    unrated,
+    unrated: allUnrated,
     state,
     selectSource,
     selectMode
   } = view
-  const compared = comparison?.comparing ? comparison : null
+  const matches = nameSearch(search)
+  /** `others`: what else the source calls it, a costume for example */
+  const isFound = (c: Character | null | undefined, others: string[] = []): boolean =>
+    !matches || matches([...(c ? [c.name, ...(c.aliases ?? [])] : []), ...others])
+  const rows = allRows
+    .map((r) => ({
+      ...r,
+      entries: r.entries.filter((e) =>
+        isFound(e.characterId ? byId.get(e.characterId) : null, [e.sourceName, ...(e.note ?? [])])
+      )
+    }))
+    .filter((r) => !matches || r.entries.length > 0)
+  const unrated = allUnrated.filter((c) => isFound(c))
+  const compared = comparison?.comparing
+    ? {
+        ...comparison,
+        rows: comparison.rows.filter((r) => isFound(r.character, [r.name]))
+      }
+    : null
+  const found = compared
+    ? compared.rows.length
+    : rows.reduce((n, r) => n + r.entries.length, unrated.length)
   const head = (
-    <div className={classes.head}>
-      <Switch
-        className={classes.switch}
-        label="Source"
-        items={[...tiers.map((t) => t.source), ...(comparison ? ['Compare'] : [])]}
-        selected={compared ? tiers.length : sourceIndex}
-        onSelect={(i) => {
-          comparison?.setComparing(i === tiers.length)
-          if (i < tiers.length) selectSource(i)
-        }}
-      />
-      {compared ? (
-        <CompareControls compared={compared} classes={classes} />
-      ) : (
-        <>
-          <Switch
-            className={classes.switch}
-            label="Mode"
-            items={list.modes.map((m) => m.mode)}
-            selected={modeIndex}
-            onSelect={selectMode}
-          />
-          {state && <SourceBadge source={state} sourceUpdated={list.sourceUpdated} />}
-          {list.version && <span className={classes.version}>Version {list.version}</span>}
-        </>
+    <>
+      {onSearch && (
+        <div className="list-tools">
+          <SearchField text={search} onChange={onSearch} found={found} where=" in this list" />
+        </div>
       )}
-    </div>
+      <div className={classes.head}>
+        <Switch
+          className={classes.switch}
+          label="Source"
+          items={[...tiers.map((t) => t.source), ...(comparison ? ['Compare'] : [])]}
+          selected={compared ? tiers.length : sourceIndex}
+          onSelect={(i) => {
+            comparison?.setComparing(i === tiers.length)
+            if (i < tiers.length) selectSource(i)
+          }}
+        />
+        {compared ? (
+          <CompareControls compared={compared} classes={classes} />
+        ) : (
+          <>
+            <Switch
+              className={classes.switch}
+              label="Mode"
+              items={list.modes.map((m) => m.mode)}
+              selected={modeIndex}
+              onSelect={selectMode}
+            />
+            {state && <SourceBadge source={state} sourceUpdated={list.sourceUpdated} />}
+            {list.version && <span className={classes.version}>Version {list.version}</span>}
+          </>
+        )}
+      </div>
+    </>
   )
   if (compared)
     return (
@@ -94,6 +132,7 @@ export function TierView({
         <CompareTable
           compared={compared}
           sources={sources}
+          searching={matches !== null}
           owned={owned}
           onOpen={onOpen}
           classes={classes}

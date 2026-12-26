@@ -56,6 +56,9 @@ export interface TierProps {
   /** the choices of the last time, read when the view opens */
   kept?: KeptView
   onKeep?: (changed: KeptView) => void
+  /** text searched for, the same of the character grid; without `onSearch` there is no field */
+  search?: string
+  onSearch?: (text: string) => void
   /** source state of each list, same order as `tiers` */
   sources?: SourceState[]
   characters: Character[]

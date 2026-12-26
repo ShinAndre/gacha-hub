@@ -72,6 +72,74 @@ describe.each(ALL)('%s', (theme) => {
     expect(container.querySelector('[aria-label="6 stars"]')!.textContent).toMatch(/^[★✦◆■✹❖✧]{6}$/)
   })
 
+  it('finds in the tier lists by name, other name and what the source calls it', () => {
+    const beta: Character = { ...alpha, id: '2', name: 'Bêta', aliases: ['Second'] }
+    const gamma: Character = { ...alpha, id: '3', name: 'Gamma' }
+    const entry = (
+      characterId: string | null,
+      sourceName: string,
+      tier: string,
+      note?: string[]
+    ): TierList['modes'][number]['entries'][number] => ({ characterId, sourceName, tier, note })
+    const list = (source: string): TierList => ({
+      game: 'hsr',
+      source,
+      sourceUrl: '',
+      modes: [
+        {
+          mode: 'Overall',
+          tiers: ['S', 'A'],
+          entries: [
+            entry('1', 'Alpha', 'S', ['Summer Dress']),
+            entry('2', 'Beta', 'A'),
+            entry(null, 'Somebody New', 'A')
+          ]
+        }
+      ]
+    })
+    const tiers = [list('Game8'), list('Beebom')]
+    const onSearch = vi.fn()
+    const view = (search?: string): React.JSX.Element => (
+      <TierListView
+        tiers={tiers}
+        characters={[alpha, beta, gamma]}
+        owned={new Set()}
+        onOpen={() => {}}
+        search={search}
+        onSearch={onSearch}
+      />
+    )
+    const { container, rerender } = render(view(''))
+    const ids = (): (string | undefined)[] =>
+      [...container.querySelectorAll<HTMLElement>('[data-character]')].map(
+        (b) => b.dataset.character
+      )
+    const rows = (): (string | null)[] =>
+      screen.queryAllByRole('region').map((r) => r.getAttribute('aria-label'))
+    expect(ids()).toEqual(['1', '2', '3'])
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'beta' } })
+    expect(onSearch).toHaveBeenCalledWith('beta')
+    rerender(view('beta'))
+    expect([ids(), rows()]).toEqual([['2'], ['Tier A']])
+    rerender(view('second'))
+    expect(ids()).toEqual(['2'])
+    rerender(view('summer'))
+    expect([ids(), rows()]).toEqual([['1'], ['Tier S']])
+    rerender(view('gam'))
+    expect(rows()).toEqual(['Not rated yet'])
+    rerender(view('somebody'))
+    expect([ids(), rows()]).toEqual([[], ['Tier A']])
+    rerender(view('nobody'))
+    expect(rows()).toEqual([])
+    expect(screen.getByText('No character matches “nobody” in this list.')).toBeTruthy()
+    // the same between two sources
+    fireEvent.click(screen.getByRole('button', { name: 'Compare' }))
+    expect(ids()).toEqual([])
+    expect(screen.queryByText(/a level or more apart/)).toBeNull()
+    rerender(view('beta'))
+    expect(ids()).toEqual(['2'])
+  })
+
   it('no element and no path shows no "undefined"', () => {
     const { container } = render(page(bare))
     expect(container.innerHTML).not.toMatch(/undefined|null|NaN/)
