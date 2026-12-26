@@ -122,11 +122,11 @@
   flex: 1;
   min-height: 0;
 }
-/* resources and skills are further down: the page scrolls, shelf and panel keep most of the window */
-.coll-detail:has(~ :is(.costs, .skills)) {
+/* build test, resources and skills are further down: the page scrolls, shelf and panel keep most of the window */
+.coll-detail:has(~ :is(.bench, .costs, .skills)) {
   flex: 1 0 82%;
 }
-.coll-detail ~ :is(.costs, .skills) {
+.coll-detail ~ :is(.bench, .costs, .skills) {
   flex: none;
 }
 .coll-detail .coll-shelf {
@@ -489,17 +489,17 @@
     overflow: visible;
   }
   /* the skills between the panel and the shelf, which holds every character */
-  .coll-detail:has(~ :is(.costs, .skills)) {
+  .coll-detail:has(~ :is(.bench, .costs, .skills)) {
     display: contents;
   }
-  .coll-detail:has(~ :is(.costs, .skills)) .coll-panel {
+  .coll-detail:has(~ :is(.bench, .costs, .skills)) .coll-panel {
     order: 1;
     margin-top: 14px;
   }
-  .coll-detail ~ :is(.costs, .skills) {
+  .coll-detail ~ :is(.bench, .costs, .skills) {
     order: 2;
   }
-  .coll-detail:has(~ :is(.costs, .skills)) .coll-shelf {
+  .coll-detail:has(~ :is(.bench, .costs, .skills)) .coll-shelf {
     order: 3;
     margin-top: 30px;
   }

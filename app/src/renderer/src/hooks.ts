@@ -10,6 +10,7 @@ import type {
 } from '../../shared/types'
 import { isAddedId } from '../../shared/added-id'
 import { mergeCodes, type DatedReport } from '../../shared/codes'
+import { benchSource, type Bench } from '../../shared/bench'
 import { costsSource, type Costs } from '../../shared/costs'
 import { GAME_DATA } from '../../shared/game-data'
 import type { FarmingGuide, MaterialGuide, StageIndex } from '../../shared/guides'
@@ -244,6 +245,40 @@ export function useCosts(
   return res && res.key === key
     ? { costs: res.costs, state: res.state }
     : { costs: null, state: null }
+}
+
+/** What the open character can be tested with, once its build test is opened. */
+export function useBench(
+  game: GameId,
+  id: string
+): { bench: Bench | null; state: SourceState | null } {
+  const [res, setRes] = useState<{ bench: Bench | null; state: SourceState | null }>({
+    bench: null,
+    state: null
+  })
+  const refreshed = useStore().sources[`${game}.characters`]?.fetchedAt
+  useEffect(() => {
+    let alive = true
+    void window.hub.getBench(game, id).then(
+      (r) => {
+        if (alive) setRes({ bench: r.data, state: r.state })
+      },
+      (e) => {
+        console.error('build test not read', e)
+        const state: SourceState = {
+          ...benchSource(game),
+          providerId: `${game}.bench.${id}`,
+          state: 'error'
+        }
+        // what is on screen stays
+        if (alive) setRes((cur) => (cur.bench ? cur : { bench: null, state }))
+      }
+    )
+    return () => {
+      alive = false
+    }
+  }, [game, id, refreshed])
+  return res
 }
 
 export function useImageProgress(): { done: number; total: number } | null {

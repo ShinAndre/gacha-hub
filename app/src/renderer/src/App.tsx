@@ -8,6 +8,7 @@ import {
   useState
 } from 'react'
 import { GAME_DATA } from '../../shared/game-data'
+import { hasBench } from '../../shared/bench'
 import { isCardGame } from '../../shared/over-game'
 import { isAddedId } from '../../shared/added-id'
 import { GAMES } from '../../shared/games'
@@ -44,6 +45,7 @@ import { CodesView } from './components/CodesView'
 import { AccountView } from './components/AccountView'
 import { GuidesView, newGuidePlace, type GuidePlace } from './components/GuidesView'
 import { CharacterList, type ListChoice } from './components/CharacterList'
+import { BenchView } from './components/BenchView'
 import { CostsView } from './components/CostsView'
 import { Tabs } from './components/Tabs'
 import { MusicPlayer, PlayerSlot, PlayerVideo } from './components/MusicPlayer'
@@ -461,6 +463,15 @@ function GameArea({
             rankedAs={rankedNames(data.tiers, shown.id)}
             onOpen={setOpenId}
           />
+          {hasBench(game) && !settings.disabledProviders.includes(`${game}.bench`) && (
+            <BenchView
+              key={`bench-${shown.id}`}
+              game={game}
+              character={shown}
+              build={build}
+              mine={showcase?.characters.find((c) => c.id === shown.id)}
+            />
+          )}
           <CostsView key={`costs-${shown.id}`} costs={costs} state={costsState} />
           {skills && <SkillsView key={shown.id} entry={skills} />}
         </>

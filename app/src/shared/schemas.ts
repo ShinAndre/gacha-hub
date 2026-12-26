@@ -1,3 +1,13 @@
+import {
+  BENCH_KINDS,
+  BENCH_LEVELS,
+  BENCH_SLOTS,
+  BENCH_STATS,
+  BENCH_TOTALS,
+  BENCH_VERSION,
+  type Bench,
+  type BenchBuild
+} from './bench'
 import { COSTS_VERSION } from './costs'
 import { z } from 'zod'
 import { isAddedId } from './added-id'
@@ -20,7 +30,8 @@ export const SourceKindSchema = z.enum([
   'squads',
   'videos',
   'skills',
-  'costs'
+  'costs',
+  'bench'
 ])
 
 export const SourceStateSchema = z.object({
@@ -132,7 +143,12 @@ export const CodeSchema = z.object({
   expires: z.string().optional()
 })
 
-export const StatSchema = z.object({ field: z.string(), name: z.string(), display: z.string() })
+export const StatSchema = z.object({
+  field: z.string(),
+  name: z.string(),
+  display: z.string(),
+  value: z.number().optional()
+})
 
 export const ShowcaseCharacterSchema = z.object({
   id: z.string(),
@@ -145,8 +161,16 @@ export const ShowcaseCharacterSchema = z.object({
   preview: z.string(),
   portrait: z.string(),
   lightCone: z
-    .object({ name: z.string(), level: z.number(), rank: z.number(), icon: z.string() })
+    .object({
+      name: z.string(),
+      level: z.number(),
+      rank: z.number(),
+      icon: z.string(),
+      ascension: z.number().optional()
+    })
     .nullable(),
+  ascension: z.number().optional(),
+  traces: z.record(z.string(), z.number()).optional(),
   relics: z.array(
     z.object({
       name: z.string(),
@@ -402,3 +426,136 @@ export const CostsSchema = z.object({
   notes: z.array(z.string()),
   sources: z.array(z.object({ label: z.string(), url: z.string() })).min(1)
 })
+
+const benchStat = z.enum(BENCH_STATS)
+const benchKind = z.enum(BENCH_KINDS)
+const benchLevel = z.enum(BENCH_LEVELS)
+const benchTotal = z.enum(BENCH_TOTALS)
+const benchValues = z.array(z.number()).min(1)
+const benchAdds = z.array(z.object({ stat: benchStat, value: z.number() }))
+const benchText = z.object({
+  text: z.string(),
+  numbers: z.array(z.array(z.string())).optional()
+})
+const benchPart = z.object({
+  adds: benchAdds,
+  bonuses: z.array(
+    benchText.extend({
+      id: z.string(),
+      stat: benchStat,
+      values: benchValues,
+      of: benchTotal.optional(),
+      max: z.number().optional(),
+      only: z.array(benchKind).optional(),
+      most: z.number(),
+      start: z.number(),
+      need: z.object({ stat: benchTotal, min: z.number() }).optional(),
+      per: z.object({ stat: benchTotal, each: z.number(), from: z.number() }).optional()
+    })
+  ),
+  left: z.array(benchText)
+})
+const benchNamed = benchPart.extend({ id: z.string(), name: z.string(), icon: z.string() })
+const benchBase = z.object({ hp: z.number(), atk: z.number(), def: z.number() })
+const benchGrowth = z.array(z.object({ base: benchBase, step: benchBase })).min(1)
+
+/** What a character can be tested with. */
+export const BenchSchema: z.ZodType<Bench> = z.object({
+  version: z.literal(BENCH_VERSION),
+  characterId: z.string(),
+  element: z.string(),
+  energy: z.number(),
+  growth: benchGrowth,
+  spd: z.number(),
+  cr: z.number(),
+  cd: z.number(),
+  moves: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      kind: benchKind,
+      type: z.string(),
+      icon: z.string(),
+      level: benchLevel,
+      levels: z.number(),
+      hits: z.array(
+        z.object({
+          values: benchValues,
+          perBreak: benchValues.optional(),
+          of: z.enum(['atk', 'hp', 'def', 'break']),
+          to: z.enum(['one', 'near', 'all', 'others', 'random', 'split']),
+          times: benchValues.optional(),
+          kind: z.enum(['dot', 'extra', 'break']).optional(),
+          memo: z.literal(true).optional()
+        })
+      ),
+      uses: z.number().optional()
+    })
+  ),
+  memo: z.object({ hp: benchValues, plus: benchValues }).optional(),
+  points: z.array(z.object({ id: z.string(), level: benchLevel })),
+  talents: z.array(benchNamed.omit({ adds: true }).extend({ level: benchLevel })),
+  traces: z.array(benchNamed),
+  eidolons: z.array(
+    benchNamed.extend({ raises: z.array(z.object({ level: benchLevel, by: z.number() })) })
+  ),
+  cones: z.array(
+    benchNamed.extend({ rarity: z.number(), growth: benchGrowth, adds: z.array(benchAdds).min(1) })
+  ),
+  sets: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      icon: z.string(),
+      planar: z.boolean(),
+      two: benchPart,
+      four: benchPart.optional()
+    })
+  ),
+  mains: z.record(
+    z.enum(BENCH_SLOTS),
+    z
+      .array(
+        z.object({
+          field: z.string(),
+          add: z.object({ stat: benchStat, value: z.number() }).optional(),
+          value: z.number()
+        })
+      )
+      .min(1)
+  ),
+  subs: z.array(
+    z.object({ field: z.string(), stat: benchStat, best: z.number(), middle: z.number() })
+  ),
+  sources: z.array(z.object({ label: z.string(), url: z.string() })).min(1)
+})
+
+const amount = z.number().min(0).max(100_000)
+const amounts = z.record(z.string(), amount)
+export const BenchBuildSchema: z.ZodType<BenchBuild> = z.object({
+  level: z.number().int().min(1).max(80),
+  ascension: z.number().int().min(0).max(6).optional(),
+  cone: z.string(),
+  coneLevel: z.number().int().min(1).max(80),
+  coneAscension: z.number().int().min(0).max(6).optional(),
+  rank: z.number().int().min(1).max(5),
+  eidolon: z.number().int().min(0).max(6),
+  levels: z.record(benchLevel, z.number().int().min(1).max(15)),
+  locked: z.array(z.string()),
+  sets: z.array(z.string()).length(2),
+  planar: z.string(),
+  mains: z.record(z.enum(BENCH_SLOTS), z.string()),
+  mainValues: z.partialRecord(z.enum(BENCH_SLOTS), amount),
+  subs: amounts,
+  counts: amounts,
+  uses: amounts,
+  turns: z.number().int().min(1).max(20),
+  enemies: z.number().int().min(1).max(5),
+  enemyLevel: z.number().int().min(1).max(120),
+  weak: z.boolean(),
+  broken: z.boolean(),
+  toughness: z.number().min(1).max(1000),
+  team: z.partialRecord(benchStat, amount)
+})
+/** The two builds of a character that are compared. */
+export const BenchPairSchema = z.object({ a: BenchBuildSchema, b: BenchBuildSchema })

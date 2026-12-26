@@ -57,6 +57,7 @@ import { moveOldCache, readCache, removeCacheOf, writeCache } from './cache'
 import { characterImageUrls, forgetImageFailures, prefetchImages, type FetchBuf } from './images'
 import { forgetOldData, stopBringing } from './user-data'
 import { createStageGuide } from './stage-guide'
+import { createBenchBook } from './bench-book'
 import { createCostsBook } from './costs-book'
 
 export async function openExternalChecked(
@@ -354,6 +355,7 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
     buildAnswers.clear()
     stageGuide.forget()
     costsBook.forget()
+    benchBook.forget()
     forgetImageFailures()
     if (round.running.size === 0) round = newRound()
     inflight = (async () => {
@@ -609,11 +611,19 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
   const latest = async <T>(id: string, schema: z.ZodType<T>): Promise<T | undefined> =>
     (snapshot.get(id)?.data as T | null | undefined) ??
     (await readCache(cacheDir, id, schema))?.data
+  const getLargeText = async (url: string): Promise<string> =>
+    (await fetchBuffer(url, { timeoutMs: 60_000, source: true })).toString('utf8')
+  const benchBook = createBenchBook({
+    cacheDir,
+    getLargeText,
+    writeCache: (c) => putCache(cacheDir, c),
+    isDisabled,
+    getRoster: (game) => latest(`${game}.characters`, CharacterListSchema)
+  })
   const costsBook = createCostsBook({
     cacheDir,
     getText,
-    getLargeText: async (url) =>
-      (await fetchBuffer(url, { timeoutMs: 60_000, source: true })).toString('utf8'),
+    getLargeText,
     writeCache: (c) => putCache(cacheDir, c),
     isDisabled,
     getRoster: (game) => latest(`${game}.characters`, CharacterListSchema),
@@ -634,6 +644,7 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
     buildAnswers.clear()
     stageGuide.forget()
     costsBook.forget()
+    benchBook.forget()
     // While a deletion goes on nothing can be saved.
     const pending = [cacheDir, imagesDir].flatMap((dir) => pendingDeletion(dir) ?? [])
     if (pending.length === 0) refillCache()
@@ -774,6 +785,7 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
         if (GAMES.some((g) => g.id === id)) return Promise.resolve()
         for (const key of [...snapshot.keys()]) if (key.startsWith(`${id}.`)) snapshot.delete(key)
         costsBook.forget()
+        benchBook.forget()
         for (const key of [...buildAnswers.keys()])
           if (key.startsWith(`${id}.`)) buildAnswers.delete(key)
         return removeCacheOf(cacheDir, id).catch((e) => console.error(`${id}: data not removed`, e))
@@ -936,6 +948,7 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
       return run
     },
     getCosts: costsBook.getCosts,
+    getBench: benchBook.getBench,
     getStage: stageGuide.getStage,
     getSquads: stageGuide.getSquads,
     getSquadSteps: stageGuide.getSquadSteps,

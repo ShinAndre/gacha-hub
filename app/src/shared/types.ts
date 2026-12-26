@@ -16,6 +16,7 @@ export type SourceKind =
   | 'videos'
   | 'skills'
   | 'costs'
+  | 'bench'
 
 /** `not-found`: the page is not there; `refused`: 403; `layout`: it is there but cannot be read any more. */
 export type SourceErrorCode = 'not-found' | 'refused' | 'layout' | 'disabled' | 'unreachable'
@@ -141,6 +142,8 @@ export interface Stat {
   field: string
   name: string
   display: string
+  /** the number itself, a share when it is one; missing in copies saved by older versions */
+  value?: number
 }
 
 export interface ShowcaseCharacter {
@@ -153,7 +156,16 @@ export interface ShowcaseCharacter {
   icon: string
   preview: string
   portrait: string
-  lightCone: { name: string; level: number; rank: number; icon: string } | null
+  lightCone: {
+    name: string
+    level: number
+    rank: number
+    icon: string
+    ascension?: number
+  } | null
+  ascension?: number
+  /** level of each trace by its id, those of the skills included */
+  traces?: Record<string, number>
   relics: { name: string; level: number; icon: string; main: Stat; subs: Stat[] }[]
   sets: { name: string; num: number }[]
   finalStats: Stat[]

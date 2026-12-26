@@ -271,6 +271,24 @@ wiki anothereden.game-info.wiki (kept by hand, updated in December 2026), 29 fro
 with the files of the game: equal for all 94 characters of Star Rail, and for the operators of Arknights but for modules
 newer than those files.
 
+## Build test (26 Dec 2026)
+
+Star Rail first. Under the page of a character, "Test a build" opens the choice of Light Cone, relics, substats, levels,
+traces, Eidolon, enemies and team, with the stats in the menu and in the fight, the damage of each move and that of a
+cycle. Two builds, A and B, are compared and saved in the settings (`bench`, by game and character). They begin from the
+account when the character is in the showcase, otherwise from the recommended build.
+
+- **Data**: StarRailRes, read when the test is opened and kept for 24 hours (`hsr.bench.<character>`); `BENCH_VERSION` is
+  raised when the app reads more. The menu stats were compared with six characters of an account: equal.
+- **Bonuses** are read from the sentences of the game (`providers/bench/text.ts`), each shown with its sentence, a switch
+  and how many times it counts. They start as at their best; those for another ally start switched off. A sentence that is
+  not understood is listed under "Not counted": nothing is guessed.
+- **Formula**: multiplier × stat × CRIT × DMG × DEF × RES × DMG taken × 0.9 until the Weakness is broken. Weakness Break is
+  counted at level 80 only, and is not in the total.
+- **Left out**: Elation DMG, whose formula no reliable source gives, Super Break, which needs the Toughness each hit takes
+  away, and True DMG. The result is an estimate for comparing builds, not a simulation of a fight.
+- **A cycle** is the round chosen (turns and uses of each move), for the turns SPD gives in 100 of action value.
+
 ## Limbus Company (25 Dec 2026)
 
 It took the place of Browndust 2 among the seven games of the app; Browndust 2 can still be added from Settings, Games.
