@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type { BuildCount, CatalogueGame, GamePreview } from '../shared/added-games'
 import type { AddedGameId, Build, GameId, Showcase, SourceState } from '../shared/types'
+import type { Bench } from '../shared/bench'
 import type { Costs } from '../shared/costs'
 import type { Squad, SquadStep, StageDetail } from '../shared/guides'
 import type { StageVideo } from '../shared/stage-videos'
@@ -98,6 +99,12 @@ const hub = {
     characterId: string
   ): Promise<{ state: SourceState; data: Costs | null }> =>
     ipcRenderer.invoke('hub:getCosts', game, characterId),
+  /** what the builds of a character are tested with */
+  getBench: (
+    game: GameId,
+    characterId: string
+  ): Promise<{ state: SourceState; data: Bench | null }> =>
+    ipcRenderer.invoke('hub:getBench', game, characterId),
   /** map and enemies of an Arknights stage */
   getStage: (stageId: string): Promise<{ state: SourceState; data: StageDetail | null }> =>
     ipcRenderer.invoke('hub:getStage', stageId),

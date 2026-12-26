@@ -1,3 +1,4 @@
+import { benchSource } from './bench'
 import { costsSource } from './costs'
 import { SKILLS_YOUTUBE } from './skills-label'
 import type { GameId, SourceKind } from './types'
@@ -16,6 +17,7 @@ export const KNOWN_SOURCES: Partial<
     { id: 'hsr.farming.game8', kind: 'farming', label: 'Game8 (farming)' },
     { id: 'hsr.skills.hoyowiki', kind: 'skills', label: 'HoYoWiki' },
     costsSource('hsr'),
+    benchSource('hsr'),
     { id: 'hsr.account', kind: 'account', label: 'Mihomo' }
   ],
   zzz: [

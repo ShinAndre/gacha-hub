@@ -24,6 +24,7 @@ const CHANNELS: Record<Exclude<keyof Handlers, 'startupRefresh' | 'refreshIfOld'
   getSavedBuild: true,
   getBuild: true,
   getCosts: true,
+  getBench: true,
   getStage: true,
   getSquads: true,
   getSquadSteps: true,

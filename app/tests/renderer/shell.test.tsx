@@ -722,7 +722,7 @@ describe('settings', () => {
   it('switches one source', async () => {
     const hub = await mount()
     fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
-    fireEvent.click(await screen.findByRole('checkbox', { name: /StarRailRes/ }))
+    fireEvent.click(await screen.findByRole('checkbox', { name: /StarRailRes(?! \(build)/ }))
     await waitFor(() => expect(hub.setSource).toHaveBeenCalledWith('hsr.characters', false))
   })
 

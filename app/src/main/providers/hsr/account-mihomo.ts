@@ -24,7 +24,8 @@ const arr = (v: unknown): Record<string, unknown>[] =>
 const stat = (s: RawStat): Stat => ({
   field: String(s.field ?? ''),
   name: String(s.name ?? ''),
-  display: String(s.display ?? '')
+  display: String(s.display ?? ''),
+  ...(typeof s.value === 'number' && { value: s.value })
 })
 
 /** Same truncation the game uses: 13.748% -> "13.7%", 3450.6 -> "3450". */
@@ -73,9 +74,14 @@ function parseCharacter(c: Record<string, unknown>): ShowcaseCharacter {
           name: String(lc.name ?? ''),
           level: num(lc.level),
           rank: num(lc.rank),
-          icon: res(lc.icon)
+          icon: res(lc.icon),
+          ...(typeof lc.promotion === 'number' && { ascension: lc.promotion })
         }
       : null,
+    ...(typeof c.promotion === 'number' && { ascension: c.promotion }),
+    ...(Array.isArray(c.skill_trees) && {
+      traces: Object.fromEntries(arr(c.skill_trees).map((t) => [String(t.id), num(t.level)]))
+    }),
     relics: arr(c.relics).map((r) => ({
       name: String(r.name ?? ''),
       level: num(r.level),

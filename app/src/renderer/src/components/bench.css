@@ -1,0 +1,374 @@
+/* Build test under the page of a character, the same in every theme, in its colours. The result is a ticket: the two
+   colours of the page the other way round. */
+.bench {
+  container-type: inline-size;
+  margin-top: 28px;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.bench :is(h3, h4, p, ul, dl, dd) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bench b {
+  font-weight: 700;
+}
+.bench :is(.bench-bonuses, .bench-left) b {
+  display: block;
+}
+.bench h4 {
+  margin: 18px 0 8px;
+  font-size: 14px;
+}
+.bench-intro,
+.bench-starts,
+.bench-sides,
+.bench-sources {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.bench-intro {
+  margin-bottom: 8px;
+}
+.bench-dim {
+  max-width: 75ch;
+  color: var(--dim);
+  font-size: 14px;
+}
+.bench button {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: min(var(--radius), 8px);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.bench button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+.bench button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.bench .bench-intro button {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+.bench :is(button, summary, input, select):focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.bench-in {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+  gap: 20px;
+  align-items: start;
+  margin-top: 12px;
+}
+.bench-edit {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.bench-box {
+  min-width: 0;
+  margin: 0;
+  padding: 6px 16px 16px;
+  border: 1px solid var(--line);
+  border-radius: min(var(--radius), 10px);
+  background: var(--surface);
+}
+.bench-box legend {
+  padding: 0 6px;
+  font-weight: 700;
+}
+.bench .bench-box > * + * {
+  margin-top: 12px;
+}
+.bench-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr));
+  gap: 10px 14px;
+}
+.bench-small {
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+}
+.bench-field {
+  display: grid;
+  gap: 3px;
+  align-content: end;
+  min-width: 0;
+  font-size: 13px;
+}
+.bench-field > span:first-child {
+  color: var(--dim);
+}
+.bench :is(select, input[type='number']) {
+  width: 100%;
+  min-width: 0;
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--dim);
+  border-radius: min(var(--radius), 6px);
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+}
+.bench :is(option, optgroup) {
+  background: var(--bg);
+  color: var(--ink);
+}
+.bench-amount {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.bench-cone {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 120px;
+  gap: 12px;
+  align-items: end;
+}
+.bench-cone img {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+}
+.bench-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  gap: 6px 22px;
+}
+.bench-step {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  font-size: 14px;
+}
+.bench-step > span {
+  flex: 1;
+  min-width: 0;
+}
+.bench-step output {
+  min-width: 58px;
+  font-weight: 700;
+  text-align: center;
+}
+.bench .bench-step button {
+  flex: none;
+  width: 36px;
+  padding: 0;
+  background: var(--bg);
+}
+.bench-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.bench .bench-switch button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.bench summary {
+  width: fit-content;
+  padding: 6px 0;
+  font-size: 14px;
+  cursor: pointer;
+}
+.bench-checks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr));
+  gap: 4px 18px;
+}
+.bench :is(.bench-checks, .bench-bonuses) label {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  min-height: 30px;
+  padding: 4px 0;
+  font-size: 14px;
+}
+.bench input[type='checkbox'] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  accent-color: var(--accent);
+}
+.bench-bonuses {
+  display: grid;
+  gap: 10px;
+}
+.bench-bonuses li + li {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.bench-gives {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  padding-left: 28px;
+  font-size: 14px;
+}
+.bench-gives > span {
+  font-weight: 700;
+}
+.bench-gives em {
+  color: var(--dim);
+}
+.bench .bench-left {
+  display: grid;
+  gap: 8px;
+  max-width: 75ch;
+  color: var(--dim);
+  font-size: 14px;
+}
+.bench-ticket {
+  position: sticky;
+  top: 12px;
+  overflow-y: auto;
+  scrollbar-color: color-mix(in srgb, var(--bg) 45%, var(--ink)) transparent;
+  max-height: calc(100vh - 170px);
+  display: grid;
+  gap: 16px;
+  padding: 18px 20px;
+  border-radius: min(var(--radius), 12px);
+  background: var(--ink);
+  color: var(--bg);
+}
+.bench-top {
+  padding-bottom: 14px;
+  border-bottom: 2px dashed color-mix(in srgb, var(--bg) 45%, var(--ink));
+  font-size: 14px;
+}
+.bench-top output {
+  display: block;
+  font-size: clamp(34px, 13cqi, 48px);
+  font-weight: 700;
+  line-height: 1.15;
+}
+.bench .bench-ticket button {
+  border-color: var(--bg);
+  background: transparent;
+  color: var(--bg);
+}
+.bench .bench-ticket button[aria-pressed='true'] {
+  background: var(--bg);
+  color: var(--ink);
+}
+.bench-ticket button:focus-visible {
+  outline-color: var(--bg);
+}
+.bench-ticket table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.bench-ticket caption {
+  padding-bottom: 4px;
+  font-weight: 700;
+  text-align: left;
+}
+.bench-ticket :is(th, td) {
+  padding: 5px 0 5px 10px;
+  border-bottom: 1px solid color-mix(in srgb, var(--bg) 22%, var(--ink));
+  font-weight: 400;
+  text-align: right;
+}
+.bench-ticket :is(th, td):first-child {
+  padding-left: 0;
+  text-align: left;
+}
+.bench-ticket :is(thead th, small) {
+  color: color-mix(in srgb, var(--bg) 78%, var(--ink));
+  font-size: 13px;
+}
+.bench-ticket small {
+  display: block;
+}
+.bench-worth h4 {
+  margin-top: 0;
+}
+.bench-worth dl {
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+}
+.bench-worth dl > div {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+}
+.bench-worth dd {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 52px;
+  gap: 10px;
+  align-items: center;
+  text-align: right;
+}
+.bench-worth i {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--bg);
+}
+.bench-dock {
+  display: none;
+}
+.bench-sources {
+  margin-top: 14px;
+}
+.bench .bench-sources button {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-decoration: underline;
+}
+
+@container (max-width: 760px) {
+  .bench-in {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bench-ticket {
+    position: static;
+    max-height: none;
+  }
+  .bench-dock {
+    position: sticky;
+    z-index: 2;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 14px;
+    padding: 8px 16px;
+    border-radius: min(var(--radius), 8px);
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: 700;
+  }
+  .bench-dock b {
+    font-size: 22px;
+  }
+}
+@container (max-width: 480px) {
+  .bench-cone {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .bench-cone > :last-child {
+    grid-column: 1 / -1;
+  }
+}

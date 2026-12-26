@@ -7,7 +7,8 @@ import { GAMES } from '../shared/games'
 import type { GameId, OwnGameId } from '../shared/types'
 import { setAddedGames, type AddedGame } from '../shared/added-games'
 import { isAddedId } from '../shared/added-id'
-import { AddedGameIdSchema, GameIdSchema } from '../shared/schemas'
+import { AddedGameIdSchema, BenchPairSchema, GameIdSchema } from '../shared/schemas'
+import type { BenchPair } from '../shared/bench'
 import { CARD_GAMES, MOST_CARDS, type CardGame } from '../shared/over-game'
 import { isPlaylistId, type MusicSource } from '../shared/music'
 import { whileInUse, writeFileAtomic } from './files'
@@ -70,6 +71,8 @@ export interface Settings {
   overlayTeam?: Partial<Record<GameId, string[]>>
   /** games whose warning before that window is not shown any more */
   overlayAccepted?: CardGame[]
+  /** builds being tested, by game and character (`hsr:1308`) */
+  bench?: Record<string, BenchPair>
   /** games added to those of the app */
   games: AddedGame[]
   music: MusicSettings
@@ -126,6 +129,7 @@ const fields = {
   akLive: z.boolean(),
   overlayAccepted: z.array(z.enum(CARD_GAMES)),
   overlayTeam: z.record(game, z.array(z.string()).max(MOST_CARDS)),
+  bench: z.record(z.string().regex(/^[\w-]+:[\w-]+$/), BenchPairSchema),
   games: z.array(addedGame),
   music: z.object(musicFields).partial().strict()
 }
@@ -295,6 +299,13 @@ function fromRaw(saved: unknown): Settings {
   out.owned = perGame(raw.owned, z.array(z.string()))
   if (raw.overlayTeam !== undefined)
     out.overlayTeam = perGame(raw.overlayTeam, z.array(z.string()).max(MOST_CARDS))
+  if (isRecord(raw.bench))
+    out.bench = Object.fromEntries(
+      Object.entries(raw.bench).flatMap(([id, pair]) => {
+        const r = BenchPairSchema.safeParse(pair)
+        return r.success ? [[id, r.data]] : []
+      })
+    )
   // one by one, for the same reason
   const games = (Array.isArray(raw.games) ? raw.games : []).flatMap((g) => {
     const r = addedGame.safeParse(g)
@@ -414,6 +425,7 @@ export async function updateSettings(
       ...(patch.overlayTeam && {
         overlayTeam: merge(cur.overlayTeam ?? {}, patch.overlayTeam)
       }),
+      ...(patch.bench && { bench: merge(cur.bench ?? {}, patch.bench) }),
       music: {
         ...merge(cur.music, patch.music),
         source: merge(cur.music.source, patch.music?.source),
