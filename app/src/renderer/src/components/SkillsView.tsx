@@ -71,6 +71,7 @@ function SkillList({ entry }: { entry: SkillEntry }): React.JSX.Element {
             // of another skill: from the first one again
             key={picked.at}
             skill={skill}
+            none={entry.skills.every((k) => k.clips.length === 0)}
             playing={playing}
             onToggle={() => setPlaying(!playing)}
             onEnd={() => setPlaying(false)}
@@ -93,6 +94,7 @@ function SkillList({ entry }: { entry: SkillEntry }): React.JSX.Element {
 /** Who shows the animations, by the address of the page. */
 const sourceOf = (url: string): string => {
   if (url.startsWith('https://saigo-no-dante.com/')) return 'Saigo No Dante'
+  if (url.startsWith('https://outerpedia.com/')) return 'Outerpedia'
   return url.startsWith('https://wutheringwaves.kurogames.com/') ? 'the official site' : 'HoYoWiki'
 }
 /** The others are pictures that move by themselves. */
@@ -109,18 +111,22 @@ function SkillIcon({ skill }: { skill: Skill }): React.JSX.Element {
 
 function Clips({
   skill,
+  none,
   playing,
   onToggle,
   onEnd
 }: {
   skill: Skill
+  /** the source has no animations at all: nothing to say about this one */
+  none: boolean
   playing: boolean
   onToggle: () => void
   /** of an animation that plays once */
   onEnd: () => void
-}): React.JSX.Element {
+}): React.JSX.Element | null {
   const [shown, setShown] = useState(0)
   const clip = skill.clips[shown]
+  if (!clip && none) return null
   if (!clip) return <p className="skills-none">The source has no animation of this skill.</p>
   return (
     <>

@@ -1,3 +1,4 @@
+import { embedUrl } from '../../src/renderer/src/components/youtubeFrame'
 import { describe, expect, it } from 'vitest'
 import {
   isOfficialMusic,
@@ -81,6 +82,12 @@ it('isPlaylistId', () => {
 it('every shipped playlist has a valid id', () => {
   for (const p of Object.values(OFFICIAL_PLAYLISTS).flatMap((list) => list ?? []))
     expect(isPlaylistId(p.playlistId)).toBe(true)
+})
+
+it('songs without a playlist are asked for by their videos', () => {
+  const [op] = OFFICIAL_PLAYLISTS.op!
+  expect(embedUrl(op)).toContain('/embed/tYdxzB251gw?playlist=tYdxzB251gw%2CEYkE3dF94WQ&')
+  expect(embedUrl(OFFICIAL_PLAYLISTS.czn![0])).toContain('/embed/videoseries?list=PLrW30tpD')
 })
 
 describe('isOfficialMusic', () => {

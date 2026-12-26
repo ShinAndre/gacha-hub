@@ -317,6 +317,47 @@ const LOOKS: Record<string, Look> = {
         fill="#e0b64c"
       />
     )
+  },
+  op: {
+    name: 'Monad Eva',
+    hair: '#f7a3ab',
+    hairBack: '#dd7f8f',
+    eyes: ['#d3304f', '#d3304f'],
+    legs: '#33262f',
+    shoes: '#e9f1f8',
+    sleeve: '#e9f1f8',
+    // long pink hair, and the blue blades of her skirt
+    behind: (
+      <>
+        <path d="M12 15C1 19-3 30 2 44l4-4 1 6c1-8 5-13 11-17z" fill="#ee929d" />
+        <path d="M13 20C6 25 4 32 6 40c2-6 6-10 12-13z" fill="#ffc0c3" />
+        <path d="M20 38L8 52l13-7z" fill="#2c5fe0" />
+        <path d="M20 40l-7 14 11-10z" fill="#4fd2f4" />
+      </>
+    ),
+    body: (
+      <>
+        <path d={TORSO} fill="#f3f7fb" />
+        <path d="M20.500 31.500h8l-1.500 3h-5z" fill="#2b2f3f" />
+        <path d="M24.500 34l1.500 2.300-1.500 2.300-1.500-2.300z" fill="#4fd2f4" />
+        <path d="M18 39.300h13.600l.4 1.900h-14.500z" fill="#8fa3ba" />
+        <path d="M31 41l6 9-9-6.500z" fill="#2c5fe0" />
+        <path d="M18 41h13l1 3.500h-15z" fill="#d9e6f1" />
+      </>
+    ),
+    // her silver band, with a blue stone
+    top: (
+      <>
+        <path
+          d="M14 11.500C19 7 30 6.800 35.500 11"
+          stroke="#eaf1f8"
+          strokeWidth="2.400"
+          strokeLinecap="round"
+        />
+        <path d="M13 7.500l3.500 4.500-5-.5zM36.500 7l-3 4.300 5-.3z" fill="#5fb8f5" />
+        <path d="M25 5.500l1.600 2.700-1.600 2.700-1.600-2.700z" fill="#4fd2f4" />
+      </>
+    )
   }
 }
 

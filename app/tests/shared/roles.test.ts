@@ -52,9 +52,20 @@ describe('categories', () => {
     expect(of(guard)).toEqual(['DPS'])
   })
   it('of an added game, from the words of its source', () => {
-    expect(of(who('x-outerplane', 'A', { path: 'Striker', role: 'Support' }))).toEqual(['Support'])
+    expect(of(who('x-another-gacha', 'A', { path: 'Striker', role: 'Support' }))).toEqual([
+      'Support'
+    ])
     expect(of(who('x-echocalypse', 'A', { path: 'Healing' }))).toEqual(['Healer'])
     expect(of(who('x-another-eden', 'A', { path: 'Offensive Support' }))).toEqual(['Support'])
+  })
+  it('of OUTERPLANE, from the words of Outerpedia', () => {
+    const as = (role: string): ReturnType<typeof of> => of(who('op', 'A', { path: 'Ranger', role }))
+    expect(['DPS', 'Support', 'Sustain', 'Tank'].map(as)).toEqual([
+      ['DPS'],
+      ['Support'],
+      ['Healer'],
+      ['Tank']
+    ])
   })
   it('are not made up', () => {
     expect(of(who('lc', 'New', { path: 'Faust' }))).toEqual([])

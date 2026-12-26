@@ -1,12 +1,18 @@
 // Talks to YouTube's embedded player with the same messages its IFrame API uses, so that no remote script runs
 // in this window (it has window.hub). Only messages from that frame and from that origin are read.
 
+import type { Playlist } from '../../../shared/music'
+
 export const YOUTUBE_ORIGIN = 'https://www.youtube-nocookie.com'
 
-export function embedUrl(playlistId: string): string {
+export function embedUrl({ playlistId, videos }: Pick<Playlist, 'playlistId' | 'videos'>): string {
   // Playback starts through a command, once the volume is set.
-  const q = new URLSearchParams({ list: playlistId, enablejsapi: '1', playsinline: '1' })
-  return `${YOUTUBE_ORIGIN}/embed/videoseries?${q}`
+  const q = new URLSearchParams({
+    ...(videos ? { playlist: videos.join(',') } : { list: playlistId }),
+    enablejsapi: '1',
+    playsinline: '1'
+  })
+  return `${YOUTUBE_ORIGIN}/embed/${videos?.[0] ?? 'videoseries'}?${q}`
 }
 
 export interface VideoInfo {

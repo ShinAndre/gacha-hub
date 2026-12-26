@@ -9,6 +9,7 @@ import { linear } from './draw'
 import { eridu } from './eridu'
 import { express } from './express'
 import { mephisto } from './mephisto'
+import { mirsha } from './mirsha'
 import { rhodes } from './rhodes'
 import { silver } from './silver'
 import { solaris } from './solaris'
@@ -22,7 +23,8 @@ const SCENES: Record<AnimatedTheme, SceneLook> = {
   mephisto,
   silver,
   chaos,
-  solaris
+  solaris,
+  mirsha
 }
 
 /** Width of the menu, at the left of the pages; a phone has it above them. */

@@ -88,7 +88,7 @@ const FEEDS: Partial<Record<GameId, Feed[]>> = {
       title: /Combat Showcase \|\s*(.+?)\s*$/i
     }
   ],
-  'x-outerplane': [
+  op: [
     {
       id: 'UULFXZPn7rtldKl9btCj6aBUkw',
       by: 'Pixel Flow',

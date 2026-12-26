@@ -84,6 +84,40 @@ describe('settings hardening', () => {
     expect(s.uid).toEqual({ hsr: '9' })
     expect(s.lastGame).toBe('zzz')
   })
+  it('a game that was added and is now of the app keeps what was saved of it', async () => {
+    const f = join(dir, 's.json')
+    const old = {
+      uid: { 'x-outerplane': '7' },
+      owned: { 'x-outerplane': ['valentine', 'holy-night-s-blessing-dianne'] },
+      disabledProviders: ['x-outerplane.tier.gachagg', 'hsr.tier.game8'],
+      lastGame: 'x-outerplane',
+      games: [
+        { id: 'x-outerplane', name: 'OUTERPLANE', color: '#e8895a' },
+        { id: 'x-echocalypse', name: 'Echocalypse', color: '#5ac8b8' }
+      ],
+      music: {
+        source: { 'x-outerplane': 'youtube' },
+        customPlaylists: { 'x-outerplane': 'PLMD2lIkqxSiQabc' }
+      }
+    }
+    await writeFile(f, JSON.stringify(old))
+    const s = await loadSettings(f)
+    expect(s).toMatchObject({
+      uid: { op: '7' },
+      owned: { op: ['valentine', 'holy-nights-blessing-dianne'] },
+      disabledProviders: ['op.tier.gachagg', 'hsr.tier.game8'],
+      lastGame: 'op',
+      music: { source: { op: 'youtube' }, customPlaylists: { op: 'PLMD2lIkqxSiQabc' } }
+    })
+    expect(s.games.map((g) => g.id)).toEqual(['x-echocalypse'])
+    // what is already saved with its own id stays
+    await writeFile(f, JSON.stringify({ ...old, owned: { ...old.owned, op: ['stella'] } }))
+    expect((await loadSettings(f)).owned).toEqual({ op: ['stella'] })
+    // and the file of another device, from before
+    expect(fromShared(JSON.stringify({ app: 'gacha-hub', ...old })).owned).toMatchObject({
+      op: ['valentine', 'holy-nights-blessing-dianne']
+    })
+  })
   it('keeps the characters over each game apart, in the shared file too', async () => {
     const f = join(dir, 's.json')
     await updateSettings(f, { overlayTeam: { lc: ['a'] } })

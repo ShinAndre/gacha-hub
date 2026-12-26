@@ -131,7 +131,7 @@ describe('theme of the first moments', () => {
     expect(firstLook(file()).theme).toBe('jade')
   })
   it('knows the last game, whether the theme follows it and its light version', async () => {
-    const saved = { theme: 'jade', followGame: false, light: true, lastGame: 'x-outerplane' }
+    const saved = { theme: 'jade', followGame: false, light: true, lastGame: 'x-echocalypse' }
     await writeFile(file(), JSON.stringify(saved))
     expect(firstLook(file())).toMatchObject(saved)
     await writeFile(file(), JSON.stringify({ followGame: 1, light: 'yes', lastGame: 'nope' }))
@@ -142,7 +142,7 @@ describe('theme of the first moments', () => {
     expect(backgroundOf(look)).toBe(THEME_BACKGROUND.mephisto)
     expect(backgroundOf({ ...look, light: true })).toBe(LIGHT_BACKGROUND.mephisto)
     expect(backgroundOf({ ...look, light: true, followGame: false })).toBe(THEME_BACKGROUND.jade)
-    expect(backgroundOf({ ...look, lastGame: 'x-outerplane' })).toBe(THEME_BACKGROUND.jade)
+    expect(backgroundOf({ ...look, lastGame: 'x-echocalypse' })).toBe(THEME_BACKGROUND.jade)
   })
   it.each(['{"theme":"toString"}', '{"theme":5}', 'null', '{"theme"'])(
     'is the default one for %s',

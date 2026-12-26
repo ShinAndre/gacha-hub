@@ -56,7 +56,7 @@ const LABELS: Partial<Record<GameId, string>> = {
   lc: 'GachaData',
   czn: 'gacha.gg and GachaData',
   ww: 'Game8 and WutheringWaves_Data',
-  'x-outerplane': 'Outerpedia'
+  op: 'Outerpedia'
 }
 /** The source of the costs of a game, asked only for the character that is open. */
 export const costsSource = (game: GameId): { id: string; kind: 'costs'; label: string } => ({
@@ -73,7 +73,8 @@ const SLUGS: Partial<Record<GameId, string>> = {
   lc: 'limbus-company',
   sp: 'silver-palace',
   czn: 'chaos-zero-nightmare',
-  ww: 'wuthering-waves'
+  ww: 'wuthering-waves',
+  op: 'outerplane'
 }
 /** Address of a game at gacha.gg. */
 export const gachaggSlug = (game: GameId): string => SLUGS[game] ?? slugOf(game as AddedGameId)

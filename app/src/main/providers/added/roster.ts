@@ -1,9 +1,7 @@
 import { slugOf } from '../../../shared/added-id'
 import type { AddedGameId, Character } from '../../../shared/types'
-import { nameKey } from '../../../shared/names'
 import { HttpError } from '../../http'
 import { fetchRosterPages, parseRosterPages, type RosterEntry } from '../gachagg'
-import { extrasOf, type Extras } from './elsewhere'
 import { characterPage, getPage, notThere } from './pages'
 import { rankedEntries } from './ranked'
 
@@ -126,50 +124,30 @@ async function figureRule(game: AddedGameId, entries: RosterEntry[]): Promise<Fi
 export function toCharacters(
   game: AddedGameId,
   entries: RosterEntry[],
-  rule: FigureRule | null,
-  extras: Extras = new Map()
+  rule: FigureRule | null
 ): Character[] {
   if (entries.length < MIN_CHARACTERS)
     throw new Error(`gacha.gg: ${entries.length} characters (format changed?)`)
-  const known = new Set(entries.map((e) => nameKey(e.name)))
-  const added = [...extras].flatMap(([key, x]) => (known.has(key) ? [] : [x]))
-  return [
-    ...entries.map((e) => {
-      const extra = extras.get(nameKey(e.name))
-      const element = extra?.element ?? e.element
-      const path = extra?.path ?? e.role
-      return {
-        id: e.slug,
-        game,
-        name: e.name,
-        rarity: e.rarity || (extra?.rarity ?? 0),
-        ...(element ? { element } : {}),
-        ...(path ? { path } : {}),
-        ...(extra?.role ? { role: extra.role } : {}),
-        icon: e.icon,
-        art: extra?.art ?? e.art,
-        portrait: extra?.art ?? wholeFigure(rule, e.art) ?? e.art
-      }
-    }),
-    ...added.map(({ id, name, element, path, rarity = 0, role, icon, art }) => ({
-      id,
-      game,
-      name,
-      rarity,
-      ...(element ? { element } : {}),
-      ...(path ? { path } : {}),
-      ...(role ? { role } : {}),
-      icon,
-      art,
-      portrait: art
-    }))
-  ].sort((a, b) => (added.length ? a.name.localeCompare(b.name) : 0))
+  return entries.map((e) => ({
+    id: e.slug,
+    game,
+    name: e.name,
+    rarity: e.rarity,
+    ...(e.element ? { element: e.element } : {}),
+    ...(e.role ? { path: e.role } : {}),
+    icon: e.icon,
+    art: e.art,
+    portrait: wholeFigure(rule, e.art) ?? e.art
+  }))
 }
 
 /** The roster of gacha.gg or, for a game without one there, the characters somebody ranks. */
 export async function rosterEntries(game: AddedGameId): Promise<RosterEntry[]> {
   try {
-    const entries = parseRosterPages(await fetchRosterPages(slugOf(game), getPage, MAX_PAGES), true)
+    const entries = parseRosterPages(
+      await fetchRosterPages(slugOf(game), (url) => getPage(url), MAX_PAGES),
+      true
+    )
     // names alone, with nothing about them yet
     if (entries.length > 0) return entries
   } catch (e) {
@@ -178,12 +156,8 @@ export async function rosterEntries(game: AddedGameId): Promise<RosterEntry[]> {
   return rankedEntries(game)
 }
 
-export async function addedCharacters(
-  game: AddedGameId,
-  saved?: () => Promise<Character[] | undefined>
-): Promise<Character[]> {
+export async function addedCharacters(game: AddedGameId): Promise<Character[]> {
   const entries = await rosterEntries(game)
   if (entries.length === 0) throw notThere('Characters', characterPage(game, ''))
-  const [rule, extras] = await Promise.all([figureRule(game, entries), extrasOf(game, saved)])
-  return toCharacters(game, entries, rule, extras)
+  return toCharacters(game, entries, await figureRule(game, entries))
 }

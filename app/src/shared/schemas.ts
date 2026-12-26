@@ -5,7 +5,7 @@ import type { AddedGameId, GameId } from './types'
 
 export const AddedGameIdSchema = z.custom<AddedGameId>(isAddedId)
 export const GameIdSchema: z.ZodType<GameId, GameId> = z.union([
-  z.enum(['hsr', 'zzz', 'ak', 'ef', 'lc', 'sp', 'czn', 'ww']),
+  z.enum(['hsr', 'zzz', 'ak', 'ef', 'lc', 'sp', 'czn', 'ww', 'op']),
   AddedGameIdSchema
 ])
 export const SourceKindSchema = z.enum([

@@ -1,0 +1,1819 @@
+{
+ "heroes": {
+  "2000012": {
+   "name": {
+    "en": "Valentine"
+   },
+   "nickname": {
+    "en": "Underworld Queenpin"
+   },
+   "rarity": 3,
+   "element": "fire",
+   "class": "ranger",
+   "skills": [
+    "1201",
+    "1202",
+    "1203",
+    "1204",
+    "1205",
+    "1206",
+    "1207",
+    "1208",
+    "1209",
+    "1210",
+    "1219",
+    "1220",
+    "1221",
+    "3"
+   ],
+   "recommendedSets": [
+    "13",
+    "3",
+    "5"
+   ]
+  },
+  "2000039": {
+   "name": {
+    "en": "Stella"
+   },
+   "nickname": {
+    "en": "Gifted with Dazzling Brilliance"
+   },
+   "rarity": 3,
+   "element": "light",
+   "class": "ranger",
+   "tags": [
+    "ignore-defense"
+   ],
+   "skills": [
+    "3901",
+    "3902",
+    "3903",
+    "3904",
+    "3905",
+    "3906",
+    "3908",
+    "3909",
+    "3910",
+    "3919",
+    "3920",
+    "3921",
+    "3"
+   ],
+   "recommendedSets": [
+    "13",
+    "1",
+    "7"
+   ]
+  },
+  "2000053": {
+   "name": {
+    "en": "Stella"
+   },
+   "nickname": {
+    "en": "Demiurge"
+   },
+   "showNickName": true,
+   "rarity": 3,
+   "element": "light",
+   "class": "striker",
+   "tags": [
+    "premium",
+    "ignore-defense"
+   ],
+   "skills": [
+    "5301",
+    "5302",
+    "5303",
+    "5304",
+    "5305",
+    "5306",
+    "5307",
+    "5308",
+    "5309",
+    "5310",
+    "5319",
+    "5320",
+    "5321",
+    "2"
+   ],
+   "recommendedSets": [
+    "1",
+    "3",
+    "7"
+   ]
+  },
+  "2000084": {
+   "name": {
+    "en": "Eva"
+   },
+   "nickname": {
+    "en": "Monad"
+   },
+   "showNickName": true,
+   "rarity": 3,
+   "element": "light",
+   "class": "healer",
+   "tags": [
+    "premium"
+   ],
+   "skills": [
+    "8401",
+    "8402",
+    "8403",
+    "8404",
+    "8405",
+    "8406",
+    "8408",
+    "8409",
+    "8410",
+    "8419",
+    "8420",
+    "8421",
+    "5"
+   ],
+   "recommendedSets": [
+    "3",
+    "13",
+    "9"
+   ]
+  },
+  "2700070": {
+   "name": {
+    "en": "Epsilon"
+   },
+   "nickname": {
+    "en": "Super Ruthless War Machine"
+   },
+   "rarity": 3,
+   "element": "dark",
+   "class": "striker",
+   "tags": [
+    "ignore-defense",
+    "core-fusion"
+   ],
+   "skills": [
+    "7051",
+    "7052",
+    "7053",
+    "7054",
+    "7055",
+    "7056",
+    "7058",
+    "7059",
+    "7060",
+    "7069",
+    "7070",
+    "7071",
+    "2",
+    "7072"
+   ],
+   "recommendedSets": [
+    "1",
+    "3",
+    "7"
+   ]
+  }
+ },
+ "slugs": {
+  "valentine": "2000012",
+  "demiurge-stella": "2000053",
+  "core-fusion-epsilon": "2700070",
+  "monad-eva": "2000084",
+  "stella": "2000039"
+ },
+ "reviews": {
+  "2000012": {
+   "rank": "S",
+   "rankPvp": "A",
+   "role": "support",
+   "skillPriority": {
+    "first": 3,
+    "second": 1,
+    "ultimate": 2
+   },
+   "prosCons": {
+    "pros": [
+     {
+      "en": "easy to build"
+     },
+     {
+      "en": "buffing allies' damage with {B/BT_STAT|ST_CRITICAL_RATE} and {B/BT_STAT|ST_CRITICAL_DMG_RATE}"
+     }
+    ],
+    "cons": [
+     {
+      "en": "RNG reliant for her EE to activate"
+     },
+     {
+      "en": "by making her too fast can make you waste a lot of turns"
+     }
+    ]
+   },
+   "videos": [
+    {
+     "platform": "youtube",
+     "id": "U3aSzg_kYxo",
+     "title": "[OUTERPLANE] Underworld Queenpin, Valentine",
+     "author": "아우터플레인 공식 채널",
+     "uploadDate": "2025-09-22T15:45:04Z"
+    }
+   ]
+  },
+  "2000039": {
+   "rank": "A",
+   "rankPvp": "B",
+   "role": "support",
+   "skillPriority": {
+    "first": 3,
+    "second": 1,
+    "ultimate": 2
+   },
+   "prosCons": {
+    "pros": [
+     {
+      "en": "Can't be stunned, frozen, or petrified"
+     },
+     {
+      "en": "Frequent Debuff duration reduction via her Revenge"
+     },
+     {
+      "en": "Delays enemy turns"
+     },
+     {
+      "en": "{D/BT_STEAL_BUFF} is not considered {D/BT_REMOVE_BUFF}"
+     }
+    ],
+    "cons": [
+     {
+      "en": "Debuffs duration decrease needs her to Revenge, and may not always be enough to remove them"
+     }
+    ]
+   },
+   "videos": [
+    {
+     "platform": "youtube",
+     "id": "gpJqG0hrrKc",
+     "title": "[OUTERPLANE] Mysterious Princess, Stella",
+     "author": "아우터플레인 공식 채널",
+     "uploadDate": "2025-09-22T17:30:14Z"
+    }
+   ]
+  },
+  "2000053": {
+   "rank": "A",
+   "rankPvp": "A",
+   "role": "dps",
+   "skillPriority": {
+    "first": 2,
+    "second": 1,
+    "ultimate": 3
+   },
+   "synergies": [
+    {
+     "heroes": [
+      "2000084"
+     ],
+     "reason": {
+      "en": "{B/BT_CALL_BACKUP} and {B/BT_AP_CHARGE} to use her expensive Burst skills"
+     }
+    }
+   ],
+   "videos": [
+    {
+     "platform": "youtube",
+     "id": "UBgH1dn4Z_g",
+     "title": "[OUTERPLANE] Demiurge Stella",
+     "author": "아우터플레인 공식 채널",
+     "uploadDate": "2025-09-22T18:30:43Z"
+    }
+   ]
+  },
+  "2000084": {
+   "rank": "S",
+   "rankPvp": "S",
+   "role": "sustain",
+   "skillPriority": {
+    "first": 3,
+    "second": 1,
+    "ultimate": 2
+   },
+   "prosCons": {
+    "pros": [
+     {
+      "en": "has built-in {B/BT_CALL_BACKUP}"
+     },
+     {
+      "en": "supports the team with {B/BT_INVINCIBLE} {B/BT_AGILE_RESPONSE} {B/BT_REVIVAL} {B/BT_AP_CHARGE}"
+     }
+    ],
+    "cons": [
+     {
+      "en": "needs 5-star transcendence for double {B/BT_CALL_BACKUP}"
+     },
+     {
+      "en": "needs her exclusive equipment to heal when using {B/BT_AGILE_RESPONSE}"
+     }
+    ]
+   },
+   "videos": [
+    {
+     "platform": "youtube",
+     "id": "xmzgtcPHmT4",
+     "title": "[OUTERPLANE] Monad Eva",
+     "author": "아우터플레인 공식 채널",
+     "uploadDate": "2025-09-23T02:15:07Z"
+    }
+   ]
+  },
+  "2700070": {
+   "rank": "A",
+   "rankPvp": "A",
+   "role": "dps"
+  }
+ },
+ "gear": {
+  "2000012": [
+   {
+    "name": "Speed",
+    "weapons": [
+     {
+      "id": "11",
+      "mainStat": "ATK%"
+     }
+    ],
+    "amulets": [
+     {
+      "id": "1017",
+      "mainStat": "SPD"
+     },
+     {
+      "id": "1040",
+      "mainStat": "SPD"
+     }
+    ],
+    "talismans": [
+     "$CPdps"
+    ],
+    "sets": [
+     {
+      "preset": "s4"
+     }
+    ],
+    "substats": "$sdps",
+    "note": {
+     "en": "Critical Hit chance up to 50%\nCombination Simulator for PvP\nAbsolute Music for PvE"
+    }
+   }
+  ],
+  "2000039": [
+   {
+    "name": "Speed",
+    "weapons": [
+     {
+      "id": "11",
+      "mainStat": "ATK%"
+     }
+    ],
+    "amulets": [
+     {
+      "id": "1017",
+      "mainStat": "SPD"
+     },
+     {
+      "id": "1040",
+      "mainStat": "SPD"
+     }
+    ],
+    "talismans": [
+     "$CPdps"
+    ],
+    "sets": [
+     {
+      "preset": "s4"
+     }
+    ],
+    "substats": "SPD>ATK>CHC>EFF",
+    "note": {
+     "en": "{I-A/Combination Simulator} for PvP\n{I-A/Absolute Music} for PvE"
+    }
+   }
+  ],
+  "2000053": [
+   {
+    "name": "Counter",
+    "weapons": [
+     {
+      "id": "14",
+      "mainStat": "ATK%"
+     }
+    ],
+    "amulets": [
+     {
+      "id": "1010",
+      "mainStat": "PEN%"
+     }
+    ],
+    "talismans": [
+     "$CPdps"
+    ],
+    "sets": [
+     {
+      "preset": "ct4"
+     }
+    ],
+    "substats": "ATK>CHC>CHD>HP",
+    "note": {
+     "en": "PvP : {I-T/Vanguard's Charm} or {I-T/Mage's Charm}"
+    }
+   },
+   {
+    "name": "Revenge",
+    "weapons": [
+     {
+      "id": "14",
+      "mainStat": "ATK%"
+     }
+    ],
+    "amulets": [
+     {
+      "id": "1010",
+      "mainStat": "PEN%"
+     }
+    ],
+    "talismans": [
+     "$CPdps"
+    ],
+    "sets": [
+     {
+      "preset": "r4"
+     }
+    ],
+    "substats": "ATK>CHC>CHD>HP",
+    "note": {
+     "en": "PvP : {I-T/Vanguard's Charm} or {I-T/Mage's Charm}"
+    }
+   }
+  ],
+  "2000084": [
+   {
+    "name": "Speed",
+    "weapons": [
+     {
+      "id": "13",
+      "mainStat": "HP%"
+     }
+    ],
+    "amulets": [
+     {
+      "id": "1019",
+      "mainStat": "SPD"
+     }
+    ],
+    "talismans": [
+     "$noCritCp"
+    ],
+    "sets": [
+     {
+      "preset": "s4"
+     }
+    ],
+    "substats": "$heal"
+   },
+   {
+    "name": "Swift Counter",
+    "weapons": [
+     {
+      "id": "13",
+      "mainStat": "HP%"
+     }
+    ],
+    "amulets": [
+     {
+      "id": "1019",
+      "mainStat": "SPD"
+     }
+    ],
+    "talismans": [
+     "$noCritCp"
+    ],
+    "sets": [
+     {
+      "preset": "ct2sw2"
+     }
+    ],
+    "substats": "$heal"
+   }
+  ],
+  "2700070": [
+   {
+    "name": "Pen Def",
+    "weapons": [
+     {
+      "id": "19",
+      "mainStat": "DEF%"
+     },
+     {
+      "id": "14",
+      "mainStat": "DEF%"
+     },
+     {
+      "id": "781",
+      "mainStat": "DEF%"
+     }
+    ],
+    "amulets": [
+     {
+      "id": "1010",
+      "mainStat": "PEN%"
+     },
+     {
+      "id": "1793",
+      "mainStat": "PEN%"
+     },
+     {
+      "id": "1015",
+      "mainStat": "DEF%"
+     }
+    ],
+    "talismans": [
+     "$CPplusVang"
+    ],
+    "sets": [
+     {
+      "preset": "p2def2"
+     }
+    ],
+    "substats": "CHC>DEF>CHD>SPD>DMG UP%>DMG RED%>HP"
+   },
+   {
+    "name": "Pen",
+    "weapons": [
+     {
+      "id": "19",
+      "mainStat": "DEF%"
+     },
+     {
+      "id": "14",
+      "mainStat": "DEF%"
+     },
+     {
+      "id": "781",
+      "mainStat": "DEF%"
+     }
+    ],
+    "amulets": [
+     {
+      "id": "1010",
+      "mainStat": "PEN%"
+     },
+     {
+      "id": "1793",
+      "mainStat": "PEN%"
+     },
+     {
+      "id": "1015",
+      "mainStat": "DEF%"
+     }
+    ],
+    "talismans": [
+     "$CPplusVang"
+    ],
+    "sets": [
+     {
+      "preset": "p4"
+     }
+    ],
+    "substats": "CHC>DEF>CHD>SPD>DMG UP%>DMG RED%>HP"
+   },
+   {
+    "name": "Def",
+    "weapons": [
+     {
+      "id": "19",
+      "mainStat": "DEF%"
+     },
+     {
+      "id": "14",
+      "mainStat": "DEF%"
+     },
+     {
+      "id": "781",
+      "mainStat": "DEF%"
+     }
+    ],
+    "amulets": [
+     {
+      "id": "1010",
+      "mainStat": "PEN%"
+     },
+     {
+      "id": "1793",
+      "mainStat": "PEN%"
+     },
+     {
+      "id": "1015",
+      "mainStat": "DEF%"
+     }
+    ],
+    "talismans": [
+     "$CPplusVang"
+    ],
+    "sets": [
+     {
+      "preset": "def4"
+     }
+    ],
+    "substats": "CHC>DEF>CHD>SPD>DMG UP%>DMG RED%>HP"
+   },
+   {
+    "name": "Patience",
+    "weapons": [
+     {
+      "id": "19",
+      "mainStat": "DEF%"
+     },
+     {
+      "id": "14",
+      "mainStat": "DEF%"
+     },
+     {
+      "id": "781",
+      "mainStat": "DEF%"
+     }
+    ],
+    "amulets": [
+     {
+      "id": "1010",
+      "mainStat": "PEN%"
+     },
+     {
+      "id": "1793",
+      "mainStat": "PEN%"
+     },
+     {
+      "id": "1015",
+      "mainStat": "DEF%"
+     }
+    ],
+    "talismans": [
+     "$CPplusVang"
+    ],
+    "sets": [
+     {
+      "preset": "pat4"
+     }
+    ],
+    "substats": "CHC>DEF>CHD>SPD>DMG UP%>DMG RED%>HP"
+   },
+   {
+    "name": "Immu Mix (PvP)",
+    "weapons": [
+     {
+      "id": "19",
+      "mainStat": "DEF%"
+     },
+     {
+      "id": "14",
+      "mainStat": "DEF%"
+     },
+     {
+      "id": "781",
+      "mainStat": "DEF%"
+     }
+    ],
+    "amulets": [
+     {
+      "id": "1010",
+      "mainStat": "PEN%"
+     },
+     {
+      "id": "1793",
+      "mainStat": "PEN%"
+     },
+     {
+      "id": "1015",
+      "mainStat": "DEF%"
+     }
+    ],
+    "talismans": [
+     "$CPplusVang"
+    ],
+    "sets": [
+     {
+      "preset": "i2def2"
+     },
+     {
+      "preset": "s2i2"
+     },
+     {
+      "preset": "p2i2"
+     },
+     {
+      "preset": "i2sw2"
+     }
+    ],
+    "substats": "CHC>DEF>CHD>SPD>DMG UP%>DMG RED%>HP"
+   }
+  ]
+ },
+ "presets": {
+  "talismans": {
+   "CPdps": [
+    "10004",
+    "10003",
+    "10001"
+   ],
+   "CPplusVang": [
+    "10010",
+    "10004",
+    "10003",
+    "10001"
+   ],
+   "noCritCp": [
+    "10004",
+    "10010"
+   ],
+   "s": [
+    "10004"
+   ]
+  },
+  "sets": {
+   "ct2sw2": [
+    {
+     "set": "7",
+     "count": 2
+    },
+    {
+     "set": "19",
+     "count": 2
+    }
+   ],
+   "ct4": [
+    {
+     "set": "7",
+     "count": 4
+    }
+   ],
+   "def4": [
+    {
+     "set": "2",
+     "count": 4
+    }
+   ],
+   "i2def2": [
+    {
+     "set": "18",
+     "count": 2
+    },
+    {
+     "set": "2",
+     "count": 2
+    }
+   ],
+   "i2sw2": [
+    {
+     "set": "18",
+     "count": 2
+    },
+    {
+     "set": "19",
+     "count": 2
+    }
+   ],
+   "p2def2": [
+    {
+     "set": "11",
+     "count": 2
+    },
+    {
+     "set": "2",
+     "count": 2
+    }
+   ],
+   "p2i2": [
+    {
+     "set": "18",
+     "count": 2
+    },
+    {
+     "set": "11",
+     "count": 2
+    }
+   ],
+   "p4": [
+    {
+     "set": "11",
+     "count": 4
+    }
+   ],
+   "pat4": [
+    {
+     "set": "16",
+     "count": 4
+    }
+   ],
+   "r4": [
+    {
+     "set": "15",
+     "count": 4
+    }
+   ],
+   "s2i2": [
+    {
+     "set": "18",
+     "count": 2
+    },
+    {
+     "set": "13",
+     "count": 2
+    }
+   ],
+   "s4": [
+    {
+     "set": "13",
+     "count": 4
+    }
+   ]
+  },
+  "substats": {
+   "heal": "SPD>HP>DEF=DMG RED%=RES",
+   "sdps": "SPD>ATK>CHC>CHD>DMG UP%"
+  }
+ },
+ "ranks": {
+  "ee": {
+   "2000012": {
+    "rank": "S",
+    "rank10": "S"
+   },
+   "2000039": {
+    "rank": "A",
+    "rank10": "B"
+   },
+   "2000053": {
+    "rank": "C",
+    "rank10": "B"
+   },
+   "2000084": {
+    "rank": "B",
+    "rank10": "C"
+   },
+   "2700070": {
+    "rank": "B",
+    "rank10": "B"
+   }
+  }
+ },
+ "weapons": {
+  "1": {
+   "name": {
+    "en": "Ordinary Sword"
+   }
+  },
+  "2": {
+   "name": {
+    "en": "Fine Sword"
+   }
+  },
+  "3": {
+   "name": {
+    "en": "Steel Sword"
+   }
+  },
+  "5": {
+   "name": {
+    "en": "Talisman of Animosities"
+   }
+  },
+  "7": {
+   "name": {
+    "en": "Fire Grimoire"
+   }
+  },
+  "9": {
+   "name": {
+    "en": "Twin B"
+   }
+  },
+  "11": {
+   "name": {
+    "en": "Rampaging Caracal"
+   }
+  },
+  "13": {
+   "name": {
+    "en": "Emblem of Dominance"
+   }
+  },
+  "14": {
+   "name": {
+    "en": "Violent Sledgehammer"
+   }
+  },
+  "15": {
+   "name": {
+    "en": "Token of the Supreme Witch"
+   }
+  },
+  "16": {
+   "name": {
+    "en": "Meteor Mashers"
+   }
+  },
+  "18": {
+   "name": {
+    "en": "Iron Messiah"
+   }
+  },
+  "19": {
+   "name": {
+    "en": "Snow-white Embrace"
+   }
+  },
+  "781": {
+   "name": {
+    "en": "Briareos's Recklessness"
+   }
+  }
+ },
+ "accessories": {
+  "1010": {
+   "name": {
+    "en": "Death's Hold"
+   }
+  },
+  "1015": {
+   "name": {
+    "en": "Clock Up"
+   }
+  },
+  "1017": {
+   "name": {
+    "en": "Combination Simulator"
+   }
+  },
+  "1019": {
+   "name": {
+    "en": "Resurrection Token"
+   }
+  },
+  "1040": {
+   "name": {
+    "en": "Absolute Music"
+   }
+  },
+  "1793": {
+   "name": {
+    "en": "Briareos's Ambition"
+   }
+  }
+ },
+ "talismans": {
+  "10001": {
+   "name": {
+    "en": "Executioner's Charm"
+   }
+  },
+  "10003": {
+   "name": {
+    "en": "Rogue's Charm"
+   }
+  },
+  "10004": {
+   "name": {
+    "en": "Sage's Charm"
+   }
+  },
+  "10010": {
+   "name": {
+    "en": "Vanguard's Charm"
+   }
+  }
+ },
+ "sets": {
+  "1": {
+   "name": {
+    "en": "Attack Set"
+   }
+  },
+  "2": {
+   "name": {
+    "en": "Defense Set"
+   }
+  },
+  "3": {
+   "name": {
+    "en": "Life Set"
+   }
+  },
+  "5": {
+   "name": {
+    "en": "Effectiveness Set"
+   }
+  },
+  "7": {
+   "name": {
+    "en": "Counterattack Set"
+   }
+  },
+  "9": {
+   "name": {
+    "en": "Mitigation set"
+   }
+  },
+  "11": {
+   "name": {
+    "en": "Penetration Set"
+   }
+  },
+  "13": {
+   "name": {
+    "en": "Speed Set"
+   }
+  },
+  "14": {
+   "name": {
+    "en": "Bursting Set"
+   }
+  },
+  "15": {
+   "name": {
+    "en": "Revenge Set"
+   }
+  },
+  "16": {
+   "name": {
+    "en": "Patience Set"
+   }
+  },
+  "18": {
+   "name": {
+    "en": "Immunity Set"
+   }
+  },
+  "19": {
+   "name": {
+    "en": "Swiftness Set"
+   }
+  }
+ },
+ "exclusive": {
+  "2000012": {
+   "name": {
+    "en": "Jackpot"
+   }
+  },
+  "2000039": {
+   "name": {
+    "en": "Sidewinder"
+   }
+  },
+  "2000053": {
+   "name": {
+    "en": "Ksai's Core"
+   }
+  },
+  "2000084": {
+   "name": {
+    "en": "Partner's Will"
+   }
+  },
+  "2700070": {
+   "name": {
+    "en": "Annual Defense Budget"
+   }
+  }
+ },
+ "words": {
+  "effects": {
+   "12": {
+    "name": {
+     "en": "Increased Critical Damage"
+    }
+   },
+   "27": {
+    "name": {
+     "en": "Invulnerability"
+    }
+   },
+   "40": {
+    "name": {
+     "en": "Dual Attack"
+    }
+   },
+   "SYS_BUFF_CHARGE_AP": {
+    "name": {
+     "en": "Gain Action Points"
+    }
+   },
+   "11": {
+    "name": {
+     "en": "Increased Crit Hit Chance"
+    }
+   },
+   "31": {
+    "name": {
+     "en": "Revival"
+    }
+   },
+   "47": {
+    "name": {
+     "en": "Agile Response"
+    }
+   },
+   "48": {
+    "name": {
+     "en": "Buff Removal"
+    }
+   },
+   "22": {
+    "name": {
+     "en": "Reduced Crit Hit Chance"
+    }
+   },
+   "100": {
+    "name": {
+     "en": "Stealing Buff"
+    }
+   },
+   "SYS_BUFF_REDUCE_AP": {
+    "name": {
+     "en": "AP Decrease"
+    }
+   },
+   "23": {
+    "name": {
+     "en": "Reduced Critical Damage"
+    }
+   }
+  },
+  "effectByKey": {
+   "buff": {
+    "BT_STAT|ST_CRITICAL_DMG_RATE": "12",
+    "BT_INVINCIBLE": "27",
+    "BT_CALL_BACKUP": "40",
+    "BT_AP_CHARGE": "SYS_BUFF_CHARGE_AP",
+    "BT_STAT|ST_CRITICAL_RATE": "11",
+    "BT_REVIVAL": "31",
+    "BT_AGILE_RESPONSE": "47"
+   },
+   "debuff": {
+    "BT_REMOVE_BUFF": "48",
+    "BT_STAT|ST_CRITICAL_RATE": "22",
+    "BT_STEAL_BUFF": "100",
+    "BT_AP_CHARGE": "SYS_BUFF_REDUCE_AP",
+    "BT_STAT|ST_CRITICAL_DMG_RATE": "23",
+    "BT_AGILE_RESPONSE": "47"
+   }
+  }
+ },
+ "skills": {
+  "1201": {
+   "name": {
+    "en": "Trigger Happy"
+   },
+   "type": "first",
+   "desc": {
+    "en": "Attacks an enemy and increases the <color=#28d9ed>Priority</color> of the ally with the highest Attack by <color=#28d9ed>[Buff_V_2000012_1_1]</color>, then grants increased <color=#28d9ed>Speed</color> for <color=#28d9ed>[Buff_T_2000012_1_2] turn(s)</color>."
+   },
+   "icon": "Skill_First_2000012",
+   "requireAP": 80,
+   "burstAP": [
+    80,
+    120,
+    160
+   ],
+   "levels": [
+    {
+     "vars": {
+      "2000012_1_1": {
+       "c": "100%",
+       "v": "20%"
+      },
+      "2000012_1_2": {
+       "c": "100%",
+       "v": "30%",
+       "t": "1"
+      }
+     }
+    }
+   ]
+  },
+  "1202": {
+   "name": {
+    "en": "Lucky or Die"
+   },
+   "type": "second",
+   "desc": {
+    "en": "Increases <color=#28d9ed>Critical Hit Chance</color> and <color=#28d9ed>Critical Damage</color> of all allies for <color=#28d9ed>[Buff_T_2000012_2_1] turn(s)</color>, then increases the <color=#28d9ed>Attack</color> of Fire allies except the caster for <color=#28d9ed>[Buff_T_2000012_2_1] turn(s)</color>.\\nGrants an <color=#28d9ed>extra turn</color> after using the skill."
+   },
+   "icon": "Skill_Second_2000012",
+   "levels": [
+    {
+     "cool": 4,
+     "vars": {
+      "2000012_2_1": {
+       "c": "100%",
+       "v": "50%",
+       "t": "3"
+      },
+      "2000012_2_2": {
+       "c": "100%",
+       "v": "50%",
+       "t": "3"
+      },
+      "2000012_2_3": {
+       "c": "100%",
+       "v": "1000"
+      },
+      "2000012_2_4": {
+       "c": "100%",
+       "v": "30%",
+       "t": "3"
+      }
+     }
+    }
+   ]
+  },
+  "1203": {
+   "name": {
+    "en": "My Bloody Valentine"
+   },
+   "type": "ultimate",
+   "desc": {
+    "en": "Attacks all enemies.\\nReduces the target's Priority by <color=#28d9ed>[Buff_V_2000012_3_1]</color>, and reduces it additionally by <color=#28d9ed>[Buff_V_2000012_3_2]</color> if the target is Earth element."
+   },
+   "icon": "Skill_Ultimate_2000012",
+   "levels": [
+    {
+     "desc": {
+      "en": "Attacks all enemies.\\nReduces the target's Priority by <color=#28d9ed>[Buff_V_2000012_3_1]</color>, and reduces it additionally by <color=#28d9ed>[Buff_V_2000012_3_2]</color> if the target is Earth element.\\n(Ignores Resilience)"
+     },
+     "cool": 4,
+     "vars": {
+      "2000012_3_1": {
+       "c": "100%",
+       "v": "25%"
+      },
+      "2000012_3_2": {
+       "c": "100%",
+       "v": "10%"
+      }
+     }
+    }
+   ]
+  },
+  "1204": {
+   "name": {
+    "en": "Chain Passive"
+   },
+   "type": "chain_passive",
+   "desc": {
+    "en": "<color=#ffd732>Chain Finish Effect</color>: After attacking, has a <color=#28d9ed>[Buff_C_2000012_chain_1_1]</color> chance to increase Critical Damage of all allies for <color=#28d9ed>[Buff_T_2000012_chain_1_1] turn(s)</color>.\\n\\n<color=#ffd732>Dual Attack Effect</color>: After attacking, increases the <color=#28d9ed>Priority</color> of the ally with the highest Attack by <color=#28d9ed>[Buff_V_2000012_backup_1_1]</color>."
+   },
+   "icon": "Skill_ChainPassive_Fire_Finish",
+   "levels": [
+    {
+     "vars": {
+      "2000012_chain_1_1": {
+       "c": "100%",
+       "v": "50%",
+       "t": "2"
+      },
+      "2000012_backup_1_1": {
+       "c": "100%",
+       "v": "20%"
+      }
+     }
+    }
+   ]
+  },
+  "1205": {
+   "name": {
+    "en": ""
+   },
+   "type": "strike_aerial",
+   "levels": [
+    {}
+   ]
+  },
+  "1206": {
+   "name": {
+    "en": ""
+   },
+   "type": "strike_ground",
+   "levels": [
+    {}
+   ]
+  },
+  "1207": {
+   "name": {
+    "en": ""
+   },
+   "type": "strike_finish",
+   "levels": [
+    {
+     "vars": {
+      "2000012_chain_1_1": {
+       "c": "100%",
+       "v": "50%",
+       "t": "2"
+      }
+     }
+    }
+   ]
+  },
+  "1208": {
+   "name": {
+    "en": "Thrill Seeker"
+   },
+   "type": "unique_passive",
+   "desc": {
+    "en": "Burst Level 2 Unlocked"
+   },
+   "levels": [
+    {
+     "desc": {
+      "en": "Allies DMG Incr +2%\\nOn entry, AP +25"
+     },
+     "vars": {
+      "trancendent_8_dmg_boost_team_upgrade": {
+       "c": "100%",
+       "v": "4%"
+      },
+      "trancendent_8_ap": {
+       "c": "100%",
+       "v": "25"
+      }
+     }
+    }
+   ]
+  },
+  "1209": {
+   "name": {
+    "en": ""
+   },
+   "type": "backup_aerial",
+   "levels": [
+    {
+     "vars": {
+      "2000012_backup_1_1": {
+       "c": "100%",
+       "v": "20%"
+      }
+     }
+    }
+   ]
+  },
+  "1210": {
+   "name": {
+    "en": ""
+   },
+   "type": "backup_ground",
+   "levels": [
+    {
+     "vars": {
+      "2000012_backup_1_1": {
+       "c": "100%",
+       "v": "20%"
+      }
+     }
+    }
+   ]
+  },
+  "1219": {
+   "name": {
+    "en": "Enhances Priority increase\\n(Increases targets and amount)"
+   },
+   "type": "burst_1",
+   "desc": {
+    "en": "Increases the Priority of all allies\\nIncreases Priority by 10%"
+   },
+   "levels": [
+    {
+     "vars": {
+      "2000012_u_1": {
+       "c": "100%",
+       "v": "30%"
+      },
+      "2000012_1_2": {
+       "c": "100%",
+       "v": "30%",
+       "t": "1"
+      }
+     }
+    }
+   ]
+  },
+  "1220": {
+   "name": {
+    "en": "Increases damage\\nIncreases Speed"
+   },
+   "type": "burst_2",
+   "desc": {
+    "en": "Increases damage\\nIncreases all allies' Speed for 1 turn"
+   },
+   "levels": [
+    {
+     "vars": {
+      "2000012_u_1": {
+       "c": "100%",
+       "v": "30%"
+      },
+      "2000012_u_2": {
+       "c": "100%",
+       "v": "10%",
+       "t": "1"
+      },
+      "2000012_u_2_2": {
+       "c": "100%",
+       "v": "30%",
+       "t": "1"
+      }
+     }
+    }
+   ]
+  },
+  "1221": {
+   "name": {
+    "en": "Double Dual Attack"
+   },
+   "type": "burst_3",
+   "desc": {
+    "en": "Activates Dual Attack with 2 allies"
+   },
+   "levels": [
+    {
+     "vars": {
+      "2000012_u_1": {
+       "c": "100%",
+       "v": "30%"
+      },
+      "2000012_u_3": {
+       "c": "100%",
+       "v": "100%"
+      },
+      "2000012_u_2": {
+       "c": "100%",
+       "v": "10%",
+       "t": "1"
+      },
+      "2000012_u_2_2": {
+       "c": "100%",
+       "v": "30%",
+       "t": "1"
+      }
+     }
+    }
+   ]
+  },
+  "3": {
+   "name": {
+    "en": ""
+   },
+   "type": "class_passive",
+   "levels": [
+    {
+     "vars": {
+      "RANGER_PASSIVE_1": {
+       "c": "100%",
+       "v": "20"
+      }
+     }
+    }
+   ]
+  },
+  "7051": {
+   "name": {
+    "en": "Efficient Sweep"
+   },
+   "type": "first",
+   "desc": {
+    "en": "Attacks 2 enemies and has a <color=#28d9ed>[Buff_C_2700070_1_1]</color> chance to increase own <color=#28d9ed>Defense</color> for <color=#28d9ed>1 turn</color>.\\n\\nWhen the caster has increased <color=#28d9ed>Defense</color>, this skill's DMG increases by <color=#28d9ed>50%</color>. Damage dealt increases proportional to Defense instead of Attack."
+   },
+   "icon": "Skill_First_2000070",
+   "levels": [
+    {
+     "vars": {
+      "2700070_1_1": {
+       "c": "100%",
+       "v": "50%",
+       "t": "1"
+      }
+     }
+    }
+   ]
+  },
+  "7052": {
+   "name": {
+    "en": "Victory Command"
+   },
+   "type": "second",
+   "desc": {
+    "en": "Attacks all enemies. Decreases all enemies' <color=#28d9ed>AP</color> by <color=#28d9ed>20</color> and steals <color=#28d9ed>[Buff_V_2700070_2_2]</color> buff(s) from the target.\\n\\nWhen the caster has increased <color=#28d9ed>Defense</color>, this skill's DMG increases by <color=#28d9ed>50%</color>. Damage dealt increases proportional to Defense instead of Attack."
+   },
+   "icon": "Skill_Second_2000070",
+   "requireAP": 90,
+   "burstAP": [
+    90,
+    130,
+    180
+   ],
+   "levels": [
+    {
+     "desc": {
+      "en": "Attacks all enemies. Decreases all enemies' <color=#28d9ed>AP</color> by <color=#28d9ed>40</color> and steals <color=#28d9ed>[Buff_V_2700070_2_2]</color> buff(s) from the target.\\n\\nWhen the caster has increased <color=#28d9ed>Defense</color>, this skill's DMG increases by <color=#28d9ed>50%</color>. Damage dealt increases proportional to Defense instead of Attack."
+     },
+     "cool": 3,
+     "vars": {
+      "2700070_2_1": {
+       "c": "100%",
+       "v": "-40"
+      },
+      "2700070_2_2": {
+       "c": "100%",
+       "v": "2"
+      }
+     }
+    }
+   ]
+  },
+  "7053": {
+   "name": {
+    "en": "Planetary Purification Protocol"
+   },
+   "type": "ultimate",
+   "desc": {
+    "en": "Attacks an enemy and removes <color=#28d9ed>all</color> of the target's <color=#28d9ed>AP</color>.\\nAfter attacking, increases all allies' <color=#28d9ed>Critical Damage</color> for <color=#28d9ed>2 turns</color>.\\n\\nWhen the caster has increased <color=#28d9ed>Defense</color>, this skill's DMG increases by <color=#28d9ed>50%</color>. Damage dealt increases proportional to Defense instead of Attack."
+   },
+   "icon": "Skill_Ultimate_2700070",
+   "levels": [
+    {
+     "desc": {
+      "en": "Attacks an enemy and removes <color=#28d9ed>all</color> of the target's <color=#28d9ed>AP</color>.\\nAfter attacking, grants <color=#28d9ed>Invulnerability</color> to the caster for <color=#28d9ed>1 turn</color> and increases all allies' <color=#28d9ed>Critical Damage</color> for <color=#28d9ed>2 turns</color>.\\n\\nWhen the caster has increased <color=#28d9ed>Defense</color>, this skill's DMG increases by <color=#28d9ed>50%</color>. Damage dealt increases proportional to Defense instead of Attack."
+     },
+     "cool": 4,
+     "vars": {
+      "2700070_3_1": {
+       "c": "100%",
+       "v": "-999"
+      },
+      "2700070_3_2": {
+       "c": "100%",
+       "v": "50%",
+       "t": "2"
+      },
+      "2700070_3_3": {
+       "c": "100%",
+       "t": "1"
+      }
+     }
+    }
+   ]
+  },
+  "7054": {
+   "name": {
+    "en": "Chain Passive"
+   },
+   "type": "chain_passive",
+   "desc": {
+    "en": "<color=#ffd732>Chain Companion Effect</color>: Own skill cooldown decreases by <color=#28d9ed>1 turn</color>.\\nWhen the caster has increased <color=#28d9ed>Defense</color>, this skill's DMG increases by <color=#28d9ed>50%</color>. Damage dealt increases proportional to Defense instead of Attack.\\n\\n<color=#ffd732>Dual Attack Effect</color>: After attacking, steals <color=#28d9ed>1</color> buff from the target. (Ignores Resilience)\\nWhen the caster has increased <color=#28d9ed>Defense</color>, this skill's DMG increases by <color=#28d9ed>50%</color>. Damage dealt increases proportional to Defense instead of Attack."
+   },
+   "icon": "Skill_ChainPassive_Dark_Start",
+   "levels": [
+    {}
+   ]
+  },
+  "7055": {
+   "name": {
+    "en": ""
+   },
+   "type": "strike_aerial",
+   "levels": [
+    {
+     "vars": {
+      "2700070_chain_1_1": {
+       "c": "100%",
+       "v": "1"
+      }
+     }
+    }
+   ]
+  },
+  "7056": {
+   "name": {
+    "en": ""
+   },
+   "type": "strike_ground",
+   "levels": [
+    {
+     "vars": {
+      "2700070_chain_1_1": {
+       "c": "100%",
+       "v": "1"
+      }
+     }
+    }
+   ]
+  },
+  "7058": {
+   "name": {
+    "en": ""
+   },
+   "type": "unique_passive",
+   "desc": {
+    "en": "Burst Level 2 Unlocked"
+   },
+   "levels": [
+    {
+     "desc": {
+      "en": "+5% Ally Team Defense\\n+25 Action Points at battle start"
+     },
+     "vars": {
+      "trancendent_8_def_team_upgrade": {
+       "c": "100%",
+       "v": "10%"
+      },
+      "trancendent_8_ap": {
+       "c": "100%",
+       "v": "25"
+      },
+      "trancendent_8_2700070_1": {
+       "c": "100%",
+       "v": "30%",
+       "t": "1"
+      }
+     }
+    }
+   ]
+  },
+  "7059": {
+   "name": {
+    "en": ""
+   },
+   "type": "backup_aerial",
+   "levels": [
+    {
+     "vars": {
+      "2700070_backup_1_1": {
+       "c": "100%",
+       "v": "1"
+      }
+     }
+    }
+   ]
+  },
+  "7060": {
+   "name": {
+    "en": ""
+   },
+   "type": "backup_ground",
+   "levels": [
+    {
+     "vars": {
+      "2700070_backup_1_1": {
+       "c": "100%",
+       "v": "1"
+      }
+     }
+    }
+   ]
+  },
+  "7069": {
+   "name": {
+    "en": "Enhances Steals Buff (Ignores Resilience)\\nWG Reduction +1"
+   },
+   "type": "burst_1",
+   "desc": {
+    "en": "Enhances Steals Buff (Ignores Resilience)\\nWG Reduction +1"
+   },
+   "levels": [
+    {
+     "vars": {
+      "2700070_u_1": {
+       "c": "100%",
+       "v": "2"
+      }
+     }
+    }
+   ]
+  },
+  "7070": {
+   "name": {
+    "en": "DMG Increase"
+   },
+   "type": "burst_2",
+   "desc": {
+    "en": "DMG Increase"
+   },
+   "levels": [
+    {
+     "vars": {
+      "2700070_u_1": {
+       "c": "100%",
+       "v": "2"
+      },
+      "2700070_u_2": {
+       "c": "100%",
+       "v": "30%",
+       "t": "1"
+      }
+     }
+    }
+   ]
+  },
+  "7071": {
+   "name": {
+    "en": "Changed to Enhanced Attack\\nDMG Increase\\nHealth Recovery 20%"
+   },
+   "type": "burst_3",
+   "desc": {
+    "en": "Changed to Enhanced Attack\\nDMG Increase\\nHealth Recovery 20%"
+   },
+   "levels": [
+    {
+     "vars": {
+      "2700070_u_1": {
+       "c": "100%",
+       "v": "2"
+      },
+      "2700070_u_2": {
+       "c": "100%",
+       "v": "30%",
+       "t": "1"
+      },
+      "2700070_u_3_1": {
+       "c": "100%",
+       "v": "50%",
+       "t": "1"
+      },
+      "2700070_u_3_2": {
+       "c": "100%",
+       "v": "20%"
+      }
+     }
+    }
+   ]
+  },
+  "2": {
+   "name": {
+    "en": ""
+   },
+   "type": "class_passive",
+   "levels": [
+    {
+     "vars": {
+      "COMMON_CLASS_PASSIVE": {
+       "c": "100%",
+       "v": "5"
+      },
+      "ATTACKER_PASSIVE_1": {
+       "c": "100%",
+       "v": "20"
+      },
+      "ATTACKER_PASSIVE_2": {
+       "c": "100%",
+       "v": "5%"
+      }
+     }
+    }
+   ]
+  },
+  "7072": {
+   "name": {
+    "en": "Core-Fused Passive"
+   },
+   "type": "fusion_passive",
+   "desc": {
+    "en": "Increases DMG dealt by <color=#28d9ed>[Buff_V_core_passive_element_dmg]</color> when the caster has an elemental advantage."
+   },
+   "icon": "Skill_CorePassive_Dark",
+   "levels": [
+    {
+     "desc": {
+      "en": "Increases DMG dealt by <color=#28d9ed>[Buff_V_core_passive_element_dmg]</color> when the caster has an elemental advantage.\\nAll of the caster's attacks are treated as having elemental advantage."
+     },
+     "vars": {
+      "2700070_0_1": {
+       "c": "100%",
+       "v": "50%",
+       "t": "1"
+      },
+      "2700070_0_2": {
+       "c": "100%",
+       "v": "130%"
+      },
+      "core_passive_element_dmg": {
+       "c": "100%",
+       "v": "50%"
+      },
+      "core_passive_element_super": {
+       "c": "100%"
+      }
+     }
+    }
+   ]
+  }
+ }
+}

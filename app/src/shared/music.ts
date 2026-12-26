@@ -9,6 +9,8 @@ export interface Playlist {
   /** address of the channel, which stays when the name changes */
   channelUrl?: string
   title: string
+  /** the videos to play one after the other, when the channel has no playlist of them */
+  videos?: readonly string[]
 }
 
 /** What YouTube says about one video. */
@@ -90,6 +92,16 @@ export const OFFICIAL_PLAYLISTS: Partial<Record<GameId, Playlist[]>> = {
     wuwa('OLAK5uy_mdmvMqNQefMVBV4UusNrR7yunORTwVtxE', 'Stars Intertwined Vol. 4'),
     wuwa('OLAK5uy_mHzEQ8aFFeg17gevKpGxX8vJh0H7lsNRQ', 'Myriad Notes, Ever New'),
     wuwa('OLAK5uy_kjXg4Zr47-93s60n9LKfXd9TC9BUX3GuQ', 'Songs for the Waking Moon')
+  ],
+  // the channel has no playlist of its music (Dec 2026): these are its two songs
+  op: [
+    {
+      playlistId: 'outerplane-ost',
+      channel: '아우터플레인 공식 채널',
+      channelUrl: 'https://www.youtube.com/@OUTERPLANE_OFFICIAL',
+      title: 'OUTERPLANE OST',
+      videos: ['tYdxzB251gw', 'EYkE3dF94WQ']
+    }
   ],
   czn: [
     {

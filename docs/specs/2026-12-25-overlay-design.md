@@ -112,6 +112,7 @@ window that only shows information was found, which is no guarantee.
 | Star Rail, Zenless Zone Zero | "Cheats" give an unfair advantage; support is said to advise against third-party programs | Only if the user accepts the doubt |
 | Wuthering Waves | No plug-ins or unauthorised programs, anti-cheat ACE | Left out |
 | Silver Palace | Fair play notices with many bans; full terms not found | Left out |
+| OUTERPLANE | Programs not authorised by Major Nine are forbidden, permanent ban on the first offence; many bans in 2026 (cheats and automated farming) | Left out |
 | Arknights: Endfield | Every program not expressly authorised is forbidden | Left out |
 
 The list of the games is `shared/over-game.ts`; main refuses the others.

@@ -229,7 +229,7 @@ async function find(c: Character, needs: CostsNeeds): Promise<Found> {
         ]
       }
     }
-    case 'x-outerplane': {
+    case 'op': {
       const [guide, exp] = await Promise.all([getText(OUTERPEDIA), getText(OUTERPEDIA_EXP)])
       return {
         ...parseOuterpediaCosts(guide, c.rarity, exp),

@@ -40,6 +40,8 @@ const ELEMENT_COLORS: Record<string, string> = {
   Glacio: '#41AEFB',
   Havoc: '#E649A6',
   Spectro: '#F8E56C',
+  // OUTERPLANE (the others are above)
+  Earth: '#58B868',
   // Limbus Company: the keyword an identity is built on, in the colour of its icon
   Burn: '#E8502C',
   Bleed: '#C8283C',

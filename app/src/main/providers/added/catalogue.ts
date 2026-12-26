@@ -14,7 +14,8 @@ export const OWN = new Set([
   'limbus-company',
   'silver-palace',
   'chaos-zero-nightmare',
-  'wuthering-waves'
+  'wuthering-waves',
+  'outerplane'
 ])
 /** Far below what the site has (over a hundred): the page changed. */
 const MIN_GAMES = 20

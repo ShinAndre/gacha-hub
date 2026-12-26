@@ -4,7 +4,7 @@ import { copyFile, readFile, readdir } from 'node:fs/promises'
 import { basename, dirname, isAbsolute, join } from 'node:path'
 import { z } from 'zod'
 import { GAMES } from '../shared/games'
-import type { GameId } from '../shared/types'
+import type { GameId, OwnGameId } from '../shared/types'
 import { setAddedGames, type AddedGame } from '../shared/added-games'
 import { isAddedId } from '../shared/added-id'
 import { AddedGameIdSchema, GameIdSchema } from '../shared/schemas'
@@ -28,7 +28,8 @@ const THEME_IDS = [
   'mephisto',
   'silver',
   'chaos',
-  'solaris'
+  'solaris',
+  'mirsha'
 ] as const
 
 export interface MusicSettings {
@@ -246,9 +247,37 @@ export function waitingForOldSettings(file: string): Promise<boolean> {
   )
 }
 
-function fromRaw(raw: unknown): Settings {
+/** Games the person could add, and that the app has of its own since: what was saved of them goes on. */
+const ADOPTED = new Map<string, OwnGameId>([['x-outerplane', 'op']])
+/** Characters whose id was another one with the old source. */
+const RENAMED = new Map([['holy-night-s-blessing-dianne', 'holy-nights-blessing-dianne']])
+
+function adopt(raw: Record<string, unknown>): Record<string, unknown> {
+  const out = structuredClone(raw)
+  const records = [out.uid, out.owned, out.overlayTeam]
+  if (isRecord(out.music)) records.push(out.music.source, out.music.customPlaylists)
+  for (const [old, id] of ADOPTED) {
+    for (const values of records.filter(isRecord)) {
+      if (!Object.hasOwn(values, old)) continue
+      const value = values[old]
+      const saved = Array.isArray(value) ? value.map((c) => RENAMED.get(c) ?? c) : value
+      if (!Object.hasOwn(values, id)) values[id] = saved
+      delete values[old]
+    }
+    if (out.lastGame === old) out.lastGame = id
+    if (Array.isArray(out.disabledProviders))
+      out.disabledProviders = out.disabledProviders.map((p) =>
+        typeof p === 'string' && p.startsWith(`${old}.`) ? id + p.slice(old.length) : p
+      )
+    if (Array.isArray(out.games)) out.games = out.games.filter((g) => !isRecord(g) || g.id !== old)
+  }
+  return out
+}
+
+function fromRaw(saved: unknown): Settings {
   const out = defaults()
-  if (!isRecord(raw)) return out
+  if (!isRecord(saved)) return out
+  const raw = adopt(saved)
   out.music = loadMusic(raw.music)
   for (const k of Object.keys(fields) as (keyof Settings)[]) {
     if (k === 'music') continue

@@ -3,6 +3,7 @@ import { characterFinder } from '../../../shared/names'
 import type { Build, Character } from '../../../shared/types'
 import { parseGame8Build } from '../hsr/build-game8'
 import { lcBuild } from '../lc/builds'
+import { opBuild } from '../op/builds'
 import { requireWholePage } from '../page-date'
 import {
   efTeamsUrl,
@@ -61,6 +62,7 @@ export async function parseBuild(
   const find = characterFinder([character], GAME_DATA[character.game].aliases)
   const isCharacter = (name: string): boolean => !!find(name)
   if (character.game === 'lc') return lcBuild(html, character, url, getText, saved)
+  if (character.game === 'op') return opBuild(html, character, getText)
   const build = await readPage(html, character, url, isCharacter, getText, saved)
   // a page may show the team of someone else as an example
   return { ...build, teams: build.teams.filter((t) => t.members.some(isCharacter)) }

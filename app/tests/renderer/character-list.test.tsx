@@ -78,10 +78,12 @@ describe('the list of the characters', () => {
     fireEvent.click(filter(/^Show all/))
     expect(shown()).toHaveLength(4)
   })
-  it('sorts by name and by rarity', () => {
+  it('sorts by name both ways, and by rarity', () => {
     render(<List />)
     sortBy('name')
     expect(shown()).toEqual(['Ann', 'Bob', 'Mia', 'Zed'])
+    sortBy('reverse')
+    expect(shown()).toEqual(['Zed', 'Mia', 'Bob', 'Ann'])
     sortBy('rarity')
     expect(shown()).toEqual(['Ann', 'Mia', 'Bob', 'Zed'])
   })

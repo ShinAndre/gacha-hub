@@ -74,7 +74,7 @@ export function skillsOf(
     e.character ? e.character === character.id : find(e.name)?.character.id === character.id
   )
   // the videos of a player's playlist, known by their titles only, are for who has none that was looked at
-  const chosen = all.some((e) => e.character)
+  const chosen = all.some((e) => e.character && e.videos)
   const own = all.filter((e) => !chosen || e.character || !e.videos || e.videos[0]?.official)
   if (own.length > 1) {
     const videos = [...new Map(own.flatMap((e) => e.videos ?? []).map((v) => [v.id, v])).values()]

@@ -26,7 +26,3 @@ export const GAME_EMBLEMS = byId(
 export const VOICES = byId(
   import.meta.glob<string>('../assets/voices/*.wav', { eager: true, import: 'default' })
 )
-/** Covers for added games that have a poor one on gacha.gg. */
-export const GAME_COVERS = byId(
-  import.meta.glob<string>('../assets/covers/*.jpg', { eager: true, import: 'default' })
-)

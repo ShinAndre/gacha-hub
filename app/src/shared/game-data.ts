@@ -174,5 +174,16 @@ export const GAME_DATA: Record<GameId, GameInfo> = {
     },
     account: false,
     redeem: { inGame: 'Settings, then Other Settings, then Redemption Code' }
+  },
+  op: {
+    aliases: {},
+    // The E of Outerpedia is a tier more than gacha.gg has.
+    scales: {
+      Outerpedia: { S: 5, A: 4, B: 3, C: 2, D: 1, E: 0 },
+      'gacha.gg': { S: 5, A: 4, B: 3, C: 2, D: 1 }
+    },
+    account: false,
+    // on iOS the game has no such button
+    redeem: { inGame: 'Menu, then Settings, then Coupon (on iOS, on the official website)' }
   }
 }

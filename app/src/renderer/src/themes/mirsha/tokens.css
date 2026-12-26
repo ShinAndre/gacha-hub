@@ -1,0 +1,46 @@
+@import '@fontsource/marcellus/latin-400.css';
+@import '@fontsource/nunito-sans/latin-400.css';
+@import '@fontsource/nunito-sans/latin-700.css';
+
+[data-theme='mirsha'] {
+  color-scheme: dark;
+  --bg: #0a0d24;
+  --surface: #171c42;
+  --ink: #f1f4ff;
+  --dim: #b3bade;
+  --accent: #7cc4ff;
+  --on-accent: #06122b;
+  --accent-text: #9ad2ff;
+  --warn: #ffb27a;
+  --ok: #9fdc9a;
+  --side: #060818;
+  --active: #252d60;
+  --line: #38447f;
+  --line-off: #7480b3;
+  --surface-off: #10142f;
+  --mark-off: #cdd4f0;
+  --flare: #f0d49a;
+  --font-display: 'Marcellus', serif;
+  --font-body: 'Nunito Sans', sans-serif;
+  --title: 400 48px/1.05 var(--font-display);
+  --name: 400 17px/1.15 var(--font-display);
+  --radius: 4px;
+  --play: 50%;
+  --title-space: 0.05em;
+  /* element colour and text on it; views override both per character */
+  --el: var(--accent);
+  --on-el: var(--on-accent);
+  /* behind names and marks on the card art */
+  --scrim: color-mix(in srgb, var(--bg) 94%, transparent);
+  /* rows of the tier list: the scene is seen through them */
+  --panel: color-mix(in srgb, var(--side) 82%, transparent);
+  /* what moves on the active game, the line under the titles, the part of the music already played */
+  --sign: linear-gradient(
+    112deg,
+    transparent 40%,
+    color-mix(in srgb, var(--flare) 70%, transparent) 50%,
+    transparent 60%
+  );
+  --rule: linear-gradient(90deg, var(--flare), var(--accent) 55%, transparent);
+  --track: linear-gradient(90deg, var(--line), var(--accent) 70%, var(--flare));
+}

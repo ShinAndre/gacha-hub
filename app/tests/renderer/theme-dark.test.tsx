@@ -120,7 +120,8 @@ describe('dark themes in the settings', () => {
       'Mephistopheles',
       'Silver Fog',
       'Chaos',
-      'Solaris-3'
+      'Solaris-3',
+      'Mirsha'
     ])
   })
 

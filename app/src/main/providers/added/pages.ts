@@ -15,10 +15,13 @@ const MINUTES = 5 * 60_000
 
 const pages = new Map<string, Promise<string>>()
 
-export function getPage(url: string): Promise<string> {
+export function getPage(
+  url: string,
+  getText: (url: string) => Promise<string> = fetchText
+): Promise<string> {
   const known = pages.get(url)
   if (known) return known
-  const page = fetchText(url)
+  const page = getText(url)
   pages.set(url, page)
   const forget = (): void => {
     if (pages.get(url) === page) pages.delete(url)
