@@ -4,7 +4,7 @@
   container-type: inline-size;
   margin-top: 28px;
   overflow-wrap: anywhere;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 .bench :is(h3, h4, p, ul, dl, dd) {
   margin: 0;
@@ -97,6 +97,11 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr));
   gap: 10px 14px;
+}
+.bench-skill {
+  display: grid;
+  gap: 8px;
+  align-content: start;
 }
 .bench-small {
   grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));

@@ -9,6 +9,15 @@ import {
   type BenchBuild
 } from './bench'
 import { COSTS_VERSION } from './costs'
+import {
+  FGO_BENCH_VERSION,
+  FGO_CARDS,
+  FGO_STATS,
+  FGO_TEAM,
+  FGO_TURN,
+  type FgoBench,
+  type FgoBuild
+} from './fgo-bench'
 import { z } from 'zod'
 import { isAddedId } from './added-id'
 import type { AddedGameId, GameId } from './types'
@@ -559,3 +568,131 @@ export const BenchBuildSchema: z.ZodType<BenchBuild> = z.object({
 })
 /** The two builds of a character that are compared. */
 export const BenchPairSchema = z.object({ a: BenchBuildSchema, b: BenchBuildSchema })
+
+const fgoCard = z.enum(FGO_CARDS)
+const fgoTable = z.array(z.array(z.number()).min(1)).min(1)
+const fgoTraits = { traits: z.array(z.string()).min(1), all: z.boolean().optional() }
+const fgoSource = z.object({
+  id: z.string(),
+  name: z.string(),
+  text: z.string(),
+  effects: z.array(
+    z.object({
+      id: z.string(),
+      stat: z.enum(FGO_STATS),
+      values: fgoTable,
+      cards: z.array(fgoCard).optional(),
+      part: z.enum(['np', 'face']).optional(),
+      vs: z.object(fgoTraits).optional(),
+      when: z.string().optional(),
+      chance: z.number().optional(),
+      pick: z.number().optional(),
+      before: z.boolean().optional()
+    })
+  ),
+  left: z.array(z.string())
+})
+const fgoSlot = fgoSource.extend({ slot: z.number() })
+const fgoByCard = <T extends z.ZodType>(
+  of: T
+): z.ZodObject<Record<(typeof FGO_CARDS)[number], T>> =>
+  z.object({ buster: of, arts: of, quick: of, extra: of })
+const numbers = z.array(z.number()).min(1)
+
+/** What a Servant can be tested with. */
+export const FgoBenchSchema: z.ZodType<FgoBench> = z.object({
+  version: z.literal(FGO_BENCH_VERSION),
+  characterId: z.string(),
+  className: z.string(),
+  attribute: z.string(),
+  rarity: z.number(),
+  lvMax: z.number(),
+  atk: numbers,
+  hp: numbers,
+  deck: z.array(fgoCard),
+  hits: fgoByCard(numbers),
+  gain: fgoByCard(numbers),
+  classRate: z.number(),
+  classes: z.record(z.string(), z.number()),
+  attributes: z.record(z.string(), z.number()),
+  rules: z.object({
+    cards: fgoByCard(z.object({ atk: numbers, np: numbers })),
+    firstBuster: z.number(),
+    firstArts: z.number(),
+    rate: z.number(),
+    crit: z.number(),
+    critNp: z.number(),
+    busterChain: z.number(),
+    artsChain: z.number(),
+    extraSame: z.number(),
+    extra: z.number(),
+    low: z.number(),
+    high: z.number()
+  }),
+  skills: z.array(z.array(fgoSlot).min(1)),
+  passives: z.array(fgoSource),
+  appends: z.array(fgoSlot),
+  nps: z.array(
+    fgoSource.extend({
+      card: fgoCard,
+      version: z.number(),
+      gain: numbers,
+      hits: z.array(z.number()),
+      damage: z
+        .object({
+          all: z.boolean(),
+          values: fgoTable,
+          extra: z.object({ ...fgoTraits, values: numbers }).optional(),
+          each: z
+            .object({ name: z.string(), base: z.number(), by: z.number(), most: z.number() })
+            .optional(),
+          lowHp: fgoTable.optional()
+        })
+        .optional()
+    })
+  ),
+  ces: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      icon: z.string(),
+      rarity: z.number(),
+      levels: z.number(),
+      atk: z.number(),
+      hp: z.number(),
+      normal: fgoSource,
+      max: fgoSource
+    })
+  ),
+  growths: z.array(numbers),
+  sources: z.array(z.object({ label: z.string(), url: z.string() })).min(1)
+})
+
+const level = (top: number, from = 0): z.ZodNumber => z.number().int().min(from).max(top)
+/** A build to try, as it is saved. */
+export const FgoBuildSchema: z.ZodType<FgoBuild> = z.object({
+  level: level(120, 1),
+  fouAtk: level(2000),
+  fouHp: level(2000),
+  ce: z.string(),
+  ceLevel: level(100, 1),
+  ceMax: z.boolean(),
+  np: z.string(),
+  npLevel: level(5, 1),
+  overcharge: level(5, 1),
+  skills: z.array(level(10)),
+  versions: z.array(level(20)),
+  picks: z.array(level(20)),
+  appends: z.array(level(10)),
+  on: z.record(z.string(), z.boolean()),
+  turn: z.array(z.enum(FGO_TURN)).length(3),
+  critChance: z.number().min(0).max(1),
+  enemyClass: z.string(),
+  enemyAttribute: z.string(),
+  enemyTraits: z.array(z.string()),
+  enemies: level(6, 1),
+  count: level(100),
+  hpLeft: z.number().min(0).max(1),
+  team: z.partialRecord(z.enum(FGO_TEAM), z.number())
+})
+export const FgoPairSchema = z.object({ a: FgoBuildSchema, b: FgoBuildSchema })

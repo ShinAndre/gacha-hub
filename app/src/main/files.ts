@@ -7,20 +7,21 @@ import { DISK_STUCK } from '../shared/disk'
 const IN_USE = ['EPERM', 'EACCES', 'EBUSY']
 const codeOf = (e: unknown): string => (e as NodeJS.ErrnoException).code ?? ''
 
-const READ_ATTEMPTS = 8
+const ATTEMPTS = 8
+const pause = (attempt: number): Promise<void> =>
+  new Promise((done) => setTimeout(done, 50 * attempt))
 /** Tries again for about a second and a half while the file is in use, then throws. */
 export async function whileInUse<T>(task: () => Promise<T>): Promise<T> {
   for (let i = 1; ; i++) {
     try {
       return await task()
     } catch (e) {
-      if (i === READ_ATTEMPTS || !IN_USE.includes(codeOf(e))) throw e
-      await new Promise((done) => setTimeout(done, 50 * i))
+      if (i === ATTEMPTS || !IN_USE.includes(codeOf(e))) throw e
+      await pause(i)
     }
   }
 }
 
-const ATTEMPTS = 5
 /** ENOENT: something removed the folder between two steps. */
 const PASSING = ['ENOENT', ...IN_USE]
 
@@ -156,7 +157,7 @@ async function writeAndRename(path: string, data: string | Buffer, sync: boolean
     } catch (e) {
       await rm(tmp, { force: true }).catch(() => undefined)
       if (i === ATTEMPTS || !PASSING.includes(codeOf(e))) throw e
-      await new Promise((done) => setTimeout(done, 20 * i))
+      await pause(i)
     }
   }
 }

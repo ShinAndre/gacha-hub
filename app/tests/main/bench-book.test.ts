@@ -84,3 +84,22 @@ it('saves the builds of each character beside those of the others', async () => 
   )
   expect(Object.keys((await loadSettings(file)).bench ?? {})).toEqual(['hsr:2'])
 })
+
+it('reads the files of Fate/Grand Order and those of the Servant, and keeps its builds apart', async () => {
+  const asked: string[] = []
+  const book = createBenchBook({
+    cacheDir: dir,
+    getLargeText: async (url) => (asked.push(url), '{}'),
+    writeCache: async () => {},
+    isDisabled: async () => false,
+    getRoster: async (game) => [{ ...ann, game }]
+  })
+  const { state, data } = await book.getBench('fgo', '1')
+  expect([state.state, state.label, data]).toEqual(['error', 'Atlas Academy (build test)', null])
+  expect(asked.some((u) => u.endsWith('/nice/NA/servant/1'))).toBe(true)
+  expect(asked.some((u) => u.endsWith('/nice_equip.json'))).toBe(true)
+  const file = join(dir, 'settings.json')
+  await expect(
+    updateSettings(file, { fgoBench: { 'fgo:1': { a: build, b: build } } })
+  ).rejects.toThrow()
+})

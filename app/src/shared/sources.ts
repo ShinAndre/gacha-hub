@@ -122,7 +122,8 @@ export const KNOWN_SOURCES: Partial<
     { id: 'fgo.codes.gachagg', kind: 'codes', label: 'gacha.gg' },
     { id: 'fgo.farming', kind: 'farming', label: 'gacha.gg and GamePress (guides)' },
     { id: 'fgo.skills.atlas', kind: 'skills', label: 'Atlas Academy and YouTube' },
-    costsSource('fgo')
+    costsSource('fgo'),
+    benchSource('fgo')
   ]
 }
 

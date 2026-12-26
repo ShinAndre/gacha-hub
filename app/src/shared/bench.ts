@@ -1,3 +1,4 @@
+import type { FgoBench } from './fgo-bench'
 import type { GameId } from './types'
 
 /** Raised when the texts are read in another way: the copies kept from an older version are read again. */
@@ -207,9 +208,12 @@ export interface Bench {
 export const benchSource = (game: GameId): { id: string; kind: 'bench'; label: string } => ({
   id: `${game}.bench`,
   kind: 'bench',
-  label: 'StarRailRes (build test)'
+  label: `${game === 'fgo' ? 'Atlas Academy' : 'StarRailRes'} (build test)`
 })
-export const hasBench = (game: GameId): boolean => game === 'hsr'
+/** Every game has its own way to count. */
+export type AnyBench = Bench | FgoBench
+export const isFgoBench = (bench: AnyBench): bench is FgoBench => 'deck' in bench
+export const hasBench = (game: GameId): boolean => game === 'hsr' || game === 'fgo'
 export interface BenchPair {
   a: BenchBuild
   b: BenchBuild
