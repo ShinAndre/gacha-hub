@@ -86,6 +86,8 @@ const view = (
     light={false}
     still={false}
     quiet={false}
+    effect="always"
+    game="hsr"
     place="hsr/characters/"
     {...over}
   />
@@ -117,6 +119,34 @@ describe.each(ANIMATED_THEMES)('the scene of %s', (theme) => {
     const done = front.length
     next(start + 1100)
     expect(front.length).toBe(done)
+  })
+})
+
+describe('the effect chosen in Settings', () => {
+  const covers = (
+    effect: 'always' | 'game' | 'never',
+    over: Partial<Parameters<typeof Scene>[0]>
+  ): boolean => {
+    const { container, rerender } = render(view('chaos', { effect }))
+    rerender(view('chaos', { effect, ...over }))
+    const drawn = asked(container, '.scene-change').length > 0
+    cleanup()
+    return drawn
+  }
+  it('covers every page, only another game, or nothing', () => {
+    const [tab, game] = [{ place: 'hsr/tier/' }, { place: 'czn/tier/', game: 'czn' }]
+    expect(
+      (['always', 'game', 'never'] as const).map((e) => [covers(e, tab), covers(e, game)])
+    ).toEqual([
+      [true, true],
+      [false, true],
+      [false, false]
+    ])
+  })
+  it('does not play for the choice itself', () => {
+    const { container, rerender } = render(view('chaos', { place: 'settings' }))
+    rerender(view('chaos', { place: 'settings', effect: 'game' }))
+    expect(asked(container, '.scene-change')).toEqual([])
   })
 })
 

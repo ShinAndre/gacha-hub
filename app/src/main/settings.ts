@@ -47,6 +47,9 @@ export interface MusicSettings {
   customPlaylists: Partial<Record<GameId, string>>
 }
 
+/** Every page, only another game, never. */
+export const PAGE_EFFECTS = ['always', 'game', 'never'] as const
+
 export interface Settings {
   theme: (typeof THEME_IDS)[number]
   /** each of the games of the app is shown in its own animated theme; the others in `theme` */
@@ -55,6 +58,12 @@ export interface Settings {
   light: boolean
   /** the animated themes move */
   motion: boolean
+  /** when the effect of the animated theme covers a change of page */
+  pageEffect: (typeof PAGE_EFFECTS)[number]
+  /** a page fades into the next one */
+  pageFade: boolean
+  /** cards and lists come in one after the other */
+  listMotion: boolean
   /** the animation at the start */
   intro: boolean
   /** a voice says the name of the app during it */
@@ -86,6 +95,9 @@ export const DEFAULT_SETTINGS: Settings = {
   followGame: true,
   light: false,
   motion: true,
+  pageEffect: 'always',
+  pageFade: true,
+  listMotion: true,
   intro: true,
   introVoice: true,
   uid: {},
@@ -119,6 +131,9 @@ const fields = {
   followGame: z.boolean(),
   light: z.boolean(),
   motion: z.boolean(),
+  pageEffect: z.enum(PAGE_EFFECTS),
+  pageFade: z.boolean(),
+  listMotion: z.boolean(),
   intro: z.boolean(),
   introVoice: z.boolean(),
   uid: z.record(game, z.string()),

@@ -12,6 +12,9 @@ const baseSettings: Settings = {
   followGame: false,
   light: false,
   motion: true,
+  pageEffect: 'always',
+  pageFade: true,
+  listMotion: true,
   intro: true,
   introVoice: true,
   uid: {},
@@ -421,12 +424,24 @@ describe('shell', () => {
     it.each([
       [/^Follow the game/, { followGame: false }],
       [/^Light version/, { light: true }],
-      [/^Movement/, { motion: false }]
+      [/^Movement/, { motion: false }],
+      [/^Fade from one page/, { pageFade: false }],
+      [/^Cards and lists/, { listMotion: false }]
     ])('the switch %s is saved', async (name, patch) => {
       const hub = await mount({ settings: { followGame: true } })
       fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
       fireEvent.click(await screen.findByRole('checkbox', { name }))
       expect(hub.setSettings).toHaveBeenCalledWith(patch)
+    })
+
+    it('the effect of a change of page can be chosen, unless nothing moves', async () => {
+      const hub = await mount({ settings: { followGame: true } })
+      fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+      const effect = await screen.findByRole<HTMLSelectElement>('combobox', { name: /^Effect of/ })
+      fireEvent.change(effect, { target: { value: 'never' } })
+      expect(hub.setSettings).toHaveBeenCalledWith({ pageEffect: 'never' })
+      fireEvent.click(screen.getByRole('checkbox', { name: /^Movement/ }))
+      await waitFor(() => expect(effect.disabled).toBe(true))
     })
 
     it('a theme picked for a game that has its own stops following', async () => {
@@ -474,20 +489,24 @@ describe('shell', () => {
     await waitFor(() => expect(screen.queryByText(/Loading build/)).toBeNull())
   })
 
-  it('changes of view fade, unless less motion is wanted', async () => {
+  it('changes of view fade, unless less motion or no fade is wanted', async () => {
     const start = vi.fn((change: () => Promise<void>) => {
       const done = change()
       return { ready: done, finished: done, updateCallbackDone: done }
     })
     Object.assign(document, { startViewTransition: start })
     try {
-      for (const reduced of [false, true]) {
+      for (const [reduced, pageFade] of [
+        [false, true],
+        [true, true],
+        [false, false]
+      ]) {
         start.mockClear()
         vi.stubGlobal('matchMedia', () => ({ matches: reduced }))
-        await mount()
+        await mount({ settings: { pageFade } })
         fireEvent.click(await screen.findByRole('button', { name: 'Alpha, not owned' }))
         expect(screen.getByRole('heading', { level: 2, name: 'Alpha' })).toBeTruthy()
-        expect(start).toHaveBeenCalledTimes(reduced ? 0 : 1)
+        expect(start).toHaveBeenCalledTimes(reduced || !pageFade ? 0 : 1)
         cleanup()
       }
     } finally {

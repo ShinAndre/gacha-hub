@@ -85,14 +85,6 @@ export function SettingsView({
         />{' '}
         Light version of the animated themes
       </label>
-      <label className="setting-switch">
-        <input
-          type="checkbox"
-          checked={settings.motion}
-          onChange={(e) => void onUpdate({ motion: e.target.checked })}
-        />{' '}
-        Movement in the animated themes
-      </label>
       <p className="setting-note">
         {!settings.followGame
           ? 'Every game opens in the theme picked here.'
@@ -110,6 +102,43 @@ export function SettingsView({
           })
         }
       />
+      <h3>Animations</h3>
+      <label className="setting-switch">
+        <input
+          type="checkbox"
+          checked={settings.motion}
+          onChange={(e) => void onUpdate({ motion: e.target.checked })}
+        />{' '}
+        Movement in the animated themes
+      </label>
+      <label className="setting-switch">
+        Effect of the animated themes when the page changes{' '}
+        <select
+          value={settings.pageEffect}
+          disabled={!settings.motion}
+          onChange={(e) => void onUpdate({ pageEffect: e.target.value as Settings['pageEffect'] })}
+        >
+          <option value="always">On every page</option>
+          <option value="game">Only when I change game</option>
+          <option value="never">Never</option>
+        </select>
+      </label>
+      <label className="setting-switch">
+        <input
+          type="checkbox"
+          checked={settings.pageFade}
+          onChange={(e) => void onUpdate({ pageFade: e.target.checked })}
+        />{' '}
+        Fade from one page to the next
+      </label>
+      <label className="setting-switch">
+        <input
+          type="checkbox"
+          checked={settings.listMotion}
+          onChange={(e) => void onUpdate({ listMotion: e.target.checked })}
+        />{' '}
+        Cards and lists that come in one after the other
+      </label>
       <label className="setting-switch">
         <input
           type="checkbox"

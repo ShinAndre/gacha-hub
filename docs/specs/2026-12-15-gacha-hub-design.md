@@ -391,6 +391,8 @@ Express, New Eridu, Rhodes Island, Endfield, Mephistopheles, Silver Fog, Chaos, 
 - The scene is behind the whole window, menu and player included, and its layers move with the mouse. What it is about
   (the clock, the eye, the planet) is at the top right, where no card covers it. What covers a change of page leaves the
   menu alone, for the YouTube video that may be there. Cards of who is not owned let the scene through.
+- Settings, Animations: the cover comes on every page, only with another game, or never (`pageEffect`). The fade of the pages
+  (`pageFade`) and the lists that come in one after the other (`listMotion`) have a switch each, for every theme.
 - With "Movement" off, or less motion asked of Windows, there is one picture and no cover. A hidden window draws nothing.
 - Tokens in `themes/<id>/tokens.css` (dark) and `light.css`; what they share is in `themes/animated`, what is only of one
   theme (shape of the cards, what they do under the mouse, the sign behind the portrait) in its `views.css`. The tests

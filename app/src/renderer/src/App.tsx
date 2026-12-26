@@ -97,6 +97,8 @@ function App(): React.JSX.Element {
   const animated = theme && isAnimated(theme) ? theme : null
   const light = Boolean(animated && settings?.light)
   const still = settings?.motion === false
+  const noFade = settings?.pageFade === false
+  const noRise = settings?.listMotion === false
   const [tab, setTab] = useState<Tab>('characters')
   const [view, setView] = useState<'game' | 'settings'>('game')
   const [openId, setOpen] = useState<string | null>(null)
@@ -140,7 +142,9 @@ function App(): React.JSX.Element {
     root.toggleAttribute('data-animated', animated !== null)
     root.toggleAttribute('data-light', light)
     root.toggleAttribute('data-still', still)
-  }, [theme, animated, light, still])
+    root.toggleAttribute('data-no-fade', noFade)
+    root.toggleAttribute('data-no-rise', noRise)
+  }, [theme, animated, light, still, noFade, noRise])
 
   if (!settings && notLoaded)
     return (
@@ -197,6 +201,8 @@ function App(): React.JSX.Element {
             still={still}
             // where there is text to read it steps back
             quiet={view === 'settings' || openId !== null || tab !== 'characters'}
+            effect={settings.pageEffect}
+            game={game}
             place={view === 'settings' ? view : `${game}/${tab}/${openId ?? ''}`}
           />
         )}
