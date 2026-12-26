@@ -6,7 +6,13 @@ import { KeptScroll } from './KeptScroll'
 import { SearchField } from './SearchField'
 import './character-list.css'
 
-const SORTS = { source: 'Default', category: 'Category', name: 'Name', rarity: 'Rarity' }
+const SORTS = {
+  source: 'Default',
+  name: 'Alphabetical, A to Z',
+  reverse: 'Alphabetical, Z to A',
+  category: 'Category',
+  rarity: 'Rarity'
+}
 type Sort = keyof typeof SORTS
 /** What is chosen above the list. No category: all of them. */
 export interface ListChoice {
@@ -68,9 +74,11 @@ export function CharacterList({
   const sorted =
     by === 'name'
       ? [...shown].sort(byName)
-      : by === 'rarity'
-        ? [...shown].sort((a, b) => b.rarity - a.rarity || byName(a, b))
-        : shown
+      : by === 'reverse'
+        ? [...shown].sort((a, b) => byName(b, a))
+        : by === 'rarity'
+          ? [...shown].sort((a, b) => b.rarity - a.rarity || byName(a, b))
+          : shown
   // a character with more categories is under the first of those asked for
   const groupOf = (c: Character): Shown => {
     const own = of(c)

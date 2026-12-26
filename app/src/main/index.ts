@@ -6,12 +6,14 @@ import { isAnimated, themeFor } from '../shared/game-themes'
 import { backgroundOf } from '../shared/theme-background'
 import { createBackend } from './backend'
 import { firstLook } from './first-look'
+import { gameEyes } from './game-eyes'
 import { keepDataBeside } from './home'
 import { registerImageProtocol } from './images'
 import { registerHub } from './hub'
 import { registerMusicProtocol } from './music'
 import { askToCloseOldApp } from './old-app'
 import { onlyInstance } from './one-instance'
+import { createOverlay } from './overlay'
 import { holdQuit } from './quit'
 import { bringOldData } from './user-data'
 import { followDisplay, windowSize } from './window-size'
@@ -45,6 +47,12 @@ const backend = createBackend(shown, async () => {
   })
 })
 
+const overlay = createOverlay({
+  getMain: () => mainWin,
+  openExternal: (url) => void shell.openExternal(url),
+  ...gameEyes(backend)
+})
+
 function createWindow(): void {
   const look = firstLook(join(app.getPath('userData'), 'settings.json'))
   const { intro, introVoice } = look
@@ -70,6 +78,8 @@ function createWindow(): void {
   followDisplay(mainWindow, screen)
   mainWindow.on('closed', () => {
     if (mainWin === mainWindow) mainWin = null
+    // it would keep the app open
+    overlay.close()
     windowShown()
   })
 
@@ -129,11 +139,13 @@ const start = async (): Promise<void> => {
   void rm(join(userData, 'animations'), { recursive: true, force: true }).catch(() => undefined)
   registerHub(ipcMain, backend.get)
   registerMusicProtocol(async () => (await backend.get()).getMusicDir())
-  guardSession(session.defaultSession, () => mainWin)
+  guardSession(session.defaultSession, () => mainWin, overlay.getWindow)
+  overlay.register(ipcMain)
 
   createWindow()
   // Startup refresh: current game (settings.lastGame) first; results go to the renderer.
   void backend.start()
+  overlay.watch()
 }
 
 // First of all: the lock of the single instance is kept in the data folder too.

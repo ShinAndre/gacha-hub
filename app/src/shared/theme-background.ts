@@ -16,7 +16,8 @@ export const THEME_BACKGROUND: Record<Settings['theme'], string> = {
   mephisto: '#120606',
   silver: '#1b232c',
   chaos: '#0b0613',
-  solaris: '#061217'
+  solaris: '#061217',
+  mirsha: '#0a0d24'
 }
 /** The same of the light versions. */
 export const LIGHT_BACKGROUND: Record<AnimatedTheme, string> = {
@@ -27,7 +28,8 @@ export const LIGHT_BACKGROUND: Record<AnimatedTheme, string> = {
   mephisto: '#f4e8d4',
   silver: '#e4e9ed',
   chaos: '#f8eef6',
-  solaris: '#eaf2ef'
+  solaris: '#eaf2ef',
+  mirsha: '#eaf4fc'
 }
 
 /** Colour of the window with these settings. */

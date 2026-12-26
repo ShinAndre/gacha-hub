@@ -1,4 +1,11 @@
-import { createContext, useContext, useEffect, useEffectEvent, type RefObject } from 'react'
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useEffectEvent,
+  useState,
+  type RefObject
+} from 'react'
 import type { Theme } from '../themes'
 import type { Player, PlayerMedia } from './useMusic'
 
@@ -28,4 +35,12 @@ export function useSilence(active: boolean): void {
     hold(true)
     return () => hold(false)
   }, [active])
+}
+
+/** No music while the video guides are open over the game, in a window of their own. */
+export function GuideSilence(): null {
+  const [open, setOpen] = useState(false)
+  useEffect(() => window.overlay?.onGuide((state) => setOpen(state === 'open')), [])
+  useSilence(open)
+  return null
 }

@@ -5,7 +5,7 @@ import type { AddedGameId, GameId } from './types'
 
 export const AddedGameIdSchema = z.custom<AddedGameId>(isAddedId)
 export const GameIdSchema: z.ZodType<GameId, GameId> = z.union([
-  z.enum(['hsr', 'zzz', 'ak', 'ef', 'lc', 'sp', 'czn', 'ww']),
+  z.enum(['hsr', 'zzz', 'ak', 'ef', 'lc', 'sp', 'czn', 'ww', 'op']),
   AddedGameIdSchema
 ])
 export const SourceKindSchema = z.enum([
@@ -18,6 +18,7 @@ export const SourceKindSchema = z.enum([
   'materials',
   'stages',
   'squads',
+  'videos',
   'skills',
   'costs'
 ])
@@ -310,6 +311,7 @@ export const StageDetailSchema = z.object({
       enemies: z.array(z.string())
     })
   ),
+  arrivals: z.array(z.object({ id: z.string(), after: z.number() })).optional(),
   standard: z.boolean().optional()
 })
 
@@ -329,7 +331,8 @@ export const SquadListSchema = z.array(
     uploaded: z.string(),
     challenge: z.enum(['no', 'also', 'only']),
     operators: z.array(SquadUnitSchema),
-    choices: z.array(z.array(SquadUnitSchema))
+    choices: z.array(z.array(SquadUnitSchema)),
+    groupNames: z.array(z.string()).optional()
   })
 )
 

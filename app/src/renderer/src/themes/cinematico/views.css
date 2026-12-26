@@ -44,7 +44,8 @@
   [data-game='ef'],
   [data-game='sp'],
   [data-game='czn'],
-  [data-game='ww']
+  [data-game='ww'],
+  [data-game='op']
 ) {
   right: 2%;
   max-width: max(40%, 98% - 520px);

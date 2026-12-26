@@ -1,0 +1,19 @@
+[data-theme='mirsha'][data-light] {
+  color-scheme: light;
+  --bg: #eaf4fc;
+  --surface: #fdfeff;
+  --ink: #10213f;
+  --dim: #46597c;
+  --accent: #1f5fb4;
+  --on-accent: #ffffff;
+  --accent-text: #1c559f;
+  --warn: #8c4300;
+  --ok: #2c6430;
+  --side: #d3e6f6;
+  --active: #bfdaf0;
+  --line: #a3c5e2;
+  --line-off: #5c7f9f;
+  --surface-off: #dfecf7;
+  --mark-off: #2f4a68;
+  --flare: #a5791f;
+}

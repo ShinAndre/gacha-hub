@@ -44,13 +44,12 @@ import {
   notThere,
   type Hub
 } from './pages'
-import { extrasOf } from './elsewhere'
 import { rankingOf, withIdsOf } from './ranked'
 import { addedCharacters, rosterEntries, samplesOf, toCharacters } from './roster'
 import { nameInAlt, parseGachaggTiers, parseGame8Tiers } from './tier'
 
 const roster = async (game: AddedGameId): Promise<Character[]> =>
-  toCharacters(game, await rosterEntries(game), null, await extrasOf(game))
+  toCharacters(game, await rosterEntries(game), null)
 
 async function hubOf({ id, name }: Pick<AddedGame, 'id' | 'name'>): Promise<Hub> {
   const others = await getCatalogue().catch(() => [])
@@ -191,7 +190,7 @@ export function addedProviders(game: Pick<AddedGame, 'id' | 'name'>): Provider<u
       label: rosterLabel(id),
       sourceUrl: gachaggUrl(slugOf(id)),
       schema: CharacterListSchema,
-      fetch: (_known, _acceptNote, saved) => addedCharacters(id, saved)
+      fetch: () => addedCharacters(id)
     }),
     provider({
       part: 'tier.gachagg',

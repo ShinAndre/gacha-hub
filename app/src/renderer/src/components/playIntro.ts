@@ -28,6 +28,9 @@ const OUT = 'cubic-bezier(.16,1,.3,1)'
 const IN_OUT = 'cubic-bezier(.65,0,.2,1)'
 const TURN_AROUND = Math.PI * 2
 
+/** From one icon to the next, in icons. */
+const GAP = 1.24
+
 /** Numbers that look random and are the same every time. */
 function numbers(seed: number): () => number {
   let s = seed
@@ -171,7 +174,8 @@ export function playIntro(root: HTMLElement, onEnd: () => void, voice = false): 
   function play(): void {
     const W = root.clientWidth
     const H = root.clientHeight
-    const size = Math.min(124, W / 9.4)
+    // the whole row of the icons, with some room at its ends, is inside the window
+    const size = Math.min(124, W / ((logos.length - 1) * GAP + 1.9))
     const random = numbers(77)
     const look = getComputedStyle(root)
     const [accent, ink] = ['--accent', '--ink'].map(
@@ -257,7 +261,7 @@ export function playIntro(root: HTMLElement, onEnd: () => void, voice = false): 
     const middle = (logos.length - 1) / 2
     const cards = logos.map((g, i) => {
       const o = i - middle
-      const x = o * size * 1.24
+      const x = o * size * GAP
       const y = o * o * size * 0.055 - H * 0.1
       const card = box('intro-card', scene, { '--size': `${size}px`, '--game': g.color })
       const glow = box('intro-glow', card)

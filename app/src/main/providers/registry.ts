@@ -41,6 +41,12 @@ import { cznCharacters } from './czn/characters'
 import { cznTierGame8 } from './czn/tier-game8'
 import { cznTierPocketgamer } from './czn/tier-pocketgamer'
 import { wwCharacters } from './ww/characters'
+import { opBuildIndex } from './op/builds'
+import { opCharacters } from './op/characters'
+import { opCodes } from './op/codes'
+import { opFarming } from './op/farming'
+import { opSkills } from './op/skills'
+import { opTierGachagg, opTierOuterpedia } from './op/tiers'
 import { wwSkills } from './ww/skills'
 import { wwTierGachagg, wwTierGame8, wwTierPocketgamer } from './ww/tiers'
 import {
@@ -150,7 +156,8 @@ const PROVIDERS: Partial<Record<GameId, unknown[]>> = {
     gachaggCodes('ww', 'wuthering-waves'),
     wwFarming,
     wwSkills
-  ]
+  ],
+  op: [opCharacters, opTierOuterpedia, opTierGachagg, opBuildIndex, opCodes, opFarming, opSkills]
 }
 
 export function providersFor(game: GameId): Provider<unknown>[] {

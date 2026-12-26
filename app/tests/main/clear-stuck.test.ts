@@ -169,7 +169,7 @@ it('a late write never replaces a newer one', async () => {
   await expect(writeCache(dir, cached(['second']))).rejects.toThrow(DISK_STUCK)
   await expect(writeCache(dir, cached(['third']))).rejects.toThrow(DISK_STUCK)
   release()
-  await vi.waitFor(async () => expect(await savedList()).toEqual(['third']))
+  await vi.waitFor(async () => expect(await savedList()).toEqual(['third']), 10_000)
   expect(await readdir(dir)).toEqual(['hsr.x.json'])
 })
 

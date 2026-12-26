@@ -308,10 +308,32 @@ The eighth game of the app.
   Smythe, free and close to those of the logo, which are drawn by hand. The emblem is drawn again after the logo; the
   picture of the start is the one of its Steam page. In the player, Rover.
 
+## OUTERPLANE (26 Dec 2026)
+
+The ninth game of the app. It was one of those added from the app (`x-outerplane`): whoever had it keeps the account, the
+characters, the music and the sources turned off, moved to `op` when the settings are read (`settings.ts`, `ADOPTED`).
+What the sections above say of OUTERPLANE as an added game, and `added/elsewhere.ts`, is no longer so.
+
+- Characters, builds, skills and exclusive equipment: the open files of Outerpedia, the wiki of the players. Tier lists:
+  Outerpedia (PvE and PvP) and gacha.gg. Guides: ten articles of Outerpedia. Codes: its page, because its file gets the
+  new ones later. The texts of the files have marks for effects and items: `op/words.ts` makes plain words of them.
+- Skills: names and texts at the highest level, with the official video of the hero where there is one. No source has
+  an animation for each skill.
+- Music: the official channel has no playlist of its songs, so its two songs are listed by their videos.
+- Its theme, Mirsha: the white leaning tower and the planet over a meadow, golden orbits around an O with a star; night
+  in the dark version, day in the light one. Letters: Marcellus. The emblem is drawn for the app after the logo; the
+  picture of the start is the one of its Steam page. In the player, Monad Eva.
+- No window over the game: see the rules in `2026-12-25-overlay-design.md`.
+
+## Order of the characters (26 Dec 2026)
+
+"Sort by", above the list of every game: as the source has them, alphabetical from A to Z or from Z to A, category,
+rarity. The last two are there only where they tell the characters apart.
+
 ## Animated themes (25 Dec 2026)
 
 One more theme for each game of the app (`shared/game-themes.ts`), each in a dark and a light version: Astral
-Express, New Eridu, Rhodes Island, Endfield, Mephistopheles, Silver Fog, Chaos, Solaris-3. The six earlier themes stay as they were.
+Express, New Eridu, Rhodes Island, Endfield, Mephistopheles, Silver Fog, Chaos, Solaris-3, Mirsha. The six earlier themes stay as they were.
 
 - Settings, Theme: "Follow the game" (on by default) opens every game in its own theme; an added game, which has none,
   opens in the one picked. Picking a theme while a game with its own is open stops following. "Light version" and

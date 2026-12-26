@@ -65,12 +65,19 @@ function depthOf(frame: WebFrameMain | null): number {
   return depth
 }
 
-export function guardSession(session: Session, getWindow: () => BrowserWindow | null): void {
+/** `getOverlay`: the window over the game, a page of the app too. */
+export function guardSession(
+  session: Session,
+  getWindow: () => BrowserWindow | null,
+  getOverlay: () => BrowserWindow | null = () => null
+): void {
   session.webRequest.onBeforeSendHeaders({ urls: [`${EMBED}*`] }, (details, callback) =>
     callback({ requestHeaders: identifyApp(details.requestHeaders) })
   )
   const allowed = (permission: string, requestingUrl: string | undefined): boolean =>
-    allowPermission(permission, requestingUrl, getWindow()?.webContents.getURL() ?? '')
+    [getWindow(), getOverlay()].some((w) =>
+      allowPermission(permission, requestingUrl, w?.webContents.getURL() ?? '')
+    )
   session.setPermissionRequestHandler((_wc, permission, callback, details) =>
     callback(allowed(permission, details.requestingUrl))
   )

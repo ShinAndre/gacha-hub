@@ -39,6 +39,7 @@ export const KNOWN_SOURCES: Partial<
     { id: 'ak.materials.penguin', kind: 'materials', label: 'Penguin Statistics' },
     { id: 'ak.stages', kind: 'stages', label: 'ArknightsGamedata (stages)' },
     { id: 'ak.squads', kind: 'squads', label: 'PRTS Copilot (squads)' },
+    { id: 'ak.videos', kind: 'videos', label: 'KyoStinV and Eckogen (video guides)' },
     { id: 'ak.skills.youtube', kind: 'skills', label: SKILLS_YOUTUBE },
     costsSource('ak')
   ],
@@ -100,6 +101,16 @@ export const KNOWN_SOURCES: Partial<
     { id: 'ww.farming.game8', kind: 'farming', label: 'Game8 (farming)' },
     { id: 'ww.skills.official', kind: 'skills', label: 'Kuro Games and YouTube' },
     costsSource('ww')
+  ],
+  op: [
+    { id: 'op.characters', kind: 'characters', label: 'Outerpedia' },
+    { id: 'op.tier.outerpedia', kind: 'tier', label: 'Outerpedia' },
+    { id: 'op.tier.gachagg', kind: 'tier', label: 'gacha.gg' },
+    { id: 'op.buildindex.outerpedia', kind: 'build', label: 'Outerpedia (build index)' },
+    { id: 'op.codes.outerpedia', kind: 'codes', label: 'Outerpedia' },
+    { id: 'op.farming.outerpedia', kind: 'farming', label: 'Outerpedia (farming)' },
+    { id: 'op.skills.outerpedia', kind: 'skills', label: 'Outerpedia and YouTube' },
+    costsSource('op')
   ]
 }
 
@@ -147,6 +158,11 @@ export const BUILD_SOURCES: Record<GameId, { index: string; label: string; url: 
     index: 'ww.buildindex.game8',
     label: 'Game8',
     url: 'https://game8.co/games/Wuthering-Waves/archives/457465'
+  },
+  op: {
+    index: 'op.buildindex.outerpedia',
+    label: 'Outerpedia',
+    url: 'https://outerpedia.com/characters'
   }
 }
 

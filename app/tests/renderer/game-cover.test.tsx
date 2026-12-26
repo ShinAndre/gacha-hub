@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { GameCover } from '../../src/renderer/src/components/GameCover'
 import { GameIcon } from '../../src/renderer/src/components/GameIcon'
-import { GAME_ART, GAME_COVERS } from '../../src/renderer/src/components/gameIcons'
+import { GAME_ART } from '../../src/renderer/src/components/gameIcons'
 import type { GameId } from '../../src/shared/types'
 
 afterEach(cleanup)
@@ -30,11 +30,6 @@ it('an added game tries its large picture, then the blurred banner, then has non
   expect(cover()).toBeNull()
 })
 
-it('OUTERPLANE has a file of the app', () => {
-  render(<GameCover id={'x-outerplane' as GameId} />)
-  expect(cover()?.getAttribute('src')).toBe(GAME_COVERS['x-outerplane'])
-})
-
 it('the logo of an added game that did not load is asked for again, not for ever', () => {
   vi.useFakeTimers()
   const { container } = render(<GameIcon id={'x-some-game' as GameId} name="Some Game" />)
@@ -53,7 +48,7 @@ it('the logo of an added game that did not load is asked for again, not for ever
 it('behind the page of a character there is the character, and the cover when it does not load', () => {
   const character = {
     id: 'a',
-    game: 'x-outerplane' as GameId,
+    game: 'x-some-game' as GameId,
     name: 'A',
     rarity: 0,
     icon: 'https://www.gacha.gg/a-icon.webp',

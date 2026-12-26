@@ -33,7 +33,7 @@ const lessMotion = (): boolean =>
   window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 
 /** `marks`: what stands on a tile, by its name. `children`: drawn over the tiles, one unit for each of them. */
-function Tiles({
+export function Tiles({
   map,
   marks,
   children
@@ -211,8 +211,27 @@ export function EnemyMap({
   )
 }
 
-const VERBS = { deploy: 'Deploy', skill: 'Use the skill of', retreat: 'Retreat' }
-const TURN: Record<string, number> = { up: 0, right: 90, down: 180, left: 270 }
+/** Who stands where once the first `count` steps are done, by the name of the tile. */
+// eslint-disable-next-line react-refresh/only-export-components
+export function standingAfter(
+  steps: SquadStep[],
+  count: number
+): Map<string, { step: SquadStep; number: number }> {
+  const standing = new Map<string, { step: SquadStep; number: number }>()
+  steps.slice(0, count).forEach((step, i) => {
+    if (step.do === 'deploy' && step.at) standing.set(tileName(step.at), { step, number: i + 1 })
+    if (step.do !== 'retreat') return
+    for (const [tile, s] of standing)
+      if ((step.at && tile === tileName(step.at)) || (step.name && s.step.name === step.name))
+        standing.delete(tile)
+  })
+  return standing
+}
+
+// eslint-disable-next-line react-refresh/only-export-components
+export const VERBS = { deploy: 'Deploy', skill: 'Use the skill of', retreat: 'Retreat' }
+// eslint-disable-next-line react-refresh/only-export-components
+export const TURN: Record<string, number> = { up: 0, right: 90, down: 180, left: 270 }
 const STEP_TIME = 1400
 
 /** The steps of a squad, one after the other on the map. */
@@ -244,14 +263,7 @@ export function StepsMap({
     setAt(to)
   }
 
-  const standing = new Map<string, { step: SquadStep; number: number }>()
-  steps.slice(0, at + 1).forEach((step, i) => {
-    if (step.do === 'deploy' && step.at) standing.set(tileName(step.at), { step, number: i + 1 })
-    if (step.do !== 'retreat') return
-    for (const [tile, s] of standing)
-      if ((step.at && tile === tileName(step.at)) || (step.name && s.step.name === step.name))
-        standing.delete(tile)
-  })
+  const standing = standingAfter(steps, at + 1)
   const now = steps[at]
   /** the skill is used where its operator stands */
   const acting = (tile: string, name: string): boolean =>

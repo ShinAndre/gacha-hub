@@ -14,7 +14,8 @@ export interface TitleStyle {
 /**
  * One for each game of the app. Arknights, Endfield, Silver Palace and Chaos Zero Nightmare: a free font
  * named in the styles of their official sites (Dec 2026). That of Limbus Company names Bebas Kai, a Bebas Neue with other
- * accents. The logo of Wuthering Waves was drawn by hand: Smythe has the same narrow, flared letters. The site of the HoYoverse games names Kanit, given to Zenless Zone Zero;
+ * accents. The logo of OUTERPLANE has the flared capitals of
+ * Marcellus. The logo of Wuthering Waves was drawn by hand: Smythe has the same narrow, flared letters. The site of the HoYoverse games names Kanit, given to Zenless Zone Zero;
  * Honkai Star Rail is written in a DIN according to its players, and Bahnschrift is the DIN of Windows.
  */
 export const TITLES: Record<string, TitleStyle> = {
@@ -79,6 +80,14 @@ export const TITLES: Record<string, TitleStyle> = {
     scale: 1.16,
     upper: true,
     emblem: { height: 1.2, down: -0.04 }
+  },
+  op: {
+    fontFamily: "'Marcellus', serif",
+    fontWeight: 400,
+    letterSpacing: '0.02em',
+    scale: 0.98,
+    upper: true,
+    emblem: { height: 1.15, down: 0 }
   }
 }
 
@@ -91,5 +100,6 @@ export const VOICE_CREDITS = [
   '冥鳴ひまり',
   '玄野武宏',
   '中国うさぎ',
-  '東北ずん子'
+  '東北ずん子',
+  '春歌ナナ'
 ]

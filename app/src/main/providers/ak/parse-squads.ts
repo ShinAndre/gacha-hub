@@ -2,7 +2,8 @@ import type { Squad, SquadStep, SquadUnit } from '../../../shared/guides'
 
 /** Squads of players on PRTS Copilot, the site of the MAA helper. Its texts are in Chinese: only names and numbers are used. */
 const API = 'https://prts.maa.plus/copilot'
-const SHOWN = 6
+/** Enough to find one that suits the operators somebody has. The page shows the first ones. */
+const KEPT = 30
 
 /** The address of a page about one squad. */
 export const squadPage = (id: number): string => `https://prts.plus/?op=${id}`
@@ -59,9 +60,10 @@ export function parseSquads(raw: unknown, stageId: string): Squad[] {
     const c = content(entry)
     if (id === undefined || c.stage_name !== stageId || entry.available === false) return []
     const operators = units(c.opers)
-    const choices = list(c.groups)
-      .map((g) => units(g.opers))
-      .filter((g) => g.length > 0)
+    const groups = list(c.groups)
+      .map((g) => ({ name: String(g.name ?? '').trim(), units: units(g.opers) }))
+      .filter((g) => g.units.length > 0)
+    const choices = groups.map((g) => g.units)
     if (operators.length + choices.length === 0) return []
     const [likes, dislikes] = [num(entry.like) ?? 0, num(entry.dislike) ?? 0]
     if (dislikes > likes) return []
@@ -76,13 +78,14 @@ export function parseSquads(raw: unknown, stageId: string): Squad[] {
         uploaded: Number.isNaN(uploaded) ? '' : new Date(uploaded).toISOString(),
         challenge: difficulty === 2 ? 'only' : difficulty === 3 ? 'also' : 'no',
         operators,
-        choices
+        choices,
+        ...(groups.length > 0 ? { groupNames: groups.map((g) => g.name) } : {})
       }
     ]
   })
   return squads
     .sort((a, b) => trust(b.likes, b.dislikes) - trust(a.likes, a.dislikes) || b.likes - a.likes)
-    .slice(0, SHOWN)
+    .slice(0, KEPT)
 }
 
 const ACTIONS: Record<string, SquadStep['do']> = {
@@ -104,19 +107,25 @@ const FACING: Record<string, string> = {
   右: 'right'
 }
 
-/** The steps of one squad, without those about the speed or the camera of the game. */
+/** The steps of one squad, without those about the speed or the camera of the game: what they wait for goes to the next one. */
 export function parseSteps(raw: unknown): SquadStep[] {
   const c = content(record(record(raw).data))
   if (!Array.isArray(c.actions)) throw new Error('PRTS Copilot: the squad has no steps')
+  let waits: { kills?: number; dp?: number } = {}
   return list(c.actions).flatMap((a): SquadStep[] => {
     // the kind may be left out for a deployment
     const kind = ACTIONS[String(a.type ?? 'Deploy').toLowerCase()]
-    if (!kind) return []
+    const both = (one = 0, other = 0): number => Math.max(one, other)
+    const [kills, dp] = [both(num(a.kills), waits.kills), both(num(a.costs), waits.dp)]
+    if (!kind) {
+      waits = { kills, dp }
+      return []
+    }
     const at = Array.isArray(a.location) ? a.location.map(num) : []
     const facing = FACING[String(a.direction ?? '').toLowerCase()]
-    const [kills, dp] = [num(a.kills), num(a.costs)]
     const name = typeof a.name === 'string' ? a.name.trim() : ''
     if (!name && at.length !== 2) return []
+    waits = {}
     return [
       {
         do: kind,

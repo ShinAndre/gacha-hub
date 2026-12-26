@@ -498,7 +498,7 @@ describe('costs of each game', () => {
       ]
     )
     const of = (exp: number[]): ReturnType<typeof costsOf> =>
-      read(who('x-outerplane', 'Aer', { rarity: 3 }), {
+      read(who('op', 'Aer', { rarity: 3 }), {
         '/heroes-growth': html,
         '/exp-character.json': JSON.stringify(exp)
       })

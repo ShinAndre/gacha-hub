@@ -939,6 +939,8 @@ export function createHandlers(deps: IpcDeps, openExternal: (u: string) => Promi
     getStage: stageGuide.getStage,
     getSquads: stageGuide.getSquads,
     getSquadSteps: stageGuide.getSquadSteps,
+    getStageVideos: stageGuide.getStageVideos,
+    getVideoStart: stageGuide.getVideoStart,
     linkAccount: (game: GameId, uid: string): Promise<Result<Showcase>> => {
       const mine = linkAccount(game, uid).finally(() => {
         if (handLink === mine) handLink = null

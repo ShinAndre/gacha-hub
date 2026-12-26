@@ -91,6 +91,8 @@ async function mount(o: Opts = {}) {
     getStage: vi.fn(async () => ({ state: src({ kind: 'stages' }), data: null })),
     getSquads: vi.fn(async () => ({ state: src({ kind: 'squads' }), data: null })),
     getSquadSteps: vi.fn(async () => ({ state: src({ kind: 'squads' }), data: null })),
+    getStageVideos: vi.fn(async () => ({ state: src({ kind: 'videos' }), data: null })),
+    getVideoStart: vi.fn(async () => null),
     linkAccount: vi.fn(
       o.linkAccount ??
         (async () => ({
@@ -409,9 +411,9 @@ describe('shell', () => {
     })
 
     it('an added game opens in the theme picked in Settings', async () => {
-      const games = [{ id: 'x-outerplane' as const, name: 'OUTERPLANE', color: '#888888' }]
+      const games = [{ id: 'x-echocalypse' as const, name: 'Echocalypse', color: '#888888' }]
       await mount({
-        settings: { followGame: true, theme: 'jade', lastGame: 'x-outerplane', games }
+        settings: { followGame: true, theme: 'jade', lastGame: 'x-echocalypse', games }
       })
       expect(root.dataset.theme).toBe('jade')
     })
@@ -1093,7 +1095,7 @@ describe('personal playlists in Settings', () => {
   it('one field per game, the current game first', async () => {
     await open({ settings: { lastGame: 'czn' } })
     const names = screen.getAllByRole('textbox', { name: /Your YouTube playlist for/ })
-    expect(names).toHaveLength(8)
+    expect(names).toHaveLength(9)
     expect(names[0]).toBe(field('Chaos Zero Nightmare'))
   })
 

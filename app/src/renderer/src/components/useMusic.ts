@@ -753,7 +753,7 @@ export function useMusic(
       : null,
     video:
       playlist && frameId === playlist.playlistId
-        ? { key: frameId, src: embedUrl(frameId), title: `YouTube: ${playlist.title}` }
+        ? { key: frameId, src: embedUrl(playlist), title: `YouTube: ${playlist.title}` }
         : null,
     setFrame
   }

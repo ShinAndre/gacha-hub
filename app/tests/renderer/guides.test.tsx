@@ -108,6 +108,10 @@ const state: SourceState = { providerId: 'x', kind: 'stages', label: 'X', state:
 const hub = {
   getStage: vi.fn(async (): Promise<unknown> => ({ state, data: detail })),
   getSquads: vi.fn(async (): Promise<unknown> => ({ state, data: [squad] })),
+  getStageVideos: async () => ({
+    state: { providerId: 'ak.videos', kind: 'videos', label: 'YouTube', state: 'fresh' },
+    data: []
+  }),
   getSquadSteps: vi.fn(async (): Promise<unknown> => ({ state, data: steps })),
   openExternal: vi.fn(async () => {})
 }
@@ -198,7 +202,7 @@ describe('Arknights stages', () => {
     press(/^1-1/)
     expect(await screen.findByText('The map of this stage is not available.')).toBeTruthy()
     expect(screen.getByText(/No squad has been shared/)).toBeTruthy()
-    press('Find a video guide')
+    press('Search other videos')
     expect(hub.openExternal).toHaveBeenCalledWith(
       'https://www.youtube.com/results?search_query=Arknights%201-1%20Start%20guide'
     )

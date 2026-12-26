@@ -2,6 +2,8 @@ import { useCallback, useState } from 'react'
 import type { GuideTopic } from '../../../shared/guides'
 import type { Character, GameId, SourceState } from '../../../shared/types'
 import { smoothly } from '../smoothly'
+import { isCardGame } from '../../../shared/over-game'
+import { CardsHelp } from './CardsHelp'
 import { FarmingView } from './FarmingView'
 import { SourceBadge } from './SourceBadge'
 import { StageList, type StagePlace } from './StageList'
@@ -104,6 +106,9 @@ export function GuidesView({
             </button>
           ))}
         </div>
+      )}
+      {window.overlay && isCardGame(game) && characters.length > 0 && (
+        <CardsHelp game={game} characters={characters} />
       )}
       {states(...(list ? (['stages'] as const) : (['farming', 'materials'] as const))).map((s) => (
         <SourceBadge key={s.providerId} source={s} />

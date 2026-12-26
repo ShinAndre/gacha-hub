@@ -202,8 +202,8 @@ describe('dates and phrases', () => {
 it('every game has codes and builds, and the settings know each of its sources in the same order', () => {
   for (const { id } of GAMES) {
     const sources = providersFor(id).map((p) => ({ id: p.id, kind: p.kind, label: p.label }))
-    // these have no provider: the account is read when it is linked, squads when a stage is opened, costs with a page
-    const without = ['account', 'squads', 'costs']
+    // these have no provider: the account is read when it is linked, squads and videos when a stage is opened, costs with a page
+    const without = ['account', 'squads', 'videos', 'costs']
     expect(KNOWN_SOURCES[id]?.filter((s) => !without.includes(s.kind))).toEqual(sources)
     expect(sources.some((s) => s.kind === 'codes')).toBe(true)
     expect(sources.some((s) => s.id === BUILD_SOURCES[id].index)).toBe(true)

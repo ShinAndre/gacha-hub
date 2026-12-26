@@ -1,10 +1,10 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { toClipUrl, toImgUrl } from '../../../shared/imgUrl'
 import type { Skill, SkillEntry, SkillVideo } from '../../../shared/skills'
-import { SILENT } from './attempt'
 import { LayeredAnimation } from './LayeredAnimation'
 import { useSilence } from './musicContext'
-import { connect, STATE, YOUTUBE_ORIGIN, type FrameEvent } from './youtubeFrame'
+import { VideoFrame } from './VideoFrame'
+import { TROUBLE } from './videoTrouble'
 
 /**
  * Skills of the open character, under its page in every theme: picking one plays its animation. Then a video of its
@@ -71,6 +71,7 @@ function SkillList({ entry }: { entry: SkillEntry }): React.JSX.Element {
             // of another skill: from the first one again
             key={picked.at}
             skill={skill}
+            none={entry.skills.every((k) => k.clips.length === 0)}
             playing={playing}
             onToggle={() => setPlaying(!playing)}
             onEnd={() => setPlaying(false)}
@@ -93,6 +94,7 @@ function SkillList({ entry }: { entry: SkillEntry }): React.JSX.Element {
 /** Who shows the animations, by the address of the page. */
 const sourceOf = (url: string): string => {
   if (url.startsWith('https://saigo-no-dante.com/')) return 'Saigo No Dante'
+  if (url.startsWith('https://outerpedia.com/')) return 'Outerpedia'
   return url.startsWith('https://wutheringwaves.kurogames.com/') ? 'the official site' : 'HoYoWiki'
 }
 /** The others are pictures that move by themselves. */
@@ -109,18 +111,22 @@ function SkillIcon({ skill }: { skill: Skill }): React.JSX.Element {
 
 function Clips({
   skill,
+  none,
   playing,
   onToggle,
   onEnd
 }: {
   skill: Skill
+  /** the source has no animations at all: nothing to say about this one */
+  none: boolean
   playing: boolean
   onToggle: () => void
   /** of an animation that plays once */
   onEnd: () => void
-}): React.JSX.Element {
+}): React.JSX.Element | null {
   const [shown, setShown] = useState(0)
   const clip = skill.clips[shown]
+  if (!clip && none) return null
   if (!clip) return <p className="skills-none">The source has no animation of this skill.</p>
   return (
     <>
@@ -197,12 +203,6 @@ function Animation({ url, label }: { url: string; label: string }): React.JSX.El
       )}
     </>
   )
-}
-
-const TROUBLE = {
-  offline: 'You are offline. YouTube needs a connection.',
-  silent: 'YouTube is not responding. Check the connection, then try again.',
-  other: 'YouTube could not play the video. Try again shortly.'
 }
 
 /** The videos of a character, one at a time: when one cannot be played here the next one starts. */
@@ -292,56 +292,5 @@ function MovesVideo({ videos, name }: { videos: SkillVideo[]; name: string }): R
         </p>
       )}
     </section>
-  )
-}
-
-/** Errors of the player about the video itself: wrong address, removed or private, not to be shown elsewhere. */
-const GONE = new Set([2, 100, 101, 150])
-
-function VideoFrame({
-  video,
-  title,
-  onEnd,
-  onGone,
-  onTrouble
-}: {
-  video: SkillVideo
-  title: string
-  onEnd: () => void
-  onGone: () => void
-  onTrouble: (why: string) => void
-}): React.JSX.Element {
-  const frame = useRef<HTMLIFrameElement>(null)
-  const [ready, setReady] = useState(false)
-  const heard = useEffectEvent((e: FrameEvent) => {
-    setReady(true)
-    if (e.type === 'error') {
-      if (!navigator.onLine) onTrouble(TROUBLE.offline)
-      else if (GONE.has(e.code)) onGone()
-      else onTrouble(TROUBLE.other)
-    }
-    // at its end YouTube would offer other videos
-    if (e.type === 'state' && e.state === STATE.ended) onEnd()
-  })
-  const silent = useEffectEvent(() =>
-    onTrouble(navigator.onLine ? TROUBLE.silent : TROUBLE.offline)
-  )
-  useEffect(() => connect(frame.current!, (e) => heard(e)), [])
-  useEffect(() => {
-    if (ready) return
-    const timer = setTimeout(() => silent(), SILENT)
-    return () => clearTimeout(timer)
-  }, [ready])
-  const q = new URLSearchParams({ autoplay: '1', playsinline: '1', rel: '0', enablejsapi: '1' })
-  if (video.start) q.set('start', String(video.start))
-  if (video.end) q.set('end', String(video.end))
-  return (
-    <iframe
-      ref={frame}
-      src={`${YOUTUBE_ORIGIN}/embed/${video.id}?${q}`}
-      title={title}
-      allow="autoplay; encrypted-media; fullscreen"
-      referrerPolicy="strict-origin-when-cross-origin"
-    />
   )
 }

@@ -16,6 +16,8 @@ import { toImgUrl } from '../../../shared/imgUrl'
 import { EnemyPicture } from './EnemyPicture'
 import { Picture } from './Picture'
 import { SourceBadge } from './SourceBadge'
+import { LiveHelp } from './LiveHelp'
+import { StageVideos } from './StageVideos'
 import { EnemyMap, StepsMap } from './StageMap'
 
 const DROPS: { kind: DropKind; label: string }[] = [
@@ -24,6 +26,8 @@ const DROPS: { kind: DropKind; label: string }[] = [
   { kind: 'special', label: 'Special' },
   { kind: 'extra', label: 'Extra' }
 ]
+
+const SQUADS_SHOWN = 6
 
 type Answer<T> = { state: SourceState; data: T | null }
 
@@ -163,7 +167,7 @@ export function StageView({
           className="shell-button primary"
           onClick={() => void window.hub.openExternal(video)}
         >
-          Find a video guide
+          Search other videos
         </button>
         <button
           type="button"
@@ -204,6 +208,17 @@ export function StageView({
             ))}
           </ul>
         </section>
+      )}
+
+      <StageVideos key={stageId} stageId={stageId} />
+
+      {window.overlay && (
+        <LiveHelp
+          stageId={stageId}
+          squads={squads ? (squads.data ?? []) : null}
+          index={index}
+          characters={characters}
+        />
       )}
 
       <Squads
@@ -323,7 +338,7 @@ function Squads({
   const nameOf = (written: string): string => index.units[written]?.name ?? written
   const characterOf = (written: string): Character | undefined =>
     byId.get(index.units[written]?.id ?? '')
-  const list = answer?.data ?? []
+  const list = (answer?.data ?? []).slice(0, SQUADS_SHOWN)
   const unit = (u: SquadUnit): React.JSX.Element => {
     const c = characterOf(u.name)
     return (
@@ -399,7 +414,19 @@ function Squads({
               {shown === s.id ? 'Hide the steps' : 'Show the steps'}
             </button>
             {shown === s.id && (
-              <Steps answer={steps} map={map} nameOf={nameOf} characterOf={characterOf} />
+              <Steps
+                answer={steps}
+                map={map}
+                nameOf={(written) => {
+                  const group = s.groupNames?.indexOf(written) ?? -1
+                  if (group < 0 || index.units[written]) return nameOf(written)
+                  return `${nameOf(s.choices[group][0].name)} or similar`
+                }}
+                characterOf={(written) => {
+                  const group = s.groupNames?.indexOf(written) ?? -1
+                  return characterOf(written) ?? characterOf(s.choices[group]?.[0].name ?? '')
+                }}
+              />
             )}
           </li>
         ))}

@@ -1,0 +1,314 @@
+/* Mirsha: golden frames with hollow corners, the four-pointed star of the logo, and its orbits around the character. */
+[data-theme='mirsha'] {
+  /* the star, 24 x 24 */
+  --star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 0Q12.900 11.100 24 12Q12.900 12.900 12 24Q11.100 12.900 0 12Q11.100 11.100 12 0Z'/%3E%3C/svg%3E");
+  /* the letters have one weight */
+  font-synthesis-weight: none;
+}
+/* four hollow corners, and the golden arcs that follow them */
+[data-theme='mirsha']
+  :is(.anim-card .art-card-in, .anim-banner, .anim-panels .part-box, .part-tier-row):not(
+    .part-tier-minor
+  ) {
+  --notch: 9px;
+  --arc: var(--flare);
+  --arcs:
+    radial-gradient(
+        circle at 0 0,
+        transparent var(--notch),
+        var(--arc) calc(var(--notch) + 0.6px) calc(var(--notch) + 1.8px),
+        transparent calc(var(--notch) + 2.4px)
+      )
+      left top / 40px 40px no-repeat,
+    radial-gradient(
+        circle at 100% 0,
+        transparent var(--notch),
+        var(--arc) calc(var(--notch) + 0.6px) calc(var(--notch) + 1.8px),
+        transparent calc(var(--notch) + 2.4px)
+      )
+      right top / 40px 40px no-repeat,
+    radial-gradient(
+        circle at 0 100%,
+        transparent var(--notch),
+        var(--arc) calc(var(--notch) + 0.6px) calc(var(--notch) + 1.8px),
+        transparent calc(var(--notch) + 2.4px)
+      )
+      left bottom / 40px 40px no-repeat,
+    radial-gradient(
+        circle at 100% 100%,
+        transparent var(--notch),
+        var(--arc) calc(var(--notch) + 0.6px) calc(var(--notch) + 1.8px),
+        transparent calc(var(--notch) + 2.4px)
+      )
+      right bottom / 40px 40px no-repeat;
+}
+[data-theme='mirsha'] :is(.anim-card .art-card-in, .anim-banner) {
+  border-radius: 0;
+  mask:
+    radial-gradient(
+        circle at 0 0,
+        transparent var(--notch),
+        currentcolor calc(var(--notch) + 0.6px)
+      )
+      left top / 51% 51% no-repeat,
+    radial-gradient(
+        circle at 100% 0,
+        transparent var(--notch),
+        currentcolor calc(var(--notch) + 0.6px)
+      )
+      right top / 51% 51% no-repeat,
+    radial-gradient(
+        circle at 0 100%,
+        transparent var(--notch),
+        currentcolor calc(var(--notch) + 0.6px)
+      )
+      left bottom / 51% 51% no-repeat,
+    radial-gradient(
+        circle at 100% 100%,
+        transparent var(--notch),
+        currentcolor calc(var(--notch) + 0.6px)
+      )
+      right bottom / 51% 51% no-repeat;
+}
+[data-theme='mirsha'] .anim-card .art-card-in {
+  border-color: color-mix(in srgb, var(--flare) 60%, var(--line));
+}
+[data-theme='mirsha'] .anim-card .art-card-in::before,
+[data-theme='mirsha'] .anim-banner::after {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  inset: -1px;
+  background: var(--arcs);
+  pointer-events: none;
+}
+[data-theme='mirsha'] .anim-banner {
+  --notch: 22px;
+  border-color: var(--flare);
+}
+/* a cut of light, as when a skill is chained, and the star that shines */
+[data-theme='mirsha'] .anim-card .art-card-in::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+      112deg,
+      transparent 38%,
+      color-mix(in srgb, var(--accent) 55%, transparent) 46% 47%,
+      color-mix(in srgb, var(--ink) 60%, transparent) 50%,
+      color-mix(in srgb, var(--flare) 60%, transparent) 53% 54%,
+      transparent 62%
+    )
+    150% 0 / 300% 100% no-repeat;
+  opacity: 0;
+  pointer-events: none;
+}
+[data-theme='mirsha'] .anim-card:is(:hover, :focus-visible) .art-card-in {
+  border-color: var(--flare);
+}
+/* the glow is of what is around the cut corners */
+[data-theme='mirsha'] .anim-card:is(:hover, :focus-visible) {
+  filter: drop-shadow(0 0 9px color-mix(in srgb, var(--accent) 60%, transparent));
+}
+[data-theme='mirsha'] .anim-card:is(:hover, :focus-visible) .art-card-in::after {
+  opacity: 0.85;
+  animation: mirsha-cut 0.7s ease-out both;
+}
+@keyframes mirsha-cut {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+/* the name stays above the light */
+[data-theme='mirsha'] .anim-card .art-card-name {
+  z-index: 1;
+}
+
+/* the orbits of the logo around the character */
+[data-theme='mirsha'] .anim-figure::before {
+  border: 2px solid var(--flare);
+  border-radius: 50%;
+  background:
+    var(--orbit-stars, none),
+    radial-gradient(circle, color-mix(in srgb, var(--el) 40%, transparent), transparent 60%);
+  box-shadow:
+    0 0 0 9px color-mix(in srgb, var(--surface) 40%, transparent),
+    0 0 0 10px color-mix(in srgb, var(--flare) 60%, transparent),
+    0 0 44px color-mix(in srgb, var(--el) 45%, transparent);
+  animation: mirsha-orbit 26s linear infinite;
+}
+@keyframes mirsha-orbit {
+  from {
+    transform: rotate(-18deg) scaleY(0.9) rotate(0);
+  }
+  to {
+    transform: rotate(-18deg) scaleY(0.9) rotate(360deg);
+  }
+}
+[data-theme='mirsha'] .anim-figure::after {
+  content: '';
+  position: absolute;
+  top: 9%;
+  right: 7%;
+  width: 46px;
+  aspect-ratio: 1;
+  background: var(--flare);
+  mask: var(--star) center / contain no-repeat;
+  animation: mirsha-shine 3.2s ease-in-out infinite;
+}
+@keyframes mirsha-shine {
+  0%,
+  100% {
+    transform: scale(0.45);
+    opacity: 0.4;
+  }
+  50% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* the active game: a light goes over it */
+[data-theme='mirsha'] .sidebar nav button.active {
+  background: linear-gradient(
+    90deg,
+    var(--accent) 62%,
+    color-mix(in srgb, var(--accent) 68%, var(--flare))
+  );
+  box-shadow:
+    inset 4px 0 0 var(--flare),
+    0 0 22px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+[data-theme='mirsha'] .sidebar nav button.active::before {
+  background-size: 260% 100%;
+  animation: mirsha-sign 4.5s ease-in-out infinite;
+}
+@keyframes mirsha-sign {
+  from {
+    background-position: 130% 0;
+  }
+  45%,
+  to {
+    background-position: -30% 0;
+  }
+}
+[data-theme='mirsha'] .tabs [aria-current] {
+  box-shadow:
+    inset 0 -3px 0 var(--flare),
+    0 0 18px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+/* the line through the letters of the logo, with its star */
+[data-theme='mirsha'] .shell main h1 {
+  position: relative;
+  padding-bottom: 20px;
+  background: linear-gradient(90deg, var(--flare), var(--accent) 60%, transparent) left
+    calc(100% - 7px) / 100% 1.5px no-repeat;
+}
+[data-theme='mirsha'] .shell main h1::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 16px;
+  height: 16px;
+  background: var(--flare);
+  mask: var(--star) center / contain no-repeat;
+}
+[data-theme='mirsha'] .anim-detail :is(.part-box, .equip-panel > section) h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 19px;
+}
+[data-theme='mirsha'] .anim-detail :is(.part-box, .equip-panel > section) h3::before {
+  content: '';
+  width: 14px;
+  aspect-ratio: 1;
+  background: var(--flare);
+  mask: var(--star) center / contain no-repeat;
+}
+[data-theme='mirsha'] .anim-detail :is(.part-box, .equip-panel > section) h3::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--flare), transparent);
+}
+
+[data-theme='mirsha'] .anim-panels .part-box {
+  --notch: 6px;
+  background:
+    var(--arcs),
+    linear-gradient(
+      160deg,
+      color-mix(in srgb, var(--accent) 10%, var(--surface)),
+      var(--surface) 55%
+    );
+}
+[data-theme='mirsha'] .part-tier-row:not(.part-tier-minor) {
+  --notch: 13px;
+  background: var(--arcs), var(--panel);
+}
+/* the letter O of the logo around each tier */
+[data-theme='mirsha'] .part-tier-row:not(.part-tier-minor) .part-tier-label {
+  width: 60px;
+  border-radius: 50%;
+  background: linear-gradient(var(--accent), color-mix(in srgb, var(--accent) 62%, var(--ink)));
+  box-shadow:
+    0 0 0 3px var(--panel),
+    0 0 0 4.5px var(--flare);
+  justify-self: center;
+}
+
+/* the banner: the colour of the character comes from the side of its orbits */
+[data-theme='mirsha'] .anim-banner {
+  background:
+    radial-gradient(
+      ellipse 60% 120% at 82% 50%,
+      color-mix(in srgb, var(--el) 42%, transparent),
+      transparent 70%
+    ),
+    linear-gradient(
+      100deg,
+      color-mix(in srgb, var(--surface) 90%, transparent) 45%,
+      color-mix(in srgb, var(--accent) 22%, var(--surface))
+    );
+}
+[data-theme='mirsha'] .anim-banner::before {
+  content: '';
+  position: absolute;
+  top: -70%;
+  right: -14%;
+  width: 72%;
+  aspect-ratio: 1.6;
+  border: 1.5px solid color-mix(in srgb, var(--flare) 70%, transparent);
+  border-radius: 50%;
+  outline: 1px solid color-mix(in srgb, var(--flare) 35%, transparent);
+  outline-offset: 12px;
+  rotate: -14deg;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-theme='mirsha']:not([data-still]) .shell main h1::after {
+    animation: mirsha-star 7s ease-in-out infinite;
+  }
+}
+@keyframes mirsha-star {
+  0%,
+  12% {
+    left: 0;
+    rotate: 0deg;
+  }
+  50%,
+  62% {
+    left: calc(100% - 16px);
+    rotate: 180deg;
+  }
+  to {
+    left: 0;
+    rotate: 360deg;
+  }
+}

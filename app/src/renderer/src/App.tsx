@@ -8,6 +8,7 @@ import {
   useState
 } from 'react'
 import { GAME_DATA } from '../../shared/game-data'
+import { isCardGame } from '../../shared/over-game'
 import { isAddedId } from '../../shared/added-id'
 import { GAMES } from '../../shared/games'
 import { isAnimated, themeFor } from '../../shared/game-themes'
@@ -37,6 +38,7 @@ import { Scene } from './components/Scene'
 import { SettingsView } from './components/SettingsView'
 import { SkillsView } from './components/SkillsView'
 import { SourceBadge } from './components/SourceBadge'
+import { ShowOverGame } from './components/CardsHelp'
 import { CodesView } from './components/CodesView'
 import { AccountView } from './components/AccountView'
 import { GuidesView, newGuidePlace, type GuidePlace } from './components/GuidesView'
@@ -44,6 +46,7 @@ import { CharacterList, type ListChoice } from './components/CharacterList'
 import { CostsView } from './components/CostsView'
 import { Tabs } from './components/Tabs'
 import { MusicPlayer, PlayerSlot, PlayerVideo } from './components/MusicPlayer'
+import { GuideSilence } from './components/musicContext'
 import { THEMES } from './themes'
 import type { KeptScroll as KeptPlace, KeptView } from './themes/types'
 
@@ -180,6 +183,7 @@ function App(): React.JSX.Element {
       theme={theme}
       onSave={(music) => void updateSettings({ music })}
     >
+      <GuideSilence />
       <div className="shell">
         {animated && (
           <Scene
@@ -423,6 +427,7 @@ function GameArea({
           >
             Back
           </button>
+          {window.overlay && isCardGame(game) && <ShowOverGame game={game} character={shown} />}
           <views.CharacterDetail
             character={shown}
             build={build}

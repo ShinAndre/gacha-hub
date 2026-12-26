@@ -4,10 +4,11 @@ import { copyFile, readFile, readdir } from 'node:fs/promises'
 import { basename, dirname, isAbsolute, join } from 'node:path'
 import { z } from 'zod'
 import { GAMES } from '../shared/games'
-import type { GameId } from '../shared/types'
+import type { GameId, OwnGameId } from '../shared/types'
 import { setAddedGames, type AddedGame } from '../shared/added-games'
 import { isAddedId } from '../shared/added-id'
 import { AddedGameIdSchema, GameIdSchema } from '../shared/schemas'
+import { CARD_GAMES, MOST_CARDS, type CardGame } from '../shared/over-game'
 import { isPlaylistId, type MusicSource } from '../shared/music'
 import { whileInUse, writeFileAtomic } from './files'
 import { OldSettingsInUse, readOldSettings } from './user-data'
@@ -27,7 +28,8 @@ const THEME_IDS = [
   'mephisto',
   'silver',
   'chaos',
-  'solaris'
+  'solaris',
+  'mirsha'
 ] as const
 
 export interface MusicSettings {
@@ -59,6 +61,14 @@ export interface Settings {
   owned: Partial<Record<GameId, string[]>>
   disabledProviders: string[]
   lastGame: GameId
+  /** ids of the Arknights operators in use, for the help over the game */
+  akTeam?: string[]
+  /** that help opens by itself with the game; missing means yes */
+  akLive?: boolean
+  /** ids of the characters in the window over each game */
+  overlayTeam?: Partial<Record<GameId, string[]>>
+  /** games whose warning before that window is not shown any more */
+  overlayAccepted?: CardGame[]
   /** games added to those of the app */
   games: AddedGame[]
   music: MusicSettings
@@ -111,6 +121,10 @@ const fields = {
   owned: z.record(game, z.array(z.string())),
   disabledProviders: z.array(z.string()),
   lastGame: game,
+  akTeam: z.array(z.string()).max(13),
+  akLive: z.boolean(),
+  overlayAccepted: z.array(z.enum(CARD_GAMES)),
+  overlayTeam: z.record(game, z.array(z.string()).max(MOST_CARDS)),
   games: z.array(addedGame),
   music: z.object(musicFields).partial().strict()
 }
@@ -233,9 +247,37 @@ export function waitingForOldSettings(file: string): Promise<boolean> {
   )
 }
 
-function fromRaw(raw: unknown): Settings {
+/** Games the person could add, and that the app has of its own since: what was saved of them goes on. */
+const ADOPTED = new Map<string, OwnGameId>([['x-outerplane', 'op']])
+/** Characters whose id was another one with the old source. */
+const RENAMED = new Map([['holy-night-s-blessing-dianne', 'holy-nights-blessing-dianne']])
+
+function adopt(raw: Record<string, unknown>): Record<string, unknown> {
+  const out = structuredClone(raw)
+  const records = [out.uid, out.owned, out.overlayTeam]
+  if (isRecord(out.music)) records.push(out.music.source, out.music.customPlaylists)
+  for (const [old, id] of ADOPTED) {
+    for (const values of records.filter(isRecord)) {
+      if (!Object.hasOwn(values, old)) continue
+      const value = values[old]
+      const saved = Array.isArray(value) ? value.map((c) => RENAMED.get(c) ?? c) : value
+      if (!Object.hasOwn(values, id)) values[id] = saved
+      delete values[old]
+    }
+    if (out.lastGame === old) out.lastGame = id
+    if (Array.isArray(out.disabledProviders))
+      out.disabledProviders = out.disabledProviders.map((p) =>
+        typeof p === 'string' && p.startsWith(`${old}.`) ? id + p.slice(old.length) : p
+      )
+    if (Array.isArray(out.games)) out.games = out.games.filter((g) => !isRecord(g) || g.id !== old)
+  }
+  return out
+}
+
+function fromRaw(saved: unknown): Settings {
   const out = defaults()
-  if (!isRecord(raw)) return out
+  if (!isRecord(saved)) return out
+  const raw = adopt(saved)
   out.music = loadMusic(raw.music)
   for (const k of Object.keys(fields) as (keyof Settings)[]) {
     if (k === 'music') continue
@@ -244,6 +286,8 @@ function fromRaw(raw: unknown): Settings {
   }
   out.uid = perGame(raw.uid, z.string())
   out.owned = perGame(raw.owned, z.array(z.string()))
+  if (raw.overlayTeam !== undefined)
+    out.overlayTeam = perGame(raw.overlayTeam, z.array(z.string()).max(MOST_CARDS))
   // one by one, for the same reason
   const games = (Array.isArray(raw.games) ? raw.games : []).flatMap((g) => {
     const r = addedGame.safeParse(g)
@@ -332,6 +376,7 @@ export function fromShared(text: string): SettingsPatch {
     ...rest,
     uid: { ...all(''), ...rest.uid },
     owned: { ...all([]), ...rest.owned },
+    ...(rest.overlayTeam && { overlayTeam: { ...all([]), ...rest.overlayTeam } }),
     music: { source: music.source, customPlaylists: { ...all(''), ...music.customPlaylists } }
   }
 }
@@ -359,6 +404,9 @@ export async function updateSettings(
       ...merge(cur, patch as Partial<Settings>),
       uid: merge(cur.uid, patch.uid),
       owned: merge(cur.owned, patch.owned),
+      ...(patch.overlayTeam && {
+        overlayTeam: merge(cur.overlayTeam ?? {}, patch.overlayTeam)
+      }),
       music: {
         ...merge(cur.music, patch.music),
         source: merge(cur.music.source, patch.music?.source),

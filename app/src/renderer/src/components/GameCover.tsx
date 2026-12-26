@@ -5,7 +5,7 @@ import { toImgUrl } from '../../../shared/imgUrl'
 import { portraitUrl } from '../../../shared/portrait'
 import type { Character, GameId } from '../../../shared/types'
 import { useStore } from '../store'
-import { GAME_ART, GAME_COVERS } from './gameIcons'
+import { GAME_ART } from './gameIcons'
 import './game-cover.css'
 
 interface Cover {
@@ -17,7 +17,7 @@ interface Cover {
 }
 /** The covers a game may have, the best first. */
 function coversOf(id: GameId): Cover[] {
-  const file = GAME_ART[id] ?? GAME_COVERS[id]
+  const file = GAME_ART[id]
   if (file) return [{ src: file }]
   if (!isAddedId(id)) return []
   const at = `${GACHAGG}/img/games/${slugOf(id)}`
