@@ -36,6 +36,7 @@ export const KNOWN_SOURCES: Partial<
     { id: 'ak.characters', kind: 'characters', label: 'ArknightsGamedata' },
     { id: 'ak.tier.pocketgamer', kind: 'tier', label: 'PocketGamer' },
     { id: 'ak.tier.pockettactics', kind: 'tier', label: 'Pocket Tactics' },
+    { id: 'ak.tier.calculated', kind: 'tier', label: 'Gacha Hub (experimental)' },
     { id: 'ak.buildindex.rhodes', kind: 'build', label: 'Rhodes Field Guide (build index)' },
     { id: 'ak.codes.gachagg', kind: 'codes', label: 'gacha.gg' },
     { id: 'ak.farming.wiki', kind: 'farming', label: 'Arknights Terra Wiki (farming)' },

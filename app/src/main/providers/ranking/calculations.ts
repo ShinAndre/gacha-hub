@@ -42,4 +42,24 @@ export const fgoCalculation: Calculation = {
   ]
 }
 
-export const CALCULATIONS = [hsrCalculation, fgoCalculation]
+const ARKNIGHTS =
+  'https://raw.githubusercontent.com/ArknightsAssets/ArknightsGamedata/master/en/gamedata/excel/'
+export const akCalculation: Calculation = {
+  game: 'ak',
+  version: 1,
+  sourceUrl: 'https://github.com/ArknightsAssets/ArknightsGamedata',
+  files: ['character_table', 'skill_table', 'uniequip_table', 'battle_equip_table'].map(
+    (n) => `${ARKNIGHTS}${n}.json`
+  ),
+  modes: ['Vanguard', 'Guard', 'Defender', 'Sniper', 'Caster', 'Medic', 'Supporter', 'Specialist'],
+  min: 350,
+  about: [
+    TRIAL,
+    'Every operator is at the top level of its rarity with full Trust, no Potentials, skills at their highest mastery and its best module, with the skill that suits it best.',
+    'Each class is ranked for what it is there for: damage to one and three enemies of low, middle and high DEF and RES, in a wave of 20 seconds and over a whole stage; what it can take; healing; Deployment Points; and what it does for the others or against the enemies.',
+    'Range, how easy it is to place and special tricks of a stage are not counted.',
+    SHARES
+  ]
+}
+
+export const CALCULATIONS = [hsrCalculation, fgoCalculation, akCalculation]
