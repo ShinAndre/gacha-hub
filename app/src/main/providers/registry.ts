@@ -6,6 +6,7 @@ import type { Provider } from './types'
 import { hsrCharacters } from './hsr/characters'
 import { hsrTierGame8 } from './hsr/tier-game8'
 import { hsrTierBeebom } from './hsr/tier-beebom'
+import { hsrTierCalculated } from './hsr/tier-calculated'
 import { hsrBuildIndexGame8 } from './hsr/build-game8'
 import {
   akBuildIndex,
@@ -75,6 +76,7 @@ const PROVIDERS: Partial<Record<GameId, unknown[]>> = {
     hsrCharacters,
     hsrTierGame8,
     hsrTierBeebom,
+    hsrTierCalculated,
     hsrBuildIndexGame8,
     hsrCodesHoyo,
     hsrCodesPocketgamer,

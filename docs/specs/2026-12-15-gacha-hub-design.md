@@ -273,7 +273,7 @@ newer than those files.
 
 ## Build test (26 Dec 2026)
 
-Star Rail first. Under the page of a character, "Test a build" opens the choice of Light Cone, relics, substats, levels,
+Star Rail and Fate/Grand Order. Under the page of a character, "Test a build" opens the choice of Light Cone, relics, substats, levels,
 traces, Eidolon, enemies and team, with the stats in the menu and in the fight, the damage of each move and that of a
 cycle. Two builds, A and B, are compared and saved in the settings (`bench`, by game and character). They begin from the
 account when the character is in the showcase, otherwise from the recommended build.
@@ -287,7 +287,21 @@ account when the character is in the showcase, otherwise from the recommended bu
   counted at level 80 only, and is not in the total.
 - **Left out**: Elation DMG, whose formula no reliable source gives, Super Break, which needs the Toughness each hit takes
   away, and True DMG. The result is an estimate for comparing builds, not a simulation of a fight.
-- **A cycle** is the round chosen (turns and uses of each move), for the turns SPD gives in 100 of action value.
+- **A cycle** (Star Rail) is the round chosen (turns and uses of each move), for the turns SPD gives in 100 of action value.
+
+**Fate/Grand Order** tests one turn: three cards of the Servant (or of another one, which takes the Extra Attack away), the
+Noble Phantasm among them, with the skills used in it.
+
+- **Data**: Atlas Academy, NA server (`providers/bench/fgo.ts`); numbers, no sentence has to be read. Saved apart in the
+  settings (`fgoBench`), having other things to choose. `FGO_BENCH_VERSION` is raised when the app reads more.
+- **Formula**: that of the documents of Atlas Academy (fgo-docs, damage and NP gain), with class, attribute, first card,
+  chains, critical hits and the most each bonus can reach. What a Noble Phantasm gives counts for its own damage only when
+  it comes before it, and for the cards after it.
+- **Switched off at first**: effects that need a field, a state or stars. Those against a trait count when it is ticked
+  among those of the enemy; class and attribute are known already.
+- **Not counted**, and listed: effects started by something else (each turn, each attack), what grows by itself, extra
+  Overcharge levels, which are chosen by hand. Overkill, class score, command codes and card enhancements are left out.
+- Craft Essences: those with an effect that counts, and the bond one of the Servant. Effects of events only are ignored.
 
 ## Limbus Company (25 Dec 2026)
 

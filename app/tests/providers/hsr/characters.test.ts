@@ -100,6 +100,7 @@ describe('registry', () => {
       'hsr.characters',
       'hsr.tier.game8',
       'hsr.tier.beebom',
+      'hsr.tier.calculated',
       'hsr.buildindex.game8',
       'hsr.codes.hoyo',
       'hsr.codes.pocketgamer',

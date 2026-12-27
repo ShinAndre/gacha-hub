@@ -21,7 +21,11 @@ export const STAT_NAMES: Record<BenchStat, string> = {
   pen: 'RES PEN',
   shred: 'DEF ignored',
   vuln: 'DMG taken by the enemy',
-  final: 'Final DMG'
+  final: 'Final DMG',
+  elation: 'Elation',
+  merry: 'Merrymake',
+  multi: 'DMG multiplier',
+  points: 'Punchline and Certified Banger counted'
 }
 const FLAT: BenchStat[] = ['atk', 'hp', 'def', 'spd']
 export const isFlat = (stat: BenchStat): boolean => FLAT.includes(stat)
@@ -36,7 +40,8 @@ export const TOTAL_NAMES: Record<BenchTotal, string> = {
   be: 'Break Effect',
   ehr: 'Effect Hit Rate',
   res: 'Effect RES',
-  energy: 'Max Energy'
+  energy: 'Max Energy',
+  elation: 'Elation'
 }
 export const KIND_NAMES: Record<BenchKind, string> = {
   basic: 'Basic ATK',
@@ -47,14 +52,16 @@ export const KIND_NAMES: Record<BenchKind, string> = {
   memo: 'memosprite',
   dot: 'DoT',
   extra: 'Additional DMG',
-  break: 'Break DMG'
+  break: 'Break DMG',
+  elation: 'Elation DMG'
 }
 export const LEVEL_NAMES: Record<BenchLevel, string> = {
   basic: 'Basic ATK',
   skill: 'Skill',
   ult: 'Ultimate',
   talent: 'Talent',
-  memo: 'Memosprite'
+  memo: 'Memosprite',
+  elation: 'Elation Skill'
 }
 export const SLOT_NAMES: Record<BenchSlot, string> = {
   head: 'Head',

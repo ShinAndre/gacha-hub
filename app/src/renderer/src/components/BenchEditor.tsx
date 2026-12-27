@@ -1,12 +1,12 @@
-import { useId } from 'react'
 import {
+  BENCH_LEVELS,
+  BENCH_START_LEVELS,
   bonusesFor,
   leftOf,
   sentence,
   type Bench,
   type BenchBuild,
   type BenchGiven,
-  type BenchLevel,
   type BenchResult,
   type BenchSlot,
   type BenchStat
@@ -25,6 +25,7 @@ import {
   statValue,
   TOTAL_NAMES
 } from './benchNames'
+import { Amount, Pick, Stepper } from './BenchControls'
 import { Switch } from './Switch'
 
 type Edit = (part: Partial<BenchBuild>) => void
@@ -47,114 +48,6 @@ export function BenchEditor({
       <Fight {...part} />
       <Bonuses {...part} result={result} />
     </>
-  )
-}
-
-function Pick({
-  label,
-  value,
-  options,
-  onPick
-}: {
-  label: string
-  value: string
-  options: { id: string; name: string; group?: string }[]
-  onPick: (id: string) => void
-}): React.JSX.Element {
-  const groups = [...new Set(options.map((o) => o.group))]
-  const known = options.some((o) => o.id === value)
-  const list = (group?: string): React.JSX.Element[] =>
-    options
-      .filter((o) => o.group === group)
-      .map((o) => (
-        <option key={o.id} value={o.id}>
-          {o.name}
-        </option>
-      ))
-  return (
-    <label className="bench-field">
-      <span>{label}</span>
-      <select value={known ? value : ''} onChange={(e) => onPick(e.target.value)}>
-        {!known && <option value="">None</option>}
-        {groups.map((g) =>
-          g ? (
-            <optgroup key={g} label={g}>
-              {list(g)}
-            </optgroup>
-          ) : (
-            list(g)
-          )
-        )}
-      </select>
-    </label>
-  )
-}
-
-/** A number typed in; what is out of the limits is brought back to them. */
-function Amount({
-  label,
-  value,
-  min = 0,
-  max,
-  unit,
-  onChange
-}: {
-  label: string
-  value: number
-  min?: number
-  max: number
-  unit?: string
-  onChange: (n: number) => void
-}): React.JSX.Element {
-  return (
-    <label className="bench-field">
-      <span>{label}</span>
-      <span className="bench-amount">
-        <input
-          type="number"
-          inputMode="decimal"
-          min={min}
-          max={max}
-          value={value}
-          onChange={(e) => {
-            const n = Number(e.target.value)
-            if (Number.isFinite(n)) onChange(Math.min(max, Math.max(min, n)))
-          }}
-        />
-        {unit}
-      </span>
-    </label>
-  )
-}
-
-function Stepper({
-  label,
-  less,
-  more,
-  value,
-  onLess,
-  onMore
-}: {
-  label: string
-  less: string
-  more: string
-  value: string
-  /** missing when it cannot go further */
-  onLess?: () => void
-  onMore?: () => void
-}): React.JSX.Element {
-  const id = useId()
-  return (
-    <div className="bench-step" role="group" aria-labelledby={id}>
-      <span id={id}>{label}</span>
-      <button type="button" aria-label={less} disabled={!onLess} onClick={onLess}>
-        −
-      </button>
-      <output>{value}</output>
-      <button type="button" aria-label={more} disabled={!onMore} onClick={onMore}>
-        +
-      </button>
-    </div>
   )
 }
 
@@ -253,10 +146,7 @@ function Substats({ bench, b, edit }: Part): React.JSX.Element {
 }
 
 function Levels({ bench, b, edit }: Part): React.JSX.Element {
-  const used = (['basic', 'skill', 'ult', 'talent', 'memo'] as BenchLevel[]).filter((l) =>
-    bench.points.some((p) => p.level === l)
-  )
-  const top: Record<BenchLevel, number> = { basic: 6, skill: 10, ult: 10, talent: 10, memo: 6 }
+  const used = BENCH_LEVELS.filter((l) => bench.points.some((p) => p.level === l))
   return (
     <fieldset className="bench-box">
       <legend>Levels, traces and Eidolons</legend>
@@ -281,7 +171,7 @@ function Levels({ bench, b, edit }: Part): React.JSX.Element {
             label={`${LEVEL_NAMES[l]} level`}
             value={b.levels[l]}
             min={1}
-            max={top[l]}
+            max={BENCH_START_LEVELS[l]}
             onChange={(n) => edit({ levels: { ...b.levels, [l]: Math.round(n) } })}
           />
         ))}
@@ -351,6 +241,22 @@ function Fight({ bench, b, edit }: Part): React.JSX.Element {
           max={1000}
           onChange={(toughness) => edit({ toughness })}
         />
+        {bench.elation && (
+          <>
+            <Amount
+              label="Punchline in Elation Skills"
+              value={b.punchline ?? bench.elation.punchline}
+              max={9999}
+              onChange={(punchline) => edit({ punchline })}
+            />
+            <Amount
+              label="Certified Banger held"
+              value={b.banger ?? bench.elation.banger}
+              max={9999}
+              onChange={(banger) => edit({ banger })}
+            />
+          </>
+        )}
       </div>
       <div className="bench-checks">
         <label>
@@ -402,7 +308,7 @@ function Fight({ bench, b, edit }: Part): React.JSX.Element {
       )}
       <h4>What the team adds</h4>
       <div className="bench-grid bench-small">
-        {TEAM.map((stat) => (
+        {[...TEAM, ...(bench.elation ? (['elation'] as const) : [])].map((stat) => (
           <Amount
             key={stat}
             label={STAT_NAMES[stat]}
@@ -446,7 +352,14 @@ function Bonuses({ bench, b, edit, result }: Part & { result: BenchResult }): Re
       </p>
       <ul className="bench-bonuses">
         {list.map((s) => (
-          <Bonus key={s.list[0].bonus.id} said={s} b={b} edit={edit} result={result} />
+          <Bonus
+            key={s.list[0].bonus.id}
+            said={s}
+            moves={bench.moves}
+            b={b}
+            edit={edit}
+            result={result}
+          />
         ))}
       </ul>
       {left.length > 0 && (
@@ -467,11 +380,13 @@ function Bonuses({ bench, b, edit, result }: Part & { result: BenchResult }): Re
 
 function Bonus({
   said: { from, text, list },
+  moves,
   b,
   edit,
   result
 }: {
   said: Said
+  moves: Bench['moves']
   b: BenchBuild
   edit: Edit
   result: BenchResult
@@ -508,6 +423,11 @@ function Bonus({
             <span key={bonus.id}>
               {STAT_NAMES[bonus.stat]} {each}
               {bonus.only && ` for ${bonus.only.map((k) => KIND_NAMES[k]).join(', ')}`}
+              {bonus.moves &&
+                ` in ${moves
+                  .filter((m) => bonus.moves!.includes(m.id))
+                  .map((m) => m.name)
+                  .join(', ')}`}
             </span>
           )
         })}

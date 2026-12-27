@@ -11,6 +11,7 @@ export const KNOWN_SOURCES: Partial<
     { id: 'hsr.characters', kind: 'characters', label: 'StarRailRes' },
     { id: 'hsr.tier.game8', kind: 'tier', label: 'Game8' },
     { id: 'hsr.tier.beebom', kind: 'tier', label: 'Beebom' },
+    { id: 'hsr.tier.calculated', kind: 'tier', label: 'Gacha Hub (experimental)' },
     { id: 'hsr.buildindex.game8', kind: 'build', label: 'Game8 (build index)' },
     { id: 'hsr.codes.hoyo', kind: 'codes', label: 'hoyo-codes' },
     { id: 'hsr.codes.pocketgamer', kind: 'codes', label: 'PocketGamer' },
@@ -122,7 +123,8 @@ export const KNOWN_SOURCES: Partial<
     { id: 'fgo.codes.gachagg', kind: 'codes', label: 'gacha.gg' },
     { id: 'fgo.farming', kind: 'farming', label: 'gacha.gg and GamePress (guides)' },
     { id: 'fgo.skills.atlas', kind: 'skills', label: 'Atlas Academy and YouTube' },
-    costsSource('fgo')
+    costsSource('fgo'),
+    benchSource('fgo')
   ]
 }
 

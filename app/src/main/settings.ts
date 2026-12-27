@@ -7,8 +7,9 @@ import { GAMES } from '../shared/games'
 import type { GameId, OwnGameId } from '../shared/types'
 import { setAddedGames, type AddedGame } from '../shared/added-games'
 import { isAddedId } from '../shared/added-id'
-import { AddedGameIdSchema, BenchPairSchema, GameIdSchema } from '../shared/schemas'
+import { AddedGameIdSchema, BenchPairSchema, FgoPairSchema, GameIdSchema } from '../shared/schemas'
 import type { BenchPair } from '../shared/bench'
+import type { FgoPair } from '../shared/fgo-bench'
 import { CARD_GAMES, MOST_CARDS, type CardGame } from '../shared/over-game'
 import { isPlaylistId, type MusicSource } from '../shared/music'
 import { whileInUse, writeFileAtomic } from './files'
@@ -82,6 +83,8 @@ export interface Settings {
   overlayAccepted?: CardGame[]
   /** builds being tested, by game and character (`hsr:1308`) */
   bench?: Record<string, BenchPair>
+  /** the same for Fate/Grand Order, which has other things to choose (`fgo:284`) */
+  fgoBench?: Record<string, FgoPair>
   /** games added to those of the app */
   games: AddedGame[]
   music: MusicSettings
@@ -126,6 +129,8 @@ const musicFields = {
   customPlaylists: z.record(game, z.union([z.literal(''), playlistId]))
 }
 
+const benchKey = z.string().regex(/^[\w-]+:[\w-]+$/)
+
 const fields = {
   theme: z.enum(THEME_IDS),
   followGame: z.boolean(),
@@ -144,7 +149,8 @@ const fields = {
   akLive: z.boolean(),
   overlayAccepted: z.array(z.enum(CARD_GAMES)),
   overlayTeam: z.record(game, z.array(z.string()).max(MOST_CARDS)),
-  bench: z.record(z.string().regex(/^[\w-]+:[\w-]+$/), BenchPairSchema),
+  bench: z.record(benchKey, BenchPairSchema),
+  fgoBench: z.record(benchKey, FgoPairSchema),
   games: z.array(addedGame),
   music: z.object(musicFields).partial().strict()
 }
@@ -314,13 +320,15 @@ function fromRaw(saved: unknown): Settings {
   out.owned = perGame(raw.owned, z.array(z.string()))
   if (raw.overlayTeam !== undefined)
     out.overlayTeam = perGame(raw.overlayTeam, z.array(z.string()).max(MOST_CARDS))
-  if (isRecord(raw.bench))
-    out.bench = Object.fromEntries(
-      Object.entries(raw.bench).flatMap(([id, pair]) => {
-        const r = BenchPairSchema.safeParse(pair)
+  const readable = <T>(values: object, schema: z.ZodType<T>): Record<string, T> =>
+    Object.fromEntries(
+      Object.entries(values).flatMap(([id, pair]) => {
+        const r = schema.safeParse(pair)
         return r.success ? [[id, r.data]] : []
       })
     )
+  if (isRecord(raw.bench)) out.bench = readable(raw.bench, BenchPairSchema)
+  if (isRecord(raw.fgoBench)) out.fgoBench = readable(raw.fgoBench, FgoPairSchema)
   // one by one, for the same reason
   const games = (Array.isArray(raw.games) ? raw.games : []).flatMap((g) => {
     const r = addedGame.safeParse(g)
@@ -441,6 +449,7 @@ export async function updateSettings(
         overlayTeam: merge(cur.overlayTeam ?? {}, patch.overlayTeam)
       }),
       ...(patch.bench && { bench: merge(cur.bench ?? {}, patch.bench) }),
+      ...(patch.fgoBench && { fgoBench: merge(cur.fgoBench ?? {}, patch.fgoBench) }),
       music: {
         ...merge(cur.music, patch.music),
         source: merge(cur.music.source, patch.music?.source),

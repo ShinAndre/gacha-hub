@@ -18,6 +18,8 @@ import { DISK_STUCK } from '../../src/shared/disk'
 
 /** Files and folders whose operation waits until it is released. */
 const stuck = vi.hoisted(() => new Map<string, Promise<void>>())
+/** Files another program keeps open until a moment. */
+const busyUntil = vi.hoisted(() => new Map<string, number>())
 vi.mock('node:fs/promises', async (original) => {
   const fs = await original<typeof import('node:fs/promises')>()
   return {
@@ -32,6 +34,8 @@ vi.mock('node:fs/promises', async (original) => {
     },
     rename: async (from: string, to: string) => {
       await stuck.get(to)
+      if ((busyUntil.get(to) ?? 0) > Date.now())
+        throw Object.assign(new Error('in use'), { code: 'EPERM' })
       return fs.rename(from, to)
     },
     rm: async (path: string, options?: Parameters<typeof fs.rm>[1]) => {
@@ -171,6 +175,15 @@ it('a late write never replaces a newer one', async () => {
   release()
   await vi.waitFor(async () => expect(await savedList()).toEqual(['third']), 10_000)
   expect(await readdir(dir)).toEqual(['hsr.x.json'])
+})
+
+it('a file another program keeps open for a moment is still saved', async () => {
+  const file = join(dir, 'settings.json')
+  await writeFile(file, 'old')
+  busyUntil.set(file, Date.now() + 500)
+  await writeFileAtomic(file, 'new')
+  expect(await readFile(file, 'utf8')).toBe('new')
+  expect(await readdir(dir)).toEqual(['settings.json'])
 })
 
 it('"Clear cache" also waits for a write whose caller has given up', async () => {

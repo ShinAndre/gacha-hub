@@ -161,7 +161,8 @@ export function comparable(a: Ratings, b: Ratings, id: string): [Rating, Rating]
 
 /** Per disagreeing character, the compared tiers: `shown[i][j]` is the tier of list j when compared with list i. */
 function gaps(tiers: TierList[]): Map<string, (string | undefined)[][]> {
-  const all = tiers.map(ratings)
+  // a list on trial has no say on the others
+  const all = tiers.map((t) => (t.experimental ? [] : ratings(t)))
   const out = new Map<string, (string | undefined)[][]>()
   for (const id of new Set(all.flatMap((r) => r.flatMap((m) => [...m.byId.keys()])))) {
     const shown: (string | undefined)[][] = tiers.map(() => [])

@@ -1,5 +1,5 @@
 import { useCallback, type ReactNode } from 'react'
-import type { Character } from '../../../shared/types'
+import type { Character, TierList } from '../../../shared/types'
 import type { DetailProps, KeptScroll, TierProps } from '../themes/types'
 import { toImgUrl } from '../../../shared/imgUrl'
 import { OTHER_TIER } from '../../../shared/tiers'
@@ -9,6 +9,7 @@ import { SearchField } from './SearchField'
 import { SourceBadge } from './SourceBadge'
 import { Switch } from './Switch'
 import './character-list.css'
+import './tier-trial.css'
 import { useComparison, useKeptScroll, useTierView } from './themeHooks'
 
 export interface TierClasses {
@@ -86,6 +87,7 @@ export function TierView({
         rows: comparison.rows.filter((r) => isFound(r.character, [r.name]))
       }
     : null
+  const notRated = list.experimental ? 'Not calculated' : 'Not rated yet'
   const found = compared
     ? compared.rows.length
     : rows.reduce((n, r) => n + r.entries.length, unrated.length)
@@ -142,6 +144,7 @@ export function TierView({
   return (
     <div className={classes.root} ref={root}>
       {head}
+      {list.experimental && <About list={list} />}
       {rows.map(({ tier, entries }) => (
         <section
           key={tier}
@@ -155,13 +158,18 @@ export function TierView({
             {entries.map((e, i) => {
               const c = e.characterId ? byId.get(e.characterId) : undefined
               return (
-                <li key={`${e.sourceName}-${i}`}>
+                <li key={`${e.sourceName}-${i}`} className={e.doubt ? 'tier-doubted' : undefined}>
                   {c ? (
                     renderCharacter(c, noteFor(c.id), e.note)
                   ) : (
                     <span className={classes.unmatched}>
                       {e.sourceIcon && <img src={toImgUrl(e.sourceIcon)} alt="" loading="lazy" />}
                       <span className={classes.unmatchedName}>{e.sourceName}</span>
+                    </span>
+                  )}
+                  {e.doubt && (
+                    <span className="tier-doubt" title={e.doubt}>
+                      Rough estimate
                     </span>
                   )}
                 </li>
@@ -171,8 +179,8 @@ export function TierView({
         </section>
       ))}
       {unrated.length > 0 && (
-        <section className={`${classes.row} ${classes.unrated}`} aria-label="Not rated yet">
-          <h3 className={classes.label}>Not rated yet</h3>
+        <section className={`${classes.row} ${classes.unrated}`} aria-label={notRated}>
+          <h3 className={classes.label}>{notRated}</h3>
           <ul>
             {unrated.map((c) => (
               <li key={c.id}>{renderCharacter(c)}</li>
@@ -181,6 +189,33 @@ export function TierView({
         </section>
       )}
     </div>
+  )
+}
+
+/** How a list of the app is made and what it does not know. */
+function About({ list }: { list: TierList }): React.JSX.Element {
+  const doubts = new Map<string, Set<string>>()
+  for (const { doubt, sourceName } of list.modes.flatMap((m) => m.entries))
+    if (doubt) doubts.set(doubt, (doubts.get(doubt) ?? new Set()).add(sourceName))
+  return (
+    <details className="tier-about">
+      <summary>How this list is calculated</summary>
+      {list.experimental?.about.map((l) => (
+        <p key={l}>{l}</p>
+      ))}
+      {doubts.size > 0 && (
+        <>
+          <p>Rough estimates:</p>
+          <ul>
+            {[...doubts].map(([why, names]) => (
+              <li key={why}>
+                {[...names].join(', ')}. {why}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </details>
   )
 }
 

@@ -10,7 +10,7 @@ import type {
 } from '../../shared/types'
 import { isAddedId } from '../../shared/added-id'
 import { mergeCodes, type DatedReport } from '../../shared/codes'
-import { benchSource, type Bench } from '../../shared/bench'
+import { benchSource, type AnyBench } from '../../shared/bench'
 import { costsSource, type Costs } from '../../shared/costs'
 import { GAME_DATA } from '../../shared/game-data'
 import type { FarmingGuide, MaterialGuide, StageIndex } from '../../shared/guides'
@@ -251,8 +251,8 @@ export function useCosts(
 export function useBench(
   game: GameId,
   id: string
-): { bench: Bench | null; state: SourceState | null } {
-  const [res, setRes] = useState<{ bench: Bench | null; state: SourceState | null }>({
+): { bench: AnyBench | null; state: SourceState | null } {
+  const [res, setRes] = useState<{ bench: AnyBench | null; state: SourceState | null }>({
     bench: null,
     state: null
   })

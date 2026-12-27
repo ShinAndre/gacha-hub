@@ -1,7 +1,8 @@
+import type { FgoBench } from './fgo-bench'
 import type { GameId } from './types'
 
 /** Raised when the texts are read in another way: the copies kept from an older version are read again. */
-export const BENCH_VERSION = 1
+export const BENCH_VERSION = 4
 
 /** What changes a stat or a hit. Shares are fractions: 0.12 is 12%. */
 export const BENCH_STATS = [
@@ -24,7 +25,14 @@ export const BENCH_STATS = [
   'pen',
   'shred',
   'vuln',
-  'final'
+  'final',
+  'elation',
+  /** Merrymake: Elation DMG alone is multiplied by it */
+  'merry',
+  /** more to the multiplier of a move, all its hits together */
+  'multi',
+  /** share more of the points Elation DMG takes into account */
+  'points'
 ] as const
 export type BenchStat = (typeof BENCH_STATS)[number]
 
@@ -38,7 +46,8 @@ export const BENCH_KINDS = [
   'memo',
   'dot',
   'extra',
-  'break'
+  'break',
+  'elation'
 ] as const
 export type BenchKind = (typeof BENCH_KINDS)[number]
 
@@ -53,7 +62,8 @@ export const BENCH_TOTALS = [
   'be',
   'ehr',
   'res',
-  'energy'
+  'energy',
+  'elation'
 ] as const
 export type BenchTotal = (typeof BENCH_TOTALS)[number]
 
@@ -87,6 +97,13 @@ export interface BenchBonus extends BenchText {
   max?: number
   /** the kinds of damage it is for; all of them when missing */
   only?: BenchKind[]
+  /** the moves it is for by id, and which of their hits */
+  moves?: string[]
+  hits?: number[]
+  /** how many times it counts against one enemy, two, and so on */
+  crowd?: number[]
+  /** of CRIT Rate: what goes beyond 100% becomes so much CRIT DMG for each point */
+  over?: number
   /** how many times it adds up */
   most: number
   /** how many times it counts until told otherwise: 0 when it goes to somebody else */
@@ -102,17 +119,27 @@ export interface BenchHit {
   values: number[]
   /** what each 100% of Break Effect adds to them */
   perBreak?: number[]
-  of: 'atk' | 'hp' | 'def' | 'break'
+  /** what each 100% of Elation adds to them */
+  perElation?: number[]
+  of: 'atk' | 'hp' | 'def' | 'break' | 'elation'
   to: 'one' | 'near' | 'all' | 'others' | 'random' | 'split'
   /** by level: how many times it hits */
   times?: number[]
-  kind?: 'dot' | 'extra' | 'break'
+  kind?: 'dot' | 'extra' | 'break' | 'elation'
+  /** the level that counts, when it is not that of the move */
+  level?: BenchLevel
+  /** Elation DMG that always takes so many points into account */
+  points?: number
+  /** the fewest points it takes into account */
+  least?: number
+  /** how many times it hits against one enemy, two, and so on */
+  crowd?: number[]
   /** the stat is that of the memosprite */
   memo?: true
 }
 
 /** What a level is chosen for. */
-export const BENCH_LEVELS = ['basic', 'skill', 'ult', 'talent', 'memo'] as const
+export const BENCH_LEVELS = ['basic', 'skill', 'ult', 'talent', 'memo', 'elation'] as const
 export type BenchLevel = (typeof BENCH_LEVELS)[number]
 
 export interface BenchMove {
@@ -190,6 +217,8 @@ export interface Bench {
   moves: BenchMove[]
   /** of the memosprite: shares of the Max HP of who called it, and what is added */
   memo?: { hp: number[]; plus: number[] }
+  /** of the Path of Elation: Punchline and Certified Banger counted until told otherwise */
+  elation?: { punchline: number; banger: number }
   /** the traces that give the level of the skills */
   points: { id: string; level: BenchLevel }[]
   talents: (Omit<BenchSource, 'adds'> & { level: BenchLevel })[]
@@ -207,9 +236,12 @@ export interface Bench {
 export const benchSource = (game: GameId): { id: string; kind: 'bench'; label: string } => ({
   id: `${game}.bench`,
   kind: 'bench',
-  label: 'StarRailRes (build test)'
+  label: `${game === 'fgo' ? 'Atlas Academy' : 'StarRailRes'} (build test)`
 })
-export const hasBench = (game: GameId): boolean => game === 'hsr'
+/** Every game has its own way to count. */
+export type AnyBench = Bench | FgoBench
+export const isFgoBench = (bench: AnyBench): bench is FgoBench => 'deck' in bench
+export const hasBench = (game: GameId): boolean => game === 'hsr' || game === 'fgo'
 export interface BenchPair {
   a: BenchBuild
   b: BenchBuild
@@ -246,6 +278,9 @@ export interface BenchBuild {
   weak: boolean
   broken: boolean
   toughness: number
+  /** points Elation Skills take into account, and those of the other Elation DMG */
+  punchline?: number
+  banger?: number
   /** what the team adds */
   team: Partial<Record<BenchStat, number>>
 }
@@ -255,7 +290,8 @@ export const BENCH_START_LEVELS: Record<BenchLevel, number> = {
   skill: 10,
   ult: 10,
   talent: 10,
-  memo: 6
+  memo: 6,
+  elation: 10
 }
 
 const ascensionAt = (level: number): number => Math.max(0, Math.min(6, Math.ceil(level / 10) - 2))
@@ -340,7 +376,7 @@ export function piecesFor(bench: Bench, b: BenchBuild): { name: string; part: Be
 type Sums = Record<BenchStat, number>
 const nothing = (): Sums => Object.fromEntries(BENCH_STATS.map((s) => [s, 0])) as Sums
 
-export type BenchTotals = Record<BenchTotal, number> & { dmg: number; err: number }
+export type BenchTotals = Record<BenchTotal, number> & { dmg: number; err: number; merry: number }
 
 const BREAK_AT_80 = 3767.5533
 const BREAK_OF: Record<string, number> = {
@@ -352,6 +388,9 @@ const BREAK_OF: Record<string, number> = {
   Quantum: 0.5,
   Imaginary: 0.5
 }
+/** Elation DMG of level 80; the formula is that of the community, the same in several calculators. */
+const ELATION_AT_80 = 7535.107
+export const punchlineTimes = (points: number): number => 1 + (5 * points) / (points + 240)
 /** The game stops counting Break Effect here where it says so. */
 const MOST_BREAK = 3.6
 
@@ -409,20 +448,28 @@ export function calculate(bench: Bench, b: BenchBuild): BenchResult {
     ehr: s.ehr,
     res: s.res,
     energy: bench.energy,
+    elation: s.elation,
     dmg: s.dmg,
-    err: 1 + s.err
+    err: 1 + s.err,
+    merry: s.merry
   })
   const menu = totals(sums)
 
   const fight = { ...sums }
   for (const s of BENCH_STATS) fight[s] += b.team[s] ?? 0
-  const special: { stat: BenchStat; value: number; only: BenchKind[] }[] = []
+  const special: (Pick<BenchBonus, 'stat' | 'moves' | 'hits'> & {
+    value: number
+    only: BenchKind[]
+  })[] = []
+  /** CRIT Rate that becomes CRIT DMG beyond 100% */
+  const spills: { value: number; over: number }[] = []
   const counted = new Map<string, number>()
   const all = bonusesFor(bench, b)
   const later = ({ bonus }: (typeof all)[number]): boolean =>
     Boolean(bonus.need || bonus.per || bonus.of)
   const apply = ({ bonus, value }: (typeof all)[number], now: BenchTotals): void => {
     let times = b.counts[bonus.id] ?? bonus.start
+    if (bonus.crowd) times *= at(bonus.crowd, b.enemies)
     if (bonus.need && now[bonus.need.stat] < bonus.need.min - 1e-9) times = 0
     if (bonus.per)
       times = Math.min(
@@ -432,14 +479,30 @@ export function calculate(bench: Bench, b: BenchBuild): BenchResult {
     counted.set(bonus.id, times)
     const each = bonus.of ? Math.min(value * now[bonus.of], bonus.max ?? Infinity) : value
     if (!times) return
-    if (bonus.only || bonus.stat === 'final')
-      special.push({ stat: bonus.stat, value: each * times, only: bonus.only ?? [] })
+    if (bonus.over) spills.push({ value: each * times, over: bonus.over })
+    if (bonus.only || bonus.moves || bonus.stat === 'final')
+      special.push({
+        stat: bonus.stat,
+        value: each * times,
+        only: bonus.only ?? [],
+        moves: bonus.moves,
+        hits: bonus.hits
+      })
     else fight[bonus.stat] += each * times
   }
   for (const x of all) if (!later(x)) apply(x, menu)
-  // what depends on a stat looks at it with everything else in place
-  const now = totals(fight)
-  for (const x of all) if (later(x)) apply(x, now)
+  // what depends on a stat looks at it with everything else in place, and on Elation after what gives Elation
+  const onElation = ({ bonus }: (typeof all)[number]): boolean =>
+    [bonus.need?.stat, bonus.per?.stat, bonus.of].includes('elation')
+  for (const last of [false, true]) {
+    const now = totals(fight)
+    for (const x of all) if (later(x) && onElation(x) === last) apply(x, now)
+    for (const { value, over } of last ? [] : spills) {
+      const beyond = Math.min(value, Math.max(0, fight.cr - 1))
+      fight.cr -= beyond
+      fight.cd += beyond * over
+    }
+  }
   const end = totals(fight)
 
   const levels = levelsFor(bench, b)
@@ -451,22 +514,28 @@ export function calculate(bench: Bench, b: BenchBuild): BenchResult {
       : undefined
   const hurt = (
     kinds: BenchKind[],
-    amount: (be: number) => number,
+    amount: (be: number, sum: (stat: BenchStat) => number) => number,
     crits: boolean,
-    plain: boolean
+    plain: boolean,
+    move = '',
+    index = 0
   ): { average: number; critical: number } => {
+    // the damage over time of a move may stand apart from it, under its id and `.dot`
+    const id = move.split('.')[0]
+    const mine = special.filter(
+      (x) =>
+        (!x.only.length || x.only.some((k) => kinds.includes(k))) &&
+        (!x.moves || x.moves.includes(id)) &&
+        (!x.hits || x.hits.includes(index))
+    )
     const sum = (stat: BenchStat): number =>
-      special
-        .filter((x) => x.stat === stat && x.only.some((k) => kinds.includes(k)))
+      mine
+        .filter((x) => x.stat === stat)
         .reduce((n, x) => n + x.value, stat === 'dmg' && !plain ? 0 : fight[stat])
-    const final = special
-      .filter(
-        (x) => x.stat === 'final' && (!x.only.length || x.only.some((k) => kinds.includes(k)))
-      )
-      .reduce((n, x) => n * (1 + x.value), 1)
+    const final = mine.filter((x) => x.stat === 'final').reduce((n, x) => n * (1 + x.value), 1)
     const resisted = Math.min(2, Math.max(0.1, 1 - (b.weak ? 0 : 0.2) + sum('pen')))
     const flat =
-      amount(end.be) *
+      amount(end.be, sum) *
       (1 + sum('dmg')) *
       def(sum('shred')) *
       resisted *
@@ -482,7 +551,7 @@ export function calculate(bench: Bench, b: BenchBuild): BenchResult {
       : { average: flat, critical: flat }
   }
   const stat = (hit: BenchHit): number =>
-    hit.of === 'break'
+    hit.of === 'break' || hit.of === 'elation'
       ? 0
       : hit.memo && hit.of === 'hp' && bench.memo
         ? end.hp * at(bench.memo.hp, levels.talent) + at(bench.memo.plus, levels.talent)
@@ -490,20 +559,39 @@ export function calculate(bench: Bench, b: BenchBuild): BenchResult {
   const n = b.enemies
   const moves = bench.moves.map((move): BenchDamage => {
     const out = { move, uses: b.uses[move.id] ?? 0, main: 0, critical: 0, all: 0 }
-    const level = levels[move.level]
-    for (const hit of move.hits) {
+    move.hits.forEach((hit, index) => {
+      const level = levels[hit.level ?? move.level]
       const broken = hit.kind === 'break'
-      if (broken && breaking === undefined) continue
-      const share = at(hit.values, level) * at(hit.times ?? [1], level)
+      const laughs = hit.of === 'elation'
+      if ((broken || laughs) && breaking === undefined) return
+      const share =
+        at(hit.values, level) * (hit.crowd ? at(hit.crowd, n) : at(hit.times ?? [1], level))
       const more = hit.perBreak ? at(hit.perBreak, level) : 0
+      const joy = hit.perElation ? at(hit.perElation, level) * end.elation : 0
+      const held =
+        hit.points ??
+        (move.level === 'elation'
+          ? (b.punchline ?? bench.elation?.punchline ?? 0)
+          : (b.banger ?? bench.elation?.banger ?? 0))
       const { average, critical } = hurt(
         hit.kind ? [hit.kind] : [move.kind],
-        (be) =>
-          broken
-            ? share * breaking! * (1 + be)
-            : (share + more * Math.min(be, MOST_BREAK)) * stat(hit),
-        !hit.kind || hit.kind === 'extra',
-        !broken
+        (be, sum) => {
+          const all = share + sum('multi')
+          const points = Math.max(hit.least ?? 0, held * (1 + sum('points')))
+          return broken
+            ? all * breaking! * (1 + be)
+            : laughs
+              ? all *
+                ELATION_AT_80 *
+                (1 + end.elation) *
+                (1 + sum('merry')) *
+                punchlineTimes(points)
+              : (all + joy + more * Math.min(be, MOST_BREAK)) * stat(hit)
+        },
+        !hit.kind || hit.kind === 'extra' || laughs,
+        !broken && !laughs,
+        move.id,
+        index
       )
       // how much of it the main enemy takes, and how many times it is dealt in all
       const [main, all] = {
@@ -517,7 +605,7 @@ export function calculate(bench: Bench, b: BenchBuild): BenchResult {
       out.main += average * main
       out.critical += critical * main
       out.all += average * all
-    }
+    })
     return out
   })
   const perTurn = moves.reduce((sum, m) => sum + m.uses * m.all, 0) / Math.max(1, b.turns)
@@ -533,6 +621,18 @@ export function calculate(bench: Bench, b: BenchBuild): BenchResult {
     counted
   }
 }
+/** Super Break DMG to a broken enemy for this much Toughness reduced, on the scale where a Basic ATK reduces 10. */
+export const superBreakOf = (
+  bench: Bench,
+  b: BenchBuild,
+  r: BenchResult,
+  toughness: number
+): number =>
+  // the same as breaking the Weakness, with the Toughness in place of the element and of the size of the bar
+  (((r.weaknessBreak ?? 0) / (BREAK_OF[bench.element] ?? 1) / (0.5 + b.toughness / 40)) *
+    (toughness / 10)) /
+  (b.broken ? 1 : 0.9)
+
 const at = (values: number[], level: number): number =>
   values[Math.max(0, Math.min(level, values.length) - 1)]
 

@@ -1,17 +1,22 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { calculate, type Bench, type BenchBuild, type BenchPair } from '../../../shared/bench'
+import { useMemo, useState } from 'react'
+import {
+  calculate,
+  isFgoBench,
+  type Bench,
+  type BenchBuild,
+  type BenchPair
+} from '../../../shared/bench'
 import { accountBuild, startBuild } from '../../../shared/bench-start'
 import type { Build, Character, GameId, ShowcaseCharacter } from '../../../shared/types'
 import { useBench } from '../hooks'
-import { updateSettings, useStore } from '../store'
+import { useStore } from '../store'
 import { BenchEditor } from './BenchEditor'
 import { BenchResultCard } from './BenchResult'
 import { whole } from './benchNames'
+import { FgoBenchOpen } from './FgoBench'
 import { SourceBadge } from './SourceBadge'
+import { usePair } from './usePair'
 import './bench.css'
-
-/** Changes come one after the other: they are saved once they stop. */
-const SAVE_AFTER = 600
 
 interface Of {
   game: GameId
@@ -35,7 +40,9 @@ export function BenchView(props: Of): React.JSX.Element {
         <BenchRead {...props} />
       ) : (
         <p className="bench-dim">
-          Change Light Cone, relics and substats, and see what becomes of stats and damage.
+          {props.game === 'fgo'
+            ? 'Change Craft Essence, skills and cards of the turn, and see what becomes of damage and NP.'
+            : 'Change Light Cone, relics and substats, and see what becomes of stats and damage.'}
         </p>
       )}
     </section>
@@ -48,7 +55,9 @@ function BenchRead(props: Of): React.JSX.Element {
     return (
       <p role="status">
         {!state
-          ? 'Reading moves, Light Cones and relics…'
+          ? props.game === 'fgo'
+            ? 'Reading skills, Noble Phantasms and Craft Essences…'
+            : 'Reading moves, Light Cones and relics…'
           : state.errorCode === 'disabled'
             ? 'The source of the build test is off in the settings.'
             : 'The data of the build test could not be read. They are asked for again at the next refresh.'}
@@ -56,7 +65,11 @@ function BenchRead(props: Of): React.JSX.Element {
     )
   return (
     <>
-      <BenchOpen {...props} bench={bench} />
+      {isFgoBench(bench) ? (
+        <FgoBenchOpen character={props.character} bench={bench} />
+      ) : (
+        <BenchOpen {...props} bench={bench} />
+      )}
       <div className="bench-sources">
         {state && <SourceBadge source={state} />}
         {bench.sources.map((s) => (
@@ -69,34 +82,6 @@ function BenchRead(props: Of): React.JSX.Element {
   )
 }
 
-/** The pair of builds: the changes made now, those saved, or a beginning from the account or the recommended build. */
-function usePair(
-  id: string,
-  start: BenchBuild
-): [BenchPair, (change: (p: BenchPair) => BenchPair) => void] {
-  const saved = useStore().settings?.bench?.[id]
-  const [changed, setChanged] = useState<BenchPair | null>(null)
-  const pair = changed ?? saved ?? { a: start, b: start }
-  const waiting = useRef<BenchPair | null>(null)
-  const save = useRef(() => {})
-  useEffect(() => {
-    save.current = () => {
-      const now = waiting.current
-      waiting.current = null
-      if (now) void updateSettings({ bench: { [id]: now } })
-    }
-  }, [id])
-  useEffect(() => {
-    if (!changed) return
-    waiting.current = changed
-    const timer = setTimeout(() => save.current(), SAVE_AFTER)
-    return () => clearTimeout(timer)
-  }, [changed])
-  // the last ones too, when the page is left at once
-  useEffect(() => () => save.current(), [])
-  return [pair, (change) => setChanged((cur) => change(cur ?? pair))]
-}
-
 function BenchOpen({
   game,
   character,
@@ -106,7 +91,13 @@ function BenchOpen({
 }: Of & { bench: Bench }): React.JSX.Element {
   const recommended = useMemo(() => startBuild(bench, build), [bench, build])
   const account = useMemo(() => mine && accountBuild(bench, mine), [bench, mine])
-  const [pair, change] = usePair(`${game}:${character.id}`, account ?? recommended)
+  const id = `${game}:${character.id}`
+  const saved = useStore().settings?.bench?.[id]
+  const [pair, change] = usePair<BenchPair>(
+    saved,
+    { a: account ?? recommended, b: account ?? recommended },
+    (now) => ({ bench: { [id]: now } })
+  )
   const [side, setSide] = useState<'a' | 'b'>('a')
   const other = side === 'a' ? 'b' : 'a'
   const b = pair[side]
@@ -124,6 +115,8 @@ function BenchOpen({
       weak: b.weak,
       broken: b.broken,
       toughness: b.toughness,
+      punchline: b.punchline,
+      banger: b.banger,
       team: b.team
     })
   return (

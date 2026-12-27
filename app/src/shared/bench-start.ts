@@ -60,6 +60,7 @@ function usesOf(bench: Bench, b: BenchBuild): Record<string, number> {
   set(strongest(['basic', 'skill']), b.turns)
   set(strongest(['memo']), b.turns)
   set(strongest(['ult']), 1)
+  set(strongest(['elation']), b.turns)
   for (const { move } of moves)
     if (move.uses !== undefined) uses[move.id] = move.uses
     else if (move.kind === 'follow' || move.kind === 'talent') uses[move.id] = 1
@@ -80,9 +81,13 @@ export function startBuild(bench: Bench, recommended?: Build | null): BenchBuild
       ? [set[0].id, set[1].id]
       : [set[0] ?? cavern[0], set[0] ?? cavern[0]].map((s) => s?.id ?? '')
   const scales = bench.moves[0]?.hits[0]?.of
-  const main = { atk: 'AttackAddedRatio', hp: 'HPAddedRatio', def: 'DefenceAddedRatio', break: '' }[
-    scales ?? 'atk'
-  ]
+  const main = {
+    atk: 'AttackAddedRatio',
+    hp: 'HPAddedRatio',
+    def: 'DefenceAddedRatio',
+    break: '',
+    elation: 'AttackAddedRatio'
+  }[scales ?? 'atk']
   const usual: Record<BenchSlot, string> = {
     head: 'HPDelta',
     hands: 'AttackDelta',
