@@ -3,6 +3,7 @@ import { BENCH_FILES, benchFile } from '../bench/hsr'
 import { FGO_BENCH_FILES, fgoBenchFile } from '../bench/fgo'
 import { ATLAS, ATLAS_PAGE } from '../fgo/data'
 import type { Calculation } from './calculated'
+import { wwTexts } from './ww'
 import { zzzTexts } from './zzz'
 
 const TRIAL =
@@ -122,11 +123,33 @@ export const zzzCalculation: Calculation = {
     SHARES
   ]
 }
+const WW_FILES = 'https://raw.githubusercontent.com/ahmdilhaam/wuwa-tools/HEAD/src/lib/data/game/'
+export const wwCalculation: Calculation = {
+  game: 'ww',
+  version: 1,
+  sourceUrl: 'https://github.com/ahmdilhaam/wuwa-tools',
+  files: [
+    `${WW_FILES}characters.json`,
+    'https://raw.githubusercontent.com/Arikatsu/WutheringWaves_Data/HEAD/BinData/role/roleinfo.json'
+  ],
+  more: (first) => wwTexts(first, `${WW_FILES}skills/`),
+  modes: ['Main DPS', 'Sub-DPS', 'Support'],
+  min: 45,
+  about: [
+    TRIAL,
+    'Every Resonator is at level 90 with skills at 10, no Resonance Chain (4-stars too), and weapon and Echoes of the same worth. Counted is one turn of a team of three, some 25 seconds, in a team that fits.',
+    'Main DPS is the damage in its time on the field; Sub-DPS is what it deals in a short time and how much harder it makes the next one hit; Support is mostly what the whole team gains, and then healing.',
+    'The files have no times: a stronger hit is taken to need longer. What a skill gives is read from its text, and what only some teams can use counts in part.',
+    'Numbers and texts from wuwa-tools by ahmdilhaam (MIT) and the marks of the roles from WutheringWaves_Data.',
+    SHARES
+  ]
+}
 export const CALCULATIONS = [
   hsrCalculation,
   fgoCalculation,
   akCalculation,
   opCalculation,
   lcCalculation,
-  zzzCalculation
+  zzzCalculation,
+  wwCalculation
 ]

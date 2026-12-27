@@ -13,6 +13,7 @@ import {
   hsrCalculation,
   lcCalculation,
   opCalculation,
+  wwCalculation,
   zzzCalculation
 } from './ranking/calculations'
 import { hsrBuildIndexGame8 } from './hsr/build-game8'
@@ -169,6 +170,7 @@ const PROVIDERS: Partial<Record<GameId, unknown[]>> = {
     wwTierGame8,
     wwTierGachagg,
     wwTierPocketgamer,
+    calculatedProvider(wwCalculation),
     wwBuildIndex,
     game8Codes('ww', `${G8}/Wuthering-Waves/archives/453149`),
     gachaggCodes('ww', 'wuthering-waves'),
