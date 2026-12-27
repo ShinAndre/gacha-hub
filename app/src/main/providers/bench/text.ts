@@ -1,4 +1,5 @@
 import type { BenchBonus, BenchHit, BenchKind, BenchStat, BenchText } from '../../../shared/bench'
+import type { Gift, Said } from './said'
 
 /** A text of the game and the numbers of its marks (`#1[i]%`), one list for each level. */
 export interface GameText {
@@ -259,15 +260,36 @@ const WHOLE = new RegExp(
   `(?:increases? to|DMG [^,.]*?is|becomes?) ((?:${PCT}(?:/| or ))*${PCT}) of (?:the|their) original DMG`
 )
 
+/** What was read by hand, by level, as bonuses. */
+export const given = (levels: Gift[][], text: BenchText, id: string, from = 0): BenchBonus[] =>
+  levels[0].map((gift, i) => {
+    const { value, most = 1, start = most, ...rest } = gift
+    return {
+      ...rest,
+      ...text,
+      id: `${id}.${from + i}`,
+      values: levels.map((l) => l[i]?.value ?? value),
+      most,
+      start
+    }
+  })
+
 /** Bonuses a text gives, one for each sentence and stat, and the sentences left out. */
 export function bonusesOf(
   { desc, params }: GameText,
-  id: string
+  id: string,
+  said: Said[] = []
 ): { bonuses: BenchBonus[]; left: BenchText[] } {
   const bonuses: BenchBonus[] = []
   const left: BenchText[] = []
   const all = sentences(desc)
   all.forEach((s, at) => {
+    const byHand = said.find((x) => x.says.test(s))
+    if (byHand) {
+      const levels = (params.length ? params : [[]]).map(byHand.gives)
+      bonuses.push(...given(levels, textOf(s, params), id, bonuses.length))
+      return
+    }
     const before = bonuses.length
     const found = [
       // increases its ATK by 10%
@@ -384,12 +406,12 @@ export function bonusesOf(
       if (only.length === 0 && /^During the use of Elation Skill/.test(s)) only.push('elation')
       // "This effect can stack up to 6 time(s)" comes after, for all that was said
       const next = all[at + 1] ?? ''
-      const said = [next, ...(/^At the same time/.test(next) ? [all[at + 2] ?? ''] : [])].filter(
+      const added = [next, ...(/^At the same time/.test(next) ? [all[at + 2] ?? ''] : [])].filter(
         (n) =>
           /^(?:This|The|These|Up to|Max|Stack|Can)\b[^,]*?(?:stack|up to|max)/.test(n) &&
           !/trigger/.test(n)
       )
-      const context = [s, ...said].join(' ')
+      const context = [s, ...added].join(' ')
       const stack = new RegExp(
         // valid for a max of 3 DoTs
         `max of (${NUM}) DoT|` +

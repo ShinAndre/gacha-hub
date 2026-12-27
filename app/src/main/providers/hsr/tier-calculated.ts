@@ -8,7 +8,7 @@ import type { Provider } from '../types'
 import { parseCharacters } from './characters'
 
 /** Raised when the calculation changes: the saved list is made again. */
-const VERSION = 2
+const VERSION = 3
 const SOURCE = 'Gacha Hub'
 const SOURCE_URL = 'https://github.com/Mar-7th/StarRailRes'
 const MIN_ENTRIES = 60

@@ -23,7 +23,9 @@ export const STAT_NAMES: Record<BenchStat, string> = {
   vuln: 'DMG taken by the enemy',
   final: 'Final DMG',
   elation: 'Elation',
-  merry: 'Merrymake'
+  merry: 'Merrymake',
+  multi: 'DMG multiplier',
+  points: 'Punchline and Certified Banger counted'
 }
 const FLAT: BenchStat[] = ['atk', 'hp', 'def', 'spd']
 export const isFlat = (stat: BenchStat): boolean => FLAT.includes(stat)

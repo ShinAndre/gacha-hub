@@ -47,7 +47,7 @@ export const RELEASED: Record<string, string> = {
  */
 export interface Plan {
   /** uses of the moves; `<id>.dot` counts how many times the damage over time of a move is dealt */
-  uses: Record<string, number>
+  uses?: Record<string, number>
   /** bonuses that are there only for a part of the time: words of the sentence and that part */
   part?: [RegExp, number][]
   /** Super Break: Toughness reduced by each use of a move to the main enemy and to the others, and its multiplier */
@@ -64,18 +64,25 @@ export const PLANS: Record<string, Plan> = {
   // half of the turns the enemy is low enough for one more Skill
   '1102': { uses: { '1110202': 4.5, '1110203': 0.83 } },
   '1103': { uses: { '110302': 3, '110303': 0.95, '110304': 3, '110302.dot': 2.6 } },
-  '1107': { uses: { '110702': 3, '110704': 4 } },
+  '1107': {
+    uses: { '110702': 3, '110704': 4 },
+    part: [[/^When an ally is attacked, Svarog/, 0.43]]
+  },
   // five stacks
   '1108': { uses: { '110802': 3, '110803': 0.95, '110804.dot': 13 } },
   '1109': {
     uses: { '110902': 1.5, '110909': 1.5, '110903': 0.83, '110904': 3, '110902.dot': 2.6 }
   },
   '1111': { uses: { '111102': 1.5, '111108': 1.5, '111103': 0.8 } },
-  '1112': { uses: { '111202': 1.5, '111201': 1.5, '111204': 7 } },
+  '1112': {
+    uses: { '111202': 1.5, '111201': 1.5, '111204': 7 },
+    part: [[/Windfall Bonanza/, 0.22]]
+  },
   // Lightning-Lord deals about eight hits each time, and acts a little less often than he does
   '1204': { uses: { '120402': 3, '120403': 0.77, '120404': 6.7 } },
   // the Ultimate with the HP lost until then
   '1205': { uses: { '1120508': 3, '1120503': 1.7, '1120504': 1.6 } },
+  '1206': { part: [[/from the extra chances/, 0.3]] },
   '1209': {
     uses: { '120902': 3, '120903': 0.71, '120904': 2.2 },
     part: [
@@ -99,23 +106,37 @@ export const PLANS: Record<string, Plan> = {
   },
   '1221': { uses: { '122102': 3, '122103': 1.8, '122104': 3 } },
   '1223': { uses: { '122302': 1.5, '122303': 0.9, '122304': 3.5 } },
+  // seven attacks of hers and of her Master for each Enhanced Basic ATK
+  '1224': {
+    uses: { '122401': 3, '122408': 1.2, '122403': 0.85 },
+    part: [[/Hits Per Action/, 0.6]]
+  },
   '1302': { uses: { '130202': 3, '130214': 0.9 } },
   '1305': { uses: { '130502': 3, '130503': 0.8, '130504': 4.4 } },
   // with about eight stacks of Arcana
-  '1307': { uses: { '1130702': 3, '1130703': 0.9, '1130704.dot': 4.2 } },
+  '1307': { uses: { '1130702': 3, '1130703': 0.9, '1130704.dot': 3 } },
   '1308': { uses: { '130802': 3, '130803': 2 } },
   '1309': { uses: { '130903': 10 } },
   '1310': {
     uses: { '1131009': 3.6 },
     superBreak: { move: '1131009', main: 45, others: 22.5, by: 1.5 }
   },
-  '1314': { uses: { '131401': 3, '131402': 6, '131403': 0.8, '131404': 2.5 } },
+  '1314': {
+    uses: { '131401': 3, '131402': 6, '131403': 0.8, '131404': 2.5 },
+    part: [[/enhances her Talent's Follow-Up ATK/, 0.64]]
+  },
   '1317': {
     uses: { '131718': 2.4, '131702': 0.6, '131704': 0.8 },
     superBreak: { move: '131718', main: 37.5, others: 22.5, by: 0.6 }
   },
-  // with 42 stacks of Interpretation the enhanced Skill is worth about four plain ones
-  '1401': { uses: { '140102': 2.5, '140109': 5, '140103': 1.8 } },
+  // with 42 stacks of Interpretation, that count twice in most of her teams
+  '1401': {
+    uses: { '140102': 2.5, '140109': 1.25, '140103': 1.8 },
+    part: [
+      [/primary target has "Interpretation/, 1.6],
+      [/each "Answer" stack/, 0.7]
+    ]
+  },
   '1403': { uses: { '140301': 1, '140303': 0.9, '140304': 2.5 } },
   '1404': { uses: { '140409': 4.5, '140411': 1, '140403': 0.8 } },
   '1405': { uses: { '140502': 6, '140503': 0.8 } },
@@ -127,7 +148,7 @@ export const PLANS: Record<string, Plan> = {
   // Aha moves about as often as who has 130 SPD: each Elation Skill comes a little less than once a turn
   '1501': { uses: { '150108': 3, '150103': 0.65, '150120': 2.7 } },
   '1502': { uses: { '150201': 3, '150204': 14, '150220': 3.3 } },
-  '1503': { uses: { '150308': 2, '150303': 1 } },
+  '1503': { uses: { '150308': 2, '150303': 1, '150320': 2.7 } },
   // Energy and Certified Banger give each other: about 100 a turn
   '1505': { uses: { '150502': 3, '150503': 0.65, '150504': 1.3, '150520': 2.7 } },
   // three turns of four in "Godmode Player", which gives one more
@@ -154,6 +175,8 @@ export interface Help {
   superBreak?: number
   /** it is meant for the Path of Elation: measured on its damage dealers */
   elation?: true
+  /** the Path of Elation ascends: each has what its own "Faces of Elation" gives */
+  ascends?: true
 }
 
 export const HELPS: Record<string, Help> = {
@@ -194,8 +217,13 @@ export const HELPS: Record<string, Help> = {
   '1502': { team: { elation: 0.35, pen: 0.15, vuln: 0.15 }, turns: 0.1, elation: true },
   '1503': { team: { final: 0.12 }, turns: 0.1, elation: true },
   '1505': { team: { vuln: 0.1 }, elation: true },
-  // the Path that ascends gives each its own: more hits, a higher multiplier, or DEF ignored
-  '1511': { team: { elation: 0.2, cd: 0.4, final: 0.3 }, elation: true },
+  // and True DMG for a part of what the team deals in the Aha Instant
+  '1511': {
+    team: { elation: 0.2, cd: 0.4 },
+    only: [{ stat: 'final', value: 0.2, kinds: ['elation'] }],
+    elation: true,
+    ascends: true
+  },
   '1513': { team: { elation: 0.2, cd: 0.48 }, elation: true },
   '8009': { team: { cd: 0.5 }, turns: 0.15, elation: true },
   '1504': {

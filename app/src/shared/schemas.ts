@@ -459,6 +459,10 @@ const benchPart = z.object({
       of: benchTotal.optional(),
       max: z.number().optional(),
       only: z.array(benchKind).optional(),
+      moves: z.array(z.string()).optional(),
+      hits: z.array(z.number()).optional(),
+      crowd: benchValues.optional(),
+      over: z.number().optional(),
       most: z.number(),
       start: z.number(),
       need: z.object({ stat: benchTotal, min: z.number() }).optional(),
@@ -501,6 +505,8 @@ export const BenchSchema: z.ZodType<Bench> = z.object({
           kind: z.enum(['dot', 'extra', 'break', 'elation']).optional(),
           level: benchLevel.optional(),
           points: z.number().optional(),
+          least: z.number().optional(),
+          crowd: benchValues.optional(),
           memo: z.literal(true).optional()
         })
       ),

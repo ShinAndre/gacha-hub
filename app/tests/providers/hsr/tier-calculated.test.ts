@@ -41,7 +41,7 @@ it('calculates again only when the files changed', async () => {
   const texts = await Promise.all(read.mock.results.map((r) => r.value as Promise<string>))
   let h = 5381
   for (const c of texts.join('')) h = (Math.imul(h, 33) ^ c.charCodeAt(0)) >>> 0
-  const saved = calculatedTier(all, files, `2|2026-01-01|${h.toString(36)}`)
+  const saved = calculatedTier(all, files, `3|2026-01-01|${h.toString(36)}`)
   read.mockClear()
   expect(await readCalculatedTier(read, saved, '2026-01-01')).toBe(saved)
   expect(read).not.toHaveBeenCalled()

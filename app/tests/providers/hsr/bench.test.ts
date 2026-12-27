@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
 import { hsrBench, type BenchFiles } from '../../../src/main/providers/bench/hsr'
+import { SAID } from '../../../src/main/providers/bench/said'
 import { bonusesOf, hitsOf } from '../../../src/main/providers/bench/text'
 import {
   calculate,
@@ -7,6 +8,8 @@ import {
   rollsWorth,
   sentence,
   superBreakOf,
+  type Bench,
+  type BenchBonus,
   type BenchBuild
 } from '../../../src/shared/bench'
 import { accountBuild, startBuild } from '../../../src/shared/bench-start'
@@ -312,6 +315,72 @@ it('counts Elation DMG from Elation and the points, never from ATK or DMG Boost'
   expect(of(strong, '101')).toBeGreaterThan(of(b, '101'))
   // the formula is known for level 80 alone
   expect(of({ ...b, level: 70 }, '104')).toBe(0)
+})
+const extra = (x: Partial<BenchBonus> & Pick<BenchBonus, 'stat' | 'values'>): BenchBonus => ({
+  id: 'x',
+  text: '',
+  numbers: [],
+  most: 1,
+  start: 1,
+  ...x
+})
+const withExtra = (from: Bench, ...bonuses: BenchBonus[]): Bench => ({
+  ...from,
+  traces: [...from.traces, { ...from.traces[0], id: 'more', bonuses, left: [], adds: [] }]
+})
+it('adds to the multiplier of a single move, and to one hit of it', () => {
+  const b = { ...bare(), enemies: 3 }
+  const of = (x: Bench, id: string, enemies = 3): number =>
+    calculate(x, { ...b, enemies }).moves.find((m) => m.move.id === id)!.main
+  const plain = of(bench, '1102')
+  // 400% becomes 500%, and the Basic ATK stays the same
+  const more = withExtra(bench, extra({ stat: 'multi', values: [1], moves: ['1102'] }))
+  expect(() => BenchSchema.parse(more)).not.toThrow()
+  expect(of(more, '1102')).toBeCloseTo(plain * 1.25, 4)
+  expect(of(more, '101')).toBeCloseTo(of(bench, '101'), 4)
+  const second = extra({ stat: 'multi', values: [1], moves: ['1102'], hits: [1] })
+  expect(of(withExtra(bench, second), '1102')).toBeCloseTo(plain, 4)
+  // so many times against one enemy, two, or more
+  const crowd = extra({ stat: 'multi', values: [1], moves: ['1102'], crowd: [4, 2] })
+  expect(of(withExtra(bench, crowd), '1102', 1)).toBeCloseTo(plain * 2, 4)
+  expect(of(withExtra(bench, crowd), '1102', 2)).toBeCloseTo(plain * 1.5, 4)
+  expect(of(withExtra(bench, crowd), '1102', 5)).toBeCloseTo(plain * 1.5, 4)
+})
+it('turns the CRIT Rate beyond 100% into CRIT DMG', () => {
+  const fight = (value: number): { cr: number; cd: number } =>
+    calculate(withExtra(bench, extra({ stat: 'cr', values: [value], over: 2 })), bare()).fight
+  expect(fight(0.5)).toMatchObject({ cr: 0.55, cd: 0.5 })
+  expect(fight(1.2).cr).toBeCloseTo(1)
+  // 25% too much
+  expect(fight(1.2).cd).toBeCloseTo(1)
+})
+it('gives the values without an Eidolon to the Path that ascends', () => {
+  const bonuses = (id: string, desc: string, params: number[][]): BenchBonus[] =>
+    hsrBench(
+      {
+        ...files,
+        characters: { '1': { ...files.characters['1'], skills: ['101', id] } },
+        character_skills: { ...files.character_skills, [id]: skill(id, 'Talent', desc, params) }
+      },
+      '1'
+    ).talents.flatMap((t) => t.bonuses)
+  const two = [
+    [0.15, 0, 0, 0, 0.5],
+    [0.2, 0, 0, 0, 1.2]
+  ]
+  const own = bonuses('150129', 'Ignores #1[i]% of DEF, #5[i]% more.', two)
+  expect(own.map((x) => [x.stat, x.values])).toEqual([
+    ['final', [0.5]],
+    ['shred', [0.15]]
+  ])
+})
+it('reads by hand only the sentence it knows', () => {
+  const of = (desc: string): BenchBonus[] =>
+    bonusesOf(text(desc, [0.35]), '1104103', SAID['1104103']).bonuses
+  expect(of("Gepard's ATK increases by #1[i]% of his current DEF.")).toMatchObject([
+    { stat: 'atk', values: [0.35], of: 'def' }
+  ])
+  expect(of('Gepard sings.')).toEqual([])
 })
 it('opens a build saved before the Elation Skill had a level', () => {
   const levels: Partial<BenchBuild['levels']> = { ...bare().levels }

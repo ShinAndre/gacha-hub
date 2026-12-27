@@ -352,7 +352,14 @@ function Bonuses({ bench, b, edit, result }: Part & { result: BenchResult }): Re
       </p>
       <ul className="bench-bonuses">
         {list.map((s) => (
-          <Bonus key={s.list[0].bonus.id} said={s} b={b} edit={edit} result={result} />
+          <Bonus
+            key={s.list[0].bonus.id}
+            said={s}
+            moves={bench.moves}
+            b={b}
+            edit={edit}
+            result={result}
+          />
         ))}
       </ul>
       {left.length > 0 && (
@@ -373,11 +380,13 @@ function Bonuses({ bench, b, edit, result }: Part & { result: BenchResult }): Re
 
 function Bonus({
   said: { from, text, list },
+  moves,
   b,
   edit,
   result
 }: {
   said: Said
+  moves: Bench['moves']
   b: BenchBuild
   edit: Edit
   result: BenchResult
@@ -414,6 +423,11 @@ function Bonus({
             <span key={bonus.id}>
               {STAT_NAMES[bonus.stat]} {each}
               {bonus.only && ` for ${bonus.only.map((k) => KIND_NAMES[k]).join(', ')}`}
+              {bonus.moves &&
+                ` in ${moves
+                  .filter((m) => bonus.moves!.includes(m.id))
+                  .map((m) => m.name)
+                  .join(', ')}`}
             </span>
           )
         })}

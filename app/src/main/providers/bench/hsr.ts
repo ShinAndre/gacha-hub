@@ -16,7 +16,8 @@ import {
 } from '../../../shared/bench'
 import { SRH } from '../hsr/characters'
 import { ELATION_ADDS, ELATION_HITS, ELATION_TEXTS, elationStart } from './elation'
-import { bonusesOf, hitsOf, textOf, type GameText } from './text'
+import { SAID } from './said'
+import { bonusesOf, given, hitsOf, textOf, type GameText } from './text'
 
 type Files<T> = Record<string, T>
 interface Properties {
@@ -126,36 +127,25 @@ const addsOf = (list: Properties[], element: string): BenchAdd[] =>
   })
 
 /**
- * The sentences of a text as bonuses, without what is already among the `given` properties and what is for other
+ * The sentences of a text as bonuses, without what is already among the `listed` properties and what is for other
  * elements.
  */
 function readPart(
   text: GameText,
   id: string,
   element: string,
-  given: Properties[][] = []
+  listed: Properties[][] = []
 ): { bonuses: BenchBonus[]; left: BenchText[] } {
   const known = ELATION_TEXTS[id]
   if (known && text.params[0]?.length === known.numbers) {
-    const levels = text.params.map(known.gives)
-    return {
-      bonuses: levels[0].map((k, i) => ({
-        stat: k.stat,
-        ...(k.of && { of: k.of }),
-        ...(k.need && { need: k.need }),
-        ...(k.per && { per: k.per }),
-        ...textOf(text.desc.replace(/#(\d+)\[[^\]]*\]/g, '«$1»').replace(/\s+/g, ' '), text.params),
-        id: `${id}.${i}`,
-        values: levels.map((l) => l[i].value),
-        most: k.most ?? 1,
-        start: k.start ?? k.most ?? 1
-      })),
-      left: []
-    }
+    // the second level of an ascension is of an Eidolon of Aha
+    const params = known.first ? text.params.slice(0, 1) : text.params
+    const whole = text.desc.replace(/#(\d+)\[[^\]]*\]/g, '«$1»').replace(/\s+/g, ' ')
+    return { bonuses: given(params.map(known.gives), textOf(whole, params), id), left: [] }
   }
-  const { bonuses, left } = bonusesOf(text, id)
+  const { bonuses, left } = bonusesOf(text, id, SAID[id])
   const spoken = SPOKEN[element] ?? element
-  const taken = (given[0] ?? []).map(({ type, value }) => ({
+  const taken = (listed[0] ?? []).map(({ type, value }) => ({
     stat: statOf(type, element) ?? (type.endsWith('AddedRatio') ? 'dmg' : undefined),
     value
   }))
@@ -172,7 +162,7 @@ function readPart(
   })
   const said = ({ text: t }: BenchText): boolean =>
     // a property the text says again
-    !(given[0]?.length && !/when|after|if|while/i.test(t))
+    !(listed[0]?.length && !/when|after|if|while/i.test(t))
   return { bonuses: kept, left: left.filter(said) }
 }
 
@@ -193,7 +183,7 @@ const KIND_OF: Record<string, [BenchKind, BenchLevel]> = {
  */
 const SPECIAL: Record<
   string,
-  { hits: number; fix?: (h: BenchHit[]) => BenchHit[]; uses?: number }
+  { hits: number; fix?: (h: BenchHit[], params: number[][]) => BenchHit[]; uses?: number }
 > = {
   // three Rainblades with all the stacks, then Stygian Resurge
   '130803': {
@@ -237,6 +227,15 @@ const SPECIAL: Record<
   // with about 24 Gem Energy, spent three at a time
   '150809': { hits: 2, fix: ([a, b]) => [a, { ...b, times: [8] }] },
   '140603': { hits: 2, fix: ([a, b]) => [a, { ...b, to: 'all' }] },
+  // those beside are hit only while the Counter is enhanced
+  '110704': { hits: 1, fix: ([a]) => [a, { ...a, to: 'near', values: [0] }] },
+  // 60% of the times one more after the last, up to three
+  '122408': { hits: 1, fix: ([a]) => [{ ...a, times: [4.176] }] },
+  // four in one attack, each stronger than the one before up to the third
+  '1140702': {
+    hits: 1,
+    fix: ([a], p) => [{ ...a, values: p.map((x) => (x[1] + x[2] + 2 * x[3]) / 4) }]
+  },
   '122008': { hits: 1, uses: 6 },
   '122009': { hits: 1, uses: 0 }
 }
@@ -302,7 +301,7 @@ export function hsrBench(files: BenchFiles, id: string): Bench {
     const adds = ELATION_ADDS[s.id]
     const hits = adds ? hitsOf(s) : []
     if (!adds || hits.length !== adds.hits) continue
-    for (const [to, list] of Object.entries(adds.to(hits)))
+    for (const [to, list] of Object.entries(adds.to(hits, s.params)))
       added[to] = [...(added[to] ?? []), ...list.map((h) => ({ ...h, level: KIND_OF[s.type][1] }))]
   }
   for (const s of skills) {
@@ -320,9 +319,9 @@ export function hsrBench(files: BenchFiles, id: string): Bench {
     const special = SPECIAL[s.id]
     let hits = hitsOf(s)
     const same = special?.hits === hits.length
-    if (same && special.fix) hits = special.fix(hits)
+    if (same && special.fix) hits = special.fix(hits, s.params)
     const own = ELATION_HITS[s.id]
-    if (own?.hits === hits.length) hits = own.fix(hits)
+    if (own?.hits === hits.length) hits = own.fix(hits, s.params)
     if (ELATION_ADDS[s.id]?.hits === hits.length) hits = hits.filter((h) => h.of !== 'elation')
     hits = [...hits, ...(added[s.id] ?? [])]
     if (hits.length === 0) continue

@@ -70,7 +70,7 @@ function usesFor(
   b: BenchBuild,
   planned = PLANS[bench.characterId]
 ): BenchBuild['uses'] {
-  if (planned) return planned.uses
+  if (planned?.uses) return planned.uses
   const uses = { ...b.uses }
   const ult = bench.moves.find((m) => m.kind === 'ult' && uses[m.id])
   if (ult && bench.energy >= 60)
@@ -94,7 +94,7 @@ function countsFor(bench: Bench): BenchBuild['counts'] {
   for (const { bonuses } of parts)
     for (const x of bonuses) {
       const part = own.find(([r]) => r.test(x.text))?.[1] ?? partOf(x.text)
-      if (part < 1) counts[x.id] = x.start * part
+      if (part !== 1) counts[x.id] = x.start * part
     }
   return counts
 }
@@ -193,16 +193,24 @@ function raised({ bench, build, damage }: Tested, help: Help): number {
   const team: BenchBuild['team'] = { ...build.team }
   for (const [stat, value] of Object.entries(help.team ?? {}) as [BenchStat, number][])
     team[stat] = (team[stat] ?? 0) + value
-  const now = damageOf(bench, { ...build, team }, help)
+  const counts = { ...build.counts }
+  if (help.ascends)
+    for (const t of bench.talents)
+      if (t.name.startsWith('Faces of Elation')) for (const x of t.bonuses) counts[x.id] = x.most
+  const now = damageOf(bench, { ...build, team, counts }, help)
   let more = now / damage
   const { moves } = calculate(bench, { ...build, enemies: 3 })
   const all = moves.reduce((n, m) => n + m.uses * m.all, 0) || 1
   for (const { stat, value, kinds } of help.only ?? []) {
     const part =
       moves.filter((m) => kinds.includes(m.move.kind)).reduce((n, m) => n + m.uses * m.all, 0) / all
+    if (stat === 'final') {
+      more *= 1 + part * value
+      continue
+    }
     const special = damageOf(
       bench,
-      { ...build, team: { ...team, [stat]: (team[stat] ?? 0) + value } },
+      { ...build, counts, team: { ...team, [stat]: (team[stat] ?? 0) + value } },
       help
     )
     more *= 1 + part * (special / now - 1)
@@ -256,7 +264,8 @@ const isTwin = (id: string): boolean => Number(id) > 8000 && Number(id) % 2 === 
 
 /**
  * Every character by what it brings to a team, from the files of the game alone. Who cannot be measured is left out:
- * the supports and healers whose kit nobody has read yet. `rest` is waited for after each character, so that the app answers in the meantime.
+ * the supports and healers whose kit nobody has read yet. `rest` is waited for after each character, so that the app
+ * answers in the meantime.
  */
 export async function rankHsr(
   files: BenchFiles,
