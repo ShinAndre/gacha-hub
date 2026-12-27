@@ -9,6 +9,7 @@ import { hsrTierBeebom } from './hsr/tier-beebom'
 import { calculatedProvider } from './ranking/calculated'
 import {
   akCalculation,
+  cznCalculation,
   efCalculation,
   fgoCalculation,
   hsrCalculation,
@@ -156,6 +157,7 @@ const PROVIDERS: Partial<Record<GameId, unknown[]>> = {
     cznCharacters,
     cznTierGame8,
     cznTierPocketgamer,
+    calculatedProvider(cznCalculation),
     cznBuildIndex,
     game8Codes('czn', `${G8}/Chaos-Zero-Nightmare/archives/557967`),
     listedCodes(

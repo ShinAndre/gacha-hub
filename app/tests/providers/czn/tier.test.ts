@@ -206,7 +206,7 @@ describe('both lists', () => {
     ])
   })
   it('the providers are registered in the order of the known sources', () => {
-    const ids = ['czn.characters', 'czn.tier.game8', 'czn.tier.pocketgamer']
+    const ids = ['czn.characters', 'czn.tier.game8', 'czn.tier.pocketgamer', 'czn.tier.calculated']
     const lists = <T extends { kind: string }>(of: T[] = []): T[] =>
       of.filter((s) => s.kind === 'tier' || s.kind === 'characters')
     expect(lists(providersFor('czn')).map((p) => p.id)).toEqual(ids)

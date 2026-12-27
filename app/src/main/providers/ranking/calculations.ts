@@ -167,6 +167,29 @@ export const efCalculation: Calculation = {
     SHARES
   ]
 }
+const CZN_PAGES =
+  'https://raw.githubusercontent.com/workingyuanyuan/czn-wiki/HEAD/src/content/docs/combatants/'
+export const cznCalculation: Calculation = {
+  game: 'czn',
+  version: 1,
+  sourceUrl: 'https://yuanaruru.com/czn-wiki/',
+  files: [`${CZN_PAGES}index.md`],
+  more: (first) => [
+    ...new Set(
+      [...first.matchAll(/\]\(\/combatants\/([\w-]+)\/\)/g)].map((m) => `${CZN_PAGES}${m[1]}.md`)
+    )
+  ],
+  modes: ['Damage', 'Vanguard', 'Controller'],
+  min: 36,
+  about: [
+    TRIAL,
+    'Every combatant plays the best turn their own cards allow, each card once and with the best of its Epiphanies, in a fight of four turns. Attack, Defense and the Ego Skill count; equipment, partners and potentials do not.',
+    'Damage (strikers, hunters, rangers, psionics) is mostly damage; Vanguard adds shields and healing; Controller is mostly what the team gains: Action Points, cards, more damage.',
+    'Effects that cards only name, such as Mark, Fracture or Morale, have a value set by hand from their explanation in the game, and how often a condition comes true is assumed. Two combatants close to each other can be in the wrong order.',
+    'Texts of the cards from the czn-wiki project. The newest combatants appear when their page is written.',
+    SHARES
+  ]
+}
 export const CALCULATIONS = [
   hsrCalculation,
   fgoCalculation,
@@ -175,5 +198,6 @@ export const CALCULATIONS = [
   lcCalculation,
   zzzCalculation,
   wwCalculation,
-  efCalculation
+  efCalculation,
+  cznCalculation
 ]

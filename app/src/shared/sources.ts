@@ -90,6 +90,7 @@ export const KNOWN_SOURCES: Partial<
     { id: 'czn.characters', kind: 'characters', label: 'gacha.gg' },
     { id: 'czn.tier.game8', kind: 'tier', label: 'Game8' },
     { id: 'czn.tier.pocketgamer', kind: 'tier', label: 'PocketGamer' },
+    { id: 'czn.tier.calculated', kind: 'tier', label: 'Gacha Hub (experimental)' },
     { id: 'czn.buildindex.game8', kind: 'build', label: 'Game8 (build index)' },
     { id: 'czn.codes.game8', kind: 'codes', label: 'Game8' },
     { id: 'czn.codes.pocketgamer', kind: 'codes', label: 'PocketGamer' },

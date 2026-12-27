@@ -1,6 +1,7 @@
 import type { GameId } from '../../../shared/types'
 import type { Scored } from './calculated'
 import { rankAk } from './ak'
+import { rankCzn } from './czn'
 import { rankEf } from './ef'
 import { rankFgo } from './fgo'
 import { scoreHsr } from './hsr'
@@ -18,5 +19,6 @@ export const RANKERS: Partial<Record<GameId, (texts: string[]) => Scored[]>> = {
   lc: rankLc,
   zzz: rankZzz,
   ww: rankWw,
-  ef: rankEf
+  ef: rankEf,
+  czn: rankCzn
 }
