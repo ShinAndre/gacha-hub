@@ -3,6 +3,7 @@ import type { Scored } from './calculated'
 import { rankAk } from './ak'
 import { rankFgo } from './fgo'
 import { scoreHsr } from './hsr'
+import { rankLc } from './lc'
 import { rankOp } from './op'
 
 /** From the texts of the files of a game to its characters with a score. */
@@ -10,5 +11,6 @@ export const RANKERS: Partial<Record<GameId, (texts: string[]) => Scored[]>> = {
   hsr: scoreHsr,
   fgo: rankFgo,
   ak: rankAk,
-  op: rankOp
+  op: rankOp,
+  lc: rankLc
 }

@@ -85,4 +85,28 @@ export const opCalculation: Calculation = {
     SHARES
   ]
 }
-export const CALCULATIONS = [hsrCalculation, fgoCalculation, akCalculation, opCalculation]
+export const lcCalculation: Calculation = {
+  game: 'lc',
+  version: 1,
+  sourceUrl: 'https://github.com/pixelenjoyer57-droid/limbus-calculator',
+  files: [
+    'https://raw.githubusercontent.com/pixelenjoyer57-droid/limbus-calculator/HEAD/public/gamedata/identities.json'
+  ],
+  modes: ['Overall'],
+  min: 150,
+  about: [
+    TRIAL,
+    'Every identity is at the same level and at Uptie 4, without E.G.O. It fights eight turns against one enemy with the rolls, coins, sanity, critical hits and statuses of the game, in a team that brings the statuses it asks for.',
+    'Counted are damage (with that of the statuses it leaves on the enemy), how well it clashes, what it can take and what it does for the others.',
+    'Teams built around one faction, and effects the data only tells in words, are counted in part.',
+    "Data by the contributors of the Limbus Company Wiki, put into rules by Sinner's Workshop (CC BY-SA 4.0).",
+    SHARES
+  ]
+}
+export const CALCULATIONS = [
+  hsrCalculation,
+  fgoCalculation,
+  akCalculation,
+  opCalculation,
+  lcCalculation
+]

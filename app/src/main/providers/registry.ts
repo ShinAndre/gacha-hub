@@ -11,6 +11,7 @@ import {
   akCalculation,
   fgoCalculation,
   hsrCalculation,
+  lcCalculation,
   opCalculation
 } from './ranking/calculations'
 import { hsrBuildIndexGame8 } from './hsr/build-game8'
@@ -125,6 +126,7 @@ const PROVIDERS: Partial<Record<GameId, unknown[]>> = {
     lcCharacters,
     lcTierGachagg,
     lcTierPocketgamer,
+    calculatedProvider(lcCalculation),
     lcBuildIndex,
     gachaggCodes('lc', 'limbus-company'),
     lcFarming,

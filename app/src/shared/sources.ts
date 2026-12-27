@@ -62,6 +62,7 @@ export const KNOWN_SOURCES: Partial<
     { id: 'lc.characters', kind: 'characters', label: 'gacha.gg' },
     { id: 'lc.tier.gachagg', kind: 'tier', label: 'gacha.gg' },
     { id: 'lc.tier.pocketgamer', kind: 'tier', label: 'PocketGamer' },
+    { id: 'lc.tier.calculated', kind: 'tier', label: 'Gacha Hub (experimental)' },
     {
       id: 'lc.buildindex.gachagg',
       kind: 'build',
