@@ -52,6 +52,7 @@ export const KNOWN_SOURCES: Partial<
     { id: 'ef.characters', kind: 'characters', label: 'Enka.Network' },
     { id: 'ef.tier.game8', kind: 'tier', label: 'Game8' },
     { id: 'ef.tier.pocketgamer', kind: 'tier', label: 'PocketGamer' },
+    { id: 'ef.tier.calculated', kind: 'tier', label: 'Gacha Hub (experimental)' },
     { id: 'ef.buildindex.game8', kind: 'build', label: 'Game8 (build index)' },
     { id: 'ef.codes.game8', kind: 'codes', label: 'Game8' },
     { id: 'ef.codes.gachagg', kind: 'codes', label: 'gacha.gg' },

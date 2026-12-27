@@ -9,6 +9,7 @@ import { hsrTierBeebom } from './hsr/tier-beebom'
 import { calculatedProvider } from './ranking/calculated'
 import {
   akCalculation,
+  efCalculation,
   fgoCalculation,
   hsrCalculation,
   lcCalculation,
@@ -119,6 +120,7 @@ const PROVIDERS: Partial<Record<GameId, unknown[]>> = {
     efCharacters,
     efTierGame8,
     efTierPocketgamer,
+    calculatedProvider(efCalculation),
     efBuildIndex,
     game8Codes('ef', `${G8}/Arknights-Endfield/archives/571509`),
     gachaggCodes('ef', 'arknights-endfield'),

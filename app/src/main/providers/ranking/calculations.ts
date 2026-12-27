@@ -144,6 +144,29 @@ export const wwCalculation: Calculation = {
     SHARES
   ]
 }
+const EF_TABLES = 'https://raw.githubusercontent.com/rmxlinux/EndfieldData/HEAD/TableCfg/'
+export const efCalculation: Calculation = {
+  game: 'ef',
+  version: 1,
+  sourceUrl: 'https://github.com/rmxlinux/EndfieldData',
+  files: [
+    'CharacterTable',
+    'CharGrowthTable',
+    'SkillPatchTable',
+    'PotentialTalentEffectTable',
+    'I18nTextTable_EN'
+  ].map((t) => `${EF_TABLES}${t}.json`),
+  modes: ['DPS', 'Support', 'Defender'],
+  min: 27,
+  about: [
+    TRIAL,
+    'Every operator is at level 90 with skills and talents at the highest level, no potentials, and weapon and gear of the same worth. Counted is a minute of a fight in a team of four that brings what the skills ask for.',
+    'DPS (guards, casters, strikers) is mostly the damage in that minute; Support (supporters, vanguards) is mostly what the team gains, also in Skill Points; Defender adds what is healed and kept off the team.',
+    'Skill Points, Ultimate Energy and cooldowns say how often each skill comes. Some hits are only told in words and are counted by hand; enemies in groups are not counted.',
+    'Numbers and texts from the tables of the game collected in EndfieldData.',
+    SHARES
+  ]
+}
 export const CALCULATIONS = [
   hsrCalculation,
   fgoCalculation,
@@ -151,5 +174,6 @@ export const CALCULATIONS = [
   opCalculation,
   lcCalculation,
   zzzCalculation,
-  wwCalculation
+  wwCalculation,
+  efCalculation
 ]
