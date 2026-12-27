@@ -10,15 +10,27 @@ import type { Provider } from '../types'
 import { identityNumber, LC_SLUG, parseLcCharacters } from './characters'
 
 // saigo-no-dante.com, a fan site, has an animation of every skill, but its words are in Korean. Names and texts in English are
-// those of GachaData or, for the identities it does not have yet, of the pages of gacha.gg. All of them use the
-// numbers of the game: identity 10216 has the skills 1021601, 1021602...
+// those of the game itself (Limbus-Localization-Files) or, for the identities it does not have yet, of the pages of
+// gacha.gg. The files do not tell sin and kind of damage: limbus-calculator does, by name. All of them use the numbers
+// of the game: identity 10216 has the skills 1021601, 1021602...
 
 const ANIMATIONS = 'https://assets.saigo-no-dante.com/'
 const WATCH = 'https://saigo-no-dante.com/en/motion/skills/watch'
-const TEXTS = 'https://gacha-data.com/limbus-company/skills/'
-const GACHADATA = 'https://gacha-data.com'
+const TEXTS = 'https://raw.githubusercontent.com/x1bViolet/Limbus-Localization-Files/HEAD/'
+const DATA =
+  'https://raw.githubusercontent.com/pixelenjoyer57-droid/limbus-calculator/HEAD/public/gamedata/identities.json'
+const SKILL_FILES = [
+  'Skills',
+  ...Array.from({ length: 12 }, (_, i) => `Skills_personality-${String(i + 1).padStart(2, '0')}`)
+]
+const NAME_FILES = ['BattleKeywords', 'SkillTag']
+/** Names of effects that came with a chapter or an event; without one of them its name stays as the game writes it. */
+const MORE_NAMES =
+  'a1c7p1,a1c7p3,a1c8p3,a1c9p1,a1c9p2,a1c9p3,a1c9116,a1c10p3,tkt,tkt-re,walpu4,walpu6'
+    .split(',')
+    .map((n) => `BattleKeywords-${n}`)
 const GACHAGG = 'https://www.gacha.gg'
-/** About 75% of those of December 2026: 919 skills of 200 identities, and 853 texts. */
+/** About 75% of those of December 2026: 919 skills of 200 identities, and 921 texts. */
 const MIN_ANIMATED = 690
 const MIN_TEXTS = 640
 /** Pages of identities read in one update. */
@@ -71,40 +83,119 @@ export function parseAnimations(json: unknown): Map<string, Animated> {
 
 type Text = Omit<Skill, 'clips'>
 
-/** GachaData: a table with a line for each skill, whose number is in its picture. */
-export function parseSkillTexts(html: string): Map<string, Text> {
-  const $ = loadPage(html)
-  const heads = $('table.dstable th')
-    .toArray()
-    .map((h) => clean($(h).text()))
-  const [sin, slot, damage, effect] = ['Sin', 'Slot', 'Damage Type', 'Effect'].map((h) =>
-    heads.indexOf(h)
-  )
-  const found = new Map<string, Text>()
-  if (Math.min(sin, slot, damage, effect) >= 0)
-    for (const row of $('#dsrows tr').toArray()) {
-      const cells = $(row).children('td')
-      const src = cells.first().find('img').attr('src')
-      const id = /\/skills\/(\d+)\.webp$/.exec(src ?? '')?.[1]
-      const name = clean(cells.first().find('.nm').text())
-      if (!id || !name) continue
-      const at = (i: number): string => clean(cells.eq(i).text())
-      found.set(id, {
-        name,
-        type: [at(slot), at(sin), at(damage)].filter(Boolean).join(', '),
-        // "[On Use] ... [On Use] ... · Coin 1: [On Hit] ...": a line for each
-        text: at(effect)
-          .replace(/ · (?=Coin \d)/g, '\n')
-          .replace(
-            / (?=\[(?:Combat Start|Before Use|On Use|Clash Win|Clash Lose|Attack End)\])/g,
-            '\n'
+const ListSchema = z.object({ dataList: z.array(z.unknown()).nullish() })
+const SkillSchema = z.object({
+  id: z.number(),
+  levelList: z
+    .array(
+      z.object({
+        name: z.string().nullish(),
+        desc: z.string().nullish(),
+        coinlist: z
+          .array(
+            z.object({ coindescs: z.array(z.object({ desc: z.string().nullish() })).nullish() })
           )
-          .replace(/^(Coin \d+:)\n/gm, '$1 '),
-        icon: GACHADATA + src!
+          .nullish()
       })
+    )
+    .nonempty()
+})
+const NameSchema = z.object({ id: z.string(), name: z.string() })
+const DataSchema = z.array(
+  z.object({
+    sinner: z.string().optional(),
+    name: z.string(),
+    skills: z.array(z.unknown()),
+    defense: z.array(z.unknown()).optional()
+  })
+)
+const MoveSchema = z.object({
+  name: z.string(),
+  kind: z.string(),
+  slot: z.string().optional(),
+  // what is left out is the usual one
+  sin: z.string().nullable().default('WRATH'),
+  dmgType: z.string().default('SLASH')
+})
+
+/** The Sinners in the order of their numbers. */
+const SINNERS =
+  'Yi Sang,Faust,Don Quixote,Ryōshū,Meursault,Hong Lu,Heathcliff,Ishmael,Rodion,Sinclair,Outis,Gregor'.split(
+    ','
+  )
+/** Colours of the sins, as gacha.gg names the pictures of the skills. */
+const COLOURS: Record<string, string> = {
+  WRATH: 'crimson',
+  LUST: 'scarlet',
+  SLOTH: 'amber',
+  GLUTTONY: 'shamrock',
+  GLOOM: 'azure',
+  PRIDE: 'indigo',
+  ENVY: 'violet'
+}
+const each = <T>(file: unknown, schema: z.ZodType<T>): T[] =>
+  (ListSchema.parse(file).dataList ?? []).flatMap((x) => schema.safeParse(x).data ?? [])
+const letters = (name: string): string =>
+  name
+    .replace(/<[^>]*>/g, '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]/gu, '')
+const word = (s: string | null): string => (s ? s[0].toUpperCase() + s.slice(1).toLowerCase() : '')
+
+/** The English texts of the game: the skills of the identities, and the names of the effects they tell in brackets. */
+export function parseSkillTexts(
+  skills: unknown[],
+  names: unknown[],
+  data: unknown
+): Map<string, Text> {
+  const said = new Map(names.flatMap((f) => each(f, NameSchema)).map((n) => [n.id, n.name]))
+  const moves = new Map<string, (z.infer<typeof MoveSchema> & { of: string })[]>()
+  for (const who of DataSchema.parse(data))
+    for (const x of [...who.skills, ...(who.defense ?? [])]) {
+      const move = MoveSchema.safeParse(x).data
+      if (!move) continue
+      const key = letters(move.name)
+      moves.set(key, [
+        ...(moves.get(key) ?? []),
+        { ...move, of: `${who.name} ${who.sinner ?? ''}` }
+      ])
     }
+  const plain = (s?: string | null): string =>
+    (s ?? '')
+      .replace(/<\/?(?:style|color|u|s|link|noparse|size|sprite)\b[^>]*>/g, '')
+      .replace(/\[([^[\]]+)\]/g, (all, id: string) => said.get(id) ?? all)
+  const found = new Map<string, Text>()
+  for (const { id, levelList } of skills.flatMap((f) => each(f, SkillSchema))) {
+    const number = String(id)
+    const sinner = SINNERS[Number(number.slice(1, 3)) - 1]
+    const top = levelList.at(-1)!
+    const name = clean(plain(top.name))
+    if (!/^1\d{6}$/.test(number) || !sinner || !name) continue
+    const same = moves.get(letters(name)) ?? []
+    const move =
+      same.find((m) => m.of.includes(sinner)) ?? (same.length === 1 ? same[0] : undefined)
+    const colour = COLOURS[move?.sin ?? '']
+    const coins = (top.coinlist ?? []).flatMap((c, i) => {
+      const text = (c.coindescs ?? []).map((d) => clean(plain(d.desc))).filter(Boolean)
+      return text.length > 0 ? [`Coin ${i + 1}: ${text.join(' ')}`] : []
+    })
+    found.set(number, {
+      name,
+      type: move
+        ? [
+            /^S\d/.test(move.slot ?? '') ? `Skill ${move.slot!.slice(1)}` : word(move.kind),
+            word(move.sin),
+            /^(guard|evade)$/.test(move.kind) ? '' : word(move.dmgType)
+          ]
+            .filter(Boolean)
+            .join(', ')
+        : '',
+      text: [...plain(top.desc).split('\n').map(clean), ...coins].filter(Boolean).join('\n'),
+      ...(colour && { icon: `${GACHAGG}/img/${LC_SLUG}/dm/skill/f/${number}_${colour}.webp` })
+    })
+  }
   if (found.size < MIN_TEXTS)
-    throw new Error(`GachaData: ${found.size} texts of skills (layout changed?)`)
+    throw new Error(`Limbus-Localization-Files: ${found.size} texts of skills (format changed?)`)
   return found
 }
 
@@ -182,17 +273,21 @@ export const lcSkills: Provider<SkillBook> = {
   id: 'lc.skills.saigo',
   game: 'lc',
   kind: 'skills',
-  label: 'Saigo No Dante and GachaData',
+  label: 'Saigo No Dante and the texts of the game',
   sourceUrl: 'https://saigo-no-dante.com/en/motion/skills',
   schema: SkillBookSchema,
   fetch: async (_known, _note, saved) => {
-    const [index, table, roster] = await Promise.all([
+    const file = (name: string): Promise<unknown> => fetchJson<unknown>(`${TEXTS}${name}.json`)
+    const [index, skills, names, more, data, roster] = await Promise.all([
       fetchJson<unknown>(`${ANIMATIONS}index.json`),
-      fetchText(TEXTS),
+      Promise.all(SKILL_FILES.map(file)),
+      Promise.all(NAME_FILES.map(file)),
+      Promise.all(MORE_NAMES.map((n) => file(n).catch(() => ({})))),
+      fetchJson<unknown>(DATA),
       fetchRosterPages(LC_SLUG)
     ])
     const animations = parseAnimations(index)
-    const texts = parseSkillTexts(table)
+    const texts = parseSkillTexts(skills, [...more, ...names], data)
     const characters = parseLcCharacters(roster)
     // what was read from gacha.gg the last time, by the address of the skill
     const before = new Map(
@@ -205,7 +300,7 @@ export const lcSkills: Provider<SkillBook> = {
     for (const c of characters) {
       const number = identityNumber(c)!
       const missing = [...animations]
-        .filter(([id, a]) => a.identity === number && !texts.has(id))
+        .filter(([id, a]) => a.identity === number && !texts.get(id)?.type)
         .map(([id]) => id)
       const known = missing.flatMap((id) => before.get(watch(number, id)) ?? [])
       if (missing.length > known.length && read < MOST_PAGES) {
@@ -213,7 +308,7 @@ export const lcSkills: Provider<SkillBook> = {
         try {
           const page = await fetchText(`${gachaggUrl(LC_SLUG)}/${encodeURIComponent(c.id)}`)
           for (const [id, text] of parseIdentitySkills(page))
-            if (!texts.has(id)) texts.set(id, text)
+            if (!texts.get(id)?.type) texts.set(id, text)
         } catch (e) {
           // its animations are good without the words
           console.error(`lc.skills: page of ${c.id} not read`, e)
@@ -221,7 +316,7 @@ export const lcSkills: Provider<SkillBook> = {
       }
       for (const id of missing) {
         const old = before.get(watch(number, id))
-        if (old && !texts.has(id))
+        if (old && !texts.get(id)?.type)
           texts.set(id, { name: old.name, type: old.type, text: old.text, icon: old.icon })
       }
       const entry = identityEntry(c, animations, texts)

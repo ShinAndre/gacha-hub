@@ -18,7 +18,7 @@ export interface CostPart {
 
 /** What it takes to bring a character from the first level to the last. */
 /** Raised when the app counts more than before: the copies kept from an older version are read again. */
-export const COSTS_VERSION = 3
+export const COSTS_VERSION = 4
 
 export interface Costs {
   version: typeof COSTS_VERSION
@@ -53,8 +53,8 @@ const LABELS: Partial<Record<GameId, string>> = {
   zzz: 'Game8, Kaption and ONE Esports',
   ak: 'gacha.gg and ArknightsGamedata',
   ef: 'gacha.gg and Kaption',
-  lc: 'GachaData',
-  czn: 'gacha.gg and GachaData',
+  lc: 'Gacha Hub',
+  czn: 'gacha.gg and czn-wiki',
   ww: 'Game8 and WutheringWaves_Data',
   op: 'Outerpedia',
   fgo: 'Atlas Academy'

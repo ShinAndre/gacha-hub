@@ -20,7 +20,7 @@ import { ATLAS_PAGE } from '../fgo/data'
 import { AK_FILES, parseAkFiles } from './ak-files'
 import { CZN_LEVELS, parseCznLevels, sameStones } from './czn'
 import { fgoCostsPage, parseFgoCosts } from './fgo'
-import { LC_COSTS, parseLcCosts } from './lc'
+import { LC_COSTS, lcCosts } from './lc'
 import { kaptionPage, parseKaption } from './kaption'
 import { parseOuterpediaCosts } from './outerpedia'
 import { parsePlanner } from './planner'
@@ -166,7 +166,7 @@ async function cznCosts(c: Character, { characters, getText }: CostsNeeds): Prom
       ...(potential ? [] : ['The source does not list its potential nodes yet.']),
       ...missing(unknown)
     ],
-    sources: [...links(url), { label: 'GachaData', url: CZN_LEVELS }]
+    sources: [...links(url), { label: 'czn-wiki', url: CZN_LEVELS }]
   }
 }
 
@@ -192,8 +192,8 @@ async function find(c: Character, needs: CostsNeeds): Promise<Found> {
     }
     case 'lc':
       return {
-        ...parseLcCosts(await getText(LC_COSTS), c.rarity),
-        sources: [{ label: 'GachaData', url: LC_COSTS }]
+        ...lcCosts(c.rarity),
+        sources: [{ label: 'Limbus Company Wiki', url: LC_COSTS }]
       }
     case 'zzz': {
       const url = buildPage((await needs.buildIndex()) ?? {}, c, characters, GAME_DATA.zzz.aliases)

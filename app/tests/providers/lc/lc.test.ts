@@ -13,7 +13,7 @@ import {
   parseSkillTexts
 } from '../../../src/main/providers/lc/skills'
 import { parseLcGachaggTiers, parseLcPocketgamerTier } from '../../../src/main/providers/lc/tiers'
-import { parseLcCosts } from '../../../src/main/providers/costs/lc'
+import { lcCosts } from '../../../src/main/providers/costs/lc'
 import { categoriesOf, namesWithCategory } from '../../../src/shared/roles'
 import { CharacterListSchema, SkillBookSchema, TierListSchema } from '../../../src/shared/schemas'
 import { resolveTier } from '../../../src/shared/tiers'
@@ -26,7 +26,13 @@ const fixture = (name: string): string =>
   readFileSync(join(__dirname, '../../../fixtures/lc', name), 'utf8')
 const roster = fixture('characters.html')
 const tiersPage = fixture('tier-gachagg.html')
-const textsPage = fixture('skills-gachadata.html')
+const said = JSON.parse(fixture('skill-texts.json')) as {
+  skills: unknown[]
+  names: unknown[]
+  data: unknown[]
+}
+said.data.push({ name: '', skills: [{ name: 'Filler', kind: 'attack', slot: 'S1' }] })
+const nameFile = { dataList: said.names }
 const newPage = fixture('identity-new.html')
 const index: unknown = JSON.parse(fixture('animations.json'))
 const chars = parseLcCharacters([roster])
@@ -34,7 +40,16 @@ const by = (id: string): Character => chars.find((c) => c.id === id)!
 const faust = by('dawn-office-fixer-faust')
 const newest = by('haute-couture-le-noir-b3f-drying-room-yi-sang')
 const animations = parseAnimations(index)
-const texts = parseSkillTexts(textsPage)
+/** The real ones of an identity, and something for all the others but the newest. */
+const skillFile = {
+  dataList: [
+    ...said.skills,
+    ...[...animations]
+      .filter(([, a]) => a.identity !== '10216' && a.identity !== identityNumber(newest))
+      .map(([id]) => ({ id: Number(id), levelList: [{ name: 'Filler' }] }))
+  ]
+}
+const texts = parseSkillTexts([skillFile], [nameFile], said.data)
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -148,7 +163,13 @@ describe('skills', () => {
     expect(entry.skills.map((s) => s.name)).toContain('Eject')
     const first = entry.skills[0]
     expect(first.type).toMatch(/Skill 1/)
-    expect(first.text).toContain('Coin 1: ')
+    expect(first).toMatchObject({
+      name: 'Flash of Sunup',
+      type: 'Skill 1, Pride, Slash',
+      icon: 'https://www.gacha.gg/img/limbus-company/dm/skill/f/1021601_indigo.webp'
+    })
+    expect(first.text).toContain('Coin 1: [On Hit] Inflict 2 Burn and +1 Burn Count')
+    expect(first.text).not.toMatch(/style|WhenUse|Combustion/)
     expect(first.url).toBe(
       'https://saigo-no-dante.com/en/motion/skills/watch?skill=id10216~1021601'
     )
@@ -168,12 +189,18 @@ describe('skills', () => {
     const list = index as { slug: string; meta: string }[]
     const bad = list.map((x) => ({ ...x, meta: `../${x.meta}` }))
     expect(() => parseAnimations(bad)).toThrow('format changed?')
-    expect(() => parseSkillTexts('<html></html>')).toThrow('layout changed?')
+    expect(() => parseSkillTexts([{}], [], [])).toThrow('format changed?')
   })
   it('pages of gacha.gg are read once: then what was saved is enough', async () => {
-    fetchJson.mockResolvedValue(index)
+    fetchJson.mockImplementation(async (url: string) => {
+      if (url.endsWith('/index.json')) return index
+      if (url.endsWith('/identities.json')) return said.data
+      if (url.endsWith('/Skills.json')) return skillFile
+      if (url.endsWith('/BattleKeywords.json')) return nameFile
+      if (/BattleKeywords-/.test(url)) throw new Error('down')
+      return { dataList: [] }
+    })
     fetchText.mockImplementation(async (url: string) => {
-      if (url.includes('gacha-data.com')) return textsPage
       if (url.endsWith(newest.id)) return newPage
       if (/\/characters\/[^/?]+$/.test(url)) throw new Error('down')
       return roster
@@ -195,7 +222,7 @@ describe('skills', () => {
 
 describe('costs', () => {
   it('levels and Upties by rarity', () => {
-    const [one, , three] = [1, 2, 3].map((n) => parseLcCosts(fixture('costs-gachadata.html'), n))
+    const [one, , three] = [1, 2, 3].map(lcCosts)
     expect(three.goal).toBe('level 65, Uptie 4')
     expect(three.parts.flatMap((p) => p.items)).toEqual([
       { name: 'Identity EXP', count: 300_589 },
@@ -203,7 +230,6 @@ describe('costs', () => {
       { name: 'Egoshards', count: 50 }
     ])
     expect(one.parts[1].items[0].count).toBe(50)
-    expect(() => parseLcCosts('<table></table>', 3)).toThrow('layout changed?')
   })
 })
 

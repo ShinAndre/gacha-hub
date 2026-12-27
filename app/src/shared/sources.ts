@@ -72,7 +72,7 @@ export const KNOWN_SOURCES: Partial<
     },
     { id: 'lc.codes.gachagg', kind: 'codes', label: 'gacha.gg' },
     { id: 'lc.farming.gachagg', kind: 'farming', label: 'gacha.gg (guides)' },
-    { id: 'lc.skills.saigo', kind: 'skills', label: 'Saigo No Dante and GachaData' },
+    { id: 'lc.skills.saigo', kind: 'skills', label: 'Saigo No Dante and the texts of the game' },
     costsSource('lc')
   ],
   sp: [
