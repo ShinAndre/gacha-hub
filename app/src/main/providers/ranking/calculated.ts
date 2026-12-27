@@ -22,6 +22,8 @@ export interface Calculation {
   sourceUrl: string
   /** the files of the game it is made from, in the order the ranker has them */
   files: string[]
+  /** files whose names are only known from the first one; they come after the others */
+  more?: (first: string) => string[]
   about: string[]
   /** the roles, in the order they are shown */
   modes: string[]
@@ -134,6 +136,12 @@ export async function readCalculated(
   const current = version === String(c.version) ? saved : undefined
   if (current && savedDay === day) return current
   const files = await Promise.all(c.files.map(read))
+  if (c.more) {
+    const more = c.more(new TextDecoder().decode(files[0]))
+    // a few at a time: there is one for each character
+    for (let i = 0; i < more.length; i += 8)
+      files.push(...(await Promise.all(more.slice(i, i + 8).map(read))))
+  }
   const now = printOf(files)
   const basis = `${c.version}|${day}|${now}`
   if (current && print === now)

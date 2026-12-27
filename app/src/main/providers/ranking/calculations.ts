@@ -3,6 +3,7 @@ import { BENCH_FILES, benchFile } from '../bench/hsr'
 import { FGO_BENCH_FILES, fgoBenchFile } from '../bench/fgo'
 import { ATLAS, ATLAS_PAGE } from '../fgo/data'
 import type { Calculation } from './calculated'
+import { zzzTexts } from './zzz'
 
 const TRIAL =
   'Made by this app from the numbers in the game files, with no tier list of other sites. It is on trial: where it disagrees with the published lists, trust those first.'
@@ -103,10 +104,29 @@ export const lcCalculation: Calculation = {
     SHARES
   ]
 }
+const ZZZ_FILES = 'https://raw.githubusercontent.com/frzyc/genshin-optimizer/HEAD/libs/zzz/'
+export const zzzCalculation: Calculation = {
+  game: 'zzz',
+  version: 1,
+  sourceUrl: 'https://github.com/frzyc/genshin-optimizer',
+  files: [`${ZZZ_FILES}stats/src/allStat_gen.json`],
+  more: (first) => zzzTexts(first, `${ZZZ_FILES}dm-localization/assets/locales/en/`),
+  modes: ['DPS', 'Stun', 'Support'],
+  min: 45,
+  about: [
+    TRIAL,
+    'Every agent is at level 60 with skills at 12, all core and potential levels, no Mindscape Cinema, and W-Engine and Drive Discs of the same worth. Counted is a minute of a fight in a team it goes well with.',
+    'DPS is damage with its critical hits, anomalies and the DEF it gets past; Stun adds Daze and what makes the team hit harder; Support is mostly what the others gain.',
+    'The files have no times: how long a skill takes is worked out from the Decibels it gives. Mechanics only told in words are read from the text, and the unusual ones count in part.',
+    'Numbers and texts from the Zenless Optimizer by frzyc and others (MIT).',
+    SHARES
+  ]
+}
 export const CALCULATIONS = [
   hsrCalculation,
   fgoCalculation,
   akCalculation,
   opCalculation,
-  lcCalculation
+  lcCalculation,
+  zzzCalculation
 ]

@@ -12,7 +12,8 @@ import {
   fgoCalculation,
   hsrCalculation,
   lcCalculation,
-  opCalculation
+  opCalculation,
+  zzzCalculation
 } from './ranking/calculations'
 import { hsrBuildIndexGame8 } from './hsr/build-game8'
 import {
@@ -94,6 +95,7 @@ const PROVIDERS: Partial<Record<GameId, unknown[]>> = {
     zzzCharacters,
     zzzTierGame8,
     zzzTierPocketTactics,
+    calculatedProvider(zzzCalculation),
     zzzBuildIndex,
     hoyoCodes('zzz', 'nap'),
     game8Codes('zzz', `${G8}/Zenless-Zone-Zero/archives/435683`),

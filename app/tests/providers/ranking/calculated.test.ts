@@ -101,3 +101,13 @@ it('every calculation has its ranker, its provider and its switch', () => {
     expect(modes.length).toBeGreaterThan(0)
   }
 })
+it('asks for the files that only the first one names', async () => {
+  const read = vi.fn((url: string) => Promise.resolve(new TextEncoder().encode(url)))
+  const rank = vi.fn((_game: string, files: Uint8Array[]) => {
+    expect(files.map((f) => new TextDecoder().decode(f))).toEqual(['first', 'first-a', 'first-b'])
+    return Promise.resolve(scored(10))
+  })
+  const more = (first: string): string[] => [`${first}-a`, `${first}-b`]
+  await readCalculated({ ...calculation, files: ['first'], more }, { read, rank, day: 'x' })
+  expect(rank).toHaveBeenCalledTimes(1)
+})

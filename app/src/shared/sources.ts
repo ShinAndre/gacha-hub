@@ -25,6 +25,7 @@ export const KNOWN_SOURCES: Partial<
     { id: 'zzz.characters', kind: 'characters', label: 'Enka.Network' },
     { id: 'zzz.tier.game8', kind: 'tier', label: 'Game8' },
     { id: 'zzz.tier.pockettactics', kind: 'tier', label: 'Pocket Tactics' },
+    { id: 'zzz.tier.calculated', kind: 'tier', label: 'Gacha Hub (experimental)' },
     { id: 'zzz.buildindex.game8', kind: 'build', label: 'Game8 (build index)' },
     { id: 'zzz.codes.hoyo', kind: 'codes', label: 'hoyo-codes' },
     { id: 'zzz.codes.game8', kind: 'codes', label: 'Game8' },
