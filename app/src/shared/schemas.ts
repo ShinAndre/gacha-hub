@@ -33,6 +33,7 @@ export const SourceKindSchema = z.enum([
   'tier',
   'build',
   'codes',
+  'banners',
   'account',
   'farming',
   'materials',
@@ -222,6 +223,44 @@ export const CodeReportSchema = z.object({
   expired: z.array(z.string()),
   sourceUpdated: z.string().optional(),
   retired: z.boolean().optional()
+})
+
+const bannerSkill = z.object({ name: z.string(), kind: z.string().optional(), text: z.string() })
+export const BannerReportSchema = z.object({
+  source: z.string(),
+  official: z.boolean().optional(),
+  sourceUpdated: z.string().optional(),
+  banners: z.array(
+    z.object({
+      people: z.array(
+        z.object({
+          name: z.string(),
+          picture: z.string().optional(),
+          skills: z.array(bannerSkill).optional()
+        })
+      ),
+      title: z.string().optional(),
+      start: z.string().optional(),
+      end: z.string().optional(),
+      rerun: z.boolean().optional(),
+      also: z.array(z.string()).optional(),
+      pictures: z.array(z.string()).optional(),
+      link: z.string().optional()
+    })
+  ),
+  past: z.array(z.string()),
+  announced: z.array(
+    z.object({
+      name: z.string(),
+      on: z.string().optional(),
+      expected: z.string().optional(),
+      version: z.string().optional(),
+      facts: z.string().optional(),
+      link: z.string(),
+      picture: z.string().optional(),
+      words: z.string().optional()
+    })
+  )
 })
 
 export const FarmingGuideSchema = z.object({

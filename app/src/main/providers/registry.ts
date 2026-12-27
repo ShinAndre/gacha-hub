@@ -75,6 +75,11 @@ import {
   wwFarming,
   zzzFarming
 } from './farming'
+import { game8Banners } from './banners/game8'
+import { gachaggBanners } from './banners/gachagg'
+import { hoyolabBanners } from './banners/hoyolab'
+import { lcBanners } from './banners/lc'
+import { opBanners } from './banners/op'
 import { hoyowikiSkills } from './skills-hoyowiki'
 import { youtubeSkills } from './skills-youtube'
 import { akMaterials } from './ak/materials-penguin'
@@ -91,6 +96,9 @@ const PROVIDERS: Partial<Record<GameId, unknown[]>> = {
     hsrBuildIndexGame8,
     hsrCodesHoyo,
     hsrCodesPocketgamer,
+    gachaggBanners('hsr', 'honkai-star-rail'),
+    hoyolabBanners('hsr'),
+    game8Banners('hsr', 'Honkai-Star-Rail/archives/415899'),
     hsrFarming,
     hoyowikiSkills('hsr')
   ],
@@ -102,6 +110,9 @@ const PROVIDERS: Partial<Record<GameId, unknown[]>> = {
     zzzBuildIndex,
     hoyoCodes('zzz', 'nap'),
     game8Codes('zzz', `${G8}/Zenless-Zone-Zero/archives/435683`),
+    gachaggBanners('zzz', 'zenless-zone-zero'),
+    hoyolabBanners('zzz'),
+    game8Banners('zzz', 'Zenless-Zone-Zero/archives/460160'),
     zzzFarming,
     hoyowikiSkills('zzz')
   ],
@@ -112,6 +123,7 @@ const PROVIDERS: Partial<Record<GameId, unknown[]>> = {
     calculatedProvider(akCalculation),
     akBuildIndex,
     gachaggCodes('ak', 'arknights'),
+    gachaggBanners('ak', 'arknights'),
     akFarming,
     akMaterials,
     akStages,
@@ -125,6 +137,8 @@ const PROVIDERS: Partial<Record<GameId, unknown[]>> = {
     efBuildIndex,
     game8Codes('ef', `${G8}/Arknights-Endfield/archives/571509`),
     gachaggCodes('ef', 'arknights-endfield'),
+    gachaggBanners('ef', 'arknights-endfield'),
+    game8Banners('ef', 'Arknights-Endfield/archives/529966'),
     efFarming,
     youtubeSkills('ef')
   ],
@@ -135,6 +149,7 @@ const PROVIDERS: Partial<Record<GameId, unknown[]>> = {
     calculatedProvider(lcCalculation),
     lcBuildIndex,
     gachaggCodes('lc', 'limbus-company'),
+    lcBanners,
     lcFarming,
     lcSkills
   ],
@@ -150,6 +165,7 @@ const PROVIDERS: Partial<Record<GameId, unknown[]>> = {
       'https://www.pockettactics.com/silver-palace/codes'
     ),
     gachaggCodes('sp', 'silver-palace'),
+    gachaggBanners('sp', 'silver-palace'),
     spFarming,
     youtubeSkills('sp')
   ],
@@ -166,6 +182,8 @@ const PROVIDERS: Partial<Record<GameId, unknown[]>> = {
       'PocketGamer',
       'https://www.pocketgamer.com/chaos-zero-nightmare/codes/'
     ),
+    gachaggBanners('czn', 'chaos-zero-nightmare'),
+    game8Banners('czn', 'Chaos-Zero-Nightmare/archives/560779'),
     cznFarming,
     youtubeSkills('czn')
   ],
@@ -178,6 +196,8 @@ const PROVIDERS: Partial<Record<GameId, unknown[]>> = {
     wwBuildIndex,
     game8Codes('ww', `${G8}/Wuthering-Waves/archives/453149`),
     gachaggCodes('ww', 'wuthering-waves'),
+    gachaggBanners('ww', 'wuthering-waves'),
+    game8Banners('ww', 'Wuthering-Waves/archives/452883'),
     wwFarming,
     wwSkills
   ],
@@ -188,6 +208,7 @@ const PROVIDERS: Partial<Record<GameId, unknown[]>> = {
     calculatedProvider(opCalculation),
     opBuildIndex,
     opCodes,
+    opBanners,
     opFarming,
     opSkills
   ],
@@ -198,6 +219,7 @@ const PROVIDERS: Partial<Record<GameId, unknown[]>> = {
     calculatedProvider(fgoCalculation),
     fgoBuildIndex,
     gachaggCodes('fgo', 'fate-grand-order'),
+    gachaggBanners('fgo', 'fate-grand-order'),
     fgoFarming,
     fgoSkills
   ]

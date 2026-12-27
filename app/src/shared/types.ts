@@ -8,6 +8,7 @@ export type SourceKind =
   | 'tier'
   | 'build'
   | 'codes'
+  | 'banners'
   | 'account'
   | 'farming'
   | 'materials'

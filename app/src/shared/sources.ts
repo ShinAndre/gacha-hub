@@ -15,6 +15,9 @@ export const KNOWN_SOURCES: Partial<
     { id: 'hsr.buildindex.game8', kind: 'build', label: 'Game8 (build index)' },
     { id: 'hsr.codes.hoyo', kind: 'codes', label: 'hoyo-codes' },
     { id: 'hsr.codes.pocketgamer', kind: 'codes', label: 'PocketGamer' },
+    { id: 'hsr.banners.gachagg', kind: 'banners', label: 'gacha.gg' },
+    { id: 'hsr.banners.hoyolab', kind: 'banners', label: 'HoYoLAB' },
+    { id: 'hsr.banners.game8', kind: 'banners', label: 'Game8' },
     { id: 'hsr.farming.game8', kind: 'farming', label: 'Game8 (farming)' },
     { id: 'hsr.skills.hoyowiki', kind: 'skills', label: 'HoYoWiki' },
     costsSource('hsr'),
@@ -29,6 +32,9 @@ export const KNOWN_SOURCES: Partial<
     { id: 'zzz.buildindex.game8', kind: 'build', label: 'Game8 (build index)' },
     { id: 'zzz.codes.hoyo', kind: 'codes', label: 'hoyo-codes' },
     { id: 'zzz.codes.game8', kind: 'codes', label: 'Game8' },
+    { id: 'zzz.banners.gachagg', kind: 'banners', label: 'gacha.gg' },
+    { id: 'zzz.banners.hoyolab', kind: 'banners', label: 'HoYoLAB' },
+    { id: 'zzz.banners.game8', kind: 'banners', label: 'Game8' },
     { id: 'zzz.farming.game8', kind: 'farming', label: 'Game8 (farming)' },
     { id: 'zzz.skills.hoyowiki', kind: 'skills', label: 'HoYoWiki' },
     costsSource('zzz')
@@ -40,6 +46,7 @@ export const KNOWN_SOURCES: Partial<
     { id: 'ak.tier.calculated', kind: 'tier', label: 'Gacha Hub (experimental)' },
     { id: 'ak.buildindex.rhodes', kind: 'build', label: 'Rhodes Field Guide (build index)' },
     { id: 'ak.codes.gachagg', kind: 'codes', label: 'gacha.gg' },
+    { id: 'ak.banners.gachagg', kind: 'banners', label: 'gacha.gg' },
     { id: 'ak.farming.wiki', kind: 'farming', label: 'Arknights Terra Wiki (farming)' },
     { id: 'ak.materials.penguin', kind: 'materials', label: 'Penguin Statistics' },
     { id: 'ak.stages', kind: 'stages', label: 'ArknightsGamedata (stages)' },
@@ -56,6 +63,8 @@ export const KNOWN_SOURCES: Partial<
     { id: 'ef.buildindex.game8', kind: 'build', label: 'Game8 (build index)' },
     { id: 'ef.codes.game8', kind: 'codes', label: 'Game8' },
     { id: 'ef.codes.gachagg', kind: 'codes', label: 'gacha.gg' },
+    { id: 'ef.banners.gachagg', kind: 'banners', label: 'gacha.gg' },
+    { id: 'ef.banners.game8', kind: 'banners', label: 'Game8' },
     { id: 'ef.farming.game8', kind: 'farming', label: 'Game8 (farming)' },
     { id: 'ef.skills.youtube', kind: 'skills', label: SKILLS_YOUTUBE },
     costsSource('ef')
@@ -71,6 +80,7 @@ export const KNOWN_SOURCES: Partial<
       label: 'gacha.gg and Limbus Company Tools (build index)'
     },
     { id: 'lc.codes.gachagg', kind: 'codes', label: 'gacha.gg' },
+    { id: 'lc.banners.steam', kind: 'banners', label: 'Project Moon (Steam news)' },
     { id: 'lc.farming.gachagg', kind: 'farming', label: 'gacha.gg (guides)' },
     { id: 'lc.skills.saigo', kind: 'skills', label: 'Saigo No Dante and the texts of the game' },
     costsSource('lc')
@@ -82,6 +92,7 @@ export const KNOWN_SOURCES: Partial<
     { id: 'sp.buildindex.game8', kind: 'build', label: 'Game8 (build index)' },
     { id: 'sp.codes.pockettactics', kind: 'codes', label: 'Pocket Tactics' },
     { id: 'sp.codes.gachagg', kind: 'codes', label: 'gacha.gg' },
+    { id: 'sp.banners.gachagg', kind: 'banners', label: 'gacha.gg' },
     { id: 'sp.farming.game8', kind: 'farming', label: 'Game8 (farming)' },
     { id: 'sp.skills.youtube', kind: 'skills', label: SKILLS_YOUTUBE },
     costsSource('sp')
@@ -94,6 +105,8 @@ export const KNOWN_SOURCES: Partial<
     { id: 'czn.buildindex.game8', kind: 'build', label: 'Game8 (build index)' },
     { id: 'czn.codes.game8', kind: 'codes', label: 'Game8' },
     { id: 'czn.codes.pocketgamer', kind: 'codes', label: 'PocketGamer' },
+    { id: 'czn.banners.gachagg', kind: 'banners', label: 'gacha.gg' },
+    { id: 'czn.banners.game8', kind: 'banners', label: 'Game8' },
     { id: 'czn.farming.game8', kind: 'farming', label: 'Game8 (farming)' },
     { id: 'czn.skills.youtube', kind: 'skills', label: SKILLS_YOUTUBE },
     costsSource('czn')
@@ -107,6 +120,8 @@ export const KNOWN_SOURCES: Partial<
     { id: 'ww.buildindex.game8', kind: 'build', label: 'Game8 (build index)' },
     { id: 'ww.codes.game8', kind: 'codes', label: 'Game8' },
     { id: 'ww.codes.gachagg', kind: 'codes', label: 'gacha.gg' },
+    { id: 'ww.banners.gachagg', kind: 'banners', label: 'gacha.gg' },
+    { id: 'ww.banners.game8', kind: 'banners', label: 'Game8' },
     { id: 'ww.farming.game8', kind: 'farming', label: 'Game8 (farming)' },
     { id: 'ww.skills.official', kind: 'skills', label: 'Kuro Games and YouTube' },
     costsSource('ww')
@@ -118,6 +133,7 @@ export const KNOWN_SOURCES: Partial<
     { id: 'op.tier.calculated', kind: 'tier', label: 'Gacha Hub (experimental)' },
     { id: 'op.buildindex.outerpedia', kind: 'build', label: 'Outerpedia (build index)' },
     { id: 'op.codes.outerpedia', kind: 'codes', label: 'Outerpedia' },
+    { id: 'op.banners.outerpedia', kind: 'banners', label: 'Outerpedia' },
     { id: 'op.farming.outerpedia', kind: 'farming', label: 'Outerpedia (farming)' },
     { id: 'op.skills.outerpedia', kind: 'skills', label: 'Outerpedia and YouTube' },
     costsSource('op')
@@ -129,6 +145,7 @@ export const KNOWN_SOURCES: Partial<
     { id: 'fgo.tier.calculated', kind: 'tier', label: 'Gacha Hub (experimental)' },
     { id: 'fgo.buildindex.gamepress', kind: 'build', label: 'GamePress (build index)' },
     { id: 'fgo.codes.gachagg', kind: 'codes', label: 'gacha.gg' },
+    { id: 'fgo.banners.gachagg', kind: 'banners', label: 'gacha.gg' },
     { id: 'fgo.farming', kind: 'farming', label: 'gacha.gg and GamePress (guides)' },
     { id: 'fgo.skills.atlas', kind: 'skills', label: 'Atlas Academy and YouTube' },
     costsSource('fgo'),

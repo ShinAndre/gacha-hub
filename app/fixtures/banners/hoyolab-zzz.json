@@ -1,0 +1,89 @@
+{
+  "retcode": 0,
+  "data": {
+    "list": [
+      {
+        "post": {
+          "post_id": "47913651",
+          "subject": "Happy Birthday, Ben | Tallied Up ",
+          "content": "\"Ahh, nothing beats Old Duyi's massage parlor. This feels amazing...\" \"The service this time around's even better than before!\" \"We finally... closed the books for this year without a hitch... Zzz...\" \"Swish— Swish-swish— Swish-swish-swish—\"",
+          "created_at": 1797998407
+        },
+        "cover_list": [
+          {
+            "url": "https://upload-os-bbs.hoyolab.com/upload/2026/12/22/248f67a6effaf81c43f8bc6e35a4e211_5626917173069212494.jpg"
+          }
+        ],
+        "image_list": [
+          {
+            "url": "https://upload-os-bbs.hoyolab.com/upload/2026/12/22/0/0d14827ba5a52ac91fa096f53d703138_1901441799998704150.jpeg"
+          }
+        ]
+      },
+      {
+        "post": {
+          "post_id": "47586428",
+          "subject": "Agent Record | Hugie",
+          "content": "",
+          "created_at": 1795835101
+        },
+        "cover_list": [
+          {
+            "url": "https://vod-static.hoyolab.com/4/2026-11-28/transcoded/142126351152800387072_captions.0000000.jpg"
+          }
+        ],
+        "image_list": []
+      },
+      {
+        "post": {
+          "post_id": "47586385",
+          "subject": "(Catchy) Agent Record | Hugie ",
+          "content": "\"A clickbaity demon who loves stirring up trouble?\" Aww, thanks for the compliment! The slander from my fellow journalists is still every bit as meek as their articles~ Hugie Hermond \"Huh? 'Agent Record | Hugie'... Oh, come on! I can tell from the title alone it's gonna be some boring and mediocre article!\" \"Lucky for you, rookie journalist. Hugie's gonna give you a few pointers today.\" \"Rule number one of a killer story: the headline's gotta be catchy! As for what to actually call it... Do I really need to write it for you?\"",
+          "created_at": 1795834804
+        },
+        "cover_list": [
+          {
+            "url": "https://upload-os-bbs.hoyolab.com/upload/2026/11/27/c8d634a6cea2becd061b24c715fdaa23_9088949365047821922.png"
+          }
+        ],
+        "image_list": [
+          {
+            "url": "https://upload-os-bbs.hoyolab.com/upload/2026/11/27/0/2e342cc121a7f951e95d78db10aaa4d3_4225093367157622202.png"
+          }
+        ]
+      },
+      {
+        "post": {
+          "post_id": "47586020",
+          "subject": "Agent Record | Cecilia",
+          "content": "",
+          "created_at": 1795831504
+        },
+        "cover_list": [
+          {
+            "url": "https://vod-static.hoyolab.com/4/2026-11-28/transcoded/142126308778514632704_captions.0000000.jpg"
+          }
+        ],
+        "image_list": []
+      },
+      {
+        "post": {
+          "post_id": "47585996",
+          "subject": "Agent Record | Cecilia ",
+          "content": "\"Long time no see, New Eridu! Let's kick things off with this song and get to know each other all over again~\" Cecilia Lorei \"In the restless currents of the deep sea, sound travels farther than light...\" \"Even among the rubble and the ruins, hope gets you closer to healing than grief ever will.\" \"—May my song strike up the opening notes as we all set out once more.\"",
+          "created_at": 1795831206
+        },
+        "cover_list": [
+          {
+            "url": "https://upload-os-bbs.hoyolab.com/upload/2026/11/26/78498d608545aaa48130cf61ba502ddf_5158446937695624549.jpg"
+          }
+        ],
+        "image_list": [
+          {
+            "url": "https://upload-os-bbs.hoyolab.com/upload/2026/11/26/0/c371b64f2b1b148dc1a3fcc194906afb_6255884863017121746.jpeg"
+          }
+        ]
+      }
+    ]
+  }
+}

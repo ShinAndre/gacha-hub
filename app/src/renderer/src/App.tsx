@@ -14,6 +14,7 @@ import { isAddedId } from '../../shared/added-id'
 import { GAMES } from '../../shared/games'
 import { isAnimated, themeFor } from '../../shared/game-themes'
 import { LINKED_TIER_LIST } from '../../shared/sources'
+import type { BannerReport } from '../../shared/banners'
 import { categoriesOf } from '../../shared/roles'
 import { rankedNames } from '../../shared/tiers'
 import type { GameId, SourceState } from '../../shared/types'
@@ -41,6 +42,7 @@ import { Looks } from './components/Looks'
 import { SkillsView } from './components/SkillsView'
 import { SourceBadge } from './components/SourceBadge'
 import { ShowOverGame } from './components/CardsHelp'
+import { BannersView } from './components/BannersView'
 import { CodesView } from './components/CodesView'
 import { AccountView } from './components/AccountView'
 import { GuidesView, newGuidePlace, type GuidePlace } from './components/GuidesView'
@@ -53,9 +55,10 @@ import { GuideSilence } from './components/musicContext'
 import { THEMES } from './themes'
 import type { KeptScroll as KeptPlace, KeptView } from './themes/types'
 
-type Tab = 'characters' | 'tier' | 'guides' | 'codes' | 'account'
+type Tab = 'characters' | 'banners' | 'tier' | 'guides' | 'codes' | 'account'
 const TABS: { id: Tab; label: string }[] = [
   { id: 'characters', label: 'Characters' },
+  { id: 'banners', label: 'Banners' },
   { id: 'tier', label: 'Tier list' },
   { id: 'guides', label: 'Guides' },
   { id: 'codes', label: 'Codes' },
@@ -305,7 +308,8 @@ const isAbsent = (s: SourceState): boolean =>
 const KIND: Partial<Record<Tab, SourceState['kind']>> = {
   tier: 'tier',
   guides: 'farming',
-  codes: 'codes'
+  codes: 'codes',
+  banners: 'banners'
 }
 /** All the sources of a tab have answered that they do not have the game. */
 const hasNothing = (sources: SourceState[], tab: Tab): boolean => {
@@ -427,7 +431,7 @@ function GameArea({
   )
   // the tab left open in another game may not exist here
   const tab = tabs.some((t) => t.id === picked) ? picked : 'characters'
-  const shown = tab === 'characters' || tab === 'tier' ? open : undefined
+  const shown = tab === 'characters' || tab === 'tier' || tab === 'banners' ? open : undefined
   const linkedList = LINKED_TIER_LIST[game]
 
   return (
@@ -512,6 +516,17 @@ function GameArea({
             />
           )}
         </>
+      )}
+      {tab === 'banners' && !shown && (
+        <BannersView
+          game={game}
+          sources={kindStates('banners').map((state) => ({
+            state,
+            report: (store[state.providerId] as BannerReport | null | undefined) ?? null
+          }))}
+          characters={data.characters}
+          onOpen={setOpenId}
+        />
       )}
       {tab === 'tier' && !shown && (
         <>

@@ -104,6 +104,7 @@ export function setAddedGames(games: AddedGame[]): void {
       { id: `${id}.builds`, kind: 'build', label: 'gacha.gg and Game8 (builds)' },
       { id: `${id}.codes.gachagg`, kind: 'codes', label: 'gacha.gg' },
       { id: `${id}.codes.game8`, kind: 'codes', label: 'Game8' },
+      { id: `${id}.banners.gachagg`, kind: 'banners', label: 'gacha.gg' },
       { id: `${id}.farming.game8`, kind: 'farming', label: 'Game8 (farming)' },
       { id: `${id}.farming.gachagg`, kind: 'farming', label: 'gacha.gg (guides)' },
       ...(SKILLS_OF_ADDED.has(slugOf(id))

@@ -18,7 +18,8 @@ import { updatedWhen } from './when'
 const KIND_NAMES: Partial<Record<SourceState['kind'], string>> = {
   characters: 'characters',
   tier: 'tier list',
-  codes: 'codes'
+  codes: 'codes',
+  banners: 'banners'
 }
 
 export function SettingsView({
