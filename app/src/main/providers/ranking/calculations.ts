@@ -1,3 +1,4 @@
+import { opAddress } from '../op/data'
 import { BENCH_FILES, benchFile } from '../bench/hsr'
 import { FGO_BENCH_FILES, fgoBenchFile } from '../bench/fgo'
 import { ATLAS, ATLAS_PAGE } from '../fgo/data'
@@ -62,4 +63,26 @@ export const akCalculation: Calculation = {
   ]
 }
 
-export const CALCULATIONS = [hsrCalculation, fgoCalculation, akCalculation]
+export const opCalculation: Calculation = {
+  game: 'op',
+  version: 1,
+  sourceUrl: 'https://github.com/Sevih/outerpedia',
+  files: [
+    'generated/damage/characters',
+    'generated/damage/buffs',
+    'generated/damage/equipment',
+    'generated/characters-slug-to-id',
+    'generated/characters'
+  ].map(opAddress),
+  modes: ['DPS', 'Support', 'Defender', 'Healer'],
+  min: 99,
+  about: [
+    TRIAL,
+    'Every hero is at the top level with all its stars, skills and its exclusive equipment. The rest of the equipment is worth the same for all, with ATK, DEF or HP as its first stat, whichever suits the hero best.',
+    'Each plays its turns by the damage formula of the game against one boss and against four enemies, next to the same three heroes. Counted are its own damage and what the others deal more thanks to it, what it can take, and healing, shields and what the enemies do less.',
+    'Heroes are compared with those of the same task: strikers, wizards and vanguards deal damage; tacticians and enchanters help; defenders and healers have a list of their own.',
+    'Bosses that ask for something special and duels between players are not counted.',
+    SHARES
+  ]
+}
+export const CALCULATIONS = [hsrCalculation, fgoCalculation, akCalculation, opCalculation]

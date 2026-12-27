@@ -7,7 +7,12 @@ import { hsrCharacters } from './hsr/characters'
 import { hsrTierGame8 } from './hsr/tier-game8'
 import { hsrTierBeebom } from './hsr/tier-beebom'
 import { calculatedProvider } from './ranking/calculated'
-import { akCalculation, fgoCalculation, hsrCalculation } from './ranking/calculations'
+import {
+  akCalculation,
+  fgoCalculation,
+  hsrCalculation,
+  opCalculation
+} from './ranking/calculations'
 import { hsrBuildIndexGame8 } from './hsr/build-game8'
 import {
   akBuildIndex,
@@ -166,7 +171,16 @@ const PROVIDERS: Partial<Record<GameId, unknown[]>> = {
     wwFarming,
     wwSkills
   ],
-  op: [opCharacters, opTierOuterpedia, opTierGachagg, opBuildIndex, opCodes, opFarming, opSkills],
+  op: [
+    opCharacters,
+    opTierOuterpedia,
+    opTierGachagg,
+    calculatedProvider(opCalculation),
+    opBuildIndex,
+    opCodes,
+    opFarming,
+    opSkills
+  ],
   fgo: [
     fgoCharacters,
     fgoTierGamepress,

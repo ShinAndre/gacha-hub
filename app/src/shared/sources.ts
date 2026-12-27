@@ -110,6 +110,7 @@ export const KNOWN_SOURCES: Partial<
     { id: 'op.characters', kind: 'characters', label: 'Outerpedia' },
     { id: 'op.tier.outerpedia', kind: 'tier', label: 'Outerpedia' },
     { id: 'op.tier.gachagg', kind: 'tier', label: 'gacha.gg' },
+    { id: 'op.tier.calculated', kind: 'tier', label: 'Gacha Hub (experimental)' },
     { id: 'op.buildindex.outerpedia', kind: 'build', label: 'Outerpedia (build index)' },
     { id: 'op.codes.outerpedia', kind: 'codes', label: 'Outerpedia' },
     { id: 'op.farming.outerpedia', kind: 'farming', label: 'Outerpedia (farming)' },
