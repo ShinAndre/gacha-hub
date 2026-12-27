@@ -136,7 +136,10 @@ export function useTierView(
     rows: current ? tierRows(current) : [],
     byId: new Map(characters.map((c) => [c.id, c])),
     noteFor: disagreementNotes(tiers, sourceIndex),
-    unrated: unratedCharacters(characters, tiers),
+    unrated: unratedCharacters(
+      characters,
+      list.experimental ? [list] : tiers.filter((t) => !t.experimental)
+    ),
     state: sources?.[sourceIndex],
     selectSource: (i: number) => setShown({ source: idOf(i), mode: tiers[i].modes[0]?.mode }),
     selectMode: (i: number) => setShown({ source, mode: list.modes[i].mode })
@@ -162,8 +165,9 @@ export function useComparison(
     () => onKeep?.({ comparing, compareMode: mode, onlyDifferences }),
     [comparing, mode, onlyDifferences, onKeep]
   )
-  // No game has more than two tier lists.
-  const [a, b] = tiers.length === 2 ? tiers : []
+  // only between two published lists
+  const published = tiers.filter((t) => !t.experimental)
+  const [a, b] = published.length === 2 ? published : []
   const all = useMemo(() => (a && b ? compareTiers(a, b, characters) : null), [a, b, characters])
   const shownMode = mode && all?.modes.includes(mode) ? mode : undefined
   const rows = useMemo(

@@ -407,7 +407,8 @@ describe('image prefetch', () => {
     for (let i = 0; i < 5; i++) await h.clearCache()
     await vi.waitFor(
       async () => expect(await h.getImageProgress()).toEqual({ done: 90, total: 90 }),
-      5000
+      // one write alone may take 5 s on a busy disk
+      15_000
     )
     expect((await h.getSources()).map((s) => s.state.state)).toEqual(Array(11).fill('fresh'))
     // the first may have begun before the last "Clear cache", which then asks for another
@@ -417,7 +418,7 @@ describe('image prefetch', () => {
     // the images of that refresh
     await vi.waitFor(
       async () => expect(await h.getImageProgress()).toEqual({ done: 90, total: 90 }),
-      5000
+      15_000
     )
     await rm(dir, { recursive: true, force: true, maxRetries: 5 })
   }, 20_000)
@@ -439,7 +440,7 @@ describe('image prefetch', () => {
     expect(await h.getImageProgress()).toBeNull()
     expect(fetchBuf).not.toHaveBeenCalled()
     await rm(dir, { recursive: true, force: true, maxRetries: 5 })
-  })
+  }, 45_000)
 })
 
 describe('setOwned', () => {

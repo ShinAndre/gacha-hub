@@ -1,7 +1,14 @@
 import { expect, it } from 'vitest'
 import { hsrBench, type BenchFiles } from '../../../src/main/providers/bench/hsr'
 import { bonusesOf, hitsOf } from '../../../src/main/providers/bench/text'
-import { calculate, leftOf, rollsWorth, sentence, type BenchBuild } from '../../../src/shared/bench'
+import {
+  calculate,
+  leftOf,
+  rollsWorth,
+  sentence,
+  superBreakOf,
+  type BenchBuild
+} from '../../../src/shared/bench'
 import { accountBuild, startBuild } from '../../../src/shared/bench-start'
 import { BenchBuildSchema, BenchSchema } from '../../../src/shared/schemas'
 import type { Build, ShowcaseCharacter } from '../../../src/shared/types'
@@ -327,4 +334,33 @@ it('begins from the account, with a relic missing and a trace locked', () => {
   expect(b.subs.CriticalChanceBase).toBeCloseTo(0.0712)
   const { menu } = calculate(bench, b)
   expect([menu.atk, menu.spd].map((n) => Number(n.toFixed(3)))).toEqual([1500, 125])
+})
+
+it('counts a bonus only for the kind of attack named before it', () => {
+  expect(brief('Basic ATK deals 40% more DMG to Slowed enemies.')).toEqual([['dmg', 0.4, 'basic']])
+  expect(brief('After using Skill, deals 20% more DMG.')).toEqual([['dmg', 0.2]])
+})
+it('starts switched off what lasts one attack or needs what the character has not', () => {
+  const cone = (desc: string, type = 'BPSkill', more = ''): number | undefined => {
+    const changed = structuredClone(files)
+    changed.light_cone_ranks['5'] = { desc, params: [[]], properties: [[]] }
+    changed.character_skills['1102'].type = type
+    changed.character_skills['1102'].desc += more
+    return hsrBench(changed, '1').cones[0].bonuses[0]?.start
+  }
+  expect(cone('CRIT Rate increases by 60% until the end of their first attack.')).toBe(0)
+  expect(cone('When an enemy target gets defeated, increases CRIT DMG by 12%.')).toBe(0)
+  const memo = "While the wearer's memosprite is on the field, increases CRIT DMG by 12%."
+  expect(cone(memo)).toBe(0)
+  expect(cone(memo, 'MemospriteSkill')).toBe(1)
+  const summon = 'When a target summoned by the wearer is on the field, CRIT DMG increases by 32%.'
+  expect(cone(summon)).toBe(0)
+  expect(cone(summon, 'BPSkill', ' Summons a cat.')).toBe(1)
+  expect(cone("Increases the wearer's CRIT DMG by 12%.")).toBe(1)
+})
+it('counts Super Break as the break without the element and the size of the bar', () => {
+  const b = { ...bare(), toughness: 40, broken: true }
+  const r = calculate(bench, b)
+  // Ice counts 1 and a bar of 40 is worth 1.5
+  expect(superBreakOf(bench, b, r, 20)).toBeCloseTo(((r.weaknessBreak ?? 0) / 1.5) * 2, 4)
 })

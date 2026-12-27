@@ -88,7 +88,8 @@ export const TierEntrySchema = z.object({
   sourceIcon: z.string().optional(),
   tier: TierLabelSchema,
   role: z.string().optional(),
-  note: z.array(z.string()).optional()
+  note: z.array(z.string()).optional(),
+  doubt: z.string().optional()
 })
 
 export const TierListSchema = z.object({
@@ -97,6 +98,7 @@ export const TierListSchema = z.object({
   sourceUrl: z.string(),
   sourceUpdated: z.string().optional(),
   version: z.string().optional(),
+  experimental: z.object({ about: z.array(z.string()), basis: z.string() }).optional(),
   modes: z
     .array(
       z.object({

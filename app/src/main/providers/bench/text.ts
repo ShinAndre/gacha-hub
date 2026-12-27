@@ -330,6 +330,11 @@ export function bonusesOf(
       if (stats.length === 0) continue
       const tail = after.split(/[.;]/)[0]
       const scope = `${ignores ? s.slice(0, m.index) + tail : near} ${/^,? (?:dealt|for|of|to|when|caused)[^,]*/.exec(tail)?.[0] ?? ''}`
+      // "Basic ATK deals 40% more DMG": the kind is named before
+      const dealer =
+        m[2] === 'more'
+          ? (/(?:^|[,;] |and )([^,;]*?) deals? (?:an )?$/.exec(s.slice(0, m.index))?.[1] ?? '')
+          : ''
       const only = ['dmg', 'cd', 'cr', 'shred', 'pen', 'vuln'].includes(stats[0])
         ? KIND_WORDS.filter(([r]) =>
             r.test(
@@ -337,7 +342,7 @@ export function bonusesOf(
                 ? (/(?:Basic ATK|Skill|Ultimate|Follow-[Uu]p ATK|DoT|Break DMG)[^,]*$/.exec(
                     s.slice(0, m.index)
                   )?.[0] ?? '')
-                : scope.replace(/after[^,]*/g, '')
+                : `${dealer} ${scope.replace(/after[^,]*/g, '')}`
             )
           ).map(([, k]) => k)
         : []

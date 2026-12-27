@@ -75,6 +75,8 @@ export interface TierEntry {
   role?: string
   /** what the source ranks, when it is one of the character's `aliases`; several when they share the tier */
   note?: string[]
+  /** why this place is less certain than the others */
+  doubt?: string
 }
 
 export interface TierList {
@@ -87,6 +89,8 @@ export interface TierList {
   sourceUpdated?: string
   /** game version the source declares, e.g. "4.7" */
   version?: string
+  /** calculated by the app and still on trial: it is never set against the published lists */
+  experimental?: { about: string[]; basis: string }
 }
 
 /** A line of a build in the words of its game: "W-Engine", "Memory Fragments"... */

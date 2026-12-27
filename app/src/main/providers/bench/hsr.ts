@@ -212,12 +212,33 @@ const SPECIAL: Record<
   },
   '131203': { hits: 3, fix: ([a, b, c]) => [a, { ...b, times: [2] }, c] },
   '151022': { hits: 4, fix: (h) => h.slice(2) },
+  '140502': { hits: 2, fix: ([a, b]) => [a, { ...b, times: [4] }] },
+  // with about 24 Gem Energy, spent three at a time
+  '150809': { hits: 2, fix: ([a, b]) => [a, { ...b, times: [8] }] },
   '140603': { hits: 2, fix: ([a, b]) => [a, { ...b, to: 'all' }] },
   '122008': { hits: 1, uses: 6 },
   '122009': { hits: 1, uses: 0 }
 }
 /** What Demiurge gives to each of the others: nothing for who gives it. */
 const FOR_OTHERS = /^11415(?:1[4-9]|2[0-6])$/
+
+/**
+ * Bonuses that need something most fights or most characters do not have start switched off: one attack only, a
+ * defeated enemy, a memosprite or a summon who is tested has not, a team that is not of four.
+ */
+const SHORT =
+  /until the end of (?:the|their|its|his|her) first attack|enemy target gets defeated|defeating an enemy/
+function startsOff(
+  text: string,
+  has: { memo: boolean; summon: boolean; implant: boolean }
+): boolean {
+  // of two effects that exclude each other only the one for who is alone starts on
+  if (/^At least \d characters:/.test(text)) return true
+  if (SHORT.test(text) || /number of ally targets on the field is not equal/.test(text)) return true
+  if (!has.memo && /wearer's memosprite (?:is on|attacks)/.test(text)) return true
+  if (!has.summon && /summoned by the wearer is on/.test(text)) return true
+  return !has.implant && /Weakness implanted by the wearer/.test(text)
+}
 
 const growthOf = (values: Promotion[]): BenchGrowth =>
   values.map((v) => ({
@@ -303,6 +324,16 @@ export function hsrBench(files: BenchFiles, id: string): Bench {
       )
     }
   })
+  const words = skills.map((s) => s.desc).join(' ')
+  const has = {
+    memo: skills.some((s) => s.type.startsWith('Memosprite')),
+    summon: /[Ss]ummon/.test(words),
+    implant: /(?:implant|inflict|[Aa]dd)\w* [^.]*Weakness/.test(words)
+  }
+  const fits = (part: ReturnType<typeof readPart>): ReturnType<typeof readPart> => ({
+    ...part,
+    bonuses: part.bonuses.map((b) => (startsOff(b.text, has) ? { ...b, start: 0 } : b))
+  })
   const main = (slot: BenchSlot): Bench['mains'][BenchSlot] =>
     Object.values(files.relic_main_affixes[SLOT_GROUP[slot]].affixes).map((a) => {
       const stat = statOf(a.property, element)
@@ -336,7 +367,7 @@ export function hsrBench(files: BenchFiles, id: string): Bench {
           name: trace.name,
           icon: `${SRH}${trace.icon}`,
           adds: addsOf(given, element),
-          ...readPart(trace, trace.id, element)
+          ...fits(readPart(trace, trace.id, element))
         }
       ]
     }),
@@ -365,16 +396,18 @@ export function hsrBench(files: BenchFiles, id: string): Bench {
           icon: `${SRH}${l.icon}`,
           growth: growthOf(files.light_cone_promotions[l.id].values),
           adds: text.properties.map((p) => addsOf(p, element)),
-          ...readPart(text, l.id, element, text.properties)
+          ...fits(readPart(text, l.id, element, text.properties))
         }
       })
       .sort((a, b) => b.rarity - a.rarity || a.name.localeCompare(b.name)),
     sets: Object.values(files.relic_sets).map((s) => {
       const part = (i: number): BenchPart => ({
         adds: addsOf(s.properties[i] ?? [], element),
-        ...readPart({ desc: s.desc[i], params: [[]] }, `${s.id}.${i}`, element, [
-          s.properties[i] ?? []
-        ])
+        ...fits(
+          readPart({ desc: s.desc[i], params: [[]] }, `${s.id}.${i}`, element, [
+            s.properties[i] ?? []
+          ])
+        )
       })
       return {
         id: s.id,

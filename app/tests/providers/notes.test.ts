@@ -54,6 +54,7 @@ it('covers every tier list of the app', () => {
   const linked = [
     'fgo.tier.gachagg',
     'fgo.tier.gamepress',
+    'hsr.tier.calculated',
     'lc.tier.gachagg',
     'op.tier.gachagg',
     'op.tier.outerpedia',

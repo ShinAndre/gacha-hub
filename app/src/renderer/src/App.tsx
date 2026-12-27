@@ -362,7 +362,11 @@ function GameArea({
   const guides = useGuides(game)
   const found = useSearch(data.characters, search)
   const categories = useMemo(
-    () => categoriesOf(data.characters, data.tiers),
+    () =>
+      categoriesOf(
+        data.characters,
+        data.tiers.filter((t) => !t.experimental)
+      ),
     [data.characters, data.tiers]
   )
   const { showcase, state: accountState } = useShowcase(game)

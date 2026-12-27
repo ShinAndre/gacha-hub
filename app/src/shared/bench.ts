@@ -2,7 +2,7 @@ import type { FgoBench } from './fgo-bench'
 import type { GameId } from './types'
 
 /** Raised when the texts are read in another way: the copies kept from an older version are read again. */
-export const BENCH_VERSION = 1
+export const BENCH_VERSION = 2
 
 /** What changes a stat or a hit. Shares are fractions: 0.12 is 12%. */
 export const BENCH_STATS = [
@@ -537,6 +537,18 @@ export function calculate(bench: Bench, b: BenchBuild): BenchResult {
     counted
   }
 }
+/** Super Break DMG to a broken enemy for this much Toughness reduced, on the scale where a Basic ATK reduces 10. */
+export const superBreakOf = (
+  bench: Bench,
+  b: BenchBuild,
+  r: BenchResult,
+  toughness: number
+): number =>
+  // the same as breaking the Weakness, with the Toughness in place of the element and of the size of the bar
+  (((r.weaknessBreak ?? 0) / (BREAK_OF[bench.element] ?? 1) / (0.5 + b.toughness / 40)) *
+    (toughness / 10)) /
+  (b.broken ? 1 : 0.9)
+
 const at = (values: number[], level: number): number =>
   values[Math.max(0, Math.min(level, values.length) - 1)]
 

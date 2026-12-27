@@ -987,6 +987,18 @@ describe('tier lists that arrive one at a time', () => {
     arrive('hsr.tier.beebom', list('Beebom', ['New', 'Overall']))
     expect(screen.getByText('Beebom New')).toBeTruthy()
   })
+  it('a list on trial says so, explains itself and is not compared', async () => {
+    const arrive = await open()
+    const trial = list('Gacha Hub', ['DPS'])
+    trial.modes[0].entries[0].doubt = 'Hard to say.'
+    arrive('hsr.tier.calculated', { ...trial, experimental: { about: ['Made here.'], basis: '' } })
+    expect(screen.queryByRole('button', { name: 'Compare' })).toBeNull()
+    expect(screen.queryByText('Made here.')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Gacha Hub' }))
+    expect(screen.getByText('Made here.')).toBeTruthy()
+    expect(screen.getByText('Rough estimate').title).toBe('Hard to say.')
+    expect(screen.getByText('Gacha Hub DPS. Hard to say.')).toBeTruthy()
+  })
   it('also the first mode, when it was not chosen', async () => {
     const arrive = await open()
     arrive('hsr.tier.beebom', list('Beebom', ['New', 'Overall']))

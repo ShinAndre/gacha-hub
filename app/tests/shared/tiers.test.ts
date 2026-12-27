@@ -328,6 +328,9 @@ describe('disagreements', () => {
   it('flags gaps of 2+ levels only', () => {
     // Alpha SS(6) vs A(3): gap 3. Beta S(4) vs A(3): gap 1. Gamma equal.
     expect([...disagreements([g8, bb])]).toEqual(['1'])
+    // a list on trial is not set against the others
+    const trial = { ...bb, experimental: { about: [], basis: '' } }
+    expect(disagreements([g8, trial]).size).toBe(0)
   })
   it('uses the scale of the game of the list; without one it is Honkai Star Rail', () => {
     expect(
