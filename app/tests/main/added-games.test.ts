@@ -101,7 +101,7 @@ it(
     const other = await h.addGame('x-game-1')
     expect(new Set(other.games.map((g) => g.color)).size).toBe(2)
     await vi.waitFor(
-      () => expect(sent.filter((x) => x.providerId.startsWith('x-game-1.')).length).toBe(8),
+      () => expect(sent.filter((x) => x.providerId.startsWith('x-game-1.')).length).toBe(9),
       4000
     )
     expect(sent.every((x) => x.providerId.startsWith('x-'))).toBe(true)

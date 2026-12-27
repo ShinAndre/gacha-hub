@@ -7,10 +7,15 @@ Nightmare, Wuthering Waves, OUTERPLANE, Fate/Grand Order.
 Other gachas can be added in the app: Settings, Games, "Add a game". What they get depends on what gacha.gg and Game8 have
 about them; the preview says it before anything is added.
 
-Star Rail also has a tier list the app calculates by itself, "Gacha Hub (experimental)", from the numbers in the game
-files: damage, help to the team, healing, and a little for age. How each character is played is written by hand in
-`src/main/providers/ranking/hsr-kits.ts`: a new character needs a line there, and `VERSION` in
-`src/main/providers/hsr/tier-calculated.ts` goes up when the calculation changes.
+Every game but Silver Palace also has a tier list the app calculates by itself, "Gacha Hub (experimental)", from the
+numbers in the game files: each character is judged in its own role, with the same investment for everybody. How each one
+is played is written by hand in `src/main/providers/ranking`: a new character needs a line there, and the `version`
+of the game in `src/main/providers/ranking/calculations.ts` goes up when the calculation changes. Published lists are only compared
+with it, they never enter the score.
+
+"Banners" shows what comes next, what runs now and who has been announced. Days come from gacha.gg, announcements from the
+games themselves (HoYoLAB, Steam news), and what others expect from Game8, always marked as such. The app sorts them by
+date (`src/shared/banners.ts`).
 
 For personal use only. It is never published or distributed: names, pictures and data belong to their owners.
 

@@ -1,3 +1,4 @@
+import { parseCznLevels } from '../../src/main/providers/costs/czn'
 import { describe, expect, it } from 'vitest'
 import { costsOf } from '../../src/main/providers/costs'
 import { parseUpgradeCosts } from '../../src/main/providers/costs/gachagg'
@@ -71,7 +72,7 @@ const read = (
   const getText = async (url: string): Promise<string> => {
     const key = Object.keys(pages).find((k) => url.endsWith(k))
     if (key === undefined) throw new Error(`not expected: ${url}`)
-    return key.endsWith('.json') ? pages[key] : page(pages[key])
+    return /\.(json|md)$/.test(key) ? pages[key] : page(pages[key])
   }
   return costsOf(c, {
     characters: [c, ...others],
@@ -413,7 +414,23 @@ describe('costs of each game', () => {
       ))
   })
   describe('Chaos Zero Nightmare', () => {
-    const curve = `<table><tr>${['Level', 'Combatant EXP', 'Combatant total', 'Partner total'].map((h) => `<th>${h}</th>`).join('')}</tr><tr><td>1</td><td>100</td><td>100</td><td>90</td></tr><tr><td>61</td><td>62,300</td><td>840,500</td><td></td></tr></table>`
+    const curve = [
+      '## EXP required',
+      '| Levels | Combatant | Partner |',
+      '| --- | --- | --- |',
+      '| 1 → 10 | 2,800 | 1,800 |',
+      '| 50 → 60 | 400,000 | 165,000 |',
+      '| Total | 720,000 | 346,000 |',
+      '### Unconscious Awakening',
+      '| Unconscious Awakening | Levels | Leveling EXP |',
+      '| 2 | 61 → 62 | 62,300 |',
+      '| Total | 1 → 62 | 840,500 |'
+    ]
+    it('without the levels of Sortie the last one is that of the promotions', () => {
+      const { level, part } = parseCznLevels(curve.slice(0, 6).join('\n'))
+      expect([level, part.items[0].count]).toEqual([60, 720_000])
+      expect(() => parseCznLevels('')).toThrow('layout changed?')
+    })
     const rita = upgrades({
       Ascension: [{ Unit: '1,000' }],
       'Limit breaks': [{ 'Memory Code - Rita': '1' }, { 'Memory Code - Rita': '1' }]
@@ -423,7 +440,7 @@ describe('costs of each game', () => {
       read(
         who('czn', 'Rita', { element: 'Justice' }),
         {
-          '/exp_curve/': curve,
+          '/growth.md': curve.join('\n'),
           '/characters/rita': rita,
           '/characters/void': upgrades(potential),
           '/characters/new': rita,

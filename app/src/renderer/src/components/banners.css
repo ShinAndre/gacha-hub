@@ -1,0 +1,146 @@
+/* Banners of a game, the same in every theme, in its colours. */
+.banners-view > span {
+  display: inline-block;
+  margin-right: 18px;
+}
+.banners-view h3 {
+  margin: 22px 0 10px;
+}
+.banner-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(430px, 100%), 1fr));
+  align-items: start;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.banner-card {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: min(var(--radius), 14px);
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+.banner-faces {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 8px;
+  padding: 12px 12px 0;
+}
+.banner-face {
+  display: flex;
+  flex-direction: column;
+  max-width: 190px;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: min(var(--radius), 10px);
+  background: none;
+  color: var(--ink);
+  font: 600 13px/1.25 var(--font-body);
+  text-align: center;
+}
+button.banner-face {
+  cursor: pointer;
+}
+button.banner-face:hover {
+  border-color: var(--accent);
+}
+button.banner-face:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.banner-face :is(img, .banner-no-picture) {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  object-position: 50% 0;
+}
+.banner-no-picture {
+  display: grid;
+  place-items: center;
+  font-size: 40px;
+}
+.banner-face > span:last-child {
+  padding: 6px 4px;
+}
+.banner-text {
+  padding: 12px 14px 14px;
+}
+.banner-text h4 {
+  margin: 0 0 4px;
+  font-size: 17px;
+}
+.banner-text p {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+.banner-text .banner-when {
+  font-weight: 700;
+}
+.banner-text blockquote {
+  margin: 0 0 8px;
+  padding-left: 10px;
+  border-left: 2px solid var(--accent);
+  font-size: 14px;
+}
+.banner-mark {
+  display: inline-block;
+  padding: 1px 7px;
+  border: 1px solid color-mix(in srgb, var(--ink) 45%, transparent);
+  border-radius: min(var(--radius), 8px);
+  font: 600 12px/1.5 var(--font-body);
+  vertical-align: 2px;
+}
+.banner-official {
+  border-color: var(--accent);
+}
+.banner-announced > img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+.banner-pictures {
+  display: grid;
+  gap: 8px;
+  padding: 0 12px 12px;
+}
+.banner-pictures img {
+  width: 100%;
+  height: auto;
+}
+.banner-skills {
+  margin: 4px 0 8px;
+}
+.banner-skills summary {
+  width: fit-content;
+  padding: 6px 0;
+  cursor: pointer;
+}
+.banner-skills dl {
+  max-height: 420px;
+  margin: 0;
+  overflow-y: auto;
+}
+.banner-skills dt {
+  margin-top: 10px;
+  font-weight: 700;
+}
+.banner-skills small {
+  color: var(--dim);
+  font-weight: 400;
+}
+.banner-skills dd {
+  margin: 2px 0 0;
+  font-size: 14px;
+  white-space: pre-line;
+}
+.banner-note {
+  margin-top: 18px;
+  color: var(--dim);
+  font-size: 14px;
+}

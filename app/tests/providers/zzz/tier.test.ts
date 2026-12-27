@@ -111,7 +111,12 @@ describe('both lists', () => {
     expect(unratedCharacters(chars, lists).map((c) => c.name)).toEqual(['Kafka'])
   })
   it('the providers are registered in the order of the known sources', () => {
-    const ids = ['zzz.characters', 'zzz.tier.game8', 'zzz.tier.pockettactics']
+    const ids = [
+      'zzz.characters',
+      'zzz.tier.game8',
+      'zzz.tier.pockettactics',
+      'zzz.tier.calculated'
+    ]
     const lists = <T extends { kind: string }>(of: T[] = []): T[] =>
       of.filter((s) => s.kind === 'tier' || s.kind === 'characters')
     expect(lists(providersFor('zzz')).map((p) => p.id)).toEqual(ids)

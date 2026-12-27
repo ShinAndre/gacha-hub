@@ -1,5 +1,5 @@
 /** Raised when the data are read in another way: the copies kept from an older version are read again. */
-export const FGO_BENCH_VERSION = 1
+export const FGO_BENCH_VERSION = 2
 
 export const FGO_CARDS = ['buster', 'arts', 'quick', 'extra'] as const
 export type FgoCard = (typeof FGO_CARDS)[number]
@@ -39,6 +39,8 @@ export interface FgoEffect {
   pick?: number
   /** of a Noble Phantasm: comes before its damage */
   before?: boolean
+  /** how long it lasts; missing for what is always there */
+  turns?: number
 }
 
 /** A skill, a passive, a Craft Essence: its sentence and what is counted of it. */

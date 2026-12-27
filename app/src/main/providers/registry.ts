@@ -6,7 +6,18 @@ import type { Provider } from './types'
 import { hsrCharacters } from './hsr/characters'
 import { hsrTierGame8 } from './hsr/tier-game8'
 import { hsrTierBeebom } from './hsr/tier-beebom'
-import { hsrTierCalculated } from './hsr/tier-calculated'
+import { calculatedProvider } from './ranking/calculated'
+import {
+  akCalculation,
+  cznCalculation,
+  efCalculation,
+  fgoCalculation,
+  hsrCalculation,
+  lcCalculation,
+  opCalculation,
+  wwCalculation,
+  zzzCalculation
+} from './ranking/calculations'
 import { hsrBuildIndexGame8 } from './hsr/build-game8'
 import {
   akBuildIndex,
@@ -64,6 +75,11 @@ import {
   wwFarming,
   zzzFarming
 } from './farming'
+import { game8Banners } from './banners/game8'
+import { gachaggBanners } from './banners/gachagg'
+import { hoyolabBanners } from './banners/hoyolab'
+import { lcBanners } from './banners/lc'
+import { opBanners } from './banners/op'
 import { hoyowikiSkills } from './skills-hoyowiki'
 import { youtubeSkills } from './skills-youtube'
 import { akMaterials } from './ak/materials-penguin'
@@ -76,10 +92,13 @@ const PROVIDERS: Partial<Record<GameId, unknown[]>> = {
     hsrCharacters,
     hsrTierGame8,
     hsrTierBeebom,
-    hsrTierCalculated,
+    calculatedProvider(hsrCalculation),
     hsrBuildIndexGame8,
     hsrCodesHoyo,
     hsrCodesPocketgamer,
+    gachaggBanners('hsr', 'honkai-star-rail'),
+    hoyolabBanners('hsr'),
+    game8Banners('hsr', 'Honkai-Star-Rail/archives/415899'),
     hsrFarming,
     hoyowikiSkills('hsr')
   ],
@@ -87,9 +106,13 @@ const PROVIDERS: Partial<Record<GameId, unknown[]>> = {
     zzzCharacters,
     zzzTierGame8,
     zzzTierPocketTactics,
+    calculatedProvider(zzzCalculation),
     zzzBuildIndex,
     hoyoCodes('zzz', 'nap'),
     game8Codes('zzz', `${G8}/Zenless-Zone-Zero/archives/435683`),
+    gachaggBanners('zzz', 'zenless-zone-zero'),
+    hoyolabBanners('zzz'),
+    game8Banners('zzz', 'Zenless-Zone-Zero/archives/460160'),
     zzzFarming,
     hoyowikiSkills('zzz')
   ],
@@ -97,8 +120,10 @@ const PROVIDERS: Partial<Record<GameId, unknown[]>> = {
     akCharacters,
     akTierPocketgamer,
     akTierPocketTactics,
+    calculatedProvider(akCalculation),
     akBuildIndex,
     gachaggCodes('ak', 'arknights'),
+    gachaggBanners('ak', 'arknights'),
     akFarming,
     akMaterials,
     akStages,
@@ -108,9 +133,12 @@ const PROVIDERS: Partial<Record<GameId, unknown[]>> = {
     efCharacters,
     efTierGame8,
     efTierPocketgamer,
+    calculatedProvider(efCalculation),
     efBuildIndex,
     game8Codes('ef', `${G8}/Arknights-Endfield/archives/571509`),
     gachaggCodes('ef', 'arknights-endfield'),
+    gachaggBanners('ef', 'arknights-endfield'),
+    game8Banners('ef', 'Arknights-Endfield/archives/529966'),
     efFarming,
     youtubeSkills('ef')
   ],
@@ -118,8 +146,10 @@ const PROVIDERS: Partial<Record<GameId, unknown[]>> = {
     lcCharacters,
     lcTierGachagg,
     lcTierPocketgamer,
+    calculatedProvider(lcCalculation),
     lcBuildIndex,
     gachaggCodes('lc', 'limbus-company'),
+    lcBanners,
     lcFarming,
     lcSkills
   ],
@@ -135,6 +165,7 @@ const PROVIDERS: Partial<Record<GameId, unknown[]>> = {
       'https://www.pockettactics.com/silver-palace/codes'
     ),
     gachaggCodes('sp', 'silver-palace'),
+    gachaggBanners('sp', 'silver-palace'),
     spFarming,
     youtubeSkills('sp')
   ],
@@ -142,6 +173,7 @@ const PROVIDERS: Partial<Record<GameId, unknown[]>> = {
     cznCharacters,
     cznTierGame8,
     cznTierPocketgamer,
+    calculatedProvider(cznCalculation),
     cznBuildIndex,
     game8Codes('czn', `${G8}/Chaos-Zero-Nightmare/archives/557967`),
     listedCodes(
@@ -150,6 +182,8 @@ const PROVIDERS: Partial<Record<GameId, unknown[]>> = {
       'PocketGamer',
       'https://www.pocketgamer.com/chaos-zero-nightmare/codes/'
     ),
+    gachaggBanners('czn', 'chaos-zero-nightmare'),
+    game8Banners('czn', 'Chaos-Zero-Nightmare/archives/560779'),
     cznFarming,
     youtubeSkills('czn')
   ],
@@ -158,19 +192,34 @@ const PROVIDERS: Partial<Record<GameId, unknown[]>> = {
     wwTierGame8,
     wwTierGachagg,
     wwTierPocketgamer,
+    calculatedProvider(wwCalculation),
     wwBuildIndex,
     game8Codes('ww', `${G8}/Wuthering-Waves/archives/453149`),
     gachaggCodes('ww', 'wuthering-waves'),
+    gachaggBanners('ww', 'wuthering-waves'),
+    game8Banners('ww', 'Wuthering-Waves/archives/452883'),
     wwFarming,
     wwSkills
   ],
-  op: [opCharacters, opTierOuterpedia, opTierGachagg, opBuildIndex, opCodes, opFarming, opSkills],
+  op: [
+    opCharacters,
+    opTierOuterpedia,
+    opTierGachagg,
+    calculatedProvider(opCalculation),
+    opBuildIndex,
+    opCodes,
+    opBanners,
+    opFarming,
+    opSkills
+  ],
   fgo: [
     fgoCharacters,
     fgoTierGamepress,
     fgoTierGachagg,
+    calculatedProvider(fgoCalculation),
     fgoBuildIndex,
     gachaggCodes('fgo', 'fate-grand-order'),
+    gachaggBanners('fgo', 'fate-grand-order'),
     fgoFarming,
     fgoSkills
   ]

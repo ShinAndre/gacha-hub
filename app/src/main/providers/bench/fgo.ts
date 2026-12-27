@@ -90,7 +90,16 @@ export interface FgoFiles {
   nice_trait: Record<string, string>
   NiceCard: Record<
     string,
-    Record<string, { adjustAtk: number; adjustTdGauge: number; addAtk: number; addTdGauge: number }>
+    Record<
+      string,
+      {
+        adjustAtk: number
+        adjustTdGauge: number
+        adjustCritical: number
+        addAtk: number
+        addTdGauge: number
+      }
+    >
   >
   NiceConstant: Rates
   NiceClassRelation: Record<string, Rates>
@@ -223,7 +232,8 @@ function readEffects(
     const shared: Omit<FgoEffect, 'id' | 'stat' | 'values'> = {
       ...(typeof pick === 'number' && { pick }),
       ...(rate > 0 && rate < 1 && { chance: rate }),
-      ...(damageAt >= 0 && i < damageAt && { before: true })
+      ...(damageAt >= 0 && i < damageAt && { before: true }),
+      ...(num(last.Turn) > 0 && { turns: num(last.Count) === 1 ? 1 : num(last.Turn) })
     }
     if (num(last.StarHigher)) when.push(`with ${num(last.StarHigher)} stars or more`)
     const id = `${skill.id}.${i}`
@@ -473,10 +483,12 @@ export function fgoBench(files: FgoFiles, s: FgoServant): FgoBench {
     return { atk: all.map((o) => o.adjustAtk / 1000), np: all.map((o) => o.adjustTdGauge / 1000) }
   }
   const slots = [...new Set(s.skills.map((k) => k.num))].sort((a, b) => a - b)
-  const nps = versionsOf(s.noblePhantasms).map((n, _, all) => {
-    const earlier = all.filter((o) => o.name === n.name && o.card === n.card)
-    return npOf(n, earlier.indexOf(n) + 1, own, traits)
-  })
+  const nps = versionsOf(s.noblePhantasms.filter((n) => n.functions.length > 0)).map(
+    (n, _, all) => {
+      const earlier = all.filter((o) => o.name === n.name && o.card === n.card)
+      return npOf(n, earlier.indexOf(n) + 1, own, traits)
+    }
+  )
   const gain = s.noblePhantasms.at(-1)?.npGain
   return {
     version: FGO_BENCH_VERSION,

@@ -486,7 +486,7 @@ describe('sources of an added game', () => {
       )
     )
     const providers = addedProviders({ id: 'x-test-game', name: 'Test Game' })
-    expect(new Set(providers.map((p) => p.id)).size).toBe(8)
+    expect(new Set(providers.map((p) => p.id)).size).toBe(9)
     for (const p of providers)
       await expect(p.fetch(), p.id).rejects.toMatchObject({ name: 'HttpError', status: 404 })
   })

@@ -14,6 +14,7 @@ import { characterFinder } from '../../../shared/names'
 import {
   BuildIndexSchema,
   CharacterListSchema,
+  BannerReportSchema,
   CodeReportSchema,
   FarmingGuideSchema,
   TierListSchema
@@ -22,6 +23,7 @@ import type { AddedGameId, Build, Character } from '../../../shared/types'
 import { fetchText, HttpError } from '../../http'
 import { NoBuildError } from '../builds/shared'
 import { parseGame8Codes } from '../codes-game8'
+import { readBanners } from '../banners/gachagg'
 import { parseGachaggCodes } from '../codes-gachagg'
 import { readGuide } from '../farming'
 import { gachaggUrl } from '../gachagg'
@@ -276,6 +278,14 @@ export function addedProviders(game: Pick<AddedGame, 'id' | 'name'>): Provider<u
         const { url, html } = await articleOf(game, 'Codes', isCodesLink)
         return ifListed('Codes', url, () => parseGame8Codes(html))
       }
+    }),
+    provider({
+      part: 'banners.gachagg',
+      kind: 'banners',
+      label: 'gacha.gg',
+      sourceUrl: gachaggPage(id, 'banners'),
+      schema: BannerReportSchema,
+      fetch: async (_known, _note, saved) => readBanners(slugOf(id), getPage, await saved?.())
     }),
     provider({
       part: 'farming.game8',

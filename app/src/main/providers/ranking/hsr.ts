@@ -8,8 +8,10 @@ import {
   type BenchStat
 } from '../../../shared/bench'
 import { startBuild } from '../../../shared/bench-start'
-import { hsrBench, type BenchFiles } from '../bench/hsr'
-import { CARES, HELPS, PLANS, RELEASED, type Help } from './hsr-kits'
+import { BENCH_FILES, hsrBench, type BenchFiles } from '../bench/hsr'
+import { parseCharacters } from '../hsr/characters'
+import type { Scored } from './calculated'
+import { CARES, DOUBTS, HELPS, PLANS, RELEASED, type Help } from './hsr-kits'
 
 /** The same help for everybody, so that no stat is worth too much. */
 const TEAM: Partial<Record<BenchStat, number>> = {
@@ -264,13 +266,9 @@ const isTwin = (id: string): boolean => Number(id) > 8000 && Number(id) % 2 === 
 
 /**
  * Every character by what it brings to a team, from the files of the game alone. Who cannot be measured is left out:
- * the supports and healers whose kit nobody has read yet. `rest` is waited for after each character, so that the app
- * answers in the meantime.
+ * the supports and healers whose kit nobody has read yet.
  */
-export async function rankHsr(
-  files: BenchFiles,
-  rest: () => Promise<void> = async () => undefined
-): Promise<Ranked[]> {
+export function rankHsr(files: BenchFiles): Ranked[] {
   const paths = Object.values(files.characters).filter(
     (c) => !isTwin(c.id) && files.character_promotions[c.id]
   )
@@ -281,7 +279,6 @@ export async function rankHsr(
     const bench = withDots(hsrBench(files, c.id))
     const build = equip(bench, (b) => damageOf(bench, b))
     tested.set(c.id, { bench, build, damage: damageOf(bench, build) })
-    await rest()
   }
   const best = paths
     .filter((c) => roleOf(c) === 'DPS')
@@ -338,7 +335,22 @@ export async function rankHsr(
             Math.log(help + own * 0.3)
           : Math.log(care) + help
     out.push({ id: c.id, role, score: value - agePenalty(c.id), damage, help, care })
-    await rest()
   }
   return out.sort((x, y) => y.score - x.score)
+}
+
+const UNREAD = 'New: how it is played has not been read by hand yet.'
+const known = new Set(Object.values(RELEASED).flatMap((ids) => ids.split(' ')))
+
+export function scoreHsr(texts: string[]): Scored[] {
+  const files = Object.fromEntries(
+    BENCH_FILES.map((n, i) => [n, JSON.parse(texts[i]) as unknown])
+  ) as unknown as BenchFiles
+  const names = new Map(parseCharacters(files.characters).map((c) => [c.id, c.name]))
+  return rankHsr(files)
+    .filter((r) => names.has(r.id))
+    .map(({ id, role, score }) => {
+      const doubt = DOUBTS[id] ?? (known.has(id) ? undefined : UNREAD)
+      return { id, name: names.get(id)!, mode: role, score, ...(doubt && { doubt }) }
+    })
 }

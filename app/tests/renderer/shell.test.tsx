@@ -249,7 +249,7 @@ describe('updating', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     hub.refreshAll.mockRejectedValue(new Error('x'))
     settingsPage()
-    fireEvent.click(await screen.findByRole('checkbox', { name: /Game8$/ }))
+    fireEvent.click(await screen.findByRole('checkbox', { name: /Game8 \(tier list\)$/ }))
     expect((await screen.findByRole('alert')).textContent).toMatch(/could not start/)
     vi.restoreAllMocks()
   })
@@ -686,9 +686,9 @@ describe('a game without an account', () => {
 
   it('has the other tabs, and asks for the build of its own character', async () => {
     const hub = await mount({ snapshot })
-    expect(tabs()).toEqual(['Characters', 'Tier list', 'Guides', 'Codes', 'Account'])
+    expect(tabs()).toEqual(['Characters', 'Banners', 'Tier list', 'Guides', 'Codes', 'Account'])
     zzz()
-    expect(tabs()).toEqual(['Characters', 'Tier list', 'Guides', 'Codes'])
+    expect(tabs()).toEqual(['Characters', 'Banners', 'Tier list', 'Guides', 'Codes'])
     fireEvent.click(await screen.findByRole('button', { name: 'Zed, not owned' }))
     expect(hub.getBuild).toHaveBeenCalledWith('zzz', 'z1')
     fireEvent.click(screen.getByRole('button', { name: 'Tier list' }))
@@ -841,7 +841,9 @@ describe('a change that cannot be saved', () => {
   it('a source switch goes back, without refreshing; the message leaves with the next good save', async () => {
     const hub = await failing({ settings: { disabledProviders: ['hsr.tier.game8'] } })
     fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
-    const box = await screen.findByRole<HTMLInputElement>('checkbox', { name: /Game8$/ })
+    const box = await screen.findByRole<HTMLInputElement>('checkbox', {
+      name: /Game8 \(tier list\)$/
+    })
     fireEvent.click(box)
     await screen.findByRole('alert')
     expect(box.checked).toBe(false)
@@ -991,12 +993,14 @@ describe('tier lists that arrive one at a time', () => {
     const arrive = await open()
     const trial = list('Gacha Hub', ['DPS'])
     trial.modes[0].entries[0].doubt = 'Hard to say.'
-    arrive('hsr.tier.calculated', { ...trial, experimental: { about: ['Made here.'], basis: '' } })
+    const experimental = { about: ['Made here.'], basis: '', checks: ['New: someone.'] }
+    arrive('hsr.tier.calculated', { ...trial, experimental })
     expect(screen.queryByRole('button', { name: 'Compare' })).toBeNull()
     expect(screen.queryByText('Made here.')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Gacha Hub' }))
     expect(screen.getByText('Made here.')).toBeTruthy()
     expect(screen.getByText('Rough estimate').title).toBe('Hard to say.')
+    expect(screen.getByText('New: someone.')).toBeTruthy()
     expect(screen.getByText('Gacha Hub DPS. Hard to say.')).toBeTruthy()
   })
   it('also the first mode, when it was not chosen', async () => {
@@ -1088,7 +1092,7 @@ describe('re-enabling a source', () => {
   it('shows the hint and triggers refreshAll', async () => {
     const hub = await mount({ settings: { disabledProviders: ['hsr.tier.game8'] } })
     fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
-    fireEvent.click(await screen.findByRole('checkbox', { name: /Game8$/ }))
+    fireEvent.click(await screen.findByRole('checkbox', { name: /Game8 \(tier list\)$/ }))
     expect(await screen.findByText(/Source switched on/)).toBeTruthy()
     expect(hub.refreshAll).toHaveBeenCalled()
   })
@@ -1098,7 +1102,7 @@ describe('re-enabling a source', () => {
     let release: (v: Settings) => void = () => {}
     hub.setSource.mockImplementationOnce(() => new Promise<Settings>((r) => (release = r)))
     fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
-    fireEvent.click(await screen.findByRole('checkbox', { name: /Game8$/ }))
+    fireEvent.click(await screen.findByRole('checkbox', { name: /Game8 \(tier list\)$/ }))
     await new Promise((r) => setTimeout(r, 20))
     expect(hub.refreshAll).not.toHaveBeenCalled()
     release({ ...baseSettings, disabledProviders: [] })

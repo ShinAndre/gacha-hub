@@ -257,9 +257,9 @@ can wear are left out. What is paid with copies of the character is shown apart 
 | Zenless Zone Zero | Game8 (names of the materials), Kaption for who is new and not there yet, ONE Esports (levels) | |
 | Arknights | gacha.gg; the files of the game (ArknightsGamedata) for who has no costs there | what neither has, told in a note. Raidian takes nothing, being raised by missions |
 | Endfield, Silver Palace | planner of gacha.gg; Kaption for an operator of Endfield who is not in it | |
-| Limbus Company | GachaData: levels and Upties, equal for every identity of the same rarity | |
+| Limbus Company | written in the app: levels and Upties, equal for every identity of the same rarity (December 2026) | |
 | Wuthering Waves | Game8; WutheringWaves_Data (levels) | |
-| Chaos Zero Nightmare | gacha.gg, GachaData (EXP); potential nodes a page lacks are those of its element, equal for everybody. Units of the levels: 0.3 for each EXP, the rate of the note of the developers of 21 Nov 2025 (216,000 to level 60), used for the last two levels too | |
+| Chaos Zero Nightmare | gacha.gg, czn-wiki (EXP); potential nodes a page lacks are those of its element, equal for everybody. Units of the levels: 0.3 for each EXP, the rate of the note of the developers of 21 Nov 2025 (216,000 to level 60), used for the last two levels too | |
 | OUTERPLANE | Outerpedia: guide, and its file of the EXP | |
 | Fate/Grand Order | Atlas Academy | QP to use the EXP cards, levels above the last one (Holy Grails) |
 | Echocalypse, Another Eden, other added games | gacha.gg | |
@@ -315,7 +315,8 @@ What the app had saved about Browndust 2 is left on the disk and no longer read.
   team of its keyword (gacha.gg). Each part may be missing for the newest ones.
 - Guides and codes: gacha.gg.
 - Skills: animations of Saigo No Dante, a fan site that plays the files of the game, so they may differ from what is
-  seen there; names and texts from GachaData, or from the pages of gacha.gg for whoever GachaData does not have yet.
+  seen there; names and texts from the files of the game (Limbus-Localization-Files), sin and damage from
+  limbus-calculator, or both from the pages of gacha.gg for whoever they do not have yet.
   Such an animation is a video whose frames hold brightness and colours one under the other, with its sounds apart
   (`layeredClip.ts` puts them together with WebGL). It is played from the site, never saved; the music is silent meanwhile.
 - At the start: its icon, emblem, letters, picture and voice; in the player, Dante with the clock for a head.

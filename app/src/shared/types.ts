@@ -8,6 +8,7 @@ export type SourceKind =
   | 'tier'
   | 'build'
   | 'codes'
+  | 'banners'
   | 'account'
   | 'farming'
   | 'materials'
@@ -89,8 +90,11 @@ export interface TierList {
   sourceUpdated?: string
   /** game version the source declares, e.g. "4.7" */
   version?: string
-  /** calculated by the app and still on trial: it is never set against the published lists */
-  experimental?: { about: string[]; basis: string }
+  /**
+   * calculated by the app and still on trial: it has no say on the published lists. `checks`: what is worth a look
+   * since the last time
+   */
+  experimental?: { about: string[]; basis: string; checks?: string[] }
 }
 
 /** A line of a build in the words of its game: "W-Engine", "Memory Fragments"... */
