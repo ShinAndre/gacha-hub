@@ -8,7 +8,7 @@ import type { Provider } from '../types'
 import { parseCharacters } from './characters'
 
 /** Raised when the calculation changes: the saved list is made again. */
-const VERSION = 1
+const VERSION = 2
 const SOURCE = 'Gacha Hub'
 const SOURCE_URL = 'https://github.com/Mar-7th/StarRailRes'
 const MIN_ENTRIES = 60
@@ -28,7 +28,8 @@ const ABOUT = [
   'Made by this app from the numbers in the game files, with no tier list of other sites. It is on trial: where it disagrees with the published lists, trust those first.',
   'DPS: damage to one, three and five enemies with the best equipment the app finds, at Eidolon 0, plus what the character adds to the team. Support: how much strong damage dealers gain. Healing and shields: HP restored and damage blocked.',
   'A small part of the score goes down with age. Each role is ranked on its own, and the tiers are shares of it: SS is the best tenth.',
-  'Not calculated: the Path of Elation, because the files do not have the formula of its damage, and supports and healers whose skills have not been read by hand yet. Fu Xuan takes damage in place of her team, which cannot be compared with healing.'
+  'Elation DMG uses the formula worked out by the community, because the files do not have it.',
+  'Not calculated: supports and healers whose skills have not been read by hand yet. Fu Xuan takes damage in place of her team, which cannot be compared with healing.'
 ]
 const UNREAD = 'New: how it is played has not been read by hand yet.'
 const known = new Set(Object.values(RELEASED).flatMap((ids) => ids.split(' ')))

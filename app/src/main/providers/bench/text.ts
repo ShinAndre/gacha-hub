@@ -72,7 +72,7 @@ export function hitsOf({ desc, params }: GameText): BenchHit[] {
     const found = [
       ...s.matchAll(
         new RegExp(
-          `(Additional |Break )?(DMG|DoT)((?: \\w+){0,8}?)(?: by an amount)?,? (?:is )?equal to (?:a total of |a max of )?(?:(${PCTS})|\\((${NUM}) × Break Effect \\+ (${PCT})\\))((?: and ${PCT})?) of `,
+          `(Additional |Break )?(DMG|DoT)((?: \\w+){0,8}?)(?: by an amount)?,? (?:is )?equal to (?:a total of |a max of )?(?:(${PCTS})|\\((${NUM}) × (?:Break Effect|Elation) \\+ (${PCT})\\))((?: and ${PCT})?) of `,
           'g'
         )
       )
@@ -116,7 +116,9 @@ export function hitsOf({ desc, params }: GameText): BenchHit[] {
         of: breaks ? 'break' : stat![1] === 'ATK' ? 'atk' : stat![1] === 'DEF' ? 'def' : 'hp',
         ...(times && times.some((t) => t !== 1) && { times }),
         ...(kind && { kind }),
-        ...(m[5] && { perBreak: valuesOf(m[5], params) }),
+        ...(m[5] && {
+          [/× Elation/.test(m[0]) ? 'perElation' : 'perBreak']: valuesOf(m[5], params)
+        }),
         ...(/Garmentmaker's|Evey's|Mem's|Demiurge's|Songbirds/.test(rest.slice(0, 40)) && {
           memo: true as const
         })
@@ -137,6 +139,31 @@ export function hitsOf({ desc, params }: GameText): BenchHit[] {
       const plusDef = new RegExp(`plus (${PCT}) of [^.]*?DEF`).exec(rest)
       if (plusDef) out.push({ ...base, of: 'def', values: valuesOf(plusDef[1], params), to })
     })
+    // 40% Fire Elation DMG: of nobody's stat
+    const joys = [...s.matchAll(new RegExp(`(${PCT}) (?:\\w+ )?Elation DMG`, 'g'))]
+    joys.forEach((m, i) => {
+      const before = s.slice(0, m.index)
+      if (/increas\w*[^,]*$|by $/.test(before)) return
+      const after = s.slice(m.index + m[0].length, joys[i + 1]?.index ?? s.length)
+      const own = new RegExp(`(${NUM}) (?:additional |extra )?instances?(?:\\(s\\))? of $`).exec(
+        before
+      )
+      const each = /each|instance being/i.test(before)
+      const n = own
+        ? valuesOf(own[1], params)
+        : each && count && count.index < m.index
+          ? valuesOf(count[1], params)
+          : each
+            ? carried?.times
+            : undefined
+      out.push({
+        values: valuesOf(m[1], params),
+        of: 'elation',
+        kind: 'elation',
+        to: target(after),
+        ...(n && n.some((t) => t !== 1) && { times: n })
+      })
+    })
     const last = found.at(-1)
     carried =
       count && (!last || count.index > last.index) ? { times: valuesOf(count[1], params) } : null
@@ -152,6 +179,7 @@ const KIND_WORDS: [RegExp, BenchKind][] = [
   [/\bDoT\b/, 'dot'],
   [/Additional DMG/, 'extra'],
   [/Break DMG/, 'break'],
+  [/Elation DMG|Elation Skill/, 'elation'],
   [
     /[Mm]emosprite(?:'s)? (?:Skill )?DMG|(?:dealt by|of) (?:the wearer's |their |the |all ally )?memosprite/,
     'memo'
@@ -168,6 +196,7 @@ function statsIn(phrase: string): BenchStat[] {
     rest = rest.replace(r, ' ')
   }
   take(/RES PEN/, 'pen')
+  take(/\bElation\b(?! (?:DMG|Skill|character))/, 'elation')
   take(/CRIT Rate/, 'cr')
   take(/CRIT DMG/, 'cd')
   take(/Break Effect/, 'be')
@@ -193,7 +222,7 @@ function statsIn(phrase: string): BenchStat[] {
 
 /** Nothing the calculation can use: chances, multipliers, healing, what is measured on something else. */
 const NOT_BONUS =
-  /multiplier|chance|Toughness|Weakness Break Efficiency|healing|Heal|Shield|Elation|Punchline|max(?:imum)? number|probability|original|Energy(?! Regen)|current HP|action|Aggro|taunt|absor|Banger|Merrymake|Reduction|\bcap\b|limit|Super Break|offset/
+  /multiplier|chance|Toughness|Weakness Break Efficiency|healing|Heal|Shield|Elation (?:Skill|character)|Punchline|max(?:imum)? number|probability|original|Energy(?! Regen)|current HP|action|Aggro|taunt|absor|Banger|[Mm]errymake|Reduction|\bcap\b|limit|Super Break|offset/
 
 /** It goes to somebody else than who is tested. */
 const OTHERS =
@@ -202,6 +231,7 @@ const OTHERS =
 const NEEDS: [RegExp, NonNullable<BenchBonus['need']>['stat']][] = [
   [/Max Energy/, 'energy'],
   [/\bSPD\b/, 'spd'],
+  [/\bElation\b(?! (?:DMG|Skill|character))/, 'elation'],
   [/CRIT Rate/, 'cr'],
   [/CRIT DMG/, 'cd'],
   [/Break Effect/, 'be'],
@@ -218,11 +248,11 @@ const PER = new RegExp(
 )
 const CAP = new RegExp(`up to (?:a |an )?max(?:imum)?(?: DMG)? increase of (${PCT})`)
 const NEED = new RegExp(
-  `(?:When|when|If|if|While|while)[^,.]*?(Max Energy|SPD|CRIT Rate|CRIT DMG|Break Effect|Effect Hit Rate|Effect RES|Max HP|DEF|ATK)[^,.]{0,45}?(?:is|reaches|exceeds|at|than|to|or)? ?((?:${PCT}|${NUM})(?:/(?:${PCT}|${NUM}))*)( or (?:higher|more|above|greater))?`
+  `(?:When|when|If|if|While|while)[^,.]*?(Max Energy|Elation(?! (?:DMG|Skill|character))|SPD|CRIT Rate|CRIT DMG|Break Effect|Effect Hit Rate|Effect RES|Max HP|DEF|ATK)[^,.]{0,45}?(?:is|reaches|exceeds|at|than|to|or)? ?((?:${PCT}|${NUM})(?:/(?:${PCT}|${NUM}))*)( or (?:higher|more|above|greater))?`
 )
 
 const SCALED = new RegExp(
-  `[Ii]ncreas\\w* ([^.;]*?)(?:,? by an amount (?:that is )?equal to|,? equal to|,? by) (${PCTS}) of ([^.;,%]*?)(SPD|CRIT DMG|Break Effect|Effect Hit Rate|Max HP|DEF|ATK)(?: plus (${PCT}|${NUM}))?`,
+  `[Ii]ncreas\\w* ([^.;]*?)(?:,? by an amount (?:that is )?equal to|,? equal to|,? by) (${PCTS}) of ([^.;,%]*?)(SPD|CRIT DMG|Break Effect|Effect Hit Rate|Max HP|DEF|ATK|Elation)(?: plus (${PCT}|${NUM}))?`,
   'g'
 )
 const WHOLE = new RegExp(
@@ -312,7 +342,6 @@ export function bonusesOf(
           .pop() ?? phrase
       if (NOT_BONUS.test(near) || /^ of/.test(after)) continue
       if (!ignores && /reduc|lower|decreas/.test(near)) continue
-      if (ignores && /Elation DMG|Elation Skill/.test(s)) continue
       const down = /reduc|decreas|lower/i.test(verb)
       let stats: BenchStat[] = ignores ? ['shred'] : statsIn(near)
       const enemy = /enem|target's|targets'|their|attacked|its/.test(s.slice(0, end))
@@ -339,7 +368,7 @@ export function bonusesOf(
         ? KIND_WORDS.filter(([r]) =>
             r.test(
               ignores
-                ? (/(?:Basic ATK|Skill|Ultimate|Follow-[Uu]p ATK|DoT|Break DMG)[^,]*$/.exec(
+                ? (/(?:Basic ATK|Skill|Ultimate|Follow-[Uu]p ATK|DoT|Break DMG|Elation DMG|Elation Skill)[^,]*$/.exec(
                     s.slice(0, m.index)
                   )?.[0] ?? '')
                 : `${dealer} ${scope.replace(/after[^,]*/g, '')}`
@@ -352,6 +381,7 @@ export function bonusesOf(
         /^During the Ultimate|end of (?:the|the current|her|his|this) Ultimate/.test(s)
       )
         only.push('ult')
+      if (only.length === 0 && /^During the use of Elation Skill/.test(s)) only.push('elation')
       // "This effect can stack up to 6 time(s)" comes after, for all that was said
       const next = all[at + 1] ?? ''
       const said = [next, ...(/^At the same time/.test(next) ? [all[at + 2] ?? ''] : [])].filter(
@@ -462,6 +492,16 @@ export function bonusesOf(
           })
       })
     }
+    // Elation DMG alone "merrymakes" by 15%
+    for (const m of s.matchAll(new RegExp(`merrymakes? [^.%]*?by (${PCT})`, 'gi')))
+      bonuses.push({
+        id: `${id}.${bonuses.length}`,
+        ...textOf(s, params),
+        stat: 'merry',
+        values: valuesOf(m[1], params),
+        most: 1,
+        start: 1
+      })
     // increases to 115%/160% of the original DMG
     const whole = WHOLE.exec(s)
     if (whole) {

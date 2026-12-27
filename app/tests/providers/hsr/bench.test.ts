@@ -77,12 +77,25 @@ it('reads bonuses, how many times they add up, for whom and from which stat on',
   ])
 })
 it('never turns into a bonus what it does not understand', () => {
-  const { bonuses, left } = bonusesOf(
-    text('The Elation DMG dealt by the wearer ignores 10% of the target’s DEF.'),
-    'x'
-  )
+  const { bonuses, left } = bonusesOf(text('Something odd happens by 5% ATK.'), 'x')
   expect(bonuses).toEqual([])
   expect(left).toHaveLength(1)
+})
+it('reads Elation DMG and what raises it, but not the points', () => {
+  const hits = hitsOf(
+    text(
+      'Deals 50% Fire Elation DMG to all enemies and deals 20 additional instance(s) of DMG. Each instance deals 25% Fire Elation DMG to one random enemy.'
+    )
+  )
+  expect(hits.map((h) => [h.values[0], h.of, h.kind, h.to, h.times?.[0]])).toEqual([
+    [0.5, 'elation', 'elation', 'all', undefined],
+    [0.25, 'elation', 'elation', 'random', 20]
+  ])
+  expect(brief('The Elation DMG dealt by the wearer ignores 10% of the target’s DEF.')).toEqual([
+    ['shred', 0.1, 'elation']
+  ])
+  expect(brief("Increases the wearer's Elation by 40%.")).toEqual([['elation', 0.4]])
+  expect(brief('Elation DMG dealt by Ann merrymakes by 15%.')).toEqual([['merry', 0.15]])
 })
 it('keeps the numbers of every level beside the sentence', () => {
   const [b] = bonusesOf(text('Increases ATK by #1[i]%.', [0.1], [0.2]), 'x').bonuses
@@ -265,6 +278,45 @@ it('counts stats and damage with the formula of the game', () => {
     team: { shred: 0.5, vuln: 0.2 }
   })
   expect(strong.moves[0].critical).toBeCloseTo(2 * 1300 * 1.35 * 1.5 * (100 / 155) * 0.8 * 1.2, 4)
+})
+it('counts Elation DMG from Elation and the points, never from ATK or DMG Boost', () => {
+  const laughs: BenchFiles = {
+    ...files,
+    characters: {
+      '1': {
+        ...files.characters['1'],
+        path: 'Elation',
+        skills: ['101', '104', '105']
+      }
+    },
+    character_skills: {
+      ...files.character_skills,
+      '104': skill('104', 'ElationDamage', 'Deals 50% Ice Elation DMG to all enemies.', [[]]),
+      '105': skill('105', 'Ultra', 'Deals 40% Ice Elation DMG to all enemies.', [[]])
+    }
+  }
+  const joy = hsrBench(laughs, '1')
+  expect(() => BenchSchema.parse(joy)).not.toThrow()
+  expect(joy.elation).toEqual({ punchline: 30, banger: 60 })
+  const b: BenchBuild = { ...bare(), cone: '', team: { elation: 0.5, merry: 0.25 } }
+  const of = (x: BenchBuild, id: string): number =>
+    calculate(joy, x).moves.find((m) => m.move.id === id)!.critical
+  // CRIT DMG 50%, DEF of level 90, not broken; 30 points of Punchline, 60 of Certified Banger
+  const rest = 7535.107 * 1.5 * 1.25 * 1.5 * (100 / 210) * 0.9
+  expect(of(b, '104')).toBeCloseTo(0.5 * rest * (1 + 150 / 270), 3)
+  expect(of(b, '105')).toBeCloseTo(0.4 * rest * (1 + 300 / 300), 3)
+  expect(of({ ...b, punchline: 0, banger: 240 }, '104')).toBeCloseTo(0.5 * rest, 3)
+  expect(of({ ...b, punchline: 0, banger: 240 }, '105')).toBeCloseTo(0.4 * rest * 3.5, 3)
+  const strong = { ...b, team: { ...b.team, atkP: 1, dmg: 1 } }
+  expect(of(strong, '104')).toBeCloseTo(of(b, '104'), 3)
+  expect(of(strong, '101')).toBeGreaterThan(of(b, '101'))
+  // the formula is known for level 80 alone
+  expect(of({ ...b, level: 70 }, '104')).toBe(0)
+})
+it('opens a build saved before the Elation Skill had a level', () => {
+  const levels: Partial<BenchBuild['levels']> = { ...bare().levels }
+  delete levels.elation
+  expect(BenchBuildSchema.parse({ ...bare(), levels }).levels.elation).toBe(10)
 })
 it('counts every enemy, Eidolons, ranks and bonuses switched off', () => {
   const b = bare()

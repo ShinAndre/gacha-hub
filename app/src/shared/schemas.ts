@@ -2,6 +2,7 @@ import {
   BENCH_KINDS,
   BENCH_LEVELS,
   BENCH_SLOTS,
+  BENCH_START_LEVELS,
   BENCH_STATS,
   BENCH_TOTALS,
   BENCH_VERSION,
@@ -493,10 +494,13 @@ export const BenchSchema: z.ZodType<Bench> = z.object({
         z.object({
           values: benchValues,
           perBreak: benchValues.optional(),
-          of: z.enum(['atk', 'hp', 'def', 'break']),
+          perElation: benchValues.optional(),
+          of: z.enum(['atk', 'hp', 'def', 'break', 'elation']),
           to: z.enum(['one', 'near', 'all', 'others', 'random', 'split']),
           times: benchValues.optional(),
-          kind: z.enum(['dot', 'extra', 'break']).optional(),
+          kind: z.enum(['dot', 'extra', 'break', 'elation']).optional(),
+          level: benchLevel.optional(),
+          points: z.number().optional(),
           memo: z.literal(true).optional()
         })
       ),
@@ -504,6 +508,7 @@ export const BenchSchema: z.ZodType<Bench> = z.object({
     })
   ),
   memo: z.object({ hp: benchValues, plus: benchValues }).optional(),
+  elation: z.object({ punchline: z.number(), banger: z.number() }).optional(),
   points: z.array(z.object({ id: z.string(), level: benchLevel })),
   talents: z.array(benchNamed.omit({ adds: true }).extend({ level: benchLevel })),
   traces: z.array(benchNamed),
@@ -551,7 +556,11 @@ export const BenchBuildSchema: z.ZodType<BenchBuild> = z.object({
   coneAscension: z.number().int().min(0).max(6).optional(),
   rank: z.number().int().min(1).max(5),
   eidolon: z.number().int().min(0).max(6),
-  levels: z.record(benchLevel, z.number().int().min(1).max(15)),
+  // a build saved before a level was there has its first value
+  levels: z.preprocess(
+    (v) => (typeof v === 'object' ? { ...BENCH_START_LEVELS, ...v } : v),
+    z.record(benchLevel, z.number().int().min(1).max(15))
+  ),
   locked: z.array(z.string()),
   sets: z.array(z.string()).length(2),
   planar: z.string(),
@@ -566,6 +575,8 @@ export const BenchBuildSchema: z.ZodType<BenchBuild> = z.object({
   weak: z.boolean(),
   broken: z.boolean(),
   toughness: z.number().min(1).max(1000),
+  punchline: z.number().min(0).max(9999).optional(),
+  banger: z.number().min(0).max(9999).optional(),
   team: z.partialRecord(benchStat, amount)
 })
 /** The two builds of a character that are compared. */

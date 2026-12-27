@@ -1,11 +1,12 @@
 import {
+  BENCH_LEVELS,
+  BENCH_START_LEVELS,
   bonusesFor,
   leftOf,
   sentence,
   type Bench,
   type BenchBuild,
   type BenchGiven,
-  type BenchLevel,
   type BenchResult,
   type BenchSlot,
   type BenchStat
@@ -145,10 +146,7 @@ function Substats({ bench, b, edit }: Part): React.JSX.Element {
 }
 
 function Levels({ bench, b, edit }: Part): React.JSX.Element {
-  const used = (['basic', 'skill', 'ult', 'talent', 'memo'] as BenchLevel[]).filter((l) =>
-    bench.points.some((p) => p.level === l)
-  )
-  const top: Record<BenchLevel, number> = { basic: 6, skill: 10, ult: 10, talent: 10, memo: 6 }
+  const used = BENCH_LEVELS.filter((l) => bench.points.some((p) => p.level === l))
   return (
     <fieldset className="bench-box">
       <legend>Levels, traces and Eidolons</legend>
@@ -173,7 +171,7 @@ function Levels({ bench, b, edit }: Part): React.JSX.Element {
             label={`${LEVEL_NAMES[l]} level`}
             value={b.levels[l]}
             min={1}
-            max={top[l]}
+            max={BENCH_START_LEVELS[l]}
             onChange={(n) => edit({ levels: { ...b.levels, [l]: Math.round(n) } })}
           />
         ))}
@@ -243,6 +241,22 @@ function Fight({ bench, b, edit }: Part): React.JSX.Element {
           max={1000}
           onChange={(toughness) => edit({ toughness })}
         />
+        {bench.elation && (
+          <>
+            <Amount
+              label="Punchline in Elation Skills"
+              value={b.punchline ?? bench.elation.punchline}
+              max={9999}
+              onChange={(punchline) => edit({ punchline })}
+            />
+            <Amount
+              label="Certified Banger held"
+              value={b.banger ?? bench.elation.banger}
+              max={9999}
+              onChange={(banger) => edit({ banger })}
+            />
+          </>
+        )}
       </div>
       <div className="bench-checks">
         <label>
@@ -294,7 +308,7 @@ function Fight({ bench, b, edit }: Part): React.JSX.Element {
       )}
       <h4>What the team adds</h4>
       <div className="bench-grid bench-small">
-        {TEAM.map((stat) => (
+        {[...TEAM, ...(bench.elation ? (['elation'] as const) : [])].map((stat) => (
           <Amount
             key={stat}
             label={STAT_NAMES[stat]}

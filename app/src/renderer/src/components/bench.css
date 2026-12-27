@@ -296,6 +296,10 @@
   padding-left: 0;
   text-align: left;
 }
+.bench-ticket td {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
 .bench-ticket :is(thead th, small) {
   color: color-mix(in srgb, var(--bg) 78%, var(--ink));
   font-size: 13px;

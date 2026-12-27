@@ -154,3 +154,24 @@ it('says when the data could not be read', async () => {
   await open()
   expect(screen.getByRole('status').textContent).toContain('could not be read')
 })
+it('asks for the points of the Path of Elation, and only there', async () => {
+  const unmount = await open()
+  expect(screen.queryByLabelText(/Punchline/)).toBeNull()
+  unmount()
+  const joy: Bench = {
+    ...bench,
+    elation: { punchline: 30, banger: 60 },
+    moves: [
+      {
+        ...bench.moves[0],
+        hits: [{ values: [1], of: 'elation', kind: 'elation', to: 'one' }]
+      }
+    ]
+  }
+  getBench.mockResolvedValueOnce({ state, data: joy })
+  await open()
+  const before = damage()
+  expect(screen.getByLabelText(/Punchline/)).toBeTruthy()
+  fireEvent.change(screen.getByLabelText(/Certified Banger/), { target: { value: '240' } })
+  expect(damage() / before).toBeCloseTo(3.5 / 2, 2)
+})

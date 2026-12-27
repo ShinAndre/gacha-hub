@@ -124,6 +124,17 @@ export const PLANS: Record<string, Plan> = {
   '1410': {
     uses: { '141002': 3, '141003': 0.9, '141003.dot': 16, '141004.dot': 10 }
   },
+  // Aha moves about as often as who has 130 SPD: each Elation Skill comes a little less than once a turn
+  '1501': { uses: { '150108': 3, '150103': 0.65, '150120': 2.7 } },
+  '1502': { uses: { '150201': 3, '150204': 14, '150220': 3.3 } },
+  '1503': { uses: { '150308': 2, '150303': 1 } },
+  // Energy and Certified Banger give each other: about 100 a turn
+  '1505': { uses: { '150502': 3, '150503': 0.65, '150504': 1.3, '150520': 2.7 } },
+  // three turns of four in "Godmode Player", which gives one more
+  '1506': { uses: { '150608': 2.7, '150602': 0.7, '150603': 3, '150621': 2.2 } },
+  '1511': { uses: { '151102': 3, '151103': 1.2, '151120': 2.7 } },
+  '1513': { uses: { '151302': 3, '151303': 0.75, '151320': 2.4, '151321': 2.7 } },
+  '8009': { uses: { '800902': 3, '800903': 0.65, '800920': 2.7 } },
   '1504': { uses: { '150402': 3, '150403': 0.7, '150404': 4.5 } },
   '1507': { uses: { '150702': 4.5, '150714': 1.2 } },
   '1508': { uses: { '150809': 3, '150803': 0.9, '150805': 1 } },
@@ -141,6 +152,8 @@ export interface Help {
   turns?: number
   /** Super Break the attacks of the team deal */
   superBreak?: number
+  /** it is meant for the Path of Elation: measured on its damage dealers */
+  elation?: true
 }
 
 export const HELPS: Record<string, Help> = {
@@ -176,6 +189,15 @@ export const HELPS: Record<string, Help> = {
   '1406': { team: { vuln: 0.4, final: 0.18 } },
   '1410': { team: { vuln: 0.2, shred: 0.25 } },
   '1413': { team: { vuln: 0.24 } },
+  '1501': { team: { cd: 0.7 }, elation: true },
+  // her Ultimate gives Aha one more turn
+  '1502': { team: { elation: 0.35, pen: 0.15, vuln: 0.15 }, turns: 0.1, elation: true },
+  '1503': { team: { final: 0.12 }, turns: 0.1, elation: true },
+  '1505': { team: { vuln: 0.1 }, elation: true },
+  // the Path that ascends gives each its own: more hits, a higher multiplier, or DEF ignored
+  '1511': { team: { elation: 0.2, cd: 0.4, final: 0.3 }, elation: true },
+  '1513': { team: { elation: 0.2, cd: 0.48 }, elation: true },
+  '8009': { team: { cd: 0.5 }, turns: 0.15, elation: true },
   '1504': {
     team: { shred: 0.4, cd: 0.4 },
     only: [{ stat: 'cd', value: 0.8, kinds: ['follow'] }]
@@ -266,6 +288,15 @@ export const CARES: Record<
       [0.072, 96, 12]
     ]
   },
+  // Certified Banger takes 60% of the damage in place of the team, up to 200 for each point
+  '1503': {
+    of: 'def',
+    gives: [
+      [0.12, 240, 5],
+      [0.08, 160, 10],
+      [0, 19000, 1]
+    ]
+  },
   '1409': {
     of: 'hp',
     gives: [
@@ -297,6 +328,12 @@ export const DOUBTS: Record<string, string> = {
     ['1310', '1317', '1225', '1321', '8005'].map((id) => [
       id,
       'Super Break: the game files do not say how much Toughness each attack reduces.'
+    ])
+  ),
+  ...Object.fromEntries(
+    ['1501', '1502', '1503', '1505', '1506', '1511', '1513', '8009'].map((id) => [
+      id,
+      'Elation: the formula is known, but Punchline, Certified Banger and the turns of Aha depend on the team.'
     ])
   ),
   '1401': 'Its enhanced Skill is counted with a full stack of Interpretation.',

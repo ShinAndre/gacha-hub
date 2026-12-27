@@ -15,7 +15,8 @@ import {
   type BenchText
 } from '../../../shared/bench'
 import { SRH } from '../hsr/characters'
-import { bonusesOf, hitsOf, type GameText } from './text'
+import { ELATION_ADDS, ELATION_HITS, ELATION_TEXTS, elationStart } from './elation'
+import { bonusesOf, hitsOf, textOf, type GameText } from './text'
 
 type Files<T> = Record<string, T>
 interface Properties {
@@ -109,7 +110,8 @@ const STAT_OF: Record<string, BenchStat> = {
   StatusResistanceBase: 'res',
   SPRatioBase: 'err',
   HealRatioBase: 'heal',
-  AllDamageTypeAddedRatio: 'dmg'
+  AllDamageTypeAddedRatio: 'dmg',
+  ElationDamageAddedRatioBase: 'elation'
 }
 const SPOKEN: Record<string, string> = { Thunder: 'Lightning' }
 const ELEMENTS = /(Physical|Fire|Ice|Lightning|Wind|Quantum|Imaginary) (?:DMG|RES PEN)/g
@@ -133,6 +135,24 @@ function readPart(
   element: string,
   given: Properties[][] = []
 ): { bonuses: BenchBonus[]; left: BenchText[] } {
+  const known = ELATION_TEXTS[id]
+  if (known && text.params[0]?.length === known.numbers) {
+    const levels = text.params.map(known.gives)
+    return {
+      bonuses: levels[0].map((k, i) => ({
+        stat: k.stat,
+        ...(k.of && { of: k.of }),
+        ...(k.need && { need: k.need }),
+        ...(k.per && { per: k.per }),
+        ...textOf(text.desc.replace(/#(\d+)\[[^\]]*\]/g, '«$1»').replace(/\s+/g, ' '), text.params),
+        id: `${id}.${i}`,
+        values: levels.map((l) => l[i].value),
+        most: k.most ?? 1,
+        start: k.start ?? k.most ?? 1
+      })),
+      left: []
+    }
+  }
   const { bonuses, left } = bonusesOf(text, id)
   const spoken = SPOKEN[element] ?? element
   const taken = (given[0] ?? []).map(({ type, value }) => ({
@@ -163,7 +183,8 @@ const KIND_OF: Record<string, [BenchKind, BenchLevel]> = {
   Ultra: ['ult', 'ult'],
   Talent: ['talent', 'talent'],
   MemospriteSkill: ['memo', 'memo'],
-  MemospriteTalent: ['memo', 'memo']
+  MemospriteTalent: ['memo', 'memo'],
+  ElationDamage: ['elation', 'elation']
 }
 
 /**
@@ -275,6 +296,15 @@ export function hsrBench(files: BenchFiles, id: string): Bench {
   })
   const moves: BenchMove[] = []
   let memo: Bench['memo']
+  /** what a text adds to other moves */
+  const added: Record<string, BenchHit[]> = {}
+  for (const s of skills) {
+    const adds = ELATION_ADDS[s.id]
+    const hits = adds ? hitsOf(s) : []
+    if (!adds || hits.length !== adds.hits) continue
+    for (const [to, list] of Object.entries(adds.to(hits)))
+      added[to] = [...(added[to] ?? []), ...list.map((h) => ({ ...h, level: KIND_OF[s.type][1] }))]
+  }
   for (const s of skills) {
     const [kind, level] = KIND_OF[s.type]
     const size =
@@ -291,6 +321,10 @@ export function hsrBench(files: BenchFiles, id: string): Bench {
     let hits = hitsOf(s)
     const same = special?.hits === hits.length
     if (same && special.fix) hits = special.fix(hits)
+    const own = ELATION_HITS[s.id]
+    if (own?.hits === hits.length) hits = own.fix(hits)
+    if (ELATION_ADDS[s.id]?.hits === hits.length) hits = hits.filter((h) => h.of !== 'elation')
+    hits = [...hits, ...(added[s.id] ?? [])]
     if (hits.length === 0) continue
     // the same under two ids
     if (moves.some((m) => m.name === s.name && JSON.stringify(m.hits) === JSON.stringify(hits)))
@@ -310,6 +344,8 @@ export function hsrBench(files: BenchFiles, id: string): Bench {
   const talents = skills.map((s) => {
     const [, level] = KIND_OF[s.type]
     const part = readPart(s, s.id, element)
+    // it needs Aeon ★ Aha in the team, who alone always has it
+    const ascends = /^Faces of Elation/.test(s.name) && id !== '1511'
     return {
       id: s.id,
       name: s.name,
@@ -318,7 +354,11 @@ export function hsrBench(files: BenchFiles, id: string): Bench {
       left: part.left,
       bonuses: part.bonuses.map((b) =>
         // the speed is that of the memosprite, not of who called it
-        FOR_OTHERS.test(s.id) || (level === 'memo' && b.stat.startsWith('spd'))
+        // the Emanator is somebody else
+        ascends ||
+        s.id === '151102' ||
+        FOR_OTHERS.test(s.id) ||
+        (level === 'memo' && b.stat.startsWith('spd'))
           ? { ...b, start: 0 }
           : b
       )
@@ -351,6 +391,7 @@ export function hsrBench(files: BenchFiles, id: string): Bench {
     cd: values[0].crit_dmg?.base ?? 0.5,
     moves,
     ...(memo && { memo }),
+    ...(c.path === 'Elation' && { elation: elationStart(id) }),
     points: latest(c.skill_trees).flatMap((t) => {
       const skill = files.character_skill_trees[t]?.level_up_skills[0]?.id
       const kind = skill && KIND_OF[files.character_skills[skill]?.type]

@@ -98,8 +98,7 @@ export function BenchResultCard({
         </table>
       ) : (
         <p>
-          The damage of this character follows a formula the game does not publish (Elation), or
-          there is none: only the stats are shown.
+          No damage could be read from the moves of this character, so only the stats are shown.
         </p>
       )}
       <table>

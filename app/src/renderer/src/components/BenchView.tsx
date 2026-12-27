@@ -115,6 +115,8 @@ function BenchOpen({
       weak: b.weak,
       broken: b.broken,
       toughness: b.toughness,
+      punchline: b.punchline,
+      banger: b.banger,
       team: b.team
     })
   return (

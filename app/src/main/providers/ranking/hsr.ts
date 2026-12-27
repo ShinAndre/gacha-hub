@@ -21,6 +21,8 @@ const TEAM: Partial<Record<BenchStat, number>> = {
   pen: 0.1,
   spd: 10
 }
+/** In a team of Elation the others raise Elation; the damage they raise counts only for what is not Elation DMG. */
+const ELATION_TEAM: typeof TEAM = { ...TEAM, elation: 0.4 }
 const ROLLS = 24
 const MOST_ROLLS = 8
 /** Enemies the damage is measured on; the three count the same. */
@@ -75,6 +77,8 @@ function usesFor(
     uses[ult.id] = Math.min(b.turns, (b.turns * TURN_ENERGY) / (bench.energy - BACK))
   // enemies act a little less often than who is tested
   for (const m of bench.moves) if (m.id.endsWith('.dot')) uses[m.id] = b.turns * 0.85
+  // Aha acts a little less often too
+  for (const m of bench.moves) if (m.kind === 'elation' && uses[m.id]) uses[m.id] = b.turns * 0.9
   return uses
 }
 
@@ -118,7 +122,7 @@ export function damageOf(bench: Bench, b: BenchBuild, help: Help = {}): number {
 
 /** The best equipment, by trying every piece until none helps. */
 export function equip(bench: Bench, worth: (b: BenchBuild) => number): BenchBuild {
-  let b: BenchBuild = { ...startBuild(bench), team: TEAM }
+  let b: BenchBuild = { ...startBuild(bench), team: bench.elation ? ELATION_TEAM : TEAM }
   b = { ...b, counts: countsFor(bench), uses: usesFor(bench, b) }
   let top = worth(b)
   const attempt = (next: BenchBuild): void => {
@@ -241,7 +245,10 @@ const ROLE_OF: Record<string, RankedRole> = {
   1409: 'Healing and shields',
   1415: 'Support',
   1512: 'Support',
-  8007: 'Support'
+  1502: 'Support',
+  1503: 'Healing and shields',
+  8007: 'Support',
+  8009: 'Support'
 }
 
 /** The two Trailblazers of a Path are the same: only the first is counted. */
@@ -249,15 +256,14 @@ const isTwin = (id: string): boolean => Number(id) > 8000 && Number(id) % 2 === 
 
 /**
  * Every character by what it brings to a team, from the files of the game alone. Who cannot be measured is left out:
- * the Path of Elation, whose damage has a formula the files do not have, and the supports and healers whose kit
- * nobody has read yet. `rest` is waited for after each character, so that the app answers in the meantime.
+ * the supports and healers whose kit nobody has read yet. `rest` is waited for after each character, so that the app answers in the meantime.
  */
 export async function rankHsr(
   files: BenchFiles,
   rest: () => Promise<void> = async () => undefined
 ): Promise<Ranked[]> {
   const paths = Object.values(files.characters).filter(
-    (c) => !isTwin(c.id) && c.path !== 'Elation' && files.character_promotions[c.id]
+    (c) => !isTwin(c.id) && files.character_promotions[c.id]
   )
   const roleOf = (c: (typeof paths)[number]): RankedRole =>
     ROLE_OF[c.id] ?? ROLE_OF[c.path] ?? 'DPS'
@@ -277,11 +283,12 @@ export async function rankHsr(
   const inPath = new Map<string, number>()
   for (const c of best) {
     const many = inPath.get(c.path) ?? 0
-    if (isBreak(c.id) || many >= 2 || panel.length >= 8) continue
+    if (isBreak(c.id) || c.path === 'Elation' || many >= 2 || panel.length >= 8) continue
     panel.push(c.id)
     inPath.set(c.path, many + 1)
   }
   const breakers = best.filter((c) => isBreak(c.id)).map((c) => c.id)
+  const laughing = best.filter((c) => c.path === 'Elation').map((c) => c.id)
   const strong = best.slice(0, 20).map((c) => tested.get(c.id)!.damage)
   const usual = strong[Math.floor(strong.length / 2)] ?? 1
 
@@ -292,9 +299,13 @@ export async function rankHsr(
     const kit = HELPS[c.id]
     if (role === 'Support' && !kit) continue
     if (role === 'Healing and shields' && !CARES[c.id]) continue
-    const with_ = (kit?.superBreak && breakers.length > 0 ? breakers : panel).filter(
-      (id) => id !== c.id
-    )
+    const with_ = (
+      kit?.superBreak && breakers.length > 0
+        ? breakers
+        : kit?.elation && laughing.length > 0
+          ? laughing
+          : panel
+    ).filter((id) => id !== c.id)
     const help =
       kit && with_.length > 0
         ? Math.exp(
