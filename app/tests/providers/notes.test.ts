@@ -48,13 +48,13 @@ const SOURCES: [string, Parse, string, RegExp][] = [
 
 it('covers every tier list of the app', () => {
   const ids = GAMES.flatMap((g) => providersFor(g.id))
-    .filter((p) => p.kind === 'tier')
+    // the lists the app makes itself have the ids of the characters
+    .filter((p) => p.kind === 'tier' && !p.id.endsWith('.calculated'))
     .map((p) => p.id)
   // the names of these are links or fields of their own: nothing of their text is guessed
   const linked = [
     'fgo.tier.gachagg',
     'fgo.tier.gamepress',
-    'hsr.tier.calculated',
     'lc.tier.gachagg',
     'op.tier.gachagg',
     'op.tier.outerpedia',

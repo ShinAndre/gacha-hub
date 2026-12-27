@@ -99,7 +99,13 @@ export const TierListSchema = z.object({
   sourceUrl: z.string(),
   sourceUpdated: z.string().optional(),
   version: z.string().optional(),
-  experimental: z.object({ about: z.array(z.string()), basis: z.string() }).optional(),
+  experimental: z
+    .object({
+      about: z.array(z.string()),
+      basis: z.string(),
+      checks: z.array(z.string()).optional()
+    })
+    .optional(),
   modes: z
     .array(
       z.object({
@@ -606,7 +612,8 @@ const fgoSource = z.object({
       when: z.string().optional(),
       chance: z.number().optional(),
       pick: z.number().optional(),
-      before: z.boolean().optional()
+      before: z.boolean().optional(),
+      turns: z.number().optional()
     })
   ),
   left: z.array(z.string())

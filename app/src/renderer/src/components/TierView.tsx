@@ -1,8 +1,9 @@
-import { useCallback, type ReactNode } from 'react'
+import { useCallback, useMemo, type ReactNode } from 'react'
 import type { Character, TierList } from '../../../shared/types'
 import type { DetailProps, KeptScroll, TierProps } from '../themes/types'
 import { toImgUrl } from '../../../shared/imgUrl'
 import { OTHER_TIER } from '../../../shared/tiers'
+import { reviewOf, type Review } from '../../../shared/review'
 import { CompareControls, CompareTable } from './CompareView'
 import { nameSearch } from '../../../shared/names'
 import { SearchField } from './SearchField'
@@ -144,7 +145,7 @@ export function TierView({
   return (
     <div className={classes.root} ref={root}>
       {head}
-      {list.experimental && <About list={list} />}
+      {list.experimental && <About list={list} tiers={tiers} />}
       {rows.map(({ tier, entries }) => (
         <section
           key={tier}
@@ -193,7 +194,8 @@ export function TierView({
 }
 
 /** How a list of the app is made and what it does not know. */
-function About({ list }: { list: TierList }): React.JSX.Element {
+function About({ list, tiers }: { list: TierList; tiers: TierList[] }): React.JSX.Element {
+  const reviews = useMemo(() => reviewOf(list, tiers), [list, tiers])
   const doubts = new Map<string, Set<string>>()
   for (const { doubt, sourceName } of list.modes.flatMap((m) => m.entries))
     if (doubt) doubts.set(doubt, (doubts.get(doubt) ?? new Set()).add(sourceName))
@@ -215,7 +217,52 @@ function About({ list }: { list: TierList }): React.JSX.Element {
           </ul>
         </>
       )}
+      {list.experimental?.checks && (
+        <>
+          <p>Since the last calculation:</p>
+          <ul>
+            {list.experimental.checks.map((c) => (
+              <li key={c}>{c}</li>
+            ))}
+          </ul>
+        </>
+      )}
+      {reviews.length > 0 && <Reviews reviews={reviews} />}
     </details>
+  )
+}
+
+/** Where the published lists see it otherwise: only to find mistakes, they are not part of the score. */
+function Reviews({ reviews }: { reviews: Review[] }): React.JSX.Element {
+  return (
+    <>
+      <p>
+        Next to the published lists, which are not part of the score. How often two characters are
+        in the same order:
+      </p>
+      <ul>
+        {reviews.map((r) => (
+          <li key={r.mode}>
+            {r.mode}: {Math.round(r.agreement * 100)}% ({r.compared} characters).
+          </li>
+        ))}
+      </ul>
+      {reviews.some((r) => r.strays.length > 0) && (
+        <>
+          <p>To check, far from the published lists:</p>
+          <ul>
+            {reviews.flatMap((r) =>
+              r.strays.map((s) => (
+                <li key={`${r.mode}-${s.id}`}>
+                  {s.name} ({r.mode}): {s.tier} here,{' '}
+                  {s.others.map((o) => `${o.tier} on ${o.source}`).join(', ')}.
+                </li>
+              ))
+            )}
+          </ul>
+        </>
+      )}
+    </>
   )
 }
 

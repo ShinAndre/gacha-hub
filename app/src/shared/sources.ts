@@ -119,6 +119,7 @@ export const KNOWN_SOURCES: Partial<
     { id: 'fgo.characters', kind: 'characters', label: 'Atlas Academy and GamePress' },
     { id: 'fgo.tier.gamepress', kind: 'tier', label: 'GamePress' },
     { id: 'fgo.tier.gachagg', kind: 'tier', label: 'gacha.gg' },
+    { id: 'fgo.tier.calculated', kind: 'tier', label: 'Gacha Hub (experimental)' },
     { id: 'fgo.buildindex.gamepress', kind: 'build', label: 'GamePress (build index)' },
     { id: 'fgo.codes.gachagg', kind: 'codes', label: 'gacha.gg' },
     { id: 'fgo.farming', kind: 'farming', label: 'gacha.gg and GamePress (guides)' },

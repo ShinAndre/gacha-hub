@@ -6,7 +6,8 @@ import type { Provider } from './types'
 import { hsrCharacters } from './hsr/characters'
 import { hsrTierGame8 } from './hsr/tier-game8'
 import { hsrTierBeebom } from './hsr/tier-beebom'
-import { hsrTierCalculated } from './hsr/tier-calculated'
+import { calculatedProvider } from './ranking/calculated'
+import { fgoCalculation, hsrCalculation } from './ranking/calculations'
 import { hsrBuildIndexGame8 } from './hsr/build-game8'
 import {
   akBuildIndex,
@@ -76,7 +77,7 @@ const PROVIDERS: Partial<Record<GameId, unknown[]>> = {
     hsrCharacters,
     hsrTierGame8,
     hsrTierBeebom,
-    hsrTierCalculated,
+    calculatedProvider(hsrCalculation),
     hsrBuildIndexGame8,
     hsrCodesHoyo,
     hsrCodesPocketgamer,
@@ -169,6 +170,7 @@ const PROVIDERS: Partial<Record<GameId, unknown[]>> = {
     fgoCharacters,
     fgoTierGamepress,
     fgoTierGachagg,
+    calculatedProvider(fgoCalculation),
     fgoBuildIndex,
     gachaggCodes('fgo', 'fate-grand-order'),
     fgoFarming,

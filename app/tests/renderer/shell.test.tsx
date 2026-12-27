@@ -991,12 +991,14 @@ describe('tier lists that arrive one at a time', () => {
     const arrive = await open()
     const trial = list('Gacha Hub', ['DPS'])
     trial.modes[0].entries[0].doubt = 'Hard to say.'
-    arrive('hsr.tier.calculated', { ...trial, experimental: { about: ['Made here.'], basis: '' } })
+    const experimental = { about: ['Made here.'], basis: '', checks: ['New: someone.'] }
+    arrive('hsr.tier.calculated', { ...trial, experimental })
     expect(screen.queryByRole('button', { name: 'Compare' })).toBeNull()
     expect(screen.queryByText('Made here.')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Gacha Hub' }))
     expect(screen.getByText('Made here.')).toBeTruthy()
     expect(screen.getByText('Rough estimate').title).toBe('Hard to say.')
+    expect(screen.getByText('New: someone.')).toBeTruthy()
     expect(screen.getByText('Gacha Hub DPS. Hard to say.')).toBeTruthy()
   })
   it('also the first mode, when it was not chosen', async () => {
