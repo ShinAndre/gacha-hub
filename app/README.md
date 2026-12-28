@@ -17,7 +17,8 @@ with it, they never enter the score.
 games themselves (HoYoLAB, Steam news), and what others expect from Game8, always marked as such. The app sorts them by
 date (`src/shared/banners.ts`).
 
-For personal use only. It is never published or distributed: names, pictures and data belong to their owners.
+An unofficial fan project, not for profit and not connected to the publishers of the games. Names, logos, pictures, voices
+and data belong to their owners; the source is public, the built program is not distributed.
 
 ## Run
 
